@@ -25,6 +25,7 @@ const MAX_STEPS = 64;
  * @property {boolean} [envImportanceSampling=false] - When `true`, precomputes env-luminance CDF tables and uses MIS for environment misses. Build-time only.
  * @property {Node} [diffuseNode=null] - Scene diffuse / base color. Defaults to `vec3(1)` in the shader when omitted.
  * @property {boolean} [binaryRefine=false] - Sub-step binary-search refinement of detected hits. Compile-time constant (baked into the shader at construction).
+ * @property {boolean} [radiance=false] - Only used when `stochastic=false`. When `true`, outputs the reflected radiance premultiplied by its coverage in RGB and the coverage in alpha, without a BRDF applied. Intended for `builtinIndirectSpecularContext()`.
  * @property {Camera} [camera=null] - Camera the scene is rendered with. Inferred from the color pass when omitted.
  */
 
@@ -66,7 +67,8 @@ class SSRNode extends Node {
 			environmentNode = null,
 			envImportanceSampling = false,
 			diffuseNode = null,
-			binaryRefine = false
+			binaryRefine = false,
+			radiance = false
 		} = options;
 
 		let camera = options.camera ?? null;
@@ -163,6 +165,16 @@ class SSRNode extends Node {
 		 * @default false
 		 */
 		this._reflectNonMetals = reflectNonMetals;
+
+		/**
+		 * Only used when {@link SSRNode#stochastic} is `false`. When `true`, the node outputs the
+		 * reflected radiance premultiplied by its coverage in RGB and the coverage in alpha, without
+		 * a BRDF applied. Intended for `builtinIndirectSpecularContext()`.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.radiance = radiance;
 
 		/**
 		 * The resolution scale. Valid values are in the range
@@ -922,9 +934,19 @@ class SSRNode extends Node {
 
 				viewReflectDir = reflect( viewIncidentDir, viewNormal ).normalize().toVar();
 
-				// directional specular albedo, the weight the material gives its environment radiance
-				const dfg = DFGLUT( { roughness, dotNV: dot( viewNormal, V ).clamp() } ).toConst();
-				finalSampleWeight = EnvironmentBRDF_MultiScattering( { specularColor: f0, specularF90: f90, dfg } ).toConst();
+				if ( this.radiance === true ) {
+
+					// the material applies its BRDF
+					finalSampleWeight = float( 1 );
+
+				} else {
+
+					// directional specular albedo, the weight the material gives its environment radiance
+					const dfg = DFGLUT( { roughness, dotNV: dot( viewNormal, V ).clamp() } ).toConst();
+					finalSampleWeight = EnvironmentBRDF_MultiScattering( { specularColor: f0, specularF90: f90, dfg } ).toConst();
+
+				}
+
 				specDominantFactor = float( 1 );
 
 			} else {
@@ -1151,17 +1173,21 @@ class SSRNode extends Node {
 					if ( this.stochastic === true ) applyHitEdgeFade( reflectColor, uvS, hitBorderWidth );
 
 					let weightedColor = reflectColor.rgb.mul( finalSampleWeight );
+					let alpha = worldDistance;
 
 					if ( this.stochastic === false ) {
 
 						// the mirror path fades hits out toward maxDistance
 						const ratio = float( 1 ).sub( distancePointPlane.div( this.maxDistance ) ).toVar();
-						weightedColor = weightedColor.mul( ratio.mul( ratio ) );
+						const fade = ratio.mul( ratio ).toConst();
+						weightedColor = weightedColor.mul( fade );
+
+						if ( this.radiance === true ) alpha = fade;
 
 					}
 
 					hit.assign( 1 );
-					output.assign( vec4( weightedColor, worldDistance ) );
+					output.assign( vec4( weightedColor, alpha ) );
 
 				} );
 
@@ -1190,6 +1216,8 @@ class SSRNode extends Node {
 
 			// scale the reflection color by the user-controlled intensity
 			output.rgb.mulAssign( this.intensity );
+
+			if ( this.stochastic === false && this.radiance === true ) output.a.mulAssign( this.intensity );
 
 			return output.max( 0 );
 

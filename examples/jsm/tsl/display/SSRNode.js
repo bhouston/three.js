@@ -1,4 +1,4 @@
-import { DFGLUT, EnvironmentBRDF_MultiScattering, Fn, If, cross, distance, dot, float, getViewPosition, int, luminance, max, min, mix, mul, nodeObject, normalize, passTexture, reference, reflect, sub, texture, textureSize, trunc, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { DFGLUT, EnvironmentBRDF_MultiScattering, Fn, If, cross, distance, dot, float, getViewPosition, int, luminance, max, min, mix, mul, nodeObject, normalize, passTexture, reference, reflect, replaceDefaultUV, sub, texture, textureSize, trunc, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
 import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Node, Vector2, Vector3 } from 'three/webgpu';
 import { bindAnalyticNoise } from '../utils/RNoise.js';
 import { ENV_RAY_LENGTH, getSpecularDominantFactor, ggxReflectionSample } from '../utils/SpecularHelpers.js';
@@ -486,9 +486,24 @@ class SSRNode extends Node {
 
 			const mips = this._blurRenderTarget.texture.mipmaps.length - 1;
 			const r = this.roughnessNode;
-			const lod = r.mul( r ).mul( mips ).clamp( 0, mips );
+			const getLod = ( roughness ) => roughness.mul( roughness ).mul( mips ).clamp( 0, mips );
 
-			blurredTextureNode = passTexture( this, this._blurRenderTarget.texture ).level( lod );
+			blurredTextureNode = passTexture( this, this._blurRenderTarget.texture ).level( getLod( r ) );
+
+			const sample = blurredTextureNode.sample;
+
+			// the mip level must follow the roughness at the sampled uv
+			blurredTextureNode.sample = function ( uvNode ) {
+
+				const node = sample.call( this, uvNode );
+				const roughness = r.isSampleNode ? r.sample( node.uvNode ) : replaceDefaultUV( node.uvNode, r.isolate().setParent( false ) );
+
+				node.levelNode = getLod( roughness );
+				node.sample = this.sample;
+
+				return node;
+
+			};
 
 		}
 

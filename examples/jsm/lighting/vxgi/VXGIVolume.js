@@ -409,11 +409,12 @@ class VXGIVolume {
 
 	/**
 	 * Gathers one bounce from the current radiance, so repeated calls converge to infinite bounces.
-	 * Can only be called after the first update.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 */
 	bounce( renderer ) {
+
+		if ( this._allocated === false ) return;
 
 		const kernels = this._getKernels();
 		const index = 1 - this._radianceIndex;

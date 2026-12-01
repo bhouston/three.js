@@ -36,7 +36,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinGIContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, uniform, builtinGIContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
@@ -209,8 +209,13 @@
 				scene.add( pointLight );
 
 				// Ambient light
-				const ambientLight = new THREE.AmbientLight( '#0c0c0c' );
+				const ambientLight = new THREE.AmbientLight( 0xffffff, 0.004 );
 				scene.add( ambientLight );
+
+				// the ambient light as environment radiance of the solve
+
+				const ambientRadiance = uniform( new THREE.Color() );
+				const environment = () => ambientRadiance;
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -219,9 +224,22 @@
 				const params = {
 					output: 0,
 					debug: 0,
+					environment: true,
 					lightX: 0,
 					lightZ: 0
 				};
+
+				function updateAmbient() {
+
+					ambientRadiance.value.copy( ambientLight.color ).multiplyScalar( ambientLight.intensity / Math.PI );
+
+					giPass.volume.environment = params.environment ? environment : null;
+					giPass.lightingNeedsUpdate = true;
+					ambientLight.visible = ! params.environment;
+
+				}
+
+				updateAmbient();
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
@@ -236,7 +254,11 @@
 				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
+				gui.add( params, 'environment' ).name( 'ambient in solve' ).onChange( updateAmbient );
+				gui.add( ambientLight, 'intensity', 0, 10, 0.01 ).name( 'ambient intensity' ).onChange( updateAmbient );
+				gui.add( pointLight.position, 'x', - 8, 8 ).name( 'light x' );
+				gui.add( pointLight.position, 'z', - 8, 8 ).name( 'light z' );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 

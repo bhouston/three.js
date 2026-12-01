@@ -231,10 +231,11 @@ class VXGINode extends Node {
 		this._material = new NodeMaterial();
 		this._material.name = 'VXGI';
 
-		// the shared context of the last build and the directional setting the material was built with
+		// the shared context of the last build and the settings the material was built with
 
 		this._sharedContext = null;
 		this._directional = null;
+		this._environment = null;
 
 		this._aoNode = passTexture( this, aoTexture );
 		this._giNode = passTexture( this, giTexture );
@@ -242,20 +243,19 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
+	 * Whether light bounces more than once. See {@link VXGIVolume#multiBounce}.
 	 *
-	 * @type {number}
+	 * @type {boolean}
 	 */
-	get bounces() {
+	get multiBounce() {
 
-		return this.volume.bounces;
+		return this.volume.multiBounce;
 
 	}
 
-	set bounces( value ) {
+	set multiBounce( value ) {
 
-		this.volume.bounces = value;
-		this.volume.lightingNeedsUpdate = true;
+		this.volume.multiBounce = value;
 
 	}
 
@@ -368,9 +368,9 @@ class VXGINode extends Node {
 
 		this.volume.update( renderer, this.scene );
 
-		// the sampling code depends on the volume's directional setting
+		// the sampling code depends on the volume's directional setting and environment
 
-		if ( this._sharedContext !== null && this._directional !== this.volume.directionalRadiance ) {
+		if ( this._sharedContext !== null && ( this._directional !== this.volume.directionalRadiance || this._environment !== this.volume.environment ) ) {
 
 			this._setupMaterial();
 
@@ -441,7 +441,8 @@ class VXGINode extends Node {
 
 		const trace = createConeTracer( volume, {
 			radianceNode: volume.radianceNode,
-			directionalNode: directional === true ? volume.directionalNode : null
+			directionalNode: directional === true ? volume.directionalNode : null,
+			environment: this._environment = volume.environment
 		} );
 
 		const gi = Fn( () => {

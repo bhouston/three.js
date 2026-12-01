@@ -52,7 +52,16 @@
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
 			let camera, scene, renderer, renderPipeline, controls, timer;
-			let dirLight = null, sky = null;
+			let dirLight = null, sky = null, giPass = null;
+
+			const params = {
+				output: 0,
+				debug: 0,
+				reset: false,
+				lightAzimuth: 135,
+				lightElevation: 55,
+				lightIntensity: 100.0
+			};
 
 			const sun = new THREE.Vector3();
 
@@ -205,7 +214,7 @@
 
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+				giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
 				giPass.giIntensity.value = 1.5;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
@@ -223,14 +232,6 @@
 				renderPipeline.outputNode = traaPass;
 
 				//
-
-				const params = {
-					output: 0,
-					debug: 0,
-					lightAzimuth: 135,
-					lightElevation: 55,
-					lightIntensity: 100.0
-				};
 
 				function updateLightPosition() {
 
@@ -266,7 +267,8 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
+				effectFolder.add( giPass, 'bouncesPerFrame', 0, 4, 1 ).name( 'bounces per frame' );
+				effectFolder.add( params, 'reset' ).name( 'reset each frame' );
 				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
@@ -358,6 +360,8 @@
 
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
+
+				if ( giPass && params.reset ) giPass.volume.reset();
 
 				if ( renderPipeline ) renderPipeline.render();
 

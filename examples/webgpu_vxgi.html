@@ -52,7 +52,13 @@
 
 			}
 
-			let camera, scene, renderer, renderPipeline, controls;
+			let camera, scene, renderer, renderPipeline, controls, giPass;
+
+			const params = {
+				output: 0,
+				debug: 0,
+				reset: false
+			};
 
 			init();
 
@@ -110,7 +116,7 @@
 
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+				giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -216,13 +222,6 @@
 
 				//
 
-				const params = {
-					output: 0,
-					debug: 0,
-					lightX: 0,
-					lightZ: 0
-				};
-
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
 
@@ -236,7 +235,8 @@
 				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
+				gui.add( giPass, 'bouncesPerFrame', 0, 4, 1 ).name( 'bounces per frame' );
+				gui.add( params, 'reset' ).name( 'reset each frame' );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
@@ -292,6 +292,8 @@
 			function animate() {
 
 				controls.update();
+
+				if ( params.reset ) giPass.volume.reset();
 
 				renderPipeline.render();
 

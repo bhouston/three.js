@@ -242,19 +242,19 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Whether light bounces more than once. See {@link VXGIVolume#multiBounce}.
+	 * Number of bounces gathered per frame. See {@link VXGIVolume#bouncesPerFrame}.
 	 *
-	 * @type {boolean}
+	 * @type {number}
 	 */
-	get multiBounce() {
+	get bouncesPerFrame() {
 
-		return this.volume.multiBounce;
+		return this.volume.bouncesPerFrame;
 
 	}
 
-	set multiBounce( value ) {
+	set bouncesPerFrame( value ) {
 
-		this.volume.multiBounce = value;
+		this.volume.bouncesPerFrame = value;
 
 	}
 

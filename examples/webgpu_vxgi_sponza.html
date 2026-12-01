@@ -294,7 +294,7 @@
 					dirLight.intensity = value;
 
 				} );
-				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' ).onChange( updateAmbient );
+				lightingFolder.add( ambientLight, 'intensity', 0, 10, 0.01 ).name( 'Ambient Intensity' ).onChange( updateAmbient );
 				lightingFolder.add( params, 'environment' ).name( 'Ambient In Solve' ).onChange( updateAmbient );
 
 				function updatePostprocessing() {

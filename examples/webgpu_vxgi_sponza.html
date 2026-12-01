@@ -266,7 +266,7 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				effectFolder.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
 				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 

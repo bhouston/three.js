@@ -236,7 +236,7 @@
 				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 

@@ -242,20 +242,19 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
+	 * Whether light bounces more than once. See {@link VXGIVolume#multiBounce}.
 	 *
-	 * @type {number}
+	 * @type {boolean}
 	 */
-	get bounces() {
+	get multiBounce() {
 
-		return this.volume.bounces;
+		return this.volume.multiBounce;
 
 	}
 
-	set bounces( value ) {
+	set multiBounce( value ) {
 
-		this.volume.bounces = value;
-		this.volume.lightingNeedsUpdate = true;
+		this.volume.multiBounce = value;
 
 	}
 

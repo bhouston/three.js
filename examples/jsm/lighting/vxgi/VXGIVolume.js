@@ -49,7 +49,7 @@ class MipStorageTexture3DNode extends StorageTexture3DNode {
 
 /**
  * Holds the voxel representation of a scene for {@link VXGINode}: an anisotropic opacity
- * mip chain, a direct radiance volume and a radiance volume with cached bounces.
+ * mip chain, a direct radiance volume and a radiance volume with the bounced light.
  *
  * The representation is a dense variant of the pre-filtered voxel hierarchy of Crassin et al. 2011
  * (a dense mip chain instead of a sparse octree, which keeps cone samples to two texture fetches):
@@ -123,12 +123,13 @@ class VXGIVolume {
 		this.layers = new Layers();
 
 		/**
-		 * Number of cached indirect bounces stored in the volume. Should be in the range `[0, 2]`.
+		 * Whether one bounce is gathered every frame from the radiance of the previous frame, which
+		 * converges to infinite bounces. If `false`, the volume only holds the direct radiance.
 		 *
-		 * @type {number}
-		 * @default 1
+		 * @type {boolean}
+		 * @default true
 		 */
-		this.bounces = 1;
+		this.multiBounce = true;
 
 		/**
 		 * Triangles with a lower opacity are not voxelized.
@@ -308,6 +309,7 @@ class VXGIVolume {
 		this._pingPongDirectionalTexture = null;
 		this._normalTexture = null;
 		this._directional = false;
+		this._radianceIndex = 0;
 
 		this._occupancyAttribute = null;
 		this._triangleIdAttribute = null;
@@ -384,11 +386,12 @@ class VXGIVolume {
 
 		const lightKey = this._collectLights( renderer, scene );
 		const lightingChanged = this.lightingNeedsUpdate === true || lightKey !== this._lightKey;
+		const inject = lightingChanged === true || this._lightingPending === true;
 
-		if ( lightingChanged === true || this._lightingPending === true ) {
+		if ( inject === true || this.multiBounce === true ) {
 
 			this._lightKey = lightKey;
-			this._updateLighting( renderer );
+			this._updateLighting( renderer, inject );
 
 			this.lightingNeedsUpdate = false;
 			this._lightingPending = lightingChanged === true && this._lightShadows.some( ( shadowTexture ) => shadowTexture !== null );
@@ -700,7 +703,7 @@ class VXGIVolume {
 
 		// injection parameters that are baked into the cached radiance
 
-		key += `|${ this.bounces },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
+		key += `|${ this.multiBounce },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
 
 		// the inject kernels are specialized for the set of lights and their shadow maps
 
@@ -710,39 +713,37 @@ class VXGIVolume {
 
 	}
 
-	_updateLighting( renderer ) {
+	_updateLighting( renderer, inject ) {
 
 		const kernels = this._getKernels();
-		const bounces = Math.max( 0, Math.round( this.bounces ) );
+		const multiBounce = this.multiBounce === true;
 
-		// the ping-pong order is chosen so the final result always ends up in `radianceTexture`
+		// the bounce gathers the previous result from the other radiance texture
 
-		let index = bounces % 2;
+		const index = multiBounce ? 1 - this._radianceIndex : 0;
 
-		if ( kernels.inject[ index ] === null || kernels.injectKey[ index ] !== this._lightsKey ) {
+		if ( inject === true ) {
 
-			if ( kernels.inject[ index ] !== null ) kernels.inject[ index ].dispose();
+			if ( kernels.inject[ index ] === null || kernels.injectKey[ index ] !== this._lightsKey ) {
 
-			kernels.inject[ index ] = this._createInjectKernel( renderer, index );
-			kernels.injectKey[ index ] = this._lightsKey;
+				if ( kernels.inject[ index ] !== null ) kernels.inject[ index ].dispose();
+
+				kernels.inject[ index ] = this._createInjectKernel( renderer, index );
+				kernels.injectKey[ index ] = this._lightsKey;
+
+			}
+
+			renderer.compute( kernels.inject[ index ] );
 
 		}
 
-		renderer.compute( kernels.inject[ index ] );
+		if ( multiBounce === true ) renderer.compute( kernels.bounce[ index ] );
 
 		for ( const kernel of kernels.radianceMips[ index ] ) renderer.compute( kernel );
 
-		for ( let i = 0; i < bounces; i ++ ) {
-
-			const target = 1 - index;
-
-			renderer.compute( kernels.bounce[ target ] );
-
-			for ( const kernel of kernels.radianceMips[ target ] ) renderer.compute( kernel );
-
-			index = target;
-
-		}
+		this._radianceIndex = index;
+		this.radianceNode.value = this._getRadianceTexture( index );
+		if ( this._directional === true ) this.directionalNode.value = this._getDirectionalTexture( index );
 
 	}
 

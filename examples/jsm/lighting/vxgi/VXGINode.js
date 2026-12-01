@@ -22,7 +22,7 @@ let _rendererState;
  * - Compared to `SSGINode` it is free of screen-space artifacts and provides noticeably more
  *   consistent lighting, since off-screen surfaces and thin occluders contribute.
  *   However, it is less dynamic: objects should stay static, because geometry changes require
- *   a re-voxelization (`needsUpdate = true`) which is too expensive for per-frame animation.
+ *   a re-voxelization (`volume.needsUpdate = true`) which is too expensive for per-frame animation.
  * - Compared to `LightProbeGrid` it supports dynamic lighting without a new baking process and
  *   produces a better overall lighting quality with less light bleeding. However, it is more
  *   expensive and therefore less suitable for performance restricted use cases.
@@ -91,7 +91,7 @@ class VXGINode extends Node {
 		this.camera = camera;
 
 		/**
-		 * The voxel volume. Use it to configure bounds, layers and bounces.
+		 * The voxel volume. Use it to configure bounds and layers.
 		 *
 		 * @type {VXGIVolume}
 		 */
@@ -238,77 +238,6 @@ class VXGINode extends Node {
 
 		this._aoNode = passTexture( this, aoTexture );
 		this._giNode = passTexture( this, giTexture );
-
-	}
-
-	/**
-	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
-	 *
-	 * @type {number}
-	 */
-	get bounces() {
-
-		return this.volume.bounces;
-
-	}
-
-	set bounces( value ) {
-
-		this.volume.bounces = value;
-		this.volume.lightingNeedsUpdate = true;
-
-	}
-
-	/**
-	 * Whether the coarser radiance levels are filtered directionally to reduce light bleeding
-	 * through thin walls and floors. Off by default since it costs memory and performance.
-	 * See {@link VXGIVolume#directionalRadiance}.
-	 *
-	 * @type {boolean}
-	 */
-	get directionalRadiance() {
-
-		return this.volume.directionalRadiance;
-
-	}
-
-	set directionalRadiance( value ) {
-
-		this.volume.directionalRadiance = value;
-
-	}
-
-	/**
-	 * Set to `true` to re-voxelize the scene in the next frame.
-	 *
-	 * @type {boolean}
-	 */
-	get needsUpdate() {
-
-		return this.volume.needsUpdate;
-
-	}
-
-	set needsUpdate( value ) {
-
-		this.volume.needsUpdate = value;
-
-	}
-
-	/**
-	 * Set to `true` to re-inject lighting in the next frame.
-	 *
-	 * @type {boolean}
-	 */
-	get lightingNeedsUpdate() {
-
-		return this.volume.lightingNeedsUpdate;
-
-	}
-
-	set lightingNeedsUpdate( value ) {
-
-		this.volume.lightingNeedsUpdate = value;
 
 	}
 

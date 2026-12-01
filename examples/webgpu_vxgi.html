@@ -52,7 +52,8 @@
 
 			}
 
-			let camera, scene, renderer, renderPipeline, controls;
+			let camera, scene, renderer, renderPipeline, controls, volume;
+			let lightNeedsUpdate = true;
 
 			init();
 
@@ -111,6 +112,11 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+
+				// the light is injected once and a bounce is gathered per frame, see animate()
+
+				volume = giPass.volume;
+				volume.autoUpdate = false;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -206,6 +212,8 @@
 				pointLight.castShadow = true;
 				pointLight.shadow.mapSize.width = 1024;
 				pointLight.shadow.mapSize.height = 1024;
+				pointLight.shadow.autoUpdate = false; // the scene is static
+				pointLight.shadow.needsUpdate = true;
 				scene.add( pointLight );
 
 				// Ambient light
@@ -236,8 +244,7 @@
 				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
+				gui.add( volume, 'directionalRadiance' ).name( 'directional radiance' ).onChange( () => lightNeedsUpdate = true );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				function updatePostprocessing() {
@@ -294,6 +301,17 @@
 				controls.update();
 
 				renderPipeline.render();
+
+				// the shadow maps are rendered with the scene, so the light is injected afterwards
+
+				if ( lightNeedsUpdate === true ) {
+
+					volume.injectLight( renderer, scene );
+					lightNeedsUpdate = false;
+
+				}
+
+				volume.bounce( renderer );
 
 			}
 

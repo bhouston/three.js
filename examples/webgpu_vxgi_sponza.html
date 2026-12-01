@@ -52,7 +52,8 @@
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
 			let camera, scene, renderer, renderPipeline, controls, timer;
-			let dirLight = null, sky = null;
+			let dirLight = null, sky = null, volume = null;
+			let lightNeedsUpdate = true;
 
 			const sun = new THREE.Vector3();
 
@@ -206,6 +207,12 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+
+				// the light is injected when it changes and a bounce is gathered per frame, see animate()
+
+				volume = giPass.volume;
+				volume.autoUpdate = false;
+
 				giPass.giIntensity.value = 1.5;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
@@ -244,6 +251,8 @@
 					dirLight.position.copy( dirLight.target.position ).addScaledVector( sun, lightBaseDistance );
 					dirLight.target.updateMatrixWorld();
 
+					lightNeedsUpdate = true;
+
 				}
 
 				updateLightPosition();
@@ -266,7 +275,7 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
+				effectFolder.add( volume, 'directionalRadiance' ).name( 'directional radiance' ).onChange( () => lightNeedsUpdate = true );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
@@ -275,6 +284,7 @@
 				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
 
 					dirLight.intensity = value;
+					lightNeedsUpdate = true;
 
 				} );
 				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
@@ -358,7 +368,20 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( renderPipeline ) renderPipeline.render();
+				if ( ! renderPipeline ) return;
+
+				renderPipeline.render();
+
+				// the shadow maps are rendered with the scene, so the light is injected afterwards
+
+				if ( lightNeedsUpdate === true ) {
+
+					volume.injectLight( renderer, scene );
+					lightNeedsUpdate = false;
+
+				}
+
+				volume.bounce( renderer );
 
 			}
 

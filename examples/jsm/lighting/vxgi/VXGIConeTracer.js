@@ -79,18 +79,19 @@ export function sampleDirectional( volume, directionalNode, uvw, level, directio
  * composited front-to-back with the emission-absorption model, the opacity of a sample is
  * corrected for the step size and the anisotropic opacity (and, if given, the directional
  * radiance) is interpolated from the three directional values closest to the cone direction.
- * Cones leaving the volume gather nothing.
+ * Cones leaving the volume gather the environment, if given.
  *
  * @param {VXGIVolume} volume - The volume to trace.
  * @param {Object} [options={}] - Options.
  * @param {?TextureNode} [options.radianceNode=null] - The radiance texture node to gather from. If `null`, only occlusion is computed.
  * @param {?Texture3DNode} [options.directionalNode=null] - The directional radiance texture node of the coarser levels, see {@link VXGIVolume#directionalRadiance}. If `null`, the coarser levels are gathered from the radiance node's mips.
+ * @param {?Function} [options.environment=null] - The environment radiance as a function of the cone direction, see {@link VXGIVolume#environment}.
  * @param {number} [options.maxSteps=128] - Upper bound of steps per cone.
  * @return {Function} A function `( origin, direction, tanHalfAngle, maxDistance, aoDistance = null ) => { color, alpha, ao }`. AO is only computed if `aoDistance` is given.
  */
 export function createConeTracer( volume, options = {} ) {
 
-	const { radianceNode = null, directionalNode = null, maxSteps = 128 } = options;
+	const { radianceNode = null, directionalNode = null, environment = null, maxSteps = 128 } = options;
 
 	const opacityNode = volume.opacityNode;
 	const boundsMin = volume.boundsMinNode;
@@ -186,6 +187,10 @@ export function createConeTracer( volume, options = {} ) {
 			} );
 
 		} );
+
+		// the unoccluded part of the cone sees the environment
+
+		if ( radianceNode !== null && environment !== null ) color.addAssign( environment( direction ).mul( alpha.oneMinus() ) );
 
 		return { color, alpha, ao };
 

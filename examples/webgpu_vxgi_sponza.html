@@ -38,7 +38,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinGIContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, uniform, builtinGIContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
@@ -224,9 +224,15 @@
 
 				//
 
+				// the ambient light as environment radiance of the solve
+
+				const ambientRadiance = uniform( new THREE.Color() );
+				const environment = () => ambientRadiance;
+
 				const params = {
 					output: 0,
 					debug: 0,
+					environment: false,
 					lightAzimuth: 135,
 					lightElevation: 55,
 					lightIntensity: 100.0
@@ -246,7 +252,18 @@
 
 				}
 
+				function updateAmbient() {
+
+					ambientRadiance.value.copy( ambientLight.color ).multiplyScalar( ambientLight.intensity / Math.PI );
+
+					giPass.volume.environment = params.environment ? environment : null;
+					giPass.lightingNeedsUpdate = true;
+					ambientLight.visible = ! params.environment;
+
+				}
+
 				updateLightPosition();
+				updateAmbient();
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
@@ -266,7 +283,7 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				effectFolder.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
 				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
@@ -278,7 +295,8 @@
 					dirLight.intensity = value;
 
 				} );
-				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
+				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' ).onChange( updateAmbient );
+				lightingFolder.add( params, 'environment' ).name( 'Ambient In Solve' ).onChange( updateAmbient );
 
 				function updatePostprocessing() {
 

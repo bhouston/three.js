@@ -212,6 +212,8 @@
 				pointLight.castShadow = true;
 				pointLight.shadow.mapSize.width = 1024;
 				pointLight.shadow.mapSize.height = 1024;
+				pointLight.shadow.autoUpdate = false; // the scene is static
+				pointLight.shadow.needsUpdate = true;
 				scene.add( pointLight );
 
 				// Ambient light

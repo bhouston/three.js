@@ -159,6 +159,7 @@
 				scene.add( dirLight.target );
 				dirLight.castShadow = true;
 				dirLight.shadow.mapSize.setScalar( 2048 );
+				dirLight.shadow.autoUpdate = false; // updated when the light changes
 				const shadowExtent = Math.max( modelSize.x, modelSize.z ) * 0.7;
 				dirLight.shadow.camera.left = - shadowExtent;
 				dirLight.shadow.camera.right = shadowExtent;
@@ -251,6 +252,7 @@
 					dirLight.position.copy( dirLight.target.position ).addScaledVector( sun, lightBaseDistance );
 					dirLight.target.updateMatrixWorld();
 
+					dirLight.shadow.needsUpdate = true;
 					lightNeedsUpdate = true;
 
 				}

@@ -124,7 +124,7 @@ class VXGIVolume {
 
 		/**
 		 * Whether every update injects the lights and gathers one bounce. Set to `false` for static
-		 * lighting and call {@link VXGIVolume#inject} and {@link VXGIVolume#bounce} manually.
+		 * lighting and call {@link VXGIVolume#injectLight} and {@link VXGIVolume#bounce} manually.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -366,13 +366,13 @@ class VXGIVolume {
 
 		if ( this.needsUpdate === true || this._allocated === false || this._directional !== this.directionalRadiance ) {
 
-			this.voxelize( renderer, scene );
+			this.voxelizeScene( renderer, scene );
 
 		}
 
 		if ( this.autoUpdate === true ) {
 
-			this.inject( renderer, scene );
+			this.injectLight( renderer, scene );
 			this.bounce( renderer );
 
 		}
@@ -387,7 +387,7 @@ class VXGIVolume {
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
 	 */
-	inject( renderer, scene ) {
+	injectLight( renderer, scene ) {
 
 		if ( this._allocated === false ) return;
 
@@ -448,7 +448,7 @@ class VXGIVolume {
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
 	 */
-	voxelize( renderer, scene ) {
+	voxelizeScene( renderer, scene ) {
 
 		this.needsUpdate = false;
 

@@ -36,7 +36,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinGIContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, uniform, builtinGIContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
@@ -212,6 +212,14 @@
 				const ambientLight = new THREE.AmbientLight( '#0c0c0c' );
 				scene.add( ambientLight );
 
+				// the ambient light as environment radiance of the solve
+
+				const ambientRadiance = uniform( ambientLight.color.clone().multiplyScalar( ambientLight.intensity / Math.PI ) );
+				const environment = () => ambientRadiance;
+
+				giPass.volume.environment = environment;
+				ambientLight.visible = false;
+
 				window.addEventListener( 'resize', onWindowResize );
 
 				//
@@ -219,6 +227,7 @@
 				const params = {
 					output: 0,
 					debug: 0,
+					environment: true,
 					lightX: 0,
 					lightZ: 0
 				};
@@ -237,6 +246,12 @@
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'multiBounce' ).name( 'multi-bounce' );
+				gui.add( params, 'environment' ).name( 'ambient in solve' ).onChange( ( value ) => {
+
+					giPass.volume.environment = value ? environment : null;
+					ambientLight.visible = ! value;
+
+				} );
 				gui.add( pointLight.position, 'x', - 8, 8 ).name( 'light x' );
 				gui.add( pointLight.position, 'z', - 8, 8 ).name( 'light z' );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );

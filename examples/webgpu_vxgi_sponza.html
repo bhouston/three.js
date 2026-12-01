@@ -206,7 +206,6 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
-				giPass.giIntensity.value = 1.5;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -232,7 +231,7 @@
 				const params = {
 					output: 0,
 					debug: 0,
-					environment: false,
+					environment: true,
 					lightAzimuth: 135,
 					lightElevation: 55,
 					lightIntensity: 100.0

@@ -229,8 +229,7 @@
 					debug: 0,
 					lightAzimuth: 135,
 					lightElevation: 55,
-					lightIntensity: 100.0,
-					reset: () => giPass.volume.reset()
+					lightIntensity: 100.0
 				};
 
 				function updateLightPosition() {
@@ -267,9 +266,7 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bouncesPerFrame', 0, 4, 1 ).name( 'bounces/frame' );
-				effectFolder.add( params, 'reset' ).name( 'Reset Accumulation' );
-				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
+				effectFolder.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );

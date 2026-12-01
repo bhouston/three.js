@@ -220,8 +220,7 @@
 					output: 0,
 					debug: 0,
 					lightX: 0,
-					lightZ: 0,
-					reset: () => giPass.volume.reset()
+					lightZ: 0
 				};
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
@@ -237,9 +236,7 @@
 				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'bouncesPerFrame', 0, 4, 1 ).name( 'bounces/frame' );
-				gui.add( params, 'reset' ).name( 'Reset Accumulation' );
-				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
+				gui.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				function updatePostprocessing() {

@@ -123,12 +123,13 @@ class VXGIVolume {
 		this.layers = new Layers();
 
 		/**
-		 * Number of bounces gathered in every update, see {@link VXGIVolume#bounce}.
+		 * Whether every update injects the lights and gathers one bounce. Set to `false` for static
+		 * lighting and call {@link VXGIVolume#inject} and {@link VXGIVolume#bounce} manually.
 		 *
-		 * @type {number}
-		 * @default 1
+		 * @type {boolean}
+		 * @default true
 		 */
-		this.bouncesPerFrame = 1;
+		this.autoUpdate = true;
 
 		/**
 		 * Triangles with a lower opacity are not voxelized.
@@ -165,15 +166,6 @@ class VXGIVolume {
 		 * @default true
 		 */
 		this.needsUpdate = true;
-
-		/**
-		 * Set to `true` to re-inject lighting in the next update. Changes of the lights and of the
-		 * injection parameters are detected automatically, so this is rarely needed.
-		 *
-		 * @type {boolean}
-		 * @default true
-		 */
-		this.lightingNeedsUpdate = true;
 
 		/**
 		 * Maximum cone length in world units. `0` means unbounded.
@@ -309,7 +301,6 @@ class VXGIVolume {
 		this._normalTexture = null;
 		this._directional = false;
 		this._radianceIndex = 0;
-		this._reset = false;
 
 		this._occupancyAttribute = null;
 		this._triangleIdAttribute = null;
@@ -325,8 +316,6 @@ class VXGIVolume {
 		for ( let i = 0; i < this.maxLights * 4; i ++ ) this._lightsArray.push( new Vector4() );
 		this._lightsNode = uniformArray( this._lightsArray, 'vec4' );
 		this._lightCountNode = uniform( 0, 'uint' );
-		this._lightKey = '';
-		this._lightingPending = false;
 
 		// per light slot: type, shadow map (2D depth or cube depth) and its matrix / bias / near / far
 
@@ -361,8 +350,8 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Updates the volume if required. Voxelizes the scene when `needsUpdate` is set and re-injects
-	 * lighting when `lightingNeedsUpdate` is set or a light has changed.
+	 * Updates the volume: voxelizes the scene when `needsUpdate` is set, then injects the lights
+	 * and gathers one bounce when `autoUpdate` is set.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
@@ -377,38 +366,53 @@ class VXGIVolume {
 
 		if ( this.needsUpdate === true || this._allocated === false || this._directional !== this.directionalRadiance ) {
 
-			this._voxelize( renderer, scene );
-
-			this.needsUpdate = false;
-			this.lightingNeedsUpdate = true;
+			this.voxelize( renderer, scene );
 
 		}
 
-		const lightKey = this._collectLights( renderer, scene );
-		const lightingChanged = this.lightingNeedsUpdate === true || lightKey !== this._lightKey;
-		const bounces = this.bouncesPerFrame;
+		if ( this.autoUpdate === true ) {
 
-		if ( lightingChanged === true || this._lightingPending === true || this._reset === true ) {
-
-			// without a bounce the injected radiance has to replace the result
-
-			this._lightKey = lightKey;
-			this._inject( renderer, this._reset === true || bounces === 0 );
-
-			this._reset = false;
-			this.lightingNeedsUpdate = false;
-			this._lightingPending = lightingChanged === true && this._lightShadows.some( ( shadowTexture ) => shadowTexture !== null );
+			this.inject( renderer, scene );
+			this.bounce( renderer );
 
 		}
-
-		for ( let i = 0; i < bounces; i ++ ) this.bounce( renderer );
 
 		RendererUtils.restoreRendererState( renderer, _rendererState );
 
 	}
 
 	/**
-	 * Gathers one bounce from the current radiance, so repeated calls converge to infinite bounces.
+	 * Computes the direct radiance of the voxels from the scene's lights and their shadow maps.
+	 *
+	 * @param {Renderer} renderer - The renderer.
+	 * @param {Scene} scene - The scene.
+	 */
+	inject( renderer, scene ) {
+
+		if ( this._allocated === false ) return;
+
+		this._collectLights( renderer, scene );
+
+		const kernels = this._getKernels();
+
+		// the kernel is specialized for the set of lights and their shadow maps
+
+		if ( kernels.injectKey !== this._lightsKey ) {
+
+			if ( kernels.inject !== null ) kernels.inject.dispose();
+
+			kernels.inject = this._createInjectKernel( renderer );
+			kernels.injectKey = this._lightsKey;
+
+		}
+
+		renderer.compute( kernels.inject );
+
+	}
+
+	/**
+	 * Gathers one bounce: the radiance becomes the direct radiance plus the light gathered from
+	 * the previous radiance, so repeated calls converge to infinite bounces.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 */
@@ -430,15 +434,6 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Restarts the bounced light from the direct radiance in the next update.
-	 */
-	reset() {
-
-		this._reset = true;
-
-	}
-
-	/**
 	 * Frees internal resources.
 	 */
 	dispose() {
@@ -447,9 +442,15 @@ class VXGIVolume {
 
 	}
 
-	// geometry
+	/**
+	 * Voxelizes the meshes of the scene into the opacity volume.
+	 *
+	 * @param {Renderer} renderer - The renderer.
+	 * @param {Scene} scene - The scene.
+	 */
+	voxelize( renderer, scene ) {
 
-	_voxelize( renderer, scene ) {
+		this.needsUpdate = false;
 
 		this._exclude.clear();
 
@@ -657,7 +658,6 @@ class VXGIVolume {
 
 		const lights = this._lightsArray;
 		let count = 0;
-		let key = renderer.shadowMap.enabled ? 'S' : 'N';
 
 		this._lightTypes.length = 0;
 		this._lightShadows.length = 0;
@@ -730,46 +730,13 @@ class VXGIVolume {
 
 			}
 
-			key += `|${ type },${ l0.x.toFixed( 3 ) },${ l0.y.toFixed( 3 ) },${ l0.z.toFixed( 3 ) },${ l1.x.toFixed( 4 ) },${ l1.y.toFixed( 4 ) },${ l1.z.toFixed( 4 ) },${ l1.w },${ l2.x.toFixed( 3 ) },${ l2.y.toFixed( 3 ) },${ l2.z.toFixed( 3 ) },${ l2.w },${ l3.x.toFixed( 4 ) },${ l3.y.toFixed( 4 ) },${ shadowTexture !== null ? shadowTexture.uuid : '-' }`;
-
 			count ++;
 
 		} );
 
 		this._lightCountNode.value = count;
 
-		// injection parameters that are baked into the cached radiance
-
-		key += `|${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
-
-		// the inject kernels are specialized for the set of lights and their shadow maps
-
 		this._lightsKey = this._lightTypes.map( ( type, i ) => type + ':' + ( this._lightShadows[ i ] !== null ? this._lightShadows[ i ].uuid : '-' ) ).join( '|' );
-
-		return key;
-
-	}
-
-	_inject( renderer, reset ) {
-
-		const kernels = this._getKernels();
-
-		// a reset replaces the result, otherwise the next bounce overwrites the other radiance texture
-
-		const index = reset ? this._radianceIndex : 1 - this._radianceIndex;
-
-		if ( kernels.inject[ index ] === null || kernels.injectKey[ index ] !== this._lightsKey ) {
-
-			if ( kernels.inject[ index ] !== null ) kernels.inject[ index ].dispose();
-
-			kernels.inject[ index ] = this._createInjectKernel( renderer, index );
-			kernels.injectKey[ index ] = this._lightsKey;
-
-		}
-
-		renderer.compute( kernels.inject[ index ] );
-
-		if ( reset === true ) for ( const kernel of kernels.radianceMips[ index ] ) renderer.compute( kernel );
 
 	}
 
@@ -797,8 +764,8 @@ class VXGIVolume {
 			resolve: this._createResolveKernel(),
 			opacityMips: [],
 			radianceMips: [[], []],
-			inject: [ null, null ],
-			injectKey: [ null, null ],
+			inject: null,
+			injectKey: null,
 			bounce: [ null, null ]
 		};
 
@@ -831,7 +798,7 @@ class VXGIVolume {
 
 		const { clear, voxelize, resolve, opacityMips, radianceMips, inject, bounce } = this._kernels;
 
-		for ( const kernel of [ clear, voxelize, resolve, ...opacityMips, ...radianceMips.flat(), ...inject, ...bounce ] ) {
+		for ( const kernel of [ clear, voxelize, resolve, ...opacityMips, ...radianceMips.flat(), inject, ...bounce ] ) {
 
 			if ( kernel !== null ) kernel.dispose();
 
@@ -1249,7 +1216,7 @@ class VXGIVolume {
 
 	}
 
-	_createInjectKernel( renderer, index ) {
+	_createInjectKernel( renderer ) {
 
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toReadOnly();
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toReadOnly();
@@ -1260,7 +1227,6 @@ class VXGIVolume {
 
 		const directTexture = this._directTexture;
 		const normalTexture = this._normalTexture;
-		const radianceTexture = this._getRadianceTexture( index );
 
 		const lightTypes = this._lightTypes.slice();
 		const lightShadows = this._lightShadows.slice();
@@ -1413,7 +1379,6 @@ class VXGIVolume {
 				} );
 
 				textureStore( directTexture, coords, result );
-				textureStore( radianceTexture, coords, result );
 
 				if ( encodedNormal !== null ) textureStore( normalTexture, coords, encodedNormal );
 

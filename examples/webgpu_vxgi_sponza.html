@@ -52,7 +52,8 @@
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
 			let camera, scene, renderer, renderPipeline, controls, timer;
-			let dirLight = null, sky = null;
+			let dirLight = null, sky = null, volume = null;
+			let lightNeedsUpdate = true;
 
 			const sun = new THREE.Vector3();
 
@@ -92,7 +93,7 @@
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.setAnimationLoop( animate );
 				renderer.shadowMap.enabled = true;
-				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.toneMapping = THREE.NeutralToneMapping;
 				renderer.toneMappingExposure = 1.0;
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
@@ -153,11 +154,12 @@
 				const targetY = modelCenter.y + modelSize.y * 0.2;
 				const lightBaseDistance = Math.max( modelSize.x, modelSize.z );
 
-				dirLight = new THREE.DirectionalLight( 0xfff2dc, 100.0 );
+				dirLight = new THREE.DirectionalLight( 0xfff2dc, 250.0 );
 				dirLight.target.position.set( modelCenter.x, targetY, modelCenter.z );
 				scene.add( dirLight.target );
 				dirLight.castShadow = true;
 				dirLight.shadow.mapSize.setScalar( 2048 );
+				dirLight.shadow.autoUpdate = false; // updated when the light changes
 				const shadowExtent = Math.max( modelSize.x, modelSize.z ) * 0.7;
 				dirLight.shadow.camera.left = - shadowExtent;
 				dirLight.shadow.camera.right = shadowExtent;
@@ -166,13 +168,6 @@
 				dirLight.shadow.camera.near = 0.1;
 				dirLight.shadow.camera.far = modelSize.y * 4.0;
 				scene.add( dirLight );
-
-				// A subtle ambient light fills areas that end up too dark.
-				// The respective irradiance is modulated by the AO of the GI pass.
-
-				const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );
-				scene.add( ambientLight );
-
 
 				// post processing
 
@@ -206,7 +201,11 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
-				giPass.giIntensity.value = 1.5;
+
+				// the light is injected when it changes and a bounce is gathered per frame, see animate()
+
+				volume = giPass.volume;
+				volume.autoUpdate = false;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -229,7 +228,7 @@
 					debug: 0,
 					lightAzimuth: 135,
 					lightElevation: 55,
-					lightIntensity: 100.0
+					lightIntensity: 250.0
 				};
 
 				function updateLightPosition() {
@@ -244,6 +243,9 @@
 					dirLight.position.copy( dirLight.target.position ).addScaledVector( sun, lightBaseDistance );
 					dirLight.target.updateMatrixWorld();
 
+					dirLight.shadow.needsUpdate = true;
+					lightNeedsUpdate = true;
+
 				}
 
 				updateLightPosition();
@@ -256,6 +258,12 @@
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
+				effectFolder.add( volume, 'resolution', 32, 256, 32 ).name( 'voxel resolution' ).onChange( () => {
+
+					volume.needsUpdate = true; // re-voxelize
+					lightNeedsUpdate = true;
+
+				} );
 				effectFolder.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
@@ -266,19 +274,18 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
+				effectFolder.add( volume, 'directionalRadiance' ).name( 'directional radiance' ).onChange( () => lightNeedsUpdate = true );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
 				lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
 				lightingFolder.add( params, 'lightElevation', 5, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition );
-				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
+				lightingFolder.add( params, 'lightIntensity', 0, 500, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
 
 					dirLight.intensity = value;
+					lightNeedsUpdate = true;
 
 				} );
-				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
 
 				function updatePostprocessing() {
 
@@ -359,7 +366,20 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( renderPipeline ) renderPipeline.render();
+				if ( ! renderPipeline ) return;
+
+				renderPipeline.render();
+
+				// the shadow maps are rendered with the scene, so the light is injected afterwards
+
+				if ( lightNeedsUpdate === true ) {
+
+					volume.injectLight( renderer, scene );
+					lightNeedsUpdate = false;
+
+				}
+
+				volume.bounce( renderer );
 
 			}
 

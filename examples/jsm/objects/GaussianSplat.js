@@ -661,16 +661,116 @@ function createGeometry( count ) {
 
 }
 
-/**
- * Packs two numbers as half floats into one 32-bit word, the first in the low 16 bits.
- *
- * @param {number} a - The value to pack into the low 16 bits of the 32-bit word.
- * @param {number} b - The value to pack into the high 16 bits of the 32-bit word.
- * @return {number} The U32 value that holds the two packed FP16 values.
- */
-function packHalfFloatsToUint( a, b ) {
+function isPositiveSemidefinite( a, b, c, d, e, f ) {
 
-	return ( DataUtils.toHalfFloat( a ) | ( DataUtils.toHalfFloat( b ) << 16 ) ) >>> 0;
+	if ( a < 0 || d < 0 || f < 0 ) return false;
+
+	const minor = a * d - b * b;
+
+	return minor >= 0 && a * f >= c * c && d * f >= e * e &&
+		minor * f + b * c * e + b * c * e >= a * e * e + d * c * c;
+
+}
+
+function decodeCovarianceEntry( bits, scale ) {
+
+	return Math.fround( DataUtils.fromHalfFloat( bits ) * scale );
+
+}
+
+// Try the two FP16 neighbors of each source entry and keep the closest valid
+// covariance. This changes the stored words without changing shader reconstruction.
+function repairPackedCovariance( source, scale, bits, decoded, adjacent, adjacentDecoded ) {
+
+	let activeMask = 0;
+	for ( let j = 0; j < 6; j ++ ) {
+
+		const next = bits[ j ] + 1;
+		const normalized = source[ j ] / scale;
+		const half = DataUtils.fromHalfFloat( bits[ j ] );
+		adjacent[ j ] = Math.abs( half ) < Math.abs( normalized ) ? next : bits[ j ];
+		adjacentDecoded[ j ] = decodeCovarianceEntry( adjacent[ j ], scale );
+		if ( adjacent[ j ] !== bits[ j ] ) activeMask |= 1 << j;
+
+	}
+
+	let bestMask = 0;
+	let bestError = Infinity;
+
+	// Visit only subsets of entries that have a distinct adjacent value.
+	for ( let mask = activeMask; mask !== 0; mask = ( mask - 1 ) & activeMask ) {
+
+		const a = mask & 1 ? adjacentDecoded[ 0 ] : decoded[ 0 ];
+		const b = mask & 2 ? adjacentDecoded[ 1 ] : decoded[ 1 ];
+		const c = mask & 4 ? adjacentDecoded[ 2 ] : decoded[ 2 ];
+		const d = mask & 8 ? adjacentDecoded[ 3 ] : decoded[ 3 ];
+		const e = mask & 16 ? adjacentDecoded[ 4 ] : decoded[ 4 ];
+		const f = mask & 32 ? adjacentDecoded[ 5 ] : decoded[ 5 ];
+
+		if ( isPositiveSemidefinite( a, b, c, d, e, f ) === false ) continue;
+
+		const error = ( a - source[ 0 ] ) ** 2 + ( d - source[ 3 ] ) ** 2 + ( f - source[ 5 ] ) ** 2 +
+			2 * ( ( b - source[ 1 ] ) ** 2 + ( c - source[ 2 ] ) ** 2 + ( e - source[ 4 ] ) ** 2 );
+
+		if ( error < bestError ) {
+
+			bestMask = mask;
+			bestError = error;
+
+		}
+
+	}
+
+	if ( bestMask !== 0 ) {
+
+		for ( let j = 0; j < 6; j ++ ) {
+
+			if ( bestMask & ( 1 << j ) ) bits[ j ] = adjacent[ j ];
+
+		}
+
+		return;
+
+	}
+
+	// If the nearest values cannot form a valid matrix, find a diagonal shift.
+	// A shift of twice the largest entry yields a diagonally dominant matrix.
+	const b = decoded[ 1 ], c = decoded[ 2 ], e = decoded[ 4 ];
+	let low = 0, high = 2;
+	for ( let j = 0; j <= 12; j ++ ) {
+
+		const shift = j === 0 ? high : ( low + high ) * 0.5;
+		const aBits = DataUtils.toHalfFloat( Math.min( decoded[ 0 ] / scale + shift, 65504 ) );
+		const dBits = DataUtils.toHalfFloat( Math.min( decoded[ 3 ] / scale + shift, 65504 ) );
+		const fBits = DataUtils.toHalfFloat( Math.min( decoded[ 5 ] / scale + shift, 65504 ) );
+		const a = decodeCovarianceEntry( aBits, scale );
+		const d = decodeCovarianceEntry( dBits, scale );
+		const f = decodeCovarianceEntry( fBits, scale );
+
+		if ( Number.isFinite( a + d + f ) && isPositiveSemidefinite( a, b, c, d, e, f ) ) {
+
+			high = shift;
+			bits[ 0 ] = aBits;
+			bits[ 3 ] = dBits;
+			bits[ 5 ] = fBits;
+
+		} else {
+
+			low = shift;
+
+		}
+
+	}
+
+	if ( low === 2 ) {
+
+		// The rescaled diagonal shift overflowed FP32. Retain finite variances.
+		bits[ 0 ] &= 0x7fff;
+		bits[ 3 ] &= 0x7fff;
+		bits[ 5 ] &= 0x7fff;
+		bits[ 1 ] = bits[ 2 ] = bits[ 4 ] = 0;
+
+	}
 
 }
 
@@ -683,6 +783,11 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 	const centerData = new Float32Array( count * 4 );
 	const splatData = new Uint32Array( count * 4 );
 	const sphericalHarmonicsDegree = sphericalHarmonics.degree;
+	const source = new Float64Array( 6 );
+	const bits = new Uint16Array( 6 );
+	const decoded = new Float64Array( 6 );
+	const adjacent = new Uint16Array( 6 );
+	const adjacentDecoded = new Float64Array( 6 );
 
 	for ( let i = 0; i < count; i ++ ) {
 
@@ -690,24 +795,38 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 		const i4 = i * 4;
 		const i6 = i * 6;
 
-		const c00 = covariances[ i6 ]; // covariance along x
-		const c01 = covariances[ i6 + 1 ]; // covariance from x to y
-		const c02 = covariances[ i6 + 2 ]; // covariance from x to z
-		const c11 = covariances[ i6 + 3 ]; // covariance along y
-		const c12 = covariances[ i6 + 4 ]; // covariance from y to z
-		const c22 = covariances[ i6 + 5 ]; // covariance along z
+		let scale = 0;
+		for ( let j = 0; j < 6; j ++ ) {
 
-		const scale = Math.max( Math.abs( c00 ), Math.abs( c01 ), Math.abs( c02 ), Math.abs( c11 ), Math.abs( c12 ), Math.abs( c22 ) );
-		const invScale = scale > 0 ? 1 / scale : 0;
+			const value = covariances[ i6 + j ];
+			source[ j ] = value;
+			scale = Math.max( scale, Math.abs( value ) );
+
+		}
 
 		centerData[ i4 ] = centers[ i3 ];
 		centerData[ i4 + 1 ] = centers[ i3 + 1 ];
 		centerData[ i4 + 2 ] = centers[ i3 + 2 ];
 		centerData[ i4 + 3 ] = scale;
 
-		splatData[ i4 ] = packHalfFloatsToUint( c00 * invScale, c01 * invScale );
-		splatData[ i4 + 1 ] = packHalfFloatsToUint( c02 * invScale, c11 * invScale );
-		splatData[ i4 + 2 ] = packHalfFloatsToUint( c12 * invScale, c22 * invScale );
+		const invScale = scale > 0 ? 1 / scale : 0;
+		for ( let j = 0; j < 6; j ++ ) {
+
+			bits[ j ] = DataUtils.toHalfFloat( source[ j ] * invScale );
+			decoded[ j ] = decodeCovarianceEntry( bits[ j ], scale );
+
+		}
+
+		if ( scale > 0 && Number.isFinite( scale ) &&
+			isPositiveSemidefinite( decoded[ 0 ], decoded[ 1 ], decoded[ 2 ], decoded[ 3 ], decoded[ 4 ], decoded[ 5 ] ) === false ) {
+
+			repairPackedCovariance( source, scale, bits, decoded, adjacent, adjacentDecoded );
+
+		}
+
+		splatData[ i4 ] = bits[ 0 ] | ( bits[ 1 ] << 16 );
+		splatData[ i4 + 1 ] = bits[ 2 ] | ( bits[ 3 ] << 16 );
+		splatData[ i4 + 2 ] = bits[ 4 ] | ( bits[ 5 ] << 16 );
 
 		splatData[ i4 + 3 ] = ( colors[ i4 ] |
 			colors[ i4 + 1 ] << 8 |

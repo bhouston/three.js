@@ -280,7 +280,7 @@
 				const lightingFolder = gui.addFolder( 'Light Settings' );
 				lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
 				lightingFolder.add( params, 'lightElevation', 5, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition );
-				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
+				lightingFolder.add( params, 'lightIntensity', 0, 300, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
 
 					dirLight.intensity = value;
 					lightNeedsUpdate = true;

@@ -260,6 +260,12 @@
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
+				effectFolder.add( volume, 'resolution', 32, 256, 32 ).name( 'voxel resolution' ).onChange( () => {
+
+					volume.needsUpdate = true; // re-voxelize
+					lightNeedsUpdate = true;
+
+				} );
 				effectFolder.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );

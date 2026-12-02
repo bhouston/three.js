@@ -6,7 +6,7 @@ import {
 
 import { gunzipSync } from '../libs/fflate.module.js';
 import { ZSTDDecoder } from '../libs/zstddec.module.js';
-import { SH_BAND_COMPONENTS, SH_BAND_WORDS, SH_C0, createGaussianSplatGeometry, createPackedSphericalHarmonicsBand, writeCovariance } from '../utils/GaussianSplatUtils.js';
+import { SH_BAND_COMPONENTS, SH_BAND_WORDS, SH_C0, createGaussianSplatGeometry, createPackedSphericalHarmonicsBand, createSplatColorArray, writeCovariance } from '../utils/GaussianSplatUtils.js';
 
 const SPZ_MAGIC = 0x5053474e;
 const HEADER_SIZE_BYTES = 16;
@@ -59,8 +59,8 @@ const _quaternion = [ 0, 0, 0, 0 ];
  * `sphericalHarmonics1` through `sphericalHarmonics3` packed uint32 geometry
  * attributes (`SH_BAND_WORDS[ degree ]` words per splat). Coefficients use the
  * clamped-byte encoding `( value - 128 ) / 128`, four bytes per word. Files
- * with spherical harmonics also get a float `baseColor` attribute: the RGB of
- * `color` before it is clamped to `[0, 1]`.
+ * with higher bands use a float RGBA `color` attribute with unclamped RGB.
+ * It uses half precision where Float16Array is available.
  *
  * ```js
  * const loader = new SPZLoader();
@@ -454,13 +454,10 @@ function parseSPZAttributes( {
 
 	const centers = new Float32Array( count * 3 );
 	const covariances = new Float32Array( count * 6 );
-	const colorBytes = new Uint8ClampedArray( count * 4 );
+	const rgba = createSplatColorArray( count, shDegree > 0 );
+	const colorLUT = shDegree > 0 ? BASE_COLOR_LUT : COLOR_LUT;
+	const alphaScale = shDegree > 0 ? 1 / 255 : 1;
 	const sphericalHarmonicsBands = {};
-
-	// The bands are added to the base color, so it must not be clamped first.
-	if ( shDegree > 0 ) sphericalHarmonicsBands.baseColors = new Float32Array( count * 3 );
-
-	const baseColors = sphericalHarmonicsBands.baseColors;
 
 	readCenters( positions, centers, 0, count, version, fractionalBits );
 
@@ -496,24 +493,16 @@ function parseSPZAttributes( {
 
 		writeCovariance( covariances, i * 6, sx, sy, sz, quaternion[ 0 ], quaternion[ 1 ], quaternion[ 2 ], quaternion[ 3 ] );
 
-		colorBytes[ i4 ] = COLOR_LUT[ colors[ i3 ] ];
-		colorBytes[ i4 + 1 ] = COLOR_LUT[ colors[ i3 + 1 ] ];
-		colorBytes[ i4 + 2 ] = COLOR_LUT[ colors[ i3 + 2 ] ];
-		colorBytes[ i4 + 3 ] = alphas[ i ];
-
-		if ( baseColors !== undefined ) {
-
-			baseColors[ i3 ] = BASE_COLOR_LUT[ colors[ i3 ] ];
-			baseColors[ i3 + 1 ] = BASE_COLOR_LUT[ colors[ i3 + 1 ] ];
-			baseColors[ i3 + 2 ] = BASE_COLOR_LUT[ colors[ i3 + 2 ] ];
-
-		}
+		rgba[ i4 ] = colorLUT[ colors[ i3 ] ];
+		rgba[ i4 + 1 ] = colorLUT[ colors[ i3 + 1 ] ];
+		rgba[ i4 + 2 ] = colorLUT[ colors[ i3 + 2 ] ];
+		rgba[ i4 + 3 ] = alphas[ i ] * alphaScale;
 
 	}
 
 	readSphericalHarmonics( sphericalHarmonics, 0, count, shDegree, sphericalHarmonicsBands, storedShDegree );
 
-	return createGaussianSplatGeometry( centers, covariances, colorBytes, sphericalHarmonicsBands );
+	return createGaussianSplatGeometry( centers, covariances, rgba, sphericalHarmonicsBands );
 
 }
 

@@ -47,7 +47,8 @@ import { CountingSort } from '../gpgpu/CountingSort.js';
 import {
 	SH_BAND_COMPONENTS,
 	SH_BAND_WORDS,
-	getSphericalHarmonicsDegree
+	getSphericalHarmonicsDegree,
+	isFloatSplatColorArray
 } from '../utils/GaussianSplatUtils.js';
 
 const BIN_COUNT = 4096;
@@ -56,7 +57,7 @@ const SORT_DIRECTION_THRESHOLD = 0.9995;
 const KERNEL_2D_SIZE = 0.3;
 const SPLAT_KERNEL_CUTOFF = 2;
 const COVARIANCE_FLATNESS = 1e-4;
-const MIN_RAYCAST_OPACITY = 0.2;
+const MIN_RAYCAST_ALPHA_BYTE = 51; // 0.2 * 255
 const MAX_SCREEN_SPACE_SPLAT_SIZE = 1024;
 const CLIP_XY = 1.4;
 
@@ -97,7 +98,7 @@ class GaussianSplat extends Mesh {
 	/**
 	 * Constructs a new Gaussian splat mesh.
 	 *
-	 * @param {BufferGeometry} splatGeometry - The splat geometry to render. Higher-order spherical harmonics attributes must use packed `Uint32Array` words from {@link createGaussianSplatGeometry} (`SH_BAND_WORDS[ degree ]` words per splat, four clamped-byte coefficients per word). An optional `baseColor` attribute (three floats per splat, not clamped to `[0, 1]`) is used in place of the RGB of `color`.
+	 * @param {BufferGeometry} splatGeometry - The splat geometry to render. Higher-order spherical harmonics attributes must use packed `Uint32Array` words from {@link createGaussianSplatGeometry} (`SH_BAND_WORDS[ degree ]` words per splat, four clamped-byte coefficients per word). The RGBA `color` attribute can use normalized bytes or floats with unclamped RGB and alpha in `[0, 1]`.
 	 * @param {Object} [options] - Options.
 	 * @param {boolean} [options.autoSort=true] - Whether to sort automatically in `onBeforeRender`.
 	 */
@@ -106,7 +107,6 @@ class GaussianSplat extends Mesh {
 		const positionAttribute = splatGeometry.getAttribute( 'position' );
 		const covarianceAttribute = splatGeometry.getAttribute( 'covariance' );
 		const colorAttribute = splatGeometry.getAttribute( 'color' );
-		const baseColorAttribute = splatGeometry.getAttribute( 'baseColor' );
 		const sphericalHarmonicsDegree = getSphericalHarmonicsDegree( splatGeometry );
 		const count = positionAttribute.count;
 
@@ -119,7 +119,7 @@ class GaussianSplat extends Mesh {
 			sh1: sphericalHarmonicsDegree >= 1 ? splatGeometry.getAttribute( 'sphericalHarmonics1' ).array : undefined,
 			sh2: sphericalHarmonicsDegree >= 2 ? splatGeometry.getAttribute( 'sphericalHarmonics2' ).array : undefined,
 			sh3: sphericalHarmonicsDegree >= 3 ? splatGeometry.getAttribute( 'sphericalHarmonics3' ).array : undefined
-		}, baseColorAttribute !== undefined ? baseColorAttribute.array : undefined );
+		} );
 		const localCameraPosition = uniform( new Vector3() );
 		const sphericalHarmonicsComputeNode = createSphericalHarmonicsComputeNode( buffers, localCameraPosition );
 		const sort = new CountingSort( count, { binCount: BIN_COUNT, workgroupSize: WORKGROUP_SIZE } );
@@ -526,8 +526,8 @@ class GaussianSplat extends Mesh {
 // quadratic in t whose smaller root is the near surface.
 function computeRayIntersection( positionAttribute, covarianceAttribute, colorAttribute, index, matrixWorld, raycaster, intersects, object ) {
 
-	// skip faint splats - cheapest possible rejection, a single attribute read
-	if ( colorAttribute.getW( index ) < MIN_RAYCAST_OPACITY ) {
+	// Compare the same alpha byte used for shading, including for half-float colors.
+	if ( Math.round( colorAttribute.getW( index ) * 255 ) < MIN_RAYCAST_ALPHA_BYTE ) {
 
 		return;
 
@@ -662,14 +662,14 @@ function createGeometry( count ) {
 
 }
 
-function createStorageBuffers( count, centers, covariances, colors, sphericalHarmonics, baseColors ) {
+function createStorageBuffers( count, centers, covariances, colors, sphericalHarmonics ) {
 
 	const centerData = new Float32Array( count * 4 );
 	const covarianceAData = new Float32Array( count * 4 );
 	const covarianceBData = new Float32Array( count * 4 );
 	const colorData = new Uint32Array( count );
 	const sphericalHarmonicsDegree = sphericalHarmonics.degree;
-	const hasBaseColor = baseColors !== undefined;
+	const hasFloatColor = isFloatSplatColorArray( colors );
 
 	for ( let i = 0; i < count; i ++ ) {
 
@@ -689,20 +689,24 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 		covarianceBData[ i4 ] = covariances[ i6 + 4 ];
 		covarianceBData[ i4 + 1 ] = covariances[ i6 + 5 ];
 
-		if ( hasBaseColor === true ) {
+		if ( hasFloatColor === true ) {
 
 			// The base color goes in the float slots the layout above leaves unused
 			// (center.w, covarianceB.zw), so it needs no extra storage buffer.
-			centerData[ i4 + 3 ] = baseColors[ i3 ];
-			covarianceBData[ i4 + 2 ] = baseColors[ i3 + 1 ];
-			covarianceBData[ i4 + 3 ] = baseColors[ i3 + 2 ];
+			centerData[ i4 + 3 ] = colors[ i4 ];
+			covarianceBData[ i4 + 2 ] = colors[ i4 + 1 ];
+			covarianceBData[ i4 + 3 ] = colors[ i4 + 2 ];
+			const alpha = Math.round( Math.min( 1, Math.max( 0, colors[ i4 + 3 ] ) ) * 255 );
+			colorData[ i ] = alpha << 24;
+
+		} else {
+
+			colorData[ i ] = ( colors[ i4 ] |
+				colors[ i4 + 1 ] << 8 |
+				colors[ i4 + 2 ] << 16 |
+				colors[ i4 + 3 ] << 24 ) >>> 0;
 
 		}
-
-		colorData[ i ] = ( colors[ i4 ] |
-			colors[ i4 + 1 ] << 8 |
-			colors[ i4 + 2 ] << 16 |
-			colors[ i4 + 3 ] << 24 ) >>> 0;
 
 	}
 
@@ -714,7 +718,7 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 	const buffers = {
 		count,
 		sphericalHarmonicsDegree,
-		hasBaseColor,
+		hasFloatColor,
 		webGLBuffersEnabled: false,
 		centerAttribute,
 		covarianceAAttribute,
@@ -941,9 +945,8 @@ function createMaterialNodes( buffers, sort, localCameraPosition ) {
 		const covA = buffers.covarianceARead.element( splatIndex ).toVar( 'covA' );
 		const covB = buffers.covarianceBRead.element( splatIndex ).toVar( 'covB' );
 		const color = unpackUnorm4x8( buffers.colorRead.element( splatIndex ) ).toVar( 'splatColor' );
-		// The byte color is clamped to [0, 1], which would shift the hue once
-		// the spherical harmonics are added, so prefer the unclamped base color.
-		const rgb = ( buffers.hasBaseColor === true ? vec3( buffers.centerRead.element( splatIndex ).w, covB.z, covB.w ) : color.rgb ).toVar( 'splatRgb' );
+		// Float RGB is kept unclamped until after adding the higher SH bands.
+		const rgb = ( buffers.hasFloatColor === true ? vec3( buffers.centerRead.element( splatIndex ).w, covB.z, covB.w ) : color.rgb ).toVar( 'splatRgb' );
 
 		if ( buffers.sphericalHarmonicsDegree > 0 ) {
 

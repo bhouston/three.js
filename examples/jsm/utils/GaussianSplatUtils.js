@@ -18,6 +18,8 @@ const _rotationScaleMatrix = new Matrix4();
 const _quaternion = new Quaternion();
 const _scale = new Vector3();
 const _zero = new Vector3();
+const _alphaByte = new Uint8ClampedArray( 1 );
+const SplatFloatColorArray = typeof Float16Array !== 'undefined' ? Float16Array : Float32Array;
 
 function sigmoid( value ) {
 
@@ -58,6 +60,37 @@ function writeColorBytesFromSH0( target, offset, r, g, b, a ) {
 		sh0ToLinear( b ) * 255,
 		a * 255
 	);
+
+}
+
+function createSplatColorArray( count, hasSphericalHarmonics ) {
+
+	return hasSphericalHarmonics ? new SplatFloatColorArray( count * 4 ) : new Uint8ClampedArray( count * 4 );
+
+}
+
+function isFloatSplatColorArray( colors ) {
+
+	return colors instanceof SplatFloatColorArray || colors instanceof Float32Array;
+
+}
+
+function writeColorFromSH0( target, offset, r, g, b, a ) {
+
+	if ( target.BYTES_PER_ELEMENT === 1 ) {
+
+		writeColorBytesFromSH0( target, offset, r, g, b, a );
+		return;
+
+	}
+
+	target[ offset ] = sh0ToLinear( r );
+	target[ offset + 1 ] = sh0ToLinear( g );
+	target[ offset + 2 ] = sh0ToLinear( b );
+
+	// Preserve the same alpha quantization as the byte color path.
+	_alphaByte[ 0 ] = a * 255;
+	target[ offset + 3 ] = _alphaByte[ 0 ] / 255;
 
 }
 
@@ -180,9 +213,8 @@ function getSphericalHarmonicsDegree( geometry ) {
  *
  * @param {Float32Array} centers - Splat centers.
  * @param {Float32Array} covariances - Splat covariance matrices.
- * @param {Uint8Array|Uint8ClampedArray} colors - RGBA colors.
+ * @param {Uint8Array|Uint8ClampedArray|Float16Array|Float32Array} colors - RGBA colors. Float colors hold unclamped RGB and alpha in [0, 1].
  * @param {Object} [sphericalHarmonics={}] - Optional packed SH band arrays.
- * @param {Float32Array} [sphericalHarmonics.baseColors] - The RGB of `colors` before the clamp to `[0, 1]`, three components per splat. Stored as the `baseColor` attribute, which `GaussianSplat` uses in place of the RGB of `color` so the bands are added before clamping.
  * @return {BufferGeometry} The Gaussian splat geometry.
  */
 function createGaussianSplatGeometry( centers, covariances, colors, sphericalHarmonics = {} ) {
@@ -190,7 +222,7 @@ function createGaussianSplatGeometry( centers, covariances, colors, sphericalHar
 	const geometry = new BufferGeometry();
 	geometry.setAttribute( 'position', new BufferAttribute( centers, 3 ) );
 	geometry.setAttribute( 'covariance', new BufferAttribute( covariances, 6 ) );
-	geometry.setAttribute( 'color', new BufferAttribute( colors, 4, true ) );
+	geometry.setAttribute( 'color', new BufferAttribute( colors, 4, ! isFloatSplatColorArray( colors ) ) );
 
 	const count = centers.length / 3;
 
@@ -203,20 +235,6 @@ function createGaussianSplatGeometry( centers, covariances, colors, sphericalHar
 			geometry.setAttribute( `sphericalHarmonics${ i }`, createSphericalHarmonicsAttribute( values, count, i ) );
 
 		}
-
-	}
-
-	const baseColors = sphericalHarmonics.baseColors;
-
-	if ( baseColors !== undefined ) {
-
-		if ( baseColors instanceof Float32Array === false || baseColors.length !== count * 3 ) {
-
-			throw new Error( 'THREE.createGaussianSplatGeometry: baseColors must be a Float32Array with three components per splat.' );
-
-		}
-
-		geometry.setAttribute( 'baseColor', new BufferAttribute( baseColors, 3 ) );
 
 	}
 
@@ -234,11 +252,14 @@ export {
 	SH_C0,
 	createGaussianSplatGeometry,
 	createPackedSphericalHarmonicsBand,
+	createSplatColorArray,
 	getSphericalHarmonicsDegree,
+	isFloatSplatColorArray,
 	linearToSH0,
 	sh0ToLinear,
 	sigmoid,
 	writeColorBytes,
 	writeColorBytesFromSH0,
+	writeColorFromSH0,
 	writeCovariance
 };

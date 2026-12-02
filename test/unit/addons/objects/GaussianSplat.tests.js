@@ -1,25 +1,30 @@
-import { PerspectiveCamera, RenderTarget, Scene } from 'three';
+import { PerspectiveCamera, Raycaster, RenderTarget, Scene, Vector3 } from 'three';
 
 import { GaussianSplat } from '../../../../examples/jsm/objects/GaussianSplat.js';
-import { createGaussianSplatGeometry } from '../../../../examples/jsm/utils/GaussianSplatUtils.js';
+import { createGaussianSplatGeometry, createSplatColorArray } from '../../../../examples/jsm/utils/GaussianSplatUtils.js';
 import { getSharedRenderer } from '../../src/nodes/tsl/gpu-test-utils.js';
 import { packSphericalHarmonicsBand } from '../utils/GaussianSplatTestUtils.js';
 
 // One opaque splat at the origin, large enough to cover the render target.
-// Its base color lies outside [ 0, 1 ] in red and blue, and `color` holds the
-// clamped bytes a loader would write. Seen from +Z, the band-1 coefficients
+// Its base color lies outside [ 0, 1 ] in red and blue.
+// Seen from +Z, the band-1 coefficients
 // lower red by about 0.48 and raise blue by about 0.49. The splat is
 // elliptical because a round one seen head-on is not drawn.
-function createGeometry() {
+function createFloatColors( alpha = 1 ) {
+
+	const colors = createSplatColorArray( 1, true );
+	colors.set( [ 1.3, 0.5, - 0.3, alpha ] );
+	return colors;
+
+}
+
+function createGeometry( colors = createFloatColors() ) {
 
 	return createGaussianSplatGeometry(
 		new Float32Array( [ 0, 0, 0 ] ),
 		new Float32Array( [ 100, 0, 0, 64, 0, 100 ] ),
-		new Uint8Array( [ 255, 128, 0, 255 ] ),
-		{
-			sh1: packSphericalHarmonicsBand( new Uint8Array( [ 128, 128, 128, 255, 128, 0, 128, 128, 128 ] ), 1, 1 ),
-			baseColors: new Float32Array( [ 1.3, 0.5, - 0.3 ] )
-		}
+		colors,
+		{ sh1: packSphericalHarmonicsBand( new Uint8Array( [ 128, 128, 128, 255, 128, 0, 128, 128, 128 ] ), 1, 1 ) }
 	);
 
 }
@@ -30,16 +35,27 @@ export default QUnit.module( 'Addons', () => {
 
 		QUnit.module( 'GaussianSplat', () => {
 
-			QUnit.test( 'uploads the unclamped base color next to the center and covariance', ( assert ) => {
+			QUnit.test( 'uploads unclamped RGB and keeps alpha as a byte', ( assert ) => {
 
-				const splat = new GaussianSplat( createGeometry() );
+				const colors = createFloatColors( 51 / 255 );
+				const splat = new GaussianSplat( createGeometry( colors ) );
 				const buffers = splat._buffers;
+				const raycaster = new Raycaster( new Vector3( 0, 0, 20 ), new Vector3( 0, 0, - 1 ) );
 
-				assert.deepEqual( Array.from( buffers.centerAttribute.array ), [ 0, 0, 0, Math.fround( 1.3 ) ], 'center.w holds red' );
-				assert.deepEqual( Array.from( buffers.covarianceBAttribute.array ), [ 0, 100, 0.5, Math.fround( - 0.3 ) ], 'covarianceB.zw holds green and blue' );
-				assert.strictEqual( buffers.colorAttribute.array[ 0 ], 0xff0080ff, 'the color bytes are unchanged' );
+				assert.deepEqual( Array.from( buffers.centerAttribute.array ), [ 0, 0, 0, colors[ 0 ] ], 'center.w holds red' );
+				assert.deepEqual( Array.from( buffers.covarianceBAttribute.array ), [ 0, 100, colors[ 1 ], colors[ 2 ] ], 'covarianceB.zw holds green and blue' );
+				assert.strictEqual( buffers.colorAttribute.array[ 0 ], 0x33000000, 'alpha retains its byte value' );
+				assert.strictEqual( raycaster.intersectObject( splat ).length, 1, 'raycasting includes the cutoff alpha byte' );
+
+				const faintSplat = new GaussianSplat( createGeometry( createFloatColors( 50 / 255 ) ) );
+				assert.strictEqual( raycaster.intersectObject( faintSplat ).length, 0, 'raycasting excludes the alpha byte below the cutoff' );
+
+				const byteSplat = new GaussianSplat( createGeometry( new Uint8Array( [ 255, 128, 0, 51 ] ) ) );
+				assert.strictEqual( byteSplat._buffers.colorAttribute.array[ 0 ], 0x330080ff, 'byte RGBA remains supported with SH bands' );
 
 				splat.dispose();
+				faintSplat.dispose();
+				byteSplat.dispose();
 
 			} );
 

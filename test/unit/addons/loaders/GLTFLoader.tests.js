@@ -240,16 +240,17 @@ export default QUnit.module( 'Addons', () => {
 				const sh0 = [ - 3, 0.5, 4 ];
 				const gltf = await loader.parseAsync( JSON.stringify( createGaussianSplatGLTF( { sphericalHarmonicsDegree: 1, sh0 } ) ), '' );
 				const geometry = gltf.scene.children[ 0 ].splatGeometry;
-				const baseColor = geometry.getAttribute( 'baseColor' );
+				const color = geometry.getAttribute( 'color' );
 
-				closeTo( assert, baseColor.array[ 0 ], - 0.3462844, 'base color below 0' );
-				closeTo( assert, baseColor.array[ 1 ], 0.6410474, 'base color inside [ 0, 1 ]' );
-				closeTo( assert, baseColor.array[ 2 ], 1.6283792, 'base color above 1' );
-				assert.deepEqual( Array.from( geometry.getAttribute( 'color' ).array ), [ 0, 163, 255, 128 ], 'color stays clamped' );
+				assert.strictEqual( color.array.BYTES_PER_ELEMENT, typeof Float16Array !== 'undefined' ? 2 : 4, 'float storage' );
+				assert.closeTo( color.getX( 0 ), - 0.3462844, 0.0005, 'base color below 0' );
+				assert.closeTo( color.getY( 0 ), 0.6410474, 0.0005, 'base color inside [ 0, 1 ]' );
+				assert.closeTo( color.getZ( 0 ), 1.6283792, 0.0005, 'base color above 1' );
+				assert.strictEqual( Math.round( color.getW( 0 ) * 255 ), 128, 'alpha byte round-trips' );
 
 				const degree0 = await loader.parseAsync( JSON.stringify( createGaussianSplatGLTF( { sh0 } ) ), '' );
-
-				assert.strictEqual( degree0.scene.children[ 0 ].splatGeometry.getAttribute( 'baseColor' ), undefined, 'degree 0 has no bands to add, so no base color' );
+				const byteColor = degree0.scene.children[ 0 ].splatGeometry.getAttribute( 'color' );
+				assert.deepEqual( Array.from( byteColor.array ), [ 0, 163, 255, 128 ], 'degree 0 still uses clamped bytes' );
 
 			} );
 

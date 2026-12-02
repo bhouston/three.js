@@ -202,7 +202,11 @@ export default QUnit.module( 'Addons', () => {
 				closeTo( assert, covariances[ 0 ], 1, 'covariance xx' );
 				closeTo( assert, covariances[ 3 ], 1, 'covariance yy' );
 				closeTo( assert, covariances[ 5 ], 1, 'covariance zz' );
-				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ 128, 128, 128, 64 ], 'degree-0 color and alpha' );
+				const color = data.getAttribute( 'color' );
+				assert.closeTo( color.getX( 0 ), 0.5036875, 0.0005, 'base red' );
+				assert.closeTo( color.getY( 0 ), 0.5036875, 0.0005, 'base green' );
+				assert.closeTo( color.getZ( 0 ), 0.5036875, 0.0005, 'base blue' );
+				assert.strictEqual( Math.round( color.getW( 0 ) * 255 ), 64, 'alpha byte round-trips' );
 				assert.deepEqual( Array.from( unpackSphericalHarmonicsBand( data.getAttribute( 'sphericalHarmonics1' ).array, 1, 1 ) ), [
 					129, 130, 131,
 					132, 133, 134,
@@ -267,7 +271,7 @@ export default QUnit.module( 'Addons', () => {
 				const sh3 = unpackSphericalHarmonicsBand( data.getAttribute( 'sphericalHarmonics3' ).array, count, 3 );
 
 				assert.strictEqual( data.getAttribute( 'position' ).count, count, 'count' );
-				assert.ok( attributes.alphas.every( ( alpha, i ) => colors[ i * 4 + 3 ] === alpha ), 'alphas' );
+				assert.ok( attributes.alphas.every( ( alpha, i ) => Math.round( colors[ i * 4 + 3 ] * 255 ) === alpha ), 'alphas' );
 				assert.ok( sh3.every( ( value, i ) => value === attributes.sphericalHarmonics[ Math.floor( i / 21 ) * 45 + 24 + i % 21 ] ), 'SH3 coefficients' );
 
 			} );
@@ -340,16 +344,17 @@ export default QUnit.module( 'Addons', () => {
 				// Base colors below 0, inside [ 0, 1 ] and above 1.
 				const colors = [ 0, 100, 255 ];
 				const data = await parseSPZ( createSPZBuffer( 1, colors ) );
-				const baseColor = data.getAttribute( 'baseColor' );
+				const color = data.getAttribute( 'color' );
 
-				closeTo( assert, baseColor.array[ 0 ], - 0.4403160, 'base color below 0' );
-				closeTo( assert, baseColor.array[ 1 ], 0.2971868, 'base color inside [ 0, 1 ]' );
-				closeTo( assert, baseColor.array[ 2 ], 1.4403160, 'base color above 1' );
-				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ 0, 76, 255, 64 ], 'color stays clamped' );
+				assert.strictEqual( color.array.BYTES_PER_ELEMENT, typeof Float16Array !== 'undefined' ? 2 : 4, 'float storage' );
+				assert.closeTo( color.getX( 0 ), - 0.4403160, 0.0005, 'base color below 0' );
+				assert.closeTo( color.getY( 0 ), 0.2971868, 0.0005, 'base color inside [ 0, 1 ]' );
+				assert.closeTo( color.getZ( 0 ), 1.4403160, 0.0005, 'base color above 1' );
+				assert.strictEqual( Math.round( color.getW( 0 ) * 255 ), 64, 'alpha byte round-trips' );
 
 				const degree0 = await parseSPZ( createSPZBuffer( 0, colors ) );
-
-				assert.strictEqual( degree0.getAttribute( 'baseColor' ), undefined, 'degree 0 has no bands to add, so no base color' );
+				const byteColor = degree0.getAttribute( 'color' );
+				assert.deepEqual( Array.from( byteColor.array ), [ 0, 76, 255, 64 ], 'degree 0 still uses clamped bytes' );
 
 			} );
 

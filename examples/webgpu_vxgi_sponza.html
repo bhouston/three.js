@@ -93,7 +93,7 @@
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.setAnimationLoop( animate );
 				renderer.shadowMap.enabled = true;
-				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.toneMapping = THREE.NeutralToneMapping;
 				renderer.toneMappingExposure = 1.0;
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
@@ -168,13 +168,6 @@
 				dirLight.shadow.camera.near = 0.1;
 				dirLight.shadow.camera.far = modelSize.y * 4.0;
 				scene.add( dirLight );
-
-				// A subtle ambient light fills areas that end up too dark.
-				// The respective irradiance is modulated by the AO of the GI pass.
-
-				const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );
-				scene.add( ambientLight );
-
 
 				// post processing
 
@@ -289,7 +282,6 @@
 					lightNeedsUpdate = true;
 
 				} );
-				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
 
 				function updatePostprocessing() {
 

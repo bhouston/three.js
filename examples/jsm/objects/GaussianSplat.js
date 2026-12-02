@@ -56,7 +56,7 @@ const SORT_DIRECTION_THRESHOLD = 0.9995;
 const KERNEL_2D_SIZE = 0.3;
 const SPLAT_KERNEL_CUTOFF = 2;
 const COVARIANCE_FLATNESS = 1e-4;
-const MIN_RAYCAST_ALPHA_BYTE = 51; // 0.2 * 255
+const MIN_RAYCAST_OPACITY = 50.5 / 255; // Lowest opacity that rounds to byte 51 (0.2).
 const MAX_SCREEN_SPACE_SPLAT_SIZE = 1024;
 const CLIP_XY = 1.4;
 
@@ -525,8 +525,7 @@ class GaussianSplat extends Mesh {
 // quadratic in t whose smaller root is the near surface.
 function computeRayIntersection( positionAttribute, covarianceAttribute, colorAttribute, index, matrixWorld, raycaster, intersects, object ) {
 
-	// Compare the same alpha byte used for shading, including for half-float colors.
-	if ( Math.round( colorAttribute.getW( index ) * 255 ) < MIN_RAYCAST_ALPHA_BYTE ) {
+	if ( colorAttribute.getW( index ) < MIN_RAYCAST_OPACITY ) {
 
 		return;
 

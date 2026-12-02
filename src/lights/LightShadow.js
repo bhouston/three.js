@@ -260,6 +260,12 @@ class LightShadow {
 		_projScreenMatrix.multiplyMatrices( shadowCamera.projectionMatrix, shadowCamera.matrixWorldInverse );
 		frustum.setFromProjectionMatrix( _projScreenMatrix, shadowCamera.coordinateSystem, shadowCamera.reversedDepth );
 
+		// pancaked casters in front of the near plane must not be culled
+
+		shadowCamera._depthClamp = this.pancakeSize > 0;
+
+		if ( shadowCamera._depthClamp ) frustum.planes[ 5 ].constant = Infinity;
+
 		const frameExtents = this._frameExtents;
 		const scaleX = viewport ? viewport.z / frameExtents.x : 1;
 		const scaleY = viewport ? viewport.w / frameExtents.y : 1;

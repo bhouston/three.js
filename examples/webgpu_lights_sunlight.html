@@ -52,7 +52,10 @@
 				far: 1000,
 				resolution: 2048,
 				azimuth: 135,
-				elevation: 10
+				elevation: 10,
+				pancaking: true,
+				pancakeSize: 20,
+				depthRange: ''
 			};
 
 			const _sunDay = new THREE.Color( 0xfff2e3 ), _sunDusk = new THREE.Color( 0xff8a3d );
@@ -222,6 +225,36 @@
 
 				}
 
+				// casters that stress the near plane of the cascades: a tall tower towards
+				// the sun outside the view, a floating slab and a row of thin poles
+
+				const casterMaterial = new THREE.MeshStandardMaterial( { color: 0xf9ed69 } );
+
+				const sunTower = new THREE.Mesh( new THREE.BoxGeometry( 30, 400, 30 ), casterMaterial );
+				sunTower.position.set( 500, 200, - 420 );
+				sunTower.castShadow = true;
+				scene.add( sunTower );
+
+				const slab = new THREE.Mesh( new THREE.BoxGeometry( 120, 2, 120 ), casterMaterial );
+				slab.position.set( 160, 90, - 260 );
+				slab.castShadow = true;
+				scene.add( slab );
+
+				const poles = new THREE.InstancedMesh( new THREE.CylinderGeometry( 0.15, 0.15, 30 ), casterMaterial, 20 );
+				poles.castShadow = true;
+				poles.receiveShadow = true;
+				scene.add( poles );
+
+				dummy.scale.y = 1;
+
+				for ( let i = 0; i < 20; i ++ ) {
+
+					dummy.position.set( 10 - i * 12, 15, - 5 );
+					dummy.updateMatrix();
+					poles.setMatrixAt( i, dummy.matrix );
+
+				}
+
 				// gui
 
 				const gui = renderer.inspector.createParameters( 'Sun Light' );
@@ -245,7 +278,20 @@
 				} );
 
 				gui.add( params, 'azimuth', 0, 360 ).onChange( updateSun );
-				gui.add( params, 'elevation', 5, 80 ).onChange( updateSun );
+				gui.add( params, 'elevation', 1, 80 ).onChange( updateSun );
+
+				// pancaking flattens the casters in front of the near plane of a cascade onto it,
+				// so the depth range only has to cover the view frustum
+
+				const updatePancaking = () => {
+
+					sunLight.shadow.pancakeSize = params.pancaking ? params.pancakeSize : 0;
+
+				};
+
+				gui.add( params, 'pancaking' ).onChange( updatePancaking );
+				gui.add( params, 'pancakeSize', 1, 200 ).name( 'pancake size' ).onChange( updatePancaking );
+				gui.add( params, 'depthRange' ).name( 'cascade depth range' ).listen();
 
 				window.addEventListener( 'resize', function () {
 
@@ -266,6 +312,10 @@
 				controls.update( timer.getDelta() );
 
 				renderer.render( scene, camera );
+
+				const shadow = sunLight.shadow;
+
+				params.depthRange = `${ Math.round( shadow.getCamera( 0 ).far ) } / ${ Math.round( shadow.getCamera( 1 ).far ) } m`;
 
 			}
 

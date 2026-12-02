@@ -38,6 +38,20 @@ void main() {
 	#include <logdepthbuf_vertex>
 	#include <clipping_planes_vertex>
 
+	#ifdef PANCAKE_SHADOW
+
+		#ifdef USE_REVERSED_DEPTH_BUFFER
+
+			gl_Position.z = min( gl_Position.z, gl_Position.w );
+
+		#else
+
+			gl_Position.z = max( gl_Position.z, - gl_Position.w );
+
+		#endif
+
+	#endif
+
 	vHighPrecisionZW = gl_Position.zw;
 
 }

@@ -18,6 +18,7 @@ import { WebGLCoordinateSystem, Compatibility } from '../../constants.js';
 import WebGLTimestampQueryPool from './utils/WebGLTimestampQueryPool.js';
 
 const _invalidationArray = [];
+const _DEPTH_CLAMP = 0x864F; // EXT_depth_clamp
 
 /**
  * A backend implementation targeting WebGL 2.
@@ -266,6 +267,7 @@ class WebGLBackend extends Backend {
 		this.extensions.get( 'WEBGL_multi_draw' );
 		this.extensions.get( 'OVR_multiview2' );
 		this.extensions.get( 'EXT_clip_control' );
+		this.extensions.get( 'EXT_depth_clamp' );
 
 		this.disjoint = this.extensions.get( 'EXT_disjoint_timer_query_webgl2' );
 		this.parallel = this.extensions.get( 'KHR_parallel_shader_compile' );
@@ -1103,6 +1105,12 @@ class WebGLBackend extends Backend {
 		const frontFaceCW = ( object.isMesh && object.matrixWorld.determinantAffine() < 0 );
 
 		state.setMaterial( material, frontFaceCW, hardwareClippingPlanes );
+
+		if ( this.extensions.has( 'EXT_depth_clamp' ) ) {
+
+			if ( renderObject.camera._depthClamp === true ) state.enable( _DEPTH_CLAMP ); else state.disable( _DEPTH_CLAMP );
+
+		}
 
 		if ( context.mrt !== null && context.textures !== null ) {
 

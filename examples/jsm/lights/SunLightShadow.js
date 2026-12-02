@@ -81,6 +81,19 @@ class SunLightShadow extends LightShadow {
 
 		this.mapSize.set( 1024, 1024 );
 
+		/**
+		 * Enables shadow pancaking when greater than `0`: the near plane of each cascade
+		 * is placed this distance, in world units, above its slice of the view frustum
+		 * and shadow casters in front of it are flattened onto it instead of being clipped.
+		 *
+		 * When set to `0`, the cascades are extended by one shadow distance towards
+		 * the light instead, which lowers the depth precision.
+		 *
+		 * @type {number}
+		 * @default 20
+		 */
+		this.pancakeSize = 20;
+
 		this._cameras = [];
 		this._matrices = [];
 		this._frustums = [];
@@ -103,6 +116,26 @@ class SunLightShadow extends LightShadow {
 		}
 
 		while ( this._viewports.length < _cascadeCount ) this._viewports.push( new Vector4() );
+
+	}
+
+	copy( source ) {
+
+		super.copy( source );
+
+		this.pancakeSize = source.pancakeSize;
+
+		return this;
+
+	}
+
+	toJSON() {
+
+		const object = super.toJSON();
+
+		object.pancakeSize = this.pancakeSize;
+
+		return object;
 
 	}
 
@@ -230,12 +263,13 @@ class SunLightShadow extends LightShadow {
 
 		}
 
-		// raise the ceiling one shadow range towards the light so casters outside
-		// the view frustum still cast into it
+		// without pancaking, raise the ceiling one shadow range towards the light
+		// so casters outside the view frustum still cast into it
 
 		globalMaxZ += cameraFar;
 
 		const shadowNear = camera.near;
+		const pancakeSize = this.pancakeSize;
 
 		for ( let i = 0; i < _cascadeCount; i ++ ) {
 
@@ -266,11 +300,13 @@ class SunLightShadow extends LightShadow {
 
 			let radiusSq = 0;
 			let minZ = Infinity;
+			let maxZ = - Infinity;
 
 			for ( let j = 0; j < 8; j ++ ) {
 
 				radiusSq = Math.max( radiusSq, _cascadeCorners[ j ].distanceToSquared( _center ) );
 				minZ = Math.min( minZ, _cascadeCorners[ j ].z );
+				maxZ = Math.max( maxZ, _cascadeCorners[ j ].z );
 
 			}
 
@@ -289,9 +325,11 @@ class SunLightShadow extends LightShadow {
 
 			}
 
-			// place the near plane at the caster ceiling
+			// place the near plane at the caster ceiling, pancaking lets it hug the cascade slice
 
-			_center.z = globalMaxZ + shadowNear;
+			const ceiling = pancakeSize > 0 ? maxZ + pancakeSize : globalMaxZ;
+
+			_center.z = ceiling + shadowNear;
 			_center.applyMatrix4( _lightOrientationMatrix );
 
 			const cascadeCamera = this._cameras[ i ];
@@ -302,7 +340,7 @@ class SunLightShadow extends LightShadow {
 			cascadeCamera.top = radius;
 			cascadeCamera.bottom = - radius;
 			cascadeCamera.near = shadowNear;
-			cascadeCamera.far = globalMaxZ - minZ + 2 * shadowNear;
+			cascadeCamera.far = ceiling - minZ + 2 * shadowNear;
 			cascadeCamera.coordinateSystem = camera.coordinateSystem;
 			cascadeCamera._reversedDepth = camera.reversedDepth;
 			cascadeCamera.updateProjectionMatrix();

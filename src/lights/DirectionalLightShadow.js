@@ -32,10 +32,10 @@ class DirectionalLightShadow extends LightShadow {
 		 * Shadows that fit their camera automatically (e.g. `SunLightShadow`) keep this
 		 * distance, in world units, between the receivers and the near plane.
 		 *
-		 * Without hardware depth clamping (`depth-clip-control` in WebGPU, `EXT_depth_clamp`
-		 * in WebGL), the vertices are clamped instead, which is less precise for large
-		 * triangles crossing the near plane and not supported with `VSMShadowMap`
-		 * or `customDepthMaterial`.
+		 * Only supported with `WebGPURenderer`. Without hardware depth clamping
+		 * (`depth-clip-control` in WebGPU, `EXT_depth_clamp` in WebGL), the vertices are
+		 * clamped instead, which is less precise for large triangles crossing the near
+		 * plane and not supported with `VSMShadowMap`.
 		 *
 		 * @type {number}
 		 * @default 20

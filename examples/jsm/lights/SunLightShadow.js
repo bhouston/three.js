@@ -89,6 +89,8 @@ class SunLightShadow extends LightShadow {
 		 * When set to `0`, the cascades are extended by one shadow distance towards
 		 * the light instead, which lowers the depth precision.
 		 *
+		 * Only supported with `WebGPURenderer`.
+		 *
 		 * @type {number}
 		 * @default 20
 		 */
@@ -269,7 +271,7 @@ class SunLightShadow extends LightShadow {
 		globalMaxZ += cameraFar;
 
 		const shadowNear = camera.near;
-		const pancakeSize = this.pancakeSize;
+		const pancaking = camera._depthClamp === true; // set by the renderer
 
 		for ( let i = 0; i < _cascadeCount; i ++ ) {
 
@@ -327,7 +329,7 @@ class SunLightShadow extends LightShadow {
 
 			// place the near plane at the caster ceiling, pancaking lets it hug the cascade slice
 
-			const ceiling = pancakeSize > 0 ? maxZ + pancakeSize : globalMaxZ;
+			const ceiling = pancaking ? maxZ + this.pancakeSize : globalMaxZ;
 
 			_center.z = ceiling + shadowNear;
 			_center.applyMatrix4( _lightOrientationMatrix );
@@ -343,6 +345,7 @@ class SunLightShadow extends LightShadow {
 			cascadeCamera.far = ceiling - minZ + 2 * shadowNear;
 			cascadeCamera.coordinateSystem = camera.coordinateSystem;
 			cascadeCamera._reversedDepth = camera.reversedDepth;
+			cascadeCamera._depthClamp = pancaking;
 			cascadeCamera.updateProjectionMatrix();
 			cascadeCamera.updateMatrixWorld();
 

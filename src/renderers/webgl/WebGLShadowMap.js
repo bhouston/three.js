@@ -32,12 +32,9 @@ const _projScreenMatrix = /*@__PURE__*/ new Matrix4();
 const _lightPositionWorld = /*@__PURE__*/ new Vector3();
 const _lookTarget = /*@__PURE__*/ new Vector3();
 
-const _DEPTH_CLAMP = 0x864F; // EXT_depth_clamp
-
 function WebGLShadowMap( renderer, objects, capabilities ) {
 
 	let _frustum = new Frustum();
-	let _pancake = false;
 
 	const _shadowMapSize = new Vector2(),
 		_viewportSize = new Vector2(),
@@ -47,14 +44,9 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 		_depthMaterial = new MeshDepthMaterial(),
 		_distanceMaterial = new MeshDistanceMaterial(),
 
-		// shadow pancaking fallback without EXT_depth_clamp, clamps the vertices to the near plane
-		_depthMaterialPancake = new MeshDepthMaterial(),
-
 		_materialCache = {},
 
 		_maxTextureSize = capabilities.maxTextureSize;
-
-	_depthMaterialPancake.defines = { PANCAKE_SHADOW: '' };
 
 	const shadowSide = { [ FrontSide ]: BackSide, [ BackSide ]: FrontSide, [ DoubleSide ]: DoubleSide };
 
@@ -300,18 +292,6 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 
 			const layers = ( shadow.camera.layers.mask & 0xFFFFFFFE ) !== 0 ? shadow.camera.layers : camera.layers;
 
-			// shadow pancaking
-
-			_pancake = shadow.pancakeSize > 0;
-
-			const depthClamp = _pancake && renderer.extensions.has( 'EXT_depth_clamp' );
-
-			if ( depthClamp ) _state.enable( _DEPTH_CLAMP );
-
-			// the vertex fallback distorts the depth of the receivers in a VSM shadow map
-
-			if ( depthClamp || this.type === VSMShadowMap ) _pancake = false;
-
 			for ( let face = 0; face < faceCount; face ++ ) {
 
 				const shadowCamera = shadow.getCamera( face );
@@ -380,8 +360,6 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 				renderObject( scene, camera, shadowCamera, light, layers, this.type );
 
 			}
-
-			if ( depthClamp ) _state.disable( _DEPTH_CLAMP );
 
 			// do blur pass for VSM
 
@@ -462,7 +440,7 @@ function WebGLShadowMap( renderer, objects, capabilities ) {
 
 		} else {
 
-			result = ( light.isPointLight === true ) ? _distanceMaterial : ( _pancake ? _depthMaterialPancake : _depthMaterial );
+			result = ( light.isPointLight === true ) ? _distanceMaterial : _depthMaterial;
 
 			if ( ( renderer.localClippingEnabled && material.clipShadows === true && Array.isArray( material.clippingPlanes ) && material.clippingPlanes.length !== 0 ) ||
 				( material.displacementMap && material.displacementScale !== 0 ) ||

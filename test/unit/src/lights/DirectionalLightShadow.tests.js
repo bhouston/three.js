@@ -3,8 +3,6 @@ import { DirectionalLightShadow } from '../../../../src/lights/DirectionalLightS
 import { LightShadow } from '../../../../src/lights/LightShadow.js';
 import { ObjectLoader } from '../../../../src/loaders/ObjectLoader.js';
 import { DirectionalLight } from '../../../../src/lights/DirectionalLight.js';
-import { Sphere } from '../../../../src/math/Sphere.js';
-import { Vector3 } from '../../../../src/math/Vector3.js';
 
 export default QUnit.module( 'Lights', () => {
 
@@ -59,27 +57,6 @@ export default QUnit.module( 'Lights', () => {
 
 			b.mapSize.set( 512, 512 );
 			assert.notDeepEqual( a, b, 'Shadows are different again after change' );
-
-		} );
-
-		QUnit.test( 'pancakeSize', ( assert ) => {
-
-			const light = new DirectionalLight();
-			light.position.set( 0, 10, 0 );
-			light.updateMatrixWorld();
-			light.target.updateMatrixWorld();
-
-			// a caster behind the light, in front of the near plane
-
-			const sphere = new Sphere( new Vector3( 0, 20, 0 ), 1 );
-
-			const shadow = light.shadow;
-			shadow.updateMatrices( light );
-			assert.ok( shadow.getFrustum().intersectsSphere( sphere ), 'A pancaked caster in front of the near plane is not culled' );
-
-			shadow.pancakeSize = 0;
-			shadow.updateMatrices( light );
-			assert.notOk( shadow.getFrustum().intersectsSphere( sphere ), 'Without pancaking the caster is culled' );
 
 		} );
 

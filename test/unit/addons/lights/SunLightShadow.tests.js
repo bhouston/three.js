@@ -19,6 +19,7 @@ export default QUnit.module( 'Addons', () => {
 
 				const shadow = light.shadow;
 				shadow.camera.far = 100;
+				shadow.camera._depthClamp = true; // set by the renderer when pancaking
 				shadow.updateMatrices( light, camera );
 
 				const top = 100 * Math.tan( Math.PI / 6 );
@@ -26,7 +27,7 @@ export default QUnit.module( 'Addons', () => {
 
 				assert.closeTo( cascade.position.y - cascade.near, top + shadow.pancakeSize, 1e-3, 'The near plane is placed pancakeSize above the cascade slice' );
 
-				shadow.pancakeSize = 0;
+				shadow.camera._depthClamp = false;
 				shadow.updateMatrices( light, camera );
 
 				assert.closeTo( cascade.position.y - cascade.near, top + 100, 1e-3, 'Without pancaking the near plane is raised by the shadow distance' );

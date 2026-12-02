@@ -27,17 +27,6 @@ function sigmoid( value ) {
 
 }
 
-// The target is expected to be a Uint8ClampedArray, which clamps and rounds
-// assigned values natively.
-function writeColorBytes( target, offset, r, g, b, a ) {
-
-	target[ offset ] = r;
-	target[ offset + 1 ] = g;
-	target[ offset + 2 ] = b;
-	target[ offset + 3 ] = a;
-
-}
-
 function sh0ToLinear( coefficient ) {
 
 	return coefficient * SH_C0 + 0.5;
@@ -47,19 +36,6 @@ function sh0ToLinear( coefficient ) {
 function linearToSH0( color ) {
 
 	return ( color - 0.5 ) / SH_C0;
-
-}
-
-function writeColorBytesFromSH0( target, offset, r, g, b, a ) {
-
-	writeColorBytes(
-		target,
-		offset,
-		sh0ToLinear( r ) * 255,
-		sh0ToLinear( g ) * 255,
-		sh0ToLinear( b ) * 255,
-		a * 255
-	);
 
 }
 
@@ -215,7 +191,7 @@ function getSphericalHarmonicsDegree( geometry ) {
  *
  * @param {Float32Array} centers - Splat centers.
  * @param {Float32Array} covariances - Splat covariance matrices.
- * @param {Uint8Array|Uint8ClampedArray|Float16Array|Float32Array} colors - RGBA colors. Float colors hold unclamped RGB and alpha in [0, 1].
+ * @param {Float16Array|Float32Array} colors - RGBA colors with unclamped RGB and alpha in [0, 1].
  * @param {Object} [sphericalHarmonics={}] - Optional packed SH band arrays.
  * @return {BufferGeometry} The Gaussian splat geometry.
  */
@@ -224,7 +200,7 @@ function createGaussianSplatGeometry( centers, covariances, colors, sphericalHar
 	const geometry = new BufferGeometry();
 	geometry.setAttribute( 'position', new BufferAttribute( centers, 3 ) );
 	geometry.setAttribute( 'covariance', new BufferAttribute( covariances, 6 ) );
-	geometry.setAttribute( 'color', new BufferAttribute( colors, 4, ! isFloatSplatColorArray( colors ) ) );
+	geometry.setAttribute( 'color', new BufferAttribute( colors, 4 ) );
 
 	const count = centers.length / 3;
 
@@ -260,8 +236,6 @@ export {
 	linearToSH0,
 	sh0ToLinear,
 	sigmoid,
-	writeColorBytes,
-	writeColorBytesFromSH0,
 	writeColorFromBytes,
 	writeColorFromSH0,
 	writeCovariance

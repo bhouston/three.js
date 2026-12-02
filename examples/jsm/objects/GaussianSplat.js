@@ -97,7 +97,7 @@ class GaussianSplat extends Mesh {
 	/**
 	 * Constructs a new Gaussian splat mesh.
 	 *
-	 * @param {BufferGeometry} splatGeometry - The splat geometry to render. Higher-order spherical harmonics attributes must use packed `Uint32Array` words from {@link createGaussianSplatGeometry} (`SH_BAND_WORDS[ degree ]` words per splat, four clamped-byte coefficients per word). The RGBA `color` attribute can use normalized bytes or floats with unclamped RGB and alpha in `[0, 1]`.
+	 * @param {BufferGeometry} splatGeometry - The splat geometry to render. Higher-order spherical harmonics attributes must use packed `Uint32Array` words from {@link createGaussianSplatGeometry} (`SH_BAND_WORDS[ degree ]` words per splat, four clamped-byte coefficients per word). The RGBA `color` attribute must use a `Float16Array` or `Float32Array` with unclamped RGB and alpha in `[0, 1]`.
 	 * @param {Object} [options] - Options.
 	 * @param {boolean} [options.autoSort=true] - Whether to sort automatically in `onBeforeRender`.
 	 */
@@ -106,6 +106,13 @@ class GaussianSplat extends Mesh {
 		const positionAttribute = splatGeometry.getAttribute( 'position' );
 		const covarianceAttribute = splatGeometry.getAttribute( 'covariance' );
 		const colorAttribute = splatGeometry.getAttribute( 'color' );
+
+		if ( colorAttribute === undefined || colorAttribute.itemSize !== 4 || isFloatSplatColorArray( colorAttribute.array ) === false ) {
+
+			throw new Error( 'THREE.GaussianSplat: The color attribute must contain Float16 or Float32 RGBA values.' );
+
+		}
+
 		const sphericalHarmonicsDegree = getSphericalHarmonicsDegree( splatGeometry );
 		const count = positionAttribute.count;
 
@@ -667,8 +674,6 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 	const covarianceBData = new Float32Array( count * 4 );
 	const alphaData = new Float32Array( count );
 	const sphericalHarmonicsDegree = sphericalHarmonics.degree;
-	// Older callers can still pass normalized byte RGBA.
-	const colorScale = isFloatSplatColorArray( colors ) ? 1 : 1 / 255;
 
 	for ( let i = 0; i < count; i ++ ) {
 
@@ -689,11 +694,11 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 		covarianceBData[ i4 + 1 ] = covariances[ i6 + 5 ];
 
 		// Keep RGB in the spare float slots (center.w, covarianceB.zw).
-		centerData[ i4 + 3 ] = colors[ i4 ] * colorScale;
-		covarianceBData[ i4 + 2 ] = colors[ i4 + 1 ] * colorScale;
-		covarianceBData[ i4 + 3 ] = colors[ i4 + 2 ] * colorScale;
+		centerData[ i4 + 3 ] = colors[ i4 ];
+		covarianceBData[ i4 + 2 ] = colors[ i4 + 1 ];
+		covarianceBData[ i4 + 3 ] = colors[ i4 + 2 ];
 		// Snap alpha to the original byte steps, even after half-float rounding.
-		alphaData[ i ] = Math.round( Math.min( 1, Math.max( 0, colors[ i4 + 3 ] * colorScale ) ) * 255 ) / 255;
+		alphaData[ i ] = Math.round( Math.min( 1, Math.max( 0, colors[ i4 + 3 ] ) ) * 255 ) / 255;
 
 	}
 

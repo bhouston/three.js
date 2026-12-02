@@ -68,12 +68,12 @@ export default QUnit.module( 'Addons', () => {
 				const data = createGaussianSplatGeometry(
 					new Float32Array( [ 1, 2, 3 ] ),
 					new Float32Array( [ 4, 0, 0, 9, 0, 16 ] ),
-					new Uint8Array( [ 128, 128, 128, 128 ] )
+					new Float32Array( [ - 0.25, 0.5, 1.25, 0.75 ] )
 				);
 
 				assert.strictEqual( data.getAttribute( 'position' ).count, 1, 'count' );
 				assert.deepEqual( Array.from( data.getAttribute( 'position' ).array ), [ 1, 2, 3 ], 'centers' );
-				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ 128, 128, 128, 128 ], 'colors' );
+				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ - 0.25, 0.5, 1.25, 0.75 ], 'colors' );
 				assert.ok( data.boundingBox !== null, 'computes bounding box' );
 				assert.ok( data.boundingSphere !== null, 'computes bounding sphere' );
 
@@ -86,7 +86,7 @@ export default QUnit.module( 'Addons', () => {
 				const data = createGaussianSplatGeometry(
 					new Float32Array( [ 1, 2, 3 ] ),
 					new Float32Array( [ 4, 0, 0, 9, 0, 16 ] ),
-					new Uint8Array( [ 128, 128, 128, 128 ] ),
+					new Float32Array( [ 0.5, 0.5, 0.5, 0.5 ] ),
 					{
 						sh1: packedWords
 					}
@@ -112,7 +112,7 @@ export default QUnit.module( 'Addons', () => {
 					createGaussianSplatGeometry(
 						new Float32Array( [ 1, 2, 3 ] ),
 						new Float32Array( [ 4, 0, 0, 9, 0, 16 ] ),
-						new Uint8Array( [ 128, 128, 128, 128 ] ),
+						new Float32Array( [ 0.5, 0.5, 0.5, 0.5 ] ),
 						{ sh1: new Float32Array( 9 ) }
 					);
 
@@ -123,7 +123,7 @@ export default QUnit.module( 'Addons', () => {
 					createGaussianSplatGeometry(
 						new Float32Array( [ 1, 2, 3 ] ),
 						new Float32Array( [ 4, 0, 0, 9, 0, 16 ] ),
-						new Uint8Array( [ 128, 128, 128, 128 ] ),
+						new Float32Array( [ 0.5, 0.5, 0.5, 0.5 ] ),
 						{ sh1: new Uint8ClampedArray( 9 ) }
 					);
 

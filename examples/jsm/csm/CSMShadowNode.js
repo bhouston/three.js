@@ -89,7 +89,8 @@ class CSMShadowNode extends ShadowBaseNode {
 		this.mode = data.mode || 'practical';
 
 		/**
-		 * The light margin.
+		 * The light margin. Only used when `shadow.pancakeSize` is `0`,
+		 * otherwise the pancake size is the margin.
 		 *
 		 * @type {number}
 		 * @default 200
@@ -561,7 +562,7 @@ class CSMShadowNode extends ShadowBaseNode {
 			}
 
 			_bbox.getCenter( _center );
-			_center.z = _bbox.max.z + this.lightMargin;
+			_center.z = _bbox.max.z + ( shadow.pancakeSize > 0 ? shadow.pancakeSize : this.lightMargin );
 			_center.x = Math.floor( _center.x / texelWidth ) * texelWidth;
 			_center.y = Math.floor( _center.y / texelHeight ) * texelHeight;
 			_center.applyMatrix4( _lightOrientationMatrix );

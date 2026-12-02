@@ -106,6 +106,10 @@ class StandardDrawingPipeline {
 
 			this._frustum.setFromProjectionMatrix( this._projScreenMatrix, camera.coordinateSystem, camera.reversedDepth );
 
+			// depth clamped objects in front of the near plane must not be culled
+
+			if ( camera._depthClamp === true ) this._frustum.planes[ 5 ].constant = Infinity;
+
 		}
 
 	}

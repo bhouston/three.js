@@ -690,6 +690,10 @@ class ShadowNode extends ShadowBaseNode {
 		// The scene was already updated by the enclosing render.
 		scene.matrixWorldAutoUpdate = false;
 
+		// shadow pancaking
+
+		shadow.camera._depthClamp = shadow.pancakeSize > 0;
+
 		this.renderShadow( frame );
 
 		scene.matrixWorldAutoUpdate = currentMatrixWorldAutoUpdate;

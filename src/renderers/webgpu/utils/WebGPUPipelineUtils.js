@@ -1,5 +1,5 @@
 import {
-	GPUFrontFace, GPUCullMode, GPUColorWriteFlags, GPUCompareFunction, GPUBlendFactor, GPUBlendOperation, GPUStencilOperation, GPUPrimitiveTopology
+	GPUFrontFace, GPUCullMode, GPUColorWriteFlags, GPUCompareFunction, GPUBlendFactor, GPUBlendOperation, GPUStencilOperation, GPUPrimitiveTopology, GPUFeatureName
 } from './WebGPUConstants.js';
 
 import {
@@ -192,7 +192,7 @@ class WebGPUPipelineUtils {
 		const vertexModule = backend.get( vertexProgram ).module;
 		const fragmentModule = backend.get( fragmentProgram ).module;
 
-		const primitiveState = this._getPrimitiveState( object, geometry, material );
+		const primitiveState = this._getPrimitiveState( object, geometry, material, renderObject.camera );
 		const depthCompare = this._getDepthCompare( material );
 		const depthStencilFormat = utils.getCurrentDepthStencilFormat( renderObject.context );
 
@@ -917,9 +917,10 @@ class WebGPUPipelineUtils {
 	 * @param {Object3D} object - The 3D object.
 	 * @param {BufferGeometry} geometry - The geometry.
 	 * @param {Material} material - The material.
+	 * @param {Camera} camera - The camera.
 	 * @return {Object} The primitive state.
 	 */
-	_getPrimitiveState( object, geometry, material ) {
+	_getPrimitiveState( object, geometry, material, camera ) {
 
 		const descriptor = {};
 		const utils = this.backend.utils;
@@ -940,6 +941,10 @@ class WebGPUPipelineUtils {
 		//
 
 		descriptor.cullMode = ( material.side === DoubleSide ) ? GPUCullMode.None : GPUCullMode.Back;
+
+		//
+
+		if ( camera._depthClamp === true && this.backend.hasFeature( GPUFeatureName.DepthClipControl ) ) descriptor.unclippedDepth = true;
 
 		return descriptor;
 

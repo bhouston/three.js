@@ -2,9 +2,10 @@ import Node from '../core/Node.js';
 import NodeMaterial from '../../materials/nodes/NodeMaterial.js';
 import ChainMap from '../../renderers/common/ChainMap.js';
 import { NodeUpdateType } from '../core/constants.js';
-import { property, vec4 } from '../tsl/TSLBase.js';
+import { property, vec4, uniform, Fn } from '../tsl/TSLBase.js';
 import { positionWorld } from '../accessors/Position.js';
-import { NoBlending, VSMShadowMap } from '../../constants.js';
+import { modelViewProjection } from '../accessors/ModelViewProjectionNode.js';
+import { NoBlending, VSMShadowMap, WebGLCoordinateSystem } from '../../constants.js';
 
 const _shadowMaterialLib = /*@__PURE__*/ new WeakMap();
 const _shadowRenderObjectLibrary = /*@__PURE__*/ new ChainMap();
@@ -22,9 +23,10 @@ const _shadowRenderObjectKeys = [];
  * @param {Light} light - The light source for which the shadow material is needed.
  *                         If the light is a point light, a depth node is calculated
  *                         using the linear shadow distance.
+ * @param {LightShadow} shadow - The light shadow.
  * @returns {NodeMaterial} The shadow material associated with the given light.
  */
-const _getShadowMaterial = ( light ) => {
+const _getShadowMaterial = ( light, shadow ) => {
 
 	let material = _shadowMaterialLib.get( light );
 
@@ -36,6 +38,26 @@ const _getShadowMaterial = ( light ) => {
 		material.name = 'ShadowMaterial';
 		material.blending = NoBlending;
 		material.fog = false;
+
+		if ( shadow.pancakeSize !== undefined ) {
+
+			// shadow pancaking fallback: clamp the vertices to the near plane if the depth can't be clamped by the hardware.
+			// not used with VSM, the clamp distorts the depth of the receivers in the shadow map.
+
+			material.vertexNode = Fn( ( { renderer } ) => {
+
+				if ( renderer.hasFeature( 'depth-clip-control' ) || renderer.shadowMap.type === VSMShadowMap ) return modelViewProjection;
+
+				const reversed = renderer.reversedDepthBuffer;
+				const near = reversed ? 1 : ( renderer.coordinateSystem === WebGLCoordinateSystem ? - 1 : 0 );
+				const limit = uniform( 0 ).onRenderUpdate( () => shadow.pancakeSize > 0 ? near : ( reversed ? 1e30 : - 1e30 ) );
+				const z = modelViewProjection.z;
+
+				return vec4( modelViewProjection.xy, reversed ? z.min( limit ) : z.max( limit ), modelViewProjection.w );
+
+			} )();
+
+		}
 
 		_shadowMaterialLib.set( light, material );
 
@@ -205,7 +227,7 @@ class ShadowBaseNode extends Node {
 	 */
 	getShadowMaterial() {
 
-		return _getShadowMaterial( this.light );
+		return _getShadowMaterial( this.light, this.shadow );
 
 	}
 

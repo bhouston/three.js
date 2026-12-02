@@ -2441,7 +2441,7 @@ class WebGPUBackend extends Backend {
 			data.sampleCount !== sampleCount || data.colorSpace !== colorSpace ||
 			data.colorFormat !== colorFormat || data.depthStencilFormat !== depthStencilFormat ||
 			data.primitiveTopology !== primitiveTopology || data.stripIndexFormat !== stripIndexFormat ||
-			data.frontFaceCW !== frontFaceCW ||
+			data.frontFaceCW !== frontFaceCW || data.depthClamp !== renderObject.camera._depthClamp ||
 			data.geometryVersion !== renderObject.geometryVersion ||
 			data.clippingContextCacheKey !== renderObject.clippingContextCacheKey
 		) {
@@ -2464,6 +2464,7 @@ class WebGPUBackend extends Backend {
 			data.primitiveTopology = primitiveTopology;
 			data.stripIndexFormat = stripIndexFormat;
 			data.frontFaceCW = frontFaceCW;
+			data.depthClamp = renderObject.camera._depthClamp;
 			data.geometryVersion = renderObject.geometryVersion;
 			data.clippingContextCacheKey = renderObject.clippingContextCacheKey;
 
@@ -2504,7 +2505,7 @@ class WebGPUBackend extends Backend {
 			material.stencilFuncMask, material.stencilWriteMask,
 			material.polygonOffset, material.polygonOffsetFactor, material.polygonOffsetUnits,
 			material.side, material.alphaToCoverage,
-			frontFaceCW,
+			frontFaceCW, renderObject.camera._depthClamp,
 			utils.getSampleCountRenderContext( renderContext ),
 			utils.getCurrentColorSpace( renderContext ), utils.getCurrentColorFormats( renderContext ).join(), utils.getCurrentDepthStencilFormat( renderContext ),
 			utils.getPrimitiveTopology( object, material ), utils.getStripIndexFormat( object, geometry ),

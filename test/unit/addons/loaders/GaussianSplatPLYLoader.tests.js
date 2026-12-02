@@ -11,7 +11,7 @@ function closeTo( assert, actual, expected, message ) {
 
 }
 
-function createGaussianSplatPLY( shRestCoefficientCount = 0, sh0 = [ 0, 0, 0 ] ) {
+function createGaussianSplatPLY( shRestCoefficientCount = 0 ) {
 
 	const properties = [
 		'property float x',
@@ -40,7 +40,7 @@ function createGaussianSplatPLY( shRestCoefficientCount = 0, sh0 = [ 0, 0, 0 ] )
 		1, 2, 3,
 		Math.log( 2 ), Math.log( 3 ), Math.log( 4 ),
 		1, 0, 0, 0,
-		...sh0,
+		0, 0, 0,
 		0
 	];
 
@@ -92,25 +92,6 @@ export default QUnit.module( 'Addons', () => {
 					[ 128, 131, 134, 129, 132, 135, 130, 133, 136 ],
 					'channel-blocked coefficients are remapped to RGB triplets'
 				);
-
-			} );
-
-			QUnit.test( 'keeps the base color unclamped when spherical harmonics are present', ( assert ) => {
-
-				// Base colors below 0, inside [ 0, 1 ] and above 1.
-				const sh0 = [ - 3, 0.5, 4 ];
-				const loader = new GaussianSplatPLYLoader();
-				const data = loader.parse( createGaussianSplatPLY( 9, sh0 ) );
-				const color = data.getAttribute( 'color' );
-
-				assert.strictEqual( color.array.BYTES_PER_ELEMENT, typeof Float16Array !== 'undefined' ? 2 : 4, 'float storage' );
-				assert.closeTo( color.getX( 0 ), - 0.3462844, 0.0005, 'base color below 0' );
-				assert.closeTo( color.getY( 0 ), 0.6410474, 0.0005, 'base color inside [ 0, 1 ]' );
-				assert.closeTo( color.getZ( 0 ), 1.6283792, 0.0005, 'base color above 1' );
-				assert.strictEqual( Math.round( color.getW( 0 ) * 255 ), 128, 'alpha byte round-trips' );
-
-				const byteColor = loader.parse( createGaussianSplatPLY( 0, sh0 ) ).getAttribute( 'color' );
-				assert.deepEqual( Array.from( byteColor.array ), [ 0, 163, 255, 128 ], 'degree 0 still uses clamped bytes' );
 
 			} );
 

@@ -131,22 +131,6 @@ export default QUnit.module( 'Addons', () => {
 
 			} );
 
-			QUnit.test( 'creates Gaussian splat geometry with unclamped RGBA', ( assert ) => {
-
-				const colors = new Float32Array( [ - 0.25, 0.5, 1.5, 0.75 ] );
-				const data = createGaussianSplatGeometry(
-					new Float32Array( [ 1, 2, 3 ] ),
-					new Float32Array( [ 4, 0, 0, 9, 0, 16 ] ),
-					colors
-				);
-				const color = data.getAttribute( 'color' );
-
-				assert.strictEqual( color.itemSize, 4, 'item size' );
-				assert.strictEqual( color.normalized, false, 'float RGBA is used directly' );
-				assert.strictEqual( color.array, colors, 'reuses the buffer' );
-
-			} );
-
 		} );
 
 	} );

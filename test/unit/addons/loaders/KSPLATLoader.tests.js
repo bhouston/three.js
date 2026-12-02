@@ -96,7 +96,7 @@ export default QUnit.module( 'Addons', () => {
 				closeTo( assert, covariances[ 3 ], 9, 'covariance yy' );
 				closeTo( assert, covariances[ 4 ], 0, 'covariance yz' );
 				closeTo( assert, covariances[ 5 ], 16, 'covariance zz' );
-				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ 10, 20, 30, 40 ], 'colors' );
+				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array, ( value ) => Math.round( value * 255 ) ), [ 10, 20, 30, 40 ], 'colors' );
 
 			} );
 

@@ -161,7 +161,7 @@ function createGaussianSplat( geometry, primitiveDef ) {
 	const centers = new Float32Array( count * 3 );
 	const covariances = new Float32Array( count * 6 );
 	const sphericalHarmonics = createGLTFSphericalHarmonicsAttributes( geometry, primitiveDef, count );
-	const colors = createSplatColorArray( count, sphericalHarmonics.sh1 !== undefined );
+	const colors = createSplatColorArray( count );
 
 	for ( let i = 0; i < count; i ++ ) {
 

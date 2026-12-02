@@ -63,9 +63,9 @@ function writeColorBytesFromSH0( target, offset, r, g, b, a ) {
 
 }
 
-function createSplatColorArray( count, hasSphericalHarmonics ) {
+function createSplatColorArray( count ) {
 
-	return hasSphericalHarmonics ? new SplatFloatColorArray( count * 4 ) : new Uint8ClampedArray( count * 4 );
+	return new SplatFloatColorArray( count * 4 );
 
 }
 
@@ -75,14 +75,16 @@ function isFloatSplatColorArray( colors ) {
 
 }
 
+function writeColorFromBytes( target, offset, r, g, b, a ) {
+
+	target[ offset ] = r / 255;
+	target[ offset + 1 ] = g / 255;
+	target[ offset + 2 ] = b / 255;
+	target[ offset + 3 ] = a / 255;
+
+}
+
 function writeColorFromSH0( target, offset, r, g, b, a ) {
-
-	if ( target.BYTES_PER_ELEMENT === 1 ) {
-
-		writeColorBytesFromSH0( target, offset, r, g, b, a );
-		return;
-
-	}
 
 	target[ offset ] = sh0ToLinear( r );
 	target[ offset + 1 ] = sh0ToLinear( g );
@@ -260,6 +262,7 @@ export {
 	sigmoid,
 	writeColorBytes,
 	writeColorBytesFromSH0,
+	writeColorFromBytes,
 	writeColorFromSH0,
 	writeCovariance
 };

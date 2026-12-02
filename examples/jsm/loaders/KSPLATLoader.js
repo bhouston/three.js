@@ -4,7 +4,7 @@ import {
 	Loader
 } from 'three';
 
-import { SH_BAND_COMPONENTS, SH_BAND_WORDS, createGaussianSplatGeometry, createPackedSphericalHarmonicsBand, writeColorBytes, writeCovariance } from '../utils/GaussianSplatUtils.js';
+import { SH_BAND_COMPONENTS, SH_BAND_WORDS, createGaussianSplatGeometry, createPackedSphericalHarmonicsBand, createSplatColorArray, writeColorFromBytes, writeCovariance } from '../utils/GaussianSplatUtils.js';
 
 const HEADER_SIZE_BYTES = 4096;
 const SECTION_HEADER_SIZE_BYTES = 1024;
@@ -179,7 +179,7 @@ class KSPLATLoader extends Loader {
 		const compression = COMPRESSION_LEVELS[ header.compressionLevel ];
 		const centers = new Float32Array( header.splatCount * 3 );
 		const covariances = new Float32Array( header.splatCount * 6 );
-		const colors = new Uint8ClampedArray( header.splatCount * 4 );
+		const colors = createSplatColorArray( header.splatCount );
 		const sphericalHarmonics = {};
 		const sphericalHarmonicsBytes = {};
 		let splatOffset = 0;
@@ -334,7 +334,7 @@ function readSection( view, bytes, section, compression, sectionBase, bucketsMet
 		const qz = readCompressedFloat( view, rowOffset + compression.rotationOffsetBytes + compression.bytesPerRotation / 4 * 3, compression.bytesPerRotation );
 
 		writeCovariance( covariances, outIndex * 6, sx, sy, sz, qx, qy, qz, qw );
-		writeColorBytes(
+		writeColorFromBytes(
 			colors,
 			outIndex * 4,
 			bytes[ rowOffset + compression.colorOffsetBytes ],

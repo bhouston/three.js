@@ -187,7 +187,11 @@ export default QUnit.module( 'Addons', () => {
 				closeTo( assert, covariances[ 0 ], 1, 'covariance xx' );
 				closeTo( assert, covariances[ 3 ], 1, 'covariance yy' );
 				closeTo( assert, covariances[ 5 ], 1, 'covariance zz' );
-				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ 128, 128, 128, 64 ], 'degree-0 color and alpha' );
+				const color = data.getAttribute( 'color' );
+				assert.closeTo( color.getX( 0 ), 0.5036875, 0.0005, 'base red' );
+				assert.closeTo( color.getY( 0 ), 0.5036875, 0.0005, 'base green' );
+				assert.closeTo( color.getZ( 0 ), 0.5036875, 0.0005, 'base blue' );
+				assert.strictEqual( Math.round( color.getW( 0 ) * 255 ), 64, 'alpha byte round-trips' );
 
 			} );
 

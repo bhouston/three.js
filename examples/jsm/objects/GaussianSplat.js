@@ -36,7 +36,6 @@ import {
 	storage,
 	uint,
 	uniform,
-	unpackUnorm4x8,
 	varyingProperty,
 	vec2,
 	vec3,
@@ -443,7 +442,7 @@ class GaussianSplat extends Mesh {
 		this._buffers.centerAttribute.dispose();
 		this._buffers.covarianceAAttribute.dispose();
 		this._buffers.covarianceBAttribute.dispose();
-		this._buffers.colorAttribute.dispose();
+		this._buffers.alphaAttribute.dispose();
 
 		for ( let degree = 1; degree <= this._buffers.sphericalHarmonicsDegree; degree ++ ) {
 
@@ -667,9 +666,10 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 	const centerData = new Float32Array( count * 4 );
 	const covarianceAData = new Float32Array( count * 4 );
 	const covarianceBData = new Float32Array( count * 4 );
-	const colorData = new Uint32Array( count );
+	const alphaData = new Float32Array( count );
 	const sphericalHarmonicsDegree = sphericalHarmonics.degree;
-	const hasFloatColor = isFloatSplatColorArray( colors );
+	// Older callers can still pass normalized byte RGBA.
+	const colorScale = isFloatSplatColorArray( colors ) ? 1 : 1 / 255;
 
 	for ( let i = 0; i < count; i ++ ) {
 
@@ -689,45 +689,32 @@ function createStorageBuffers( count, centers, covariances, colors, sphericalHar
 		covarianceBData[ i4 ] = covariances[ i6 + 4 ];
 		covarianceBData[ i4 + 1 ] = covariances[ i6 + 5 ];
 
-		if ( hasFloatColor === true ) {
-
-			// The base color goes in the float slots the layout above leaves unused
-			// (center.w, covarianceB.zw), so it needs no extra storage buffer.
-			centerData[ i4 + 3 ] = colors[ i4 ];
-			covarianceBData[ i4 + 2 ] = colors[ i4 + 1 ];
-			covarianceBData[ i4 + 3 ] = colors[ i4 + 2 ];
-			const alpha = Math.round( Math.min( 1, Math.max( 0, colors[ i4 + 3 ] ) ) * 255 );
-			colorData[ i ] = alpha << 24;
-
-		} else {
-
-			colorData[ i ] = ( colors[ i4 ] |
-				colors[ i4 + 1 ] << 8 |
-				colors[ i4 + 2 ] << 16 |
-				colors[ i4 + 3 ] << 24 ) >>> 0;
-
-		}
+		// Keep RGB in the spare float slots (center.w, covarianceB.zw).
+		centerData[ i4 + 3 ] = colors[ i4 ] * colorScale;
+		covarianceBData[ i4 + 2 ] = colors[ i4 + 1 ] * colorScale;
+		covarianceBData[ i4 + 3 ] = colors[ i4 + 2 ] * colorScale;
+		// Snap alpha to the original byte steps, even after half-float rounding.
+		alphaData[ i ] = Math.round( Math.min( 1, Math.max( 0, colors[ i4 + 3 ] * colorScale ) ) * 255 ) / 255;
 
 	}
 
 	const centerAttribute = new StorageBufferAttribute( centerData, 4 );
 	const covarianceAAttribute = new StorageBufferAttribute( covarianceAData, 4 );
 	const covarianceBAttribute = new StorageBufferAttribute( covarianceBData, 4 );
-	const colorAttribute = new StorageBufferAttribute( colorData, 1 );
+	const alphaAttribute = new StorageBufferAttribute( alphaData, 1 );
 
 	const buffers = {
 		count,
 		sphericalHarmonicsDegree,
-		hasFloatColor,
 		webGLBuffersEnabled: false,
 		centerAttribute,
 		covarianceAAttribute,
 		covarianceBAttribute,
-		colorAttribute,
+		alphaAttribute,
 		centerRead: storage( centerAttribute, 'vec4' ).toReadOnly(),
 		covarianceARead: storage( covarianceAAttribute, 'vec4' ).toReadOnly(),
 		covarianceBRead: storage( covarianceBAttribute, 'vec4' ).toReadOnly(),
-		colorRead: storage( colorAttribute, 'uint' ).toReadOnly()
+		alphaRead: storage( alphaAttribute, 'float' ).toReadOnly()
 	};
 
 	for ( let degree = 1; degree <= sphericalHarmonicsDegree; degree ++ ) {
@@ -768,7 +755,7 @@ function enableWebGLBuffers( buffers ) {
 	buffers.centerRead.setPBO( true );
 	buffers.covarianceARead.setPBO( true );
 	buffers.covarianceBRead.setPBO( true );
-	buffers.colorRead.setPBO( true );
+	buffers.alphaRead.setPBO( true );
 
 	for ( let degree = 1; degree <= buffers.sphericalHarmonicsDegree; degree ++ ) {
 
@@ -941,12 +928,12 @@ function createMaterialNodes( buffers, sort, localCameraPosition ) {
 	const createVertexNode = ( usePrecomputedSphericalHarmonics ) => Fn( () => {
 
 		const splatIndex = sort.orderRead.element( instanceIndex ).toVar( 'splatIndex' );
-		const center = buffers.centerRead.element( splatIndex ).xyz.toVar( 'center' );
+		const centerData = buffers.centerRead.element( splatIndex ).toVar( 'splatCenter' );
+		const center = centerData.xyz;
 		const covA = buffers.covarianceARead.element( splatIndex ).toVar( 'covA' );
 		const covB = buffers.covarianceBRead.element( splatIndex ).toVar( 'covB' );
-		const color = unpackUnorm4x8( buffers.colorRead.element( splatIndex ) ).toVar( 'splatColor' );
-		// Float RGB is kept unclamped until after adding the higher SH bands.
-		const rgb = ( buffers.hasFloatColor === true ? vec3( buffers.centerRead.element( splatIndex ).w, covB.z, covB.w ) : color.rgb ).toVar( 'splatRgb' );
+		const alpha = buffers.alphaRead.element( splatIndex );
+		const rgb = vec3( centerData.w, covB.z, covB.w ).toVar( 'splatRgb' );
 
 		if ( buffers.sphericalHarmonicsDegree > 0 ) {
 
@@ -1017,7 +1004,7 @@ function createMaterialNodes( buffers, sort, localCameraPosition ) {
 		const det = a.mul( c ).sub( b.mul( b ) ).toVar( 'det' );
 		const alphaScale = sqrt( max( detBase.div( max( det, EPSILON ) ), 0 ) ).toVar( 'alphaScale' );
 
-		splatColor.assign( vec4( rgb.clamp( 0, 1 ), color.a.mul( alphaScale ) ) );
+		splatColor.assign( vec4( rgb.clamp( 0, 1 ), alpha.mul( alphaScale ) ) );
 
 		const halfTrace = a.add( c ).mul( 0.5 ).toVar( 'halfTrace' );
 		const radius = sqrt( max( a.sub( c ).mul( 0.5 ).pow2().add( b.mul( b ) ), EPSILON ) ).toVar( 'radius' );

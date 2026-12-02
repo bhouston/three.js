@@ -291,7 +291,7 @@ function convertPLYGeometry( geometry ) {
 	const centers = new Float32Array( count * 3 );
 	const covariances = new Float32Array( count * 6 );
 	const sphericalHarmonicsDegree = getRestSphericalHarmonicsDegree( shRest );
-	const colors = createSplatColorArray( count, sphericalHarmonicsDegree > 0 );
+	const colors = createSplatColorArray( count );
 	const sphericalHarmonics = {};
 	const sphericalHarmonicsBytes = {};
 

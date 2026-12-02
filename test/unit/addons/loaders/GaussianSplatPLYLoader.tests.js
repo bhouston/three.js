@@ -78,7 +78,9 @@ export default QUnit.module( 'Addons', () => {
 				closeTo( assert, covariances[ 0 ], 4, 'covariance xx' );
 				closeTo( assert, covariances[ 3 ], 9, 'covariance yy' );
 				closeTo( assert, covariances[ 5 ], 16, 'covariance zz' );
-				assert.deepEqual( Array.from( data.getAttribute( 'color' ).array ), [ 128, 128, 128, 128 ], 'degree-0 color and opacity' );
+				const color = data.getAttribute( 'color' );
+				assert.deepEqual( Array.from( color.array.subarray( 0, 3 ) ), [ 0.5, 0.5, 0.5 ], 'degree-0 color' );
+				assert.strictEqual( Math.round( color.getW( 0 ) * 255 ), 128, 'degree-0 opacity' );
 
 			} );
 

@@ -3,7 +3,7 @@ import {
 	Loader
 } from 'three';
 
-import { createGaussianSplatGeometry, writeCovariance } from '../utils/GaussianSplatUtils.js';
+import { createGaussianSplatGeometry, createSplatColorArray, writeColorFromBytes, writeCovariance } from '../utils/GaussianSplatUtils.js';
 
 const ROW_SIZE_BYTES = 32;
 
@@ -99,7 +99,7 @@ class SPLATLoader extends Loader {
 		const count = buffer.byteLength / ROW_SIZE_BYTES;
 		const centers = new Float32Array( count * 3 );
 		const covariances = new Float32Array( count * 6 );
-		const colors = new Uint8Array( count * 4 );
+		const colors = createSplatColorArray( count );
 		const view = new DataView( buffer );
 		const bytes = new Uint8Array( buffer );
 
@@ -117,10 +117,14 @@ class SPLATLoader extends Loader {
 			const sy = view.getFloat32( rowOffset + 16, true );
 			const sz = view.getFloat32( rowOffset + 20, true );
 
-			colors[ i4 ] = bytes[ rowOffset + 24 ];
-			colors[ i4 + 1 ] = bytes[ rowOffset + 25 ];
-			colors[ i4 + 2 ] = bytes[ rowOffset + 26 ];
-			colors[ i4 + 3 ] = bytes[ rowOffset + 27 ];
+			writeColorFromBytes(
+				colors,
+				i4,
+				bytes[ rowOffset + 24 ],
+				bytes[ rowOffset + 25 ],
+				bytes[ rowOffset + 26 ],
+				bytes[ rowOffset + 27 ]
+			);
 
 			// Standard .splat stores quaternion bytes as w, x, y, z.
 			const qw = ( bytes[ rowOffset + 28 ] - 128 ) / 128;

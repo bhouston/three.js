@@ -22,17 +22,13 @@ let _zstd;
 // Scales and colors are stored as single bytes, so all 256 possible outputs
 // of their decode functions can be precomputed once.
 const SCALE_LUT = new Float32Array( 256 );
-const COLOR_LUT = new Uint8ClampedArray( 256 );
-// The color decode without the byte clamp, about [-0.44, 1.44].
-const BASE_COLOR_LUT = new Float32Array( 256 );
+// The unclamped SPZ color range is about [-0.44, 1.44].
+const COLOR_LUT = new Float32Array( 256 );
 
 for ( let i = 0; i < 256; i ++ ) {
 
-	const color = ( i / 255 - 0.5 ) * SPZ_COLOR_SCALE + 0.5;
-
 	SCALE_LUT[ i ] = Math.exp( i / 16 - 10 );
-	COLOR_LUT[ i ] = color * 255;
-	BASE_COLOR_LUT[ i ] = color;
+	COLOR_LUT[ i ] = ( i / 255 - 0.5 ) * SPZ_COLOR_SCALE + 0.5;
 
 }
 
@@ -58,9 +54,9 @@ const _quaternion = [ 0, 0, 0, 0 ];
  * `GaussianSplat`. Higher-order spherical harmonics are exposed as optional
  * `sphericalHarmonics1` through `sphericalHarmonics3` packed uint32 geometry
  * attributes (`SH_BAND_WORDS[ degree ]` words per splat). Coefficients use the
- * clamped-byte encoding `( value - 128 ) / 128`, four bytes per word. Files
- * with higher bands use a float RGBA `color` attribute with unclamped RGB.
- * It uses half precision where Float16Array is available.
+ * clamped-byte encoding `( value - 128 ) / 128`, four bytes per word.
+ * The RGBA `color` attribute holds unclamped RGB and uses half precision
+ * where Float16Array is available.
  *
  * ```js
  * const loader = new SPZLoader();
@@ -454,9 +450,7 @@ function parseSPZAttributes( {
 
 	const centers = new Float32Array( count * 3 );
 	const covariances = new Float32Array( count * 6 );
-	const rgba = createSplatColorArray( count, shDegree > 0 );
-	const colorLUT = shDegree > 0 ? BASE_COLOR_LUT : COLOR_LUT;
-	const alphaScale = shDegree > 0 ? 1 / 255 : 1;
+	const rgba = createSplatColorArray( count );
 	const sphericalHarmonicsBands = {};
 
 	readCenters( positions, centers, 0, count, version, fractionalBits );
@@ -493,10 +487,10 @@ function parseSPZAttributes( {
 
 		writeCovariance( covariances, i * 6, sx, sy, sz, quaternion[ 0 ], quaternion[ 1 ], quaternion[ 2 ], quaternion[ 3 ] );
 
-		rgba[ i4 ] = colorLUT[ colors[ i3 ] ];
-		rgba[ i4 + 1 ] = colorLUT[ colors[ i3 + 1 ] ];
-		rgba[ i4 + 2 ] = colorLUT[ colors[ i3 + 2 ] ];
-		rgba[ i4 + 3 ] = alphas[ i ] * alphaScale;
+		rgba[ i4 ] = COLOR_LUT[ colors[ i3 ] ];
+		rgba[ i4 + 1 ] = COLOR_LUT[ colors[ i3 + 1 ] ];
+		rgba[ i4 + 2 ] = COLOR_LUT[ colors[ i3 + 2 ] ];
+		rgba[ i4 + 3 ] = alphas[ i ] / 255;
 
 	}
 

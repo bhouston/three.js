@@ -230,6 +230,7 @@
 					debug: 0,
 					lightAzimuth: 135,
 					lightElevation: 55,
+					sampleEnvmap: true,
 					animate: false,
 					lightIntensity: 100.0
 				};
@@ -282,6 +283,11 @@
 				effectFolder.add( giPass, 'continuous' ).name( 'continuous' );
 				effectFolder.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				effectFolder.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
+				effectFolder.add( params, 'sampleEnvmap' ).name( 'sample envmap' ).onChange( ( value ) => {
+
+					giPass.volume.environment = value ? skyTarget.texture : null;
+
+				} );
 				effectFolder.add( giPass.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky lighting' );
 				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );

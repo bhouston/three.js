@@ -114,6 +114,14 @@
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
 				giPass.continuous = true;
 
+				// the background lights the scene through the cones that leave the volume
+
+				const environment = new THREE.DataTexture( new Uint8Array( [ 170, 170, 170, 255 ] ), 1, 1 );
+				environment.colorSpace = THREE.SRGBColorSpace;
+				environment.needsUpdate = true;
+
+				giPass.volume.environment = environment;
+
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
 
@@ -221,6 +229,7 @@
 				const params = {
 					output: 0,
 					debug: 0,
+					sampleEnvmap: true,
 					animate: false
 				};
 				const invalidateDirectLight = () => {
@@ -246,6 +255,11 @@
 				gui.add( giPass, 'continuous' ).name( 'continuous' );
 				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
+				gui.add( params, 'sampleEnvmap' ).name( 'sample envmap' ).onChange( ( value ) => {
+
+					giPass.volume.environment = value ? environment : null;
+
+				} );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight ).listen();

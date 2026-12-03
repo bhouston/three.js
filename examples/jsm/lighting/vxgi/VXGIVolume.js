@@ -1,5 +1,5 @@
-import { Box3, Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, StorageTexture3DNode, RendererUtils, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, ClampToEdgeWrapping, MathUtils } from 'three/webgpu';
-import { Fn, If, Loop, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, uvec3, max, min, abs, dot, cross, normalize, floor, sign, select, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
+import { Box3, Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, StorageTexture3DNode, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, ClampToEdgeWrapping, MathUtils } from 'three/webgpu';
+import { Fn, If, Loop, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, uvec3, max, min, abs, dot, cross, normalize, floor, sign, select, mix, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
 
 import { collectSceneTriangles, computeSceneBounds, computeSolidVoxels, TRIANGLE_STRIDE } from './VXGISceneCollector.js';
 import { createConeTracer, gather } from './VXGIConeTracer.js';
@@ -18,8 +18,6 @@ const BOUNCE_CONE_COUNT = 8;
 // the six directions a ray can travel, as (axis, sign) pairs
 
 const DIRECTIONS = [[ 0, 1 ], [ 0, - 1 ], [ 1, 1 ], [ 1, - 1 ], [ 2, 1 ], [ 2, - 1 ]];
-
-let _rendererState;
 
 /**
  * Storage texture node bound to a single mip level. Texture nodes normally share one binding
@@ -124,11 +122,39 @@ class VXGIVolume {
 
 		/**
 		 * Number of cached indirect bounces stored in the volume. Should be in the range `[0, 2]`.
+		 * Not used in continuous mode.
 		 *
 		 * @type {number}
 		 * @default 1
 		 */
 		this.bounces = 1;
+
+		/**
+		 * Whether to trace one bounce per update and accumulate it into the existing radiance,
+		 * instead of solving a fixed number of bounces when the lighting changes.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.continuous = false;
+
+		/**
+		 * Cones traced per occupied voxel in each bounce of the continuous mode. The directions
+		 * rotate between bounces. A single cone also jitters its elevation.
+		 *
+		 * @type {UniformNode<uint>}
+		 * @default 2
+		 */
+		this.continuousTracesPerBounce = uniform( 2, 'uint' );
+
+		/**
+		 * Weight of a new bounce when it is blended with the existing radiance in continuous
+		 * mode. Values are clamped to `[0, 1]`.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 0.05
+		 */
+		this.continuousAccumulationFactor = uniform( 0.05 );
 
 		/**
 		 * Triangles with a lower opacity are not voxelized.
@@ -167,8 +193,8 @@ class VXGIVolume {
 		this.needsUpdate = true;
 
 		/**
-		 * Set to `true` to re-inject lighting in the next update. Changes of the lights and of the
-		 * injection parameters are detected automatically, so this is rarely needed.
+		 * Set to `true` to refresh direct lighting in the next update. In continuous mode, set
+		 * this when a light or injection setting changes. Otherwise changes are detected automatically.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -243,14 +269,7 @@ class VXGIVolume {
 		 */
 		this.opacityTexture = this._createTexture( 'VXGI.Opacity', UnsignedByteType, true, 1, 1, 1 );
 
-		/**
-		 * The radiance of the scene including cached bounces, premultiplied by occupancy, as a mip chain.
-		 * With {@link VXGIVolume#directionalRadiance} only the finest level is used and the coarser
-		 * levels live in {@link VXGIVolume#directionalTexture}.
-		 *
-		 * @type {Storage3DTexture}
-		 */
-		this.radianceTexture = this._createTexture( 'VXGI.Radiance', HalfFloatType, true, 1, 1, 1 );
+		this._radianceTexture = this._createTexture( 'VXGI.Radiance', HalfFloatType, true, 1, 1, 1 );
 
 		/**
 		 * Texture node of {@link VXGIVolume#opacityTexture}. Stays valid across re-allocations of the volume.
@@ -260,30 +279,20 @@ class VXGIVolume {
 		this.opacityNode = texture3D( this.opacityTexture );
 
 		/**
-		 * Texture node of {@link VXGIVolume#radianceTexture}. Stays valid across re-allocations of the volume.
+		 * Texture node of {@link VXGIVolume#radianceTexture}. Tracks the latest lighting pass.
 		 *
 		 * @type {Texture3DNode}
 		 */
-		this.radianceNode = texture3D( this.radianceTexture );
+		this.radianceNode = texture3D( this._radianceTexture );
+
+		this._directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6, 1, 1 );
 
 		/**
-		 * The coarser radiance levels filtered directionally for the six directions a ray can travel
-		 * (+x, -x, +y, -y, +z, -z), only allocated with {@link VXGIVolume#directionalRadiance}. Each
-		 * texel holds the radiance of the surfaces facing the direction premultiplied by their weight
-		 * (`rgb`) and the weight (`a`); occlusion comes from the opacity mip chain. The six directions
-		 * are stored side by side along x in one half-resolution mip chain; level `n` of the volume is
-		 * its level `n - 1`.
-		 *
-		 * @type {Storage3DTexture}
-		 */
-		this.directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6, 1, 1 );
-
-		/**
-		 * Texture node of {@link VXGIVolume#directionalTexture}. Stays valid across re-allocations of the volume.
+		 * Texture node of {@link VXGIVolume#directionalTexture}. Tracks the latest lighting pass.
 		 *
 		 * @type {Texture3DNode}
 		 */
-		this.directionalNode = texture3D( this.directionalTexture );
+		this.directionalNode = texture3D( this._directionalTexture );
 
 		/**
 		 * The width of one direction block of the directional texture in texels (at its level 0).
@@ -292,10 +301,20 @@ class VXGIVolume {
 		 */
 		this.directionalWidthNode = uniform( 1 );
 
+		/**
+		 * Multiplier for the environment radiance sampled by cones that reach the exterior.
+		 *
+		 * @type {UniformNode<float>}
+		 */
+		this.environmentIntensity = uniform( 1 );
+
 		// private
 
 		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
 		this._allocated = false;
+		this._radianceIndex = - 1;
+		this._bounceFrame = uniform( 0, 'uint' );
+		this._continuousNode = uniform( false, 'bool' );
 
 		this._gridSize = new Vector3();
 		this._levels = 1;
@@ -318,6 +337,7 @@ class VXGIVolume {
 		this._triangleCountNode = uniform( 0, 'uint' );
 
 		this._kernels = null;
+		this._environment = null;
 
 		this._lightsArray = [];
 		for ( let i = 0; i < this.maxLights * 4; i ++ ) this._lightsArray.push( new Vector4() );
@@ -347,6 +367,72 @@ class VXGIVolume {
 	}
 
 	/**
+	 * The radiance of the scene including cached bounces, premultiplied by occupancy, as a mip chain.
+	 * With {@link VXGIVolume#directionalRadiance} only the finest level is used and the coarser
+	 * levels live in {@link VXGIVolume#directionalTexture}.
+	 *
+	 * Use `radianceNode` for persistent shader bindings.
+	 *
+	 * @type {Storage3DTexture}
+	 */
+	get radianceTexture() {
+
+		return this._getRadianceTexture( Math.max( 0, this._radianceIndex ) );
+
+	}
+
+	/**
+	 * The coarser radiance levels filtered directionally for the six directions a ray can travel
+	 * (+x, -x, +y, -y, +z, -z), only allocated with {@link VXGIVolume#directionalRadiance}. Each
+	 * texel holds the radiance of the surfaces facing the direction premultiplied by their weight
+	 * (`rgb`) and the weight (`a`); occlusion comes from the opacity mip chain. The six directions
+	 * are stored side by side along x in one half-resolution mip chain; level `n` of the volume is
+	 * its level `n - 1`.
+	 *
+	 * Use `directionalNode` for persistent shader bindings.
+	 *
+	 * @type {Storage3DTexture}
+	 */
+	get directionalTexture() {
+
+		return this._getDirectionalTexture( Math.max( 0, this._radianceIndex ) );
+
+	}
+
+	/**
+	 * External radiance sampled by cones leaving the volume. Accepts a cubemap or an
+	 * equirectangular texture. Set `lightingNeedsUpdate` after rendering into the
+	 * same texture to refresh the cached indirect bounces.
+	 *
+	 * @type {?Texture}
+	 */
+	get environment() {
+
+		return this._environment;
+
+	}
+
+	set environment( value ) {
+
+		if ( value === this._environment ) return;
+
+		this._environment = value;
+		this.lightingNeedsUpdate = true;
+
+		if ( this._kernels !== null ) {
+
+			for ( let i = 0; i < 2; i ++ ) {
+
+				this._kernels.bounce[ i ].dispose();
+				this._kernels.bounce[ i ] = this._createBounceKernel( i );
+
+			}
+
+		}
+
+	}
+
+	/**
 	 * The effective maximum cone length as a node.
 	 *
 	 * @type {Node<float>}
@@ -358,41 +444,34 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Updates the volume if required. Voxelizes the scene when `needsUpdate` is set and re-injects
-	 * lighting when `lightingNeedsUpdate` is set or a light has changed.
+	 * Updates geometry and lighting as needed. In continuous mode, refreshes direct lighting
+	 * on request and traces one bounce every update.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
+	 * @param {number} [frameId] - The renderer's frame ID for the continuous bounce.
 	 */
-	update( renderer, scene ) {
-
-		_rendererState = RendererUtils.resetRendererState( renderer, _rendererState );
-
-		// the volume might be updated before the scene was rendered for the first time
-
-		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
+	update( renderer, scene, frameId ) {
 
 		if ( this.needsUpdate === true || this._allocated === false || this._directional !== this.directionalRadiance ) {
 
-			this._voxelize( renderer, scene );
-
-			this.needsUpdate = false;
-			this.lightingNeedsUpdate = true;
+			this.voxelizeScene( renderer, scene );
 
 		}
 
-		const lightKey = this._collectLights( renderer, scene );
+		if ( this.continuous === true ) {
 
-		if ( this.lightingNeedsUpdate === true || lightKey !== this._lightKey ) {
+			if ( this.lightingNeedsUpdate === true ) this.updateDirectLight( renderer, scene, true, true, true );
 
-			this._lightKey = lightKey;
-			this._updateLighting( renderer );
+			this.bounceIndirectLight( renderer, true, frameId );
 
-			this.lightingNeedsUpdate = false;
+		} else if ( this.updateDirectLight( renderer, scene ) ) {
+
+			const bounces = Math.max( 0, Math.round( this.bounces ) );
+
+			for ( let i = 0; i < bounces; i ++ ) this.bounceIndirectLight( renderer );
 
 		}
-
-		RendererUtils.restoreRendererState( renderer, _rendererState );
 
 	}
 
@@ -405,9 +484,18 @@ class VXGIVolume {
 
 	}
 
-	// geometry
+	/**
+	 * Voxelizes the scene and builds opacity mipmaps. Call before injecting lighting.
+	 *
+	 * @param {WebGPURenderer} renderer - The initialized renderer.
+	 * @param {Scene} scene - The scene to voxelize.
+	 */
+	voxelizeScene( renderer, scene ) {
 
-	_voxelize( renderer, scene ) {
+		this.lightingNeedsUpdate = true;
+		this._radianceIndex = - 1;
+
+		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
 		this._exclude.clear();
 
@@ -486,6 +574,8 @@ class VXGIVolume {
 
 		for ( const kernel of kernels.opacityMips ) renderer.compute( kernel );
 
+		this.needsUpdate = false;
+
 	}
 
 	_allocateGrid( gridSize, levels ) {
@@ -505,7 +595,7 @@ class VXGIVolume {
 		const directional = this._directional = this.directionalRadiance;
 
 		this.opacityTexture = this._createTexture( 'VXGI.Opacity', UnsignedByteType, true, x, y, z );
-		this.radianceTexture = this._createTexture( 'VXGI.Radiance', HalfFloatType, directional === false, x, y, z );
+		this._radianceTexture = this._createTexture( 'VXGI.Radiance', HalfFloatType, directional === false, x, y, z );
 		this._pingPongTexture = this._createTexture( 'VXGI.RadiancePingPong', HalfFloatType, directional === false, x, y, z );
 		this._directTexture = this._createTexture( 'VXGI.Direct', HalfFloatType, false, x, y, z );
 
@@ -515,14 +605,14 @@ class VXGIVolume {
 
 			const hx = Math.ceil( x / 2 ), hy = Math.ceil( y / 2 ), hz = Math.ceil( z / 2 );
 
-			this.directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6 * hx, hy, hz );
+			this._directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6 * hx, hy, hz );
 			this._pingPongDirectionalTexture = this._createTexture( 'VXGI.DirectionalPingPong', HalfFloatType, true, 6 * hx, hy, hz );
 			this._normalTexture = this._createTexture( 'VXGI.Normal', UnsignedByteType, false, x, y, z );
 			this.directionalWidthNode.value = hx;
 
 		} else {
 
-			this.directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6, 1, 1 );
+			this._directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6, 1, 1 );
 			this.directionalWidthNode.value = 1;
 
 		}
@@ -560,8 +650,8 @@ class VXGIVolume {
 		this._disposeKernels();
 
 		this.opacityTexture.dispose();
-		this.radianceTexture.dispose();
-		this.directionalTexture.dispose();
+		this._radianceTexture.dispose();
+		this._directionalTexture.dispose();
 
 		if ( this._pingPongTexture !== null ) {
 
@@ -605,6 +695,7 @@ class VXGIVolume {
 		}
 
 		this._allocated = false;
+		this._radianceIndex = - 1;
 
 	}
 
@@ -697,7 +788,9 @@ class VXGIVolume {
 
 		// injection parameters that are baked into the cached radiance
 
-		key += `|${ this.bounces },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
+		key += `|${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
+
+		if ( this._environment !== null ) key += `|${ this._environment.version },${ this.environmentIntensity.value }`;
 
 		// the inject kernels are specialized for the set of lights and their shadow maps
 
@@ -707,39 +800,89 @@ class VXGIVolume {
 
 	}
 
-	_updateLighting( renderer ) {
+	/**
+	 * Updates direct and emissive light when the cached inputs change. Preserve indirect
+	 * radiance to use it as the input to the next bounce. Call after `voxelizeScene()`.
+	 *
+	 * @param {WebGPURenderer} renderer - The initialized renderer.
+	 * @param {Scene} scene - The scene containing the lights.
+	 * @param {boolean} [force=false] - Whether to update even when the lighting cache is current.
+	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
+	 * @param {boolean} [preserveIndirect=false] - Whether to keep the previous radiance once it has been initialized.
+	 * @return {boolean} Whether lighting was injected.
+	 */
+	updateDirectLight( renderer, scene, force = false, updateMipmaps = true, preserveIndirect = false ) {
+
+		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
+
+		let lightKey = this._collectLights( renderer, scene );
+
+		// A fixed solve also needs to restart when its bounce settings change.
+		if ( ! preserveIndirect ) lightKey += `|${ this.bounces },${ this.bounceConeAngle.value }`;
+
+		if ( force === false && this.lightingNeedsUpdate === false && lightKey === this._lightKey ) return false;
 
 		const kernels = this._getKernels();
-		const bounces = Math.max( 0, Math.round( this.bounces ) );
+		const seedRadiance = ! preserveIndirect || this._radianceIndex === - 1;
+		const mode = seedRadiance ? 0 : 1;
 
-		// the ping-pong order is chosen so the final result always ends up in `radianceTexture`
+		if ( kernels.inject[ mode ] === null || kernels.injectKey[ mode ] !== this._lightsKey ) {
 
-		let index = bounces % 2;
-
-		if ( kernels.inject[ index ] === null || kernels.injectKey[ index ] !== this._lightsKey ) {
-
-			if ( kernels.inject[ index ] !== null ) kernels.inject[ index ].dispose();
-
-			kernels.inject[ index ] = this._createInjectKernel( renderer, index );
-			kernels.injectKey[ index ] = this._lightsKey;
+			if ( kernels.inject[ mode ] !== null ) kernels.inject[ mode ].dispose();
+			kernels.inject[ mode ] = this._createInjectKernel( renderer, seedRadiance );
+			kernels.injectKey[ mode ] = this._lightsKey;
 
 		}
 
-		renderer.compute( kernels.inject[ index ] );
+		renderer.compute( kernels.inject[ mode ] );
 
-		for ( const kernel of kernels.radianceMips[ index ] ) renderer.compute( kernel );
+		if ( seedRadiance ) {
 
-		for ( let i = 0; i < bounces; i ++ ) {
-
-			const target = 1 - index;
-
-			renderer.compute( kernels.bounce[ target ] );
-
-			for ( const kernel of kernels.radianceMips[ target ] ) renderer.compute( kernel );
-
-			index = target;
+			this._finishLightingPass( renderer, 0, updateMipmaps );
 
 		}
+
+		this._lightKey = lightKey;
+		this.lightingNeedsUpdate = seedRadiance && ! updateMipmaps;
+
+		return true;
+
+	}
+
+	/**
+	 * Computes one indirect bounce from the current radiance and updates its mipmaps. In
+	 * continuous mode the bounce is accumulated into the current radiance. Call after `updateDirectLight()`.
+	 *
+	 * @param {WebGPURenderer} renderer - The initialized renderer.
+	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
+	 * @param {number} [frameId] - The sample seed of the continuous mode. Defaults to advancing the bounce counter.
+	 */
+	bounceIndirectLight( renderer, updateMipmaps = true, frameId = this._bounceFrame.value + 1 ) {
+
+		const target = 1 - this._radianceIndex;
+		this._continuousNode.value = this.continuous;
+		this._bounceFrame.value = this.continuous ? frameId >>> 0 : 0;
+
+		renderer.compute( this._getKernels().bounce[ target ] );
+		this._finishLightingPass( renderer, target, updateMipmaps );
+
+	}
+
+	_finishLightingPass( renderer, index, updateMipmaps ) {
+
+		if ( updateMipmaps ) {
+
+			for ( const kernel of this._getKernels().radianceMips[ index ] ) renderer.compute( kernel );
+
+		} else {
+
+			this.lightingNeedsUpdate = true;
+
+		}
+
+		this._radianceIndex = index;
+		this.radianceNode.value = this.radianceTexture;
+		this.directionalNode.value = this.directionalTexture;
 
 	}
 
@@ -747,13 +890,13 @@ class VXGIVolume {
 
 	_getRadianceTexture( index ) {
 
-		return index === 0 ? this.radianceTexture : this._pingPongTexture;
+		return index === 0 ? this._radianceTexture : this._pingPongTexture;
 
 	}
 
 	_getDirectionalTexture( index ) {
 
-		return index === 0 ? this.directionalTexture : this._pingPongDirectionalTexture;
+		return index === 0 || this._directional === false ? this._directionalTexture : this._pingPongDirectionalTexture;
 
 	}
 
@@ -1219,7 +1362,7 @@ class VXGIVolume {
 
 	}
 
-	_createInjectKernel( renderer, index ) {
+	_createInjectKernel( renderer, seedRadiance ) {
 
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toReadOnly();
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toReadOnly();
@@ -1229,8 +1372,8 @@ class VXGIVolume {
 		const lights = this._lightsNode;
 
 		const directTexture = this._directTexture;
-		const normalTexture = this._normalTexture;
-		const radianceTexture = this._getRadianceTexture( index );
+		const normalTexture = seedRadiance ? this._normalTexture : null;
+		const radianceTexture = seedRadiance ? this._radianceTexture : null;
 
 		const lightTypes = this._lightTypes.slice();
 		const lightShadows = this._lightShadows.slice();
@@ -1383,7 +1526,7 @@ class VXGIVolume {
 				} );
 
 				textureStore( directTexture, coords, result );
-				textureStore( radianceTexture, coords, result );
+				if ( radianceTexture !== null ) textureStore( radianceTexture, coords, result );
 
 				if ( encodedNormal !== null ) textureStore( normalTexture, coords, encodedNormal );
 
@@ -1402,15 +1545,17 @@ class VXGIVolume {
 		const voxelSize = this.voxelSizeNode;
 
 		const directTexture = this._directTexture;
-		const sourceTexture = this._getRadianceTexture( 1 - index );
+		const source = texture3D( this._getRadianceTexture( 1 - index ) );
 		const targetTexture = this._getRadianceTexture( index );
 
 		const trace = createConeTracer( this, {
-			radianceNode: texture3D( sourceTexture ),
+			radianceNode: source,
 			directionalNode: this._directional === true ? texture3D( this._getDirectionalTexture( 1 - index ) ) : null
 		} );
 		const traceDistance = this._traceDistance;
 		const tanHalfAngle = this.bounceConeAngle.mul( 0.5 ).radians().tan();
+		const coneCount = select( this._continuousNode, max( this.continuousTracesPerBounce, uint( 1 ) ), uint( BOUNCE_CONE_COUNT ) );
+		const stochastic = coneCount.equal( 1 );
 
 		return Fn( () => {
 
@@ -1426,14 +1571,23 @@ class VXGIVolume {
 
 					const direct = texture3D( directTexture, vec3( coords ).add( 0.5 ).div( vec3( size[ 0 ], size[ 1 ], size[ 2 ] ) ), float( 0 ) ).toConst();
 
-					const rotation = hash( instanceIndex ).toConst();
+					const seed = instanceIndex.add( this._bounceFrame.mul( uint( 0x9e3779b9 ) ) ).toConst();
+					const rotation = hash( seed ).toConst();
+					const elevation = select( stochastic, hash( seed.add( uint( 0x85ebca6b ) ) ), 0.5 ).toConst();
 					const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) ).toConst();
 
-					const { color } = gather( trace, origin, normal, BOUNCE_CONE_COUNT, tanHalfAngle, traceDistance, rotation, 0.5 );
+					const { color } = gather( trace, origin, normal, coneCount, tanHalfAngle, traceDistance, rotation, elevation );
 
 					const bounce = albedo.mul( color );
 
 					result.assign( vec4( direct.rgb.add( bounce.mul( direct.a ) ), direct.a ) );
+
+					If( this._continuousNode, () => {
+
+						const previous = source.load( ivec3( coords ) ).level( 0 ).rgb;
+						result.rgb.assign( mix( previous, result.rgb, this.continuousAccumulationFactor.saturate() ) );
+
+					} );
 
 				} );
 

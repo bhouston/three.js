@@ -53,6 +53,7 @@
 			}
 
 			let camera, scene, renderer, renderPipeline, controls;
+			let animateLight = null;
 
 			init();
 
@@ -111,6 +112,7 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+				giPass.continuous = true;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -219,8 +221,12 @@
 				const params = {
 					output: 0,
 					debug: 0,
-					lightX: 0,
-					lightZ: 0
+					animate: true
+				};
+				const invalidateDirectLight = () => {
+
+					giPass.lightingNeedsUpdate = true;
+
 				};
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
@@ -232,13 +238,28 @@
 				gui.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
 				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
-				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
+				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
+				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass, 'continuous' ).name( 'continuous' );
+				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
+				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight ).listen();
+				gui.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' ).onChange( invalidateDirectLight );
+				gui.add( params, 'animate' ).name( 'animate light' );
+
+				animateLight = ( time ) => {
+
+					if ( params.animate === false ) return;
+
+					pointLight.position.x = Math.sin( time * 0.001 ) * 6;
+					invalidateDirectLight();
+
+				};
 
 				function updatePostprocessing() {
 
@@ -289,9 +310,11 @@
 
 			}
 
-			function animate() {
+			function animate( time ) {
 
 				controls.update();
+
+				if ( animateLight !== null ) animateLight( time );
 
 				renderPipeline.render();
 

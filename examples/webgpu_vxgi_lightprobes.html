@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - VXGI light probes (Sponza)</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - VXGI light probes (Sponza)">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_vxgi_lightprobes.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_vxgi_lightprobes.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>VXGI Light Probes (Sponza)</span>
+			</div>
+
+			<small>Diffuse light probes baked from a VXGI radiance volume. WASD to move, mouse to look.</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
+			import { VXGIVolume } from 'three/addons/lighting/vxgi/VXGIVolume.js';
+			import { VXGIProbeGridBaker } from 'three/addons/lighting/vxgi/VXGIProbeGridBaker.js';
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+			} else {
+
+				init();
+
+			}
+
+			async function init() {
+
+				const camera = new THREE.PerspectiveCamera( 60, window.innerWidth / window.innerHeight, 0.1, 1000 );
+				camera.position.set( - 10.25, 4.99, 0.40 );
+				camera.rotation.set( 1.6505, - 1.5008, 1.6507 );
+
+				const scene = new THREE.Scene();
+				const renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+				await renderer.init();
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				const loader = new GLTFLoader();
+				const gltf = await loader.loadAsync( 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf' );
+				const model = gltf.scene;
+				const embeddedLights = [];
+
+				model.traverse( ( object ) => {
+
+					if ( object.isMesh ) {
+
+						object.castShadow = true;
+						object.receiveShadow = true;
+
+					} else if ( object.isLight ) {
+
+						embeddedLights.push( object );
+
+					}
+
+				} );
+
+				for ( const light of embeddedLights ) light.removeFromParent();
+				scene.add( model );
+
+				const bounds = new THREE.Box3().setFromObject( model );
+				const size = bounds.getSize( new THREE.Vector3() );
+				const center = bounds.getCenter( new THREE.Vector3() );
+				const extent = Math.max( size.x, size.z );
+
+				const sky = new SkyMesh();
+				sky.scale.setScalar( 450000 );
+				sky.rayleigh.value = 2;
+				sky.mieCoefficient.value = 0.025;
+				sky.mieDirectionalG.value = 0.8;
+				sky.cloudSpeed.value = 0;
+				sky.showSunDisc.value = false;
+				scene.add( sky );
+
+				const sunLight = new THREE.DirectionalLight( 0xfff2dc, 100 );
+				sunLight.castShadow = true;
+				sunLight.shadow.autoUpdate = false;
+				sunLight.shadow.mapSize.setScalar( 2048 );
+				sunLight.shadow.camera.left = sunLight.shadow.camera.bottom = - extent * 0.7;
+				sunLight.shadow.camera.right = sunLight.shadow.camera.top = extent * 0.7;
+				sunLight.shadow.camera.far = extent * 3;
+				sunLight.shadow.camera.updateProjectionMatrix();
+				sunLight.target.position.copy( center );
+				scene.add( sunLight, sunLight.target );
+
+				const volume = new VXGIVolume( 128 );
+				volume.bounds.copy( bounds );
+				volume.directionalRadiance = true;
+				volume.voxelizeScene( renderer, scene );
+
+				const grid = new LightProbeGrid( size.x, size.y, size.z, 24, 14, 12 );
+				grid.position.copy( center );
+
+				const baker = new VXGIProbeGridBaker( volume, grid );
+				const params = { probes: true, bounces: 1, azimuth: 135, elevation: 55 };
+				const sun = new THREE.Vector3();
+				let bakePending = true;
+				let sunChanged = true;
+
+				function updateSun() {
+
+					sun.setFromSphericalCoords( 1, THREE.MathUtils.degToRad( 90 - params.elevation ), THREE.MathUtils.degToRad( params.azimuth ) );
+					sky.sunPosition.value.copy( sun );
+					sunLight.position.copy( center ).addScaledVector( sun, extent );
+					sunChanged = true;
+					bakePending = true;
+
+				}
+
+				function bake() {
+
+					if ( sunChanged ) {
+
+						sunLight.shadow.needsUpdate = true;
+						renderer.render( scene, camera );
+						sunChanged = false;
+
+					}
+
+					volume.injectDirectLight( renderer, scene );
+					for ( let i = 0; i < params.bounces; i ++ ) volume.bounceIndirectLight( renderer );
+					baker.bake( renderer );
+					bakePending = false;
+
+				}
+
+				updateSun();
+				bake();
+				scene.add( grid );
+
+				const gui = renderer.inspector.createParameters( 'Light Probes' );
+				gui.add( params, 'probes' ).name( 'Indirect Light' ).onChange( ( enabled ) => {
+
+					grid.intensity = enabled ? 1 : 0;
+
+				} );
+				gui.add( params, 'bounces', 0, 2, 1 ).name( 'Cached Bounces' ).onChange( () => {
+
+					bakePending = true;
+
+				} );
+				gui.add( params, 'azimuth', - 180, 180, 1 ).name( 'Sun Azimuth' ).onChange( updateSun );
+				gui.add( params, 'elevation', 5, 85, 1 ).name( 'Sun Elevation' ).onChange( updateSun );
+
+				const controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				const timer = new THREE.Timer();
+
+				renderer.setAnimationLoop( ( timestamp ) => {
+
+					timer.update( timestamp );
+					controls.update( timer.getDelta() );
+					if ( bakePending ) bake();
+					renderer.render( scene, camera );
+
+				} );
+
+				window.addEventListener( 'resize', () => {
+
+					camera.aspect = window.innerWidth / window.innerHeight;
+					camera.updateProjectionMatrix();
+					renderer.setSize( window.innerWidth, window.innerHeight );
+					controls.handleResize();
+
+				} );
+
+			}
+
+		</script>
+
+	</body>
+</html>

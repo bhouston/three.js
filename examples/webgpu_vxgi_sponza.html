@@ -155,10 +155,10 @@
 				dirLight.shadow.camera.far = modelSize.y * 4.0;
 				scene.add( dirLight );
 
-				// A subtle ambient light fills areas that end up too dark.
-				// The respective irradiance is modulated by the AO of the GI pass.
+				// The sky lights the shaded areas, so the ambient light is off by default.
+				// Its irradiance is modulated by the AO of the GI pass.
 
-				const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );
+				const ambientLight = new THREE.AmbientLight( 0xffffff, 0 );
 				scene.add( ambientLight );
 
 

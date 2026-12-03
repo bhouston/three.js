@@ -30,7 +30,7 @@ let _rendererState;
  * The quality/performance of the effect mainly depend on the voxel resolution, the number of cones
  * traced per pixel as well as the apeture of the cones.
  *
- * Lights and their shadow maps are picked up automatically. Only direct lights are injected.
+ * Lights and their shadow maps are picked up automatically. Set `volume.environment` for exterior lighting.
  *
  * References:
  * - {@link https://research.nvidia.com/publication/2011-09_interactive-indirect-illumination-using-voxel-cone-tracing}:
@@ -235,6 +235,7 @@ class VXGINode extends Node {
 
 		this._sharedContext = null;
 		this._directional = null;
+		this._environment = null;
 
 		this._aoNode = passTexture( this, aoTexture );
 		this._giNode = passTexture( this, giTexture );
@@ -242,7 +243,8 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
+	 * Number of cached indirect bounces, or `Infinity` to accumulate across frames.
+	 * See {@link VXGIVolume#bounces}.
 	 *
 	 * @type {number}
 	 */
@@ -366,11 +368,11 @@ class VXGINode extends Node {
 
 		// voxelization and light injection
 
-		this.volume.update( renderer, this.scene );
+		this.volume.update( renderer, this.scene, frame.frameId );
 
-		// the sampling code depends on the volume's directional setting
+		// the sampling code depends on the volume's directional layout and environment
 
-		if ( this._sharedContext !== null && this._directional !== this.volume.directionalRadiance ) {
+		if ( this._sharedContext !== null && ( this._directional !== this.volume.directionalRadiance || this._environment !== this.volume.environment ) ) {
 
 			this._setupMaterial();
 
@@ -430,6 +432,7 @@ class VXGINode extends Node {
 
 		const volume = this.volume;
 		const directional = this._directional = volume.directionalRadiance;
+		this._environment = volume.environment;
 		const uvNode = uv();
 
 		const sampleDepth = ( uv ) => projectionDepth( this.depthNode.sample( uv ).r, this._cameraNear, this._cameraFar );

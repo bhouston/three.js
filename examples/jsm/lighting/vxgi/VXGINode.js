@@ -242,7 +242,8 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
+	 * Number of cached indirect bounces, or `Infinity` to accumulate across frames.
+	 * See {@link VXGIVolume#bounces}.
 	 *
 	 * @type {number}
 	 */
@@ -366,7 +367,7 @@ class VXGINode extends Node {
 
 		// voxelization and light injection
 
-		this.volume.update( renderer, this.scene );
+		this.volume.update( renderer, this.scene, frame.frameId );
 
 		// the sampling code depends on the volume's directional setting
 

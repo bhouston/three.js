@@ -50,6 +50,7 @@
 
 			const params = {
 				mode: 'RTSS',
+				acceleration: 'none',
 				angle: 2,
 				temporalAccumulation: true,
 				animate: true
@@ -160,7 +161,14 @@
 				const rays = uniform( 2, 'int' ).setGroup( renderGroup );
 				const steps = uniform( 8, 'int' ).setGroup( renderGroup );
 
-				const rtssFilter = rtssShadowFilter( { angle, rays, steps } );
+				const traceSteps = uniform( 32, 'int' ).setGroup( renderGroup );
+
+				// 'cull' and 'trace' use a min/max depth hierarchy of the shadow map (WebGPU only)
+				const rtssFilters = {
+					none: rtssShadowFilter( { angle, rays, steps } ),
+					cull: rtssShadowFilter( { angle, rays, steps, acceleration: 'cull' } ),
+					trace: rtssShadowFilter( { angle, rays, steps: traceSteps, acceleration: 'trace' } )
+				};
 
 				const blockerSamples = uniform( 8, 'int' ).setGroup( renderGroup );
 				const filterSamples = uniform( 8, 'int' ).setGroup( renderGroup );
@@ -184,7 +192,8 @@
 				const gui = renderer.inspector.createParameters( 'Settings' );
 				gui.add( params, 'mode', [ 'RTSS', 'PCSS', 'PCF' ] ).name( 'Filter Type' ).onChange( updateMode );
 				gui.add( params, 'temporalAccumulation' ).name( 'TRAA' ).onChange( updateTemporalAccumulation );
-				gui.add( params, 'animate' ).name( 'Animate' );
+				// the shadow map, and the depth hierarchy of it, are only rendered while the scene animates
+				gui.add( params, 'animate' ).name( 'Animate' ).onChange( () => light.shadow.autoUpdate = params.animate );
 
 				const folder = gui.addFolder( 'Shadow Filter' );
 				const angleControl = folder.add( params, 'angle', 0.1, 5 ).name( 'Penumbra Angle' ).onChange( updateAngle );
@@ -194,7 +203,9 @@
 					RTSS: [
 						angleControl,
 						folder.add( rays, 'value', [ 1, 2, 4, 8, 16, 32, 64 ] ).name( 'Rays / Pixel' ),
-						folder.add( steps, 'value', 2, 32, 1 ).name( 'Ray Steps' )
+						folder.add( steps, 'value', 2, 32, 1 ).name( 'Ray Steps' ),
+						folder.add( params, 'acceleration', [ 'none', 'cull', 'trace' ] ).name( 'Hi-Z Acceleration' ).onChange( updateMode ),
+						folder.add( traceSteps, 'value', 8, 128, 1 ).name( 'Trace Budget' )
 					],
 					PCSS: [
 						angleControl,
@@ -218,7 +229,7 @@
 					for ( const control of Object.values( filterControls ).flat() ) control.hide();
 					for ( const control of filterControls[ params.mode ] ) control.show();
 
-					light.shadow.filterNode = { RTSS: rtssFilter, PCSS: pcssFilter, PCF: null }[ params.mode ];
+					light.shadow.filterNode = { RTSS: rtssFilters[ params.acceleration ], PCSS: pcssFilter, PCF: null }[ params.mode ];
 					renderer.shadowMap.type = params.mode === 'RTSS' ? THREE.BasicShadowMap : THREE.PCFShadowMap;
 					for ( const material of Object.values( materials ) ) material.needsUpdate = true;
 

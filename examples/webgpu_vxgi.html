@@ -113,7 +113,6 @@
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
 				giPass.continuous = true;
-				giPass.directionalRadiance = true;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );

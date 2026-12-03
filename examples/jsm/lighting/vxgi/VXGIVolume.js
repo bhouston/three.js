@@ -273,6 +273,13 @@ class VXGIVolume {
 		 */
 		this.directionalWidthNode = uniform( 1 );
 
+		/**
+		 * Multiplier for the environment radiance sampled by cones that reach the exterior.
+		 *
+		 * @type {UniformNode<float>}
+		 */
+		this.environmentIntensity = uniform( 1 );
+
 		// private
 
 		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
@@ -300,6 +307,7 @@ class VXGIVolume {
 		this._triangleCountNode = uniform( 0, 'uint' );
 
 		this._kernels = null;
+		this._environment = null;
 
 		this._lightsArray = [];
 		for ( let i = 0; i < this.maxLights * 4; i ++ ) this._lightsArray.push( new Vector4() );
@@ -358,6 +366,39 @@ class VXGIVolume {
 	get directionalTexture() {
 
 		return this._getDirectionalTexture( Math.max( 0, this._radianceIndex ) );
+
+	}
+
+	/**
+	 * External radiance sampled by cones leaving the volume. Accepts a cubemap or an
+	 * equirectangular texture. Set `lightingNeedsUpdate` after rendering into the
+	 * same texture to refresh the cached indirect bounces.
+	 *
+	 * @type {?Texture}
+	 */
+	get environment() {
+
+		return this._environment;
+
+	}
+
+	set environment( value ) {
+
+		if ( value === this._environment ) return;
+
+		this._environment = value;
+		this.lightingNeedsUpdate = true;
+
+		if ( this._kernels !== null ) {
+
+			for ( let i = 0; i < 2; i ++ ) {
+
+				this._kernels.bounce[ i ].dispose();
+				this._kernels.bounce[ i ] = this._createBounceKernel( i );
+
+			}
+
+		}
 
 	}
 
@@ -711,6 +752,8 @@ class VXGIVolume {
 		// injection parameters that are baked into the cached radiance
 
 		key += `|${ this.bounces },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
+
+		if ( this._environment !== null ) key += `|${ this._environment.version },${ this.environmentIntensity.value }`;
 
 		// the inject kernels are specialized for the set of lights and their shadow maps
 

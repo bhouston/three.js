@@ -44,6 +44,7 @@ class VXGIProbeGridBaker {
 		this._region = new Box3( new Vector3(), new Vector3( nx, ny, depth ) );
 		this._project = null;
 		this._directional = null;
+		this._environment = null;
 		this._pack = this._createPackKernel();
 
 	}
@@ -64,11 +65,12 @@ class VXGIProbeGridBaker {
 
 		const directional = this._volume.directionalRadiance;
 
-		if ( this._directional !== directional ) {
+		if ( this._directional !== directional || this._environment !== this._volume.environment ) {
 
 			this._project?.dispose();
 			this._project = this._createProjectKernel();
 			this._directional = directional;
+			this._environment = this._volume.environment;
 
 		}
 

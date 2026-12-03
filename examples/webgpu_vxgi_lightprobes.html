@@ -112,6 +112,14 @@
 				sky.showSunDisc.value = false;
 				scene.add( sky );
 
+				// Capture the atmospheric sky without the scene or sun disc. The light supplies the sun.
+				const skyScene = new THREE.Scene();
+				const skyDome = new THREE.Mesh( sky.geometry, sky.material );
+				skyDome.scale.copy( sky.scale );
+				skyScene.add( skyDome );
+				const skyTarget = new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } );
+				const skyCamera = new THREE.CubeCamera( 1, 1000000, skyTarget );
+
 				const sunLight = new THREE.DirectionalLight( 0xfff2dc, 100 );
 				sunLight.castShadow = true;
 				sunLight.shadow.autoUpdate = false;
@@ -126,6 +134,7 @@
 				const volume = new VXGIVolume( 128 );
 				volume.bounds.copy( bounds );
 				volume.directionalRadiance = true;
+				volume.environment = skyTarget.texture;
 				volume.voxelizeScene( renderer, scene );
 
 				const grid = new LightProbeGrid( size.x, size.y, size.z, 24, 14, 12 );
@@ -151,6 +160,7 @@
 
 					if ( sunChanged ) {
 
+						skyCamera.update( renderer, skyScene );
 						sunLight.shadow.needsUpdate = true;
 						renderer.render( scene, camera );
 						sunChanged = false;
@@ -175,6 +185,11 @@
 
 				} );
 				gui.add( params, 'bounces', 0, 2, 1 ).name( 'Cached Bounces' ).onChange( () => {
+
+					bakePending = true;
+
+				} );
+				gui.add( volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'Sky Lighting' ).onChange( () => {
 
 					bakePending = true;
 

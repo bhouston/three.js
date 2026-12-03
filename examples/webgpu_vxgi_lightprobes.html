@@ -40,8 +40,11 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { LightProbeGridHelper } from 'three/addons/helpers/LightProbeGridHelper.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { SunLight } from 'three/addons/lights/SunLight.js';
+			import { SunLightNode } from 'three/addons/lights/SunLightNode.js';
 			import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
 			import { VXGIVolume } from 'three/addons/lighting/vxgi/VXGIVolume.js';
 			import { VXGIProbeGridBaker } from 'three/addons/lighting/vxgi/VXGIProbeGridBaker.js';
@@ -65,9 +68,12 @@
 
 				const scene = new THREE.Scene();
 				const renderer = new THREE.WebGPURenderer( { antialias: true } );
+				SunLight.registerNode( SunLightNode );
+				renderer.setPixelRatio( Math.min( window.devicePixelRatio, 1.5 ) );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
 				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.toneMappingExposure = 1.0;
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
 				await renderer.init();
@@ -100,8 +106,7 @@
 
 				const bounds = new THREE.Box3().setFromObject( model );
 				const size = bounds.getSize( new THREE.Vector3() );
-				const center = bounds.getCenter( new THREE.Vector3() );
-				const extent = Math.max( size.x, size.z );
+				const extent = Math.max( size.x, size.y, size.z );
 
 				const sky = new SkyMesh();
 				sky.scale.setScalar( 450000 );
@@ -112,50 +117,33 @@
 				sky.showSunDisc.value = false;
 				scene.add( sky );
 
-				const sunLight = new THREE.DirectionalLight( 0xfff2dc, 100 );
+				const sunLight = new SunLight( 0xfff2dc, 100 );
 				sunLight.castShadow = true;
-				sunLight.shadow.autoUpdate = false;
+				sunLight.shadow.camera.far = 50;
 				sunLight.shadow.mapSize.setScalar( 2048 );
-				sunLight.shadow.camera.left = sunLight.shadow.camera.bottom = - extent * 0.7;
-				sunLight.shadow.camera.right = sunLight.shadow.camera.top = extent * 0.7;
-				sunLight.shadow.camera.far = extent * 3;
-				sunLight.shadow.camera.updateProjectionMatrix();
-				sunLight.target.position.copy( center );
-				scene.add( sunLight, sunLight.target );
+				scene.add( sunLight );
 
-				const volume = new VXGIVolume( 128 );
+				const volume = new VXGIVolume( Math.round( extent / 0.2 ) );
 				volume.bounds.copy( bounds );
 				volume.directionalRadiance = true;
 				volume.voxelizeScene( renderer, scene );
 
-				const grid = new LightProbeGrid( size.x, size.y, size.z, 24, 14, 12 );
-				grid.position.copy( center );
+				const grid = new LightProbeGrid( 23.3, 12.8, 10.5, 24, 14, 12 );
+				grid.position.set( - 0.5, 6, - 0.3 );
 
 				const baker = new VXGIProbeGridBaker( volume, grid );
-				const params = { probes: true, bounces: 1, azimuth: 135, elevation: 55 };
-				const sun = new THREE.Vector3();
+				const params = { probes: true, showProbes: false, bounces: 2, azimuth: - 75, elevation: 60 };
 				let bakePending = true;
-				let sunChanged = true;
 
 				function updateSun() {
 
-					sun.setFromSphericalCoords( 1, THREE.MathUtils.degToRad( 90 - params.elevation ), THREE.MathUtils.degToRad( params.azimuth ) );
-					sky.sunPosition.value.copy( sun );
-					sunLight.position.copy( center ).addScaledVector( sun, extent );
-					sunChanged = true;
+					sunLight.position.setFromSphericalCoords( 1, THREE.MathUtils.degToRad( 90 - params.elevation ), THREE.MathUtils.degToRad( params.azimuth ) );
+					sky.sunPosition.value.copy( sunLight.position );
 					bakePending = true;
 
 				}
 
 				function bake() {
-
-					if ( sunChanged ) {
-
-						sunLight.shadow.needsUpdate = true;
-						renderer.render( scene, camera );
-						sunChanged = false;
-
-					}
 
 					volume.injectDirectLight( renderer, scene );
 					for ( let i = 0; i < params.bounces; i ++ ) volume.bounceIndirectLight( renderer );
@@ -167,11 +155,19 @@
 				updateSun();
 				bake();
 				scene.add( grid );
+				const probesHelper = new LightProbeGridHelper( grid, 0.1 );
+				probesHelper.visible = params.showProbes;
+				scene.add( probesHelper );
 
 				const gui = renderer.inspector.createParameters( 'Light Probes' );
 				gui.add( params, 'probes' ).name( 'Indirect Light' ).onChange( ( enabled ) => {
 
 					grid.intensity = enabled ? 1 : 0;
+
+				} );
+				gui.add( params, 'showProbes' ).name( 'Show Probes' ).onChange( ( visible ) => {
+
+					probesHelper.visible = visible;
 
 				} );
 				gui.add( params, 'bounces', 0, 2, 1 ).name( 'Cached Bounces' ).onChange( () => {

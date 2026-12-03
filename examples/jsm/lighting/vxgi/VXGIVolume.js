@@ -638,7 +638,7 @@ class VXGIVolume {
 
 			let type;
 
-			if ( object.isDirectionalLight === true ) type = 0;
+			if ( object.isDirectionalLight === true || object.isSunLight === true ) type = 0;
 			else if ( object.isSpotLight === true ) type = 2;
 			else if ( object.isPointLight === true ) type = 1;
 			else return;
@@ -648,7 +648,11 @@ class VXGIVolume {
 			_position.setFromMatrixPosition( object.matrixWorld );
 			l0.set( _position.x, _position.y, _position.z, type );
 
-			if ( type === 0 || type === 2 ) {
+			if ( object.isSunLight === true ) {
+
+				_target.copy( _position ).normalize(); // SunLight's position gives the direction towards the sun
+
+			} else if ( type === 0 || type === 2 ) {
 
 				_target.setFromMatrixPosition( object.target.matrixWorld );
 
@@ -673,11 +677,11 @@ class VXGIVolume {
 			const color = object.color, intensity = object.intensity;
 			l2.set( color.r * intensity, color.g * intensity, color.b * intensity, object.decay !== undefined ? object.decay : 2 );
 
-			// the light's shadow map is used for the injected visibility when available
+			// SunLight's view-dependent cascades cannot cover the full volume. Use voxel visibility for it.
 
 			let shadowTexture = null;
 
-			if ( object.castShadow === true && renderer.shadowMap.enabled === true && object.shadow.map !== null && object.shadow.map.depthTexture !== undefined ) {
+			if ( object.isSunLight !== true && object.castShadow === true && renderer.shadowMap.enabled === true && object.shadow.map !== null && object.shadow.map.depthTexture !== undefined ) {
 
 				const shadow = object.shadow;
 

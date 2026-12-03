@@ -301,6 +301,13 @@ class VXGIVolume {
 		 */
 		this.directionalWidthNode = uniform( 1 );
 
+		/**
+		 * Multiplier for the environment radiance sampled by cones that reach the exterior.
+		 *
+		 * @type {UniformNode<float>}
+		 */
+		this.environmentIntensity = uniform( 1 );
+
 		// private
 
 		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
@@ -330,6 +337,7 @@ class VXGIVolume {
 		this._triangleCountNode = uniform( 0, 'uint' );
 
 		this._kernels = null;
+		this._environment = null;
 
 		this._lightsArray = [];
 		for ( let i = 0; i < this.maxLights * 4; i ++ ) this._lightsArray.push( new Vector4() );
@@ -388,6 +396,39 @@ class VXGIVolume {
 	get directionalTexture() {
 
 		return this._getDirectionalTexture( Math.max( 0, this._radianceIndex ) );
+
+	}
+
+	/**
+	 * External radiance sampled by cones leaving the volume. Accepts a cubemap or an
+	 * equirectangular texture. Set `lightingNeedsUpdate` after rendering into the
+	 * same texture to refresh the cached indirect bounces.
+	 *
+	 * @type {?Texture}
+	 */
+	get environment() {
+
+		return this._environment;
+
+	}
+
+	set environment( value ) {
+
+		if ( value === this._environment ) return;
+
+		this._environment = value;
+		this.lightingNeedsUpdate = true;
+
+		if ( this._kernels !== null ) {
+
+			for ( let i = 0; i < 2; i ++ ) {
+
+				this._kernels.bounce[ i ].dispose();
+				this._kernels.bounce[ i ] = this._createBounceKernel( i );
+
+			}
+
+		}
 
 	}
 
@@ -749,6 +790,8 @@ class VXGIVolume {
 
 		key += `|${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
 
+		if ( this._environment !== null ) key += `|${ this._environment.version },${ this.environmentIntensity.value }`;
+
 		// the inject kernels are specialized for the set of lights and their shadow maps
 
 		this._lightsKey = this._lightTypes.map( ( type, i ) => type + ':' + ( this._lightShadows[ i ] !== null ? this._lightShadows[ i ].uuid : '-' ) ).join( '|' );
@@ -759,7 +802,7 @@ class VXGIVolume {
 
 	/**
 	 * Updates direct and emissive light when the cached inputs change. Preserve indirect
-	 * radiance to use it as the input to the next bounce.
+	 * radiance to use it as the input to the next bounce. Call after `voxelizeScene()`.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {Scene} scene - The scene containing the lights.
@@ -769,12 +812,6 @@ class VXGIVolume {
 	 * @return {boolean} Whether lighting was injected.
 	 */
 	updateDirectLight( renderer, scene, force = false, updateMipmaps = true, preserveIndirect = false ) {
-
-		if ( this._allocated === false || this.needsUpdate === true ) {
-
-			throw new Error( 'VXGIVolume: Call voxelizeScene() before updateDirectLight().' );
-
-		}
 
 		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
@@ -814,19 +851,13 @@ class VXGIVolume {
 
 	/**
 	 * Computes one indirect bounce from the current radiance and updates its mipmaps. In
-	 * continuous mode the bounce is accumulated into the current radiance.
+	 * continuous mode the bounce is accumulated into the current radiance. Call after `updateDirectLight()`.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
 	 * @param {number} [frameId] - The sample seed of the continuous mode. Defaults to advancing the bounce counter.
 	 */
 	bounceIndirectLight( renderer, updateMipmaps = true, frameId = this._bounceFrame.value + 1 ) {
-
-		if ( this._radianceIndex === - 1 || this.needsUpdate === true ) {
-
-			throw new Error( 'VXGIVolume: Call updateDirectLight() before bounceIndirectLight().' );
-
-		}
 
 		const target = 1 - this._radianceIndex;
 		this._continuousNode.value = this.continuous;

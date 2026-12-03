@@ -1,4 +1,4 @@
-import { float, vec3, vec4, If, Loop, Break, max, min, abs, dot, cross, normalize, clamp, log2, exp2, fract, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
+import { float, vec2, vec3, vec4, cubeTexture, texture, If, Loop, Break, max, min, abs, dot, cross, normalize, clamp, log2, exp2, fract, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
 
 /**
  * Emits the intersection of a ray with the bounds of the given volume.
@@ -79,7 +79,7 @@ export function sampleDirectional( volume, directionalNode, uvw, level, directio
  * composited front-to-back with the emission-absorption model, the opacity of a sample is
  * corrected for the step size and the anisotropic opacity (and, if given, the directional
  * radiance) is interpolated from the three directional values closest to the cone direction.
- * Cones leaving the volume gather nothing.
+ * Cones that reach the exterior gather environment radiance through the remaining transmittance.
  *
  * @param {VXGIVolume} volume - The volume to trace.
  * @param {Object} [options={}] - Options.
@@ -98,6 +98,7 @@ export function createConeTracer( volume, options = {} ) {
 	const voxelSize = volume.voxelSizeNode;
 	const maxLevel = volume.maxLevelNode;
 	const stepScale = volume.stepScale;
+	const environment = radianceNode !== null ? volume.environment : null;
 
 	return ( origin, direction, tanHalfAngle, maxDistance, aoDistance = null ) => {
 
@@ -186,6 +187,32 @@ export function createConeTracer( volume, options = {} ) {
 			} );
 
 		} );
+
+		if ( environment !== null ) {
+
+			const escaped = tExit.lessThanEqual( tEnter ).or( t.greaterThanEqual( tExit ).and( tExit.lessThanEqual( maxDistance ) ) );
+
+			If( escaped.and( alpha.lessThan( 0.98 ) ), () => {
+
+				let sky;
+
+				if ( environment.isCubeTexture === true ) {
+
+					sky = cubeTexture( environment, direction ).level( 0 ).rgb;
+
+				} else {
+
+					const u = direction.z.atan( direction.x ).div( 2 * Math.PI ).add( 0.5 );
+					const v = direction.y.clamp( - 1, 1 ).asin().div( Math.PI ).add( 0.5 );
+					sky = texture( environment, vec2( u, v ), 0 ).rgb;
+
+				}
+
+				color.addAssign( sky.mul( volume.environmentIntensity ).mul( alpha.oneMinus() ) );
+
+			} );
+
+		}
 
 		return { color, alpha, ao };
 

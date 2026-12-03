@@ -121,12 +121,31 @@ class VXGIVolume {
 		this.layers = new Layers();
 
 		/**
-		 * Number of cached indirect bounces stored in the volume. Should be in the range `[0, 2]`.
+		 * Number of cached indirect bounces stored in the volume. Use `0` to `2` for a fixed
+		 * solve or `Infinity` to run one bounce per update.
 		 *
 		 * @type {number}
 		 * @default 1
 		 */
 		this.bounces = 1;
+
+		/**
+		 * Whether continuous bounces reuse the previous update's radiance. When disabled,
+		 * each update starts with direct light and computes a fresh set of bounces.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.multiBounce = true;
+
+		/**
+		 * Weight of newly computed radiance when blending with the previous bounce.
+		 * Values are clamped to [0, 1]. Only used when `multiBounce` is enabled.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 0.05
+		 */
+		this.accumulationFactor = uniform( 1 / 20 );
 
 		/**
 		 * Triangles with a lower opacity are not voxelized.
@@ -165,8 +184,8 @@ class VXGIVolume {
 		this.needsUpdate = true;
 
 		/**
-		 * Set to `true` to re-inject lighting in the next update. Changes of the lights and of the
-		 * injection parameters are detected automatically, so this is rarely needed.
+		 * Set to `true` to refresh direct lighting in the next update. With continuous bounces,
+		 * set this when a light or injection setting changes. Fixed solves check automatically.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -207,8 +226,8 @@ class VXGIVolume {
 		this.bounceConeAngle = uniform( 60 );
 
 		/**
-		 * Cones traced per occupied voxel in each bounce. A single cone varies its direction
-		 * between bounces and blends its result with the previous radiance.
+		 * Cones traced per occupied voxel in each bounce. The stratified directions rotate
+		 * between bounces. A single cone also jitters its elevation.
 		 *
 		 * @type {UniformNode<uint>}
 		 * @default 8
@@ -288,6 +307,7 @@ class VXGIVolume {
 		this._allocated = false;
 		this._radianceIndex = - 1;
 		this._bounceFrame = uniform( 0, 'uint' );
+		this._blendBounceHistory = uniform( true, 'bool' );
 
 		this._gridSize = new Vector3();
 		this._levels = 1;
@@ -383,13 +403,14 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Updates the volume if required. Voxelizes the scene when `needsUpdate` is set and re-injects
-	 * lighting when `lightingNeedsUpdate` is set or a light has changed.
+	 * Updates geometry and direct lighting as needed. With infinite bounces, refreshes
+	 * direct lighting on request and advances indirect lighting every update.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
+	 * @param {number} [frameId] - The renderer's frame ID for the continuous bounce.
 	 */
-	update( renderer, scene ) {
+	update( renderer, scene, frameId ) {
 
 		if ( this.needsUpdate === true || this._allocated === false || this._directional !== this.directionalRadiance ) {
 
@@ -397,7 +418,25 @@ class VXGIVolume {
 
 		}
 
-		if ( this.injectDirectLight( renderer, scene, false ) ) {
+		if ( this.bounces === Infinity ) {
+
+			if ( this.lightingNeedsUpdate === true ) {
+
+				this.updateDirectLight( renderer, scene, true, true, this.multiBounce );
+
+			} else if ( this.multiBounce === false ) {
+
+				// Reset indirect history without injecting the unchanged direct lights again.
+				_box.min.set( 0, 0, 0 );
+				_box.max.copy( this._gridSize );
+				renderer.copyTextureToTexture( this._directTexture, this.radianceTexture, _box );
+				this._finishLightingPass( renderer, this._radianceIndex, true );
+
+			}
+
+			this.bounceIndirectLight( renderer, true, frameId );
+
+		} else if ( this.updateDirectLight( renderer, scene ) ) {
 
 			const bounces = Math.max( 0, Math.round( this.bounces ) );
 
@@ -724,7 +763,7 @@ class VXGIVolume {
 
 		// injection parameters that are baked into the cached radiance
 
-		key += `|${ this.bounces },${ this.bounceConeCount.value },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
+		key += `|${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
 
 		// the inject kernels are specialized for the set of lights and their shadow maps
 
@@ -735,27 +774,30 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Injects the scene's direct and emissive light. By default, seeds a new lighting solve.
-	 * Preserve the current radiance to use it as the input to the next indirect bounce.
+	 * Updates direct and emissive light when the cached inputs change. Preserve indirect
+	 * radiance to use it as the input to the next bounce.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {Scene} scene - The scene containing the lights.
-	 * @param {boolean} [force=true] - Whether to inject even when the lighting cache is current.
+	 * @param {boolean} [force=false] - Whether to update even when the lighting cache is current.
 	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
 	 * @param {boolean} [preserveIndirect=false] - Whether to keep the previous radiance once it has been initialized.
 	 * @return {boolean} Whether lighting was injected.
 	 */
-	injectDirectLight( renderer, scene, force = true, updateMipmaps = true, preserveIndirect = false ) {
+	updateDirectLight( renderer, scene, force = false, updateMipmaps = true, preserveIndirect = false ) {
 
 		if ( this._allocated === false || this.needsUpdate === true ) {
 
-			throw new Error( 'VXGIVolume: Call voxelizeScene() before injectDirectLight().' );
+			throw new Error( 'VXGIVolume: Call voxelizeScene() before updateDirectLight().' );
 
 		}
 
 		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
-		const lightKey = this._collectLights( renderer, scene );
+		let lightKey = this._collectLights( renderer, scene );
+
+		// A fixed solve also needs to restart when its bounce settings change.
+		if ( ! preserveIndirect ) lightKey += `|${ this.bounces },${ this.bounceConeCount.value },${ this.bounceConeAngle.value }`;
 
 		if ( force === false && this.lightingNeedsUpdate === false && lightKey === this._lightKey ) return false;
 
@@ -776,15 +818,11 @@ class VXGIVolume {
 		if ( seedRadiance ) {
 
 			this._finishLightingPass( renderer, 0, updateMipmaps );
-			if ( updateMipmaps ) this.lightingNeedsUpdate = false;
-
-		} else if ( lightKey !== this._lightKey ) {
-
-			this.lightingNeedsUpdate = true;
 
 		}
 
 		this._lightKey = lightKey;
+		this.lightingNeedsUpdate = seedRadiance && ! updateMipmaps;
 
 		return true;
 
@@ -795,17 +833,19 @@ class VXGIVolume {
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
+	 * @param {number} [frameId] - The sample seed. Defaults to advancing the bounce counter.
 	 */
-	bounceIndirectLight( renderer, updateMipmaps = true ) {
+	bounceIndirectLight( renderer, updateMipmaps = true, frameId = this._bounceFrame.value + 1 ) {
 
 		if ( this._radianceIndex === - 1 || this.needsUpdate === true ) {
 
-			throw new Error( 'VXGIVolume: Call injectDirectLight() before bounceIndirectLight().' );
+			throw new Error( 'VXGIVolume: Call updateDirectLight() before bounceIndirectLight().' );
 
 		}
 
 		const target = 1 - this._radianceIndex;
-		this._bounceFrame.value = ( this._bounceFrame.value + 1 ) >>> 0;
+		this._bounceFrame.value = frameId >>> 0;
+		this._blendBounceHistory.value = this.multiBounce;
 
 		renderer.compute( this._getKernels().bounce[ target ] );
 		this._finishLightingPass( renderer, target, updateMipmaps );
@@ -1516,7 +1556,7 @@ class VXGIVolume {
 					const direct = texture3D( directTexture, vec3( coords ).add( 0.5 ).div( vec3( size[ 0 ], size[ 1 ], size[ 2 ] ) ), float( 0 ) ).toConst();
 
 					const seed = instanceIndex.add( this._bounceFrame.mul( uint( 0x9e3779b9 ) ) ).toConst();
-					const rotation = select( stochastic, hash( seed ), hash( instanceIndex ) ).toConst();
+					const rotation = hash( seed ).toConst();
 					const elevation = select( stochastic, hash( seed.add( uint( 0x85ebca6b ) ) ), 0.5 ).toConst();
 					const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) ).toConst();
 
@@ -1526,10 +1566,10 @@ class VXGIVolume {
 
 					result.assign( vec4( direct.rgb.add( bounce.mul( direct.a ) ), direct.a ) );
 
-					If( stochastic, () => {
+					If( this._blendBounceHistory, () => {
 
 						const previous = source.load( ivec3( coords ) ).level( 0 ).rgb;
-						result.rgb.assign( mix( previous, result.rgb, 0.2 ) );
+						result.rgb.assign( mix( previous, result.rgb, this.accumulationFactor.saturate() ) );
 
 					} );
 

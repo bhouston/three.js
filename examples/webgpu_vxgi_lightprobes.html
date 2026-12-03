@@ -145,7 +145,7 @@
 
 				function bake() {
 
-					volume.injectDirectLight( renderer, scene );
+					volume.updateDirectLight( renderer, scene, true );
 					for ( let i = 0; i < params.bounces; i ++ ) volume.bounceIndirectLight( renderer );
 					baker.bake( renderer );
 					bakePending = false;

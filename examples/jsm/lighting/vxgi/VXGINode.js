@@ -242,8 +242,7 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Number of cached indirect bounces, or `Infinity` to accumulate across frames.
-	 * See {@link VXGIVolume#bounces}.
+	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
 	 *
 	 * @type {number}
 	 */
@@ -257,6 +256,49 @@ class VXGINode extends Node {
 
 		this.volume.bounces = value;
 		this.volume.lightingNeedsUpdate = true;
+
+	}
+
+	/**
+	 * Whether to trace one bounce per frame and accumulate it into the existing radiance.
+	 * See {@link VXGIVolume#continuous}.
+	 *
+	 * @type {boolean}
+	 */
+	get continuous() {
+
+		return this.volume.continuous;
+
+	}
+
+	set continuous( value ) {
+
+		this.volume.continuous = value;
+		this.volume.lightingNeedsUpdate = true;
+
+	}
+
+	/**
+	 * Cones traced per voxel in each bounce of the continuous mode.
+	 * See {@link VXGIVolume#continuousTracesPerBounce}.
+	 *
+	 * @type {UniformNode<uint>}
+	 */
+	get continuousTracesPerBounce() {
+
+		return this.volume.continuousTracesPerBounce;
+
+	}
+
+	/**
+	 * Weight of a new bounce in the radiance of the continuous mode.
+	 * See {@link VXGIVolume#continuousAccumulationFactor}.
+	 *
+	 * @type {UniformNode<float>}
+	 */
+	get continuousAccumulationFactor() {
+
+		return this.volume.continuousAccumulationFactor;
 
 	}
 

@@ -121,8 +121,8 @@ class VXGIVolume {
 		this.layers = new Layers();
 
 		/**
-		 * Number of cached indirect bounces stored in the volume. Use `0` to `2` for a fixed
-		 * solve or `Infinity` to run one bounce per update.
+		 * Number of cached indirect bounces stored in the volume. Should be in the range `[0, 2]`.
+		 * Not used in continuous mode.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -130,22 +130,31 @@ class VXGIVolume {
 		this.bounces = 1;
 
 		/**
-		 * Whether continuous bounces reuse the previous update's radiance. When disabled,
-		 * each update starts with direct light and computes a fresh set of bounces.
+		 * Whether to trace one bounce per update and accumulate it into the existing radiance,
+		 * instead of solving a fixed number of bounces when the lighting changes.
 		 *
 		 * @type {boolean}
-		 * @default true
+		 * @default false
 		 */
-		this.multiBounce = true;
+		this.continuous = false;
 
 		/**
-		 * Weight of newly computed radiance when blending with the previous bounce.
-		 * Values are clamped to [0, 1]. Only used when `multiBounce` is enabled.
+		 * Cones traced per occupied voxel in each bounce of the continuous mode. The directions
+		 * rotate between bounces. A single cone also jitters its elevation.
+		 *
+		 * @type {UniformNode<uint>}
+		 * @default 2
+		 */
+		this.continuousTracesPerBounce = uniform( 2, 'uint' );
+
+		/**
+		 * Weight of a new bounce when it is blended with the existing radiance in continuous
+		 * mode. Values are clamped to `[0, 1]`.
 		 *
 		 * @type {UniformNode<float>}
 		 * @default 0.05
 		 */
-		this.accumulationFactor = uniform( 1 / 20 );
+		this.continuousAccumulationFactor = uniform( 0.05 );
 
 		/**
 		 * Triangles with a lower opacity are not voxelized.
@@ -184,8 +193,8 @@ class VXGIVolume {
 		this.needsUpdate = true;
 
 		/**
-		 * Set to `true` to refresh direct lighting in the next update. With continuous bounces,
-		 * set this when a light or injection setting changes. Fixed solves check automatically.
+		 * Set to `true` to refresh direct lighting in the next update. In continuous mode, set
+		 * this when a light or injection setting changes. Otherwise changes are detected automatically.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -224,15 +233,6 @@ class VXGIVolume {
 		 * @default 60
 		 */
 		this.bounceConeAngle = uniform( 60 );
-
-		/**
-		 * Cones traced per occupied voxel in each bounce. The stratified directions rotate
-		 * between bounces. A single cone also jitters its elevation.
-		 *
-		 * @type {UniformNode<uint>}
-		 * @default 8
-		 */
-		this.bounceConeCount = uniform( BOUNCE_CONE_COUNT, 'uint' );
 
 		/**
 		 * The minimum corner of the volume.
@@ -307,7 +307,7 @@ class VXGIVolume {
 		this._allocated = false;
 		this._radianceIndex = - 1;
 		this._bounceFrame = uniform( 0, 'uint' );
-		this._blendBounceHistory = uniform( true, 'bool' );
+		this._continuousNode = uniform( false, 'bool' );
 
 		this._gridSize = new Vector3();
 		this._levels = 1;
@@ -403,8 +403,8 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Updates geometry and direct lighting as needed. With infinite bounces, refreshes
-	 * direct lighting on request and advances indirect lighting every update.
+	 * Updates geometry and lighting as needed. In continuous mode, refreshes direct lighting
+	 * on request and traces one bounce every update.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
@@ -418,21 +418,9 @@ class VXGIVolume {
 
 		}
 
-		if ( this.bounces === Infinity ) {
+		if ( this.continuous === true ) {
 
-			if ( this.lightingNeedsUpdate === true ) {
-
-				this.updateDirectLight( renderer, scene, true, true, this.multiBounce );
-
-			} else if ( this.multiBounce === false ) {
-
-				// Reset indirect history without injecting the unchanged direct lights again.
-				_box.min.set( 0, 0, 0 );
-				_box.max.copy( this._gridSize );
-				renderer.copyTextureToTexture( this._directTexture, this.radianceTexture, _box );
-				this._finishLightingPass( renderer, this._radianceIndex, true );
-
-			}
+			if ( this.lightingNeedsUpdate === true ) this.updateDirectLight( renderer, scene, true, true, true );
 
 			this.bounceIndirectLight( renderer, true, frameId );
 
@@ -793,7 +781,7 @@ class VXGIVolume {
 		let lightKey = this._collectLights( renderer, scene );
 
 		// A fixed solve also needs to restart when its bounce settings change.
-		if ( ! preserveIndirect ) lightKey += `|${ this.bounces },${ this.bounceConeCount.value },${ this.bounceConeAngle.value }`;
+		if ( ! preserveIndirect ) lightKey += `|${ this.bounces },${ this.bounceConeAngle.value }`;
 
 		if ( force === false && this.lightingNeedsUpdate === false && lightKey === this._lightKey ) return false;
 
@@ -825,11 +813,12 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Computes one indirect bounce from the current radiance and updates its mipmaps.
+	 * Computes one indirect bounce from the current radiance and updates its mipmaps. In
+	 * continuous mode the bounce is accumulated into the current radiance.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
-	 * @param {number} [frameId] - The sample seed. Defaults to advancing the bounce counter.
+	 * @param {number} [frameId] - The sample seed of the continuous mode. Defaults to advancing the bounce counter.
 	 */
 	bounceIndirectLight( renderer, updateMipmaps = true, frameId = this._bounceFrame.value + 1 ) {
 
@@ -840,8 +829,8 @@ class VXGIVolume {
 		}
 
 		const target = 1 - this._radianceIndex;
-		this._bounceFrame.value = frameId >>> 0;
-		this._blendBounceHistory.value = this.multiBounce;
+		this._continuousNode.value = this.continuous;
+		this._bounceFrame.value = this.continuous ? frameId >>> 0 : 0;
 
 		renderer.compute( this._getKernels().bounce[ target ] );
 		this._finishLightingPass( renderer, target, updateMipmaps );
@@ -1534,7 +1523,7 @@ class VXGIVolume {
 		} );
 		const traceDistance = this._traceDistance;
 		const tanHalfAngle = this.bounceConeAngle.mul( 0.5 ).radians().tan();
-		const coneCount = max( this.bounceConeCount, uint( 1 ) );
+		const coneCount = select( this._continuousNode, max( this.continuousTracesPerBounce, uint( 1 ) ), uint( BOUNCE_CONE_COUNT ) );
 		const stochastic = coneCount.equal( 1 );
 
 		return Fn( () => {
@@ -1562,10 +1551,10 @@ class VXGIVolume {
 
 					result.assign( vec4( direct.rgb.add( bounce.mul( direct.a ) ), direct.a ) );
 
-					If( this._blendBounceHistory, () => {
+					If( this._continuousNode, () => {
 
 						const previous = source.load( ivec3( coords ) ).level( 0 ).rgb;
-						result.rgb.assign( mix( previous, result.rgb, this.accumulationFactor.saturate() ) );
+						result.rgb.assign( mix( previous, result.rgb, this.continuousAccumulationFactor.saturate() ) );
 
 					} );
 

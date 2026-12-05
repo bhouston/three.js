@@ -82,16 +82,15 @@ class IndirectLightingNode extends LightingNode {
 
 		if ( diffuse.light !== null ) {
 
-			context.irradiance.mulAssign( diffuse.remaining );
-			context.occlusionAwareIrradiance.addAssign( diffuse.light );
+			// the lighting model scales the irradiance by what the sources left open
+
+			context.resolvedIndirectDiffuse = vec4( diffuse.light, diffuse.remaining.oneMinus() ).toVar();
 
 		}
 
 		if ( environmentNode !== null ) {
 
-			const irradiance = environmentNode.getIndirectDiffuse( { normal: normalWorld } );
-
-			context.irradiance.addAssign( diffuse.light !== null ? irradiance.mul( diffuse.remaining ) : irradiance );
+			context.irradiance.addAssign( environmentNode.getIndirectDiffuse( { normal: normalWorld } ) );
 
 		}
 

@@ -1067,7 +1067,7 @@ class NodeMaterial extends Material {
 
 		const diffuse = builder.context.indirectDiffuse;
 
-		if ( diffuse !== undefined ) {
+		if ( Array.isArray( diffuse ) ) {
 
 			materialLightsNode.push( new IndirectLightingNode( [], diffuse ) );
 
@@ -1093,9 +1093,11 @@ class NodeMaterial extends Material {
 
 		}
 
-		if ( builder.context.getAO ) {
+		const contextAONode = builder.context.ao;
 
-			aoNode = builder.context.getAO( aoNode, builder );
+		if ( contextAONode && builder.material.transparent !== true ) {
+
+			aoNode = aoNode !== null ? aoNode.mul( contextAONode ) : contextAONode;
 
 		}
 
@@ -1371,6 +1373,8 @@ class NodeMaterial extends Material {
 			const descriptors = Object.getOwnPropertyDescriptors( prototype );
 
 			for ( const property in descriptors ) {
+
+				if ( property === 'iridescenceThicknessRange' ) continue; // @deprecated r187
 
 				if ( descriptors[ property ].set !== undefined && source[ property ] !== undefined ) {
 

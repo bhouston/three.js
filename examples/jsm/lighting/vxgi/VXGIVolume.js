@@ -1,5 +1,5 @@
-import { Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, RepeatWrapping, ClampToEdgeWrapping } from 'three/webgpu';
-import { Fn, If, Loop, computeKernel, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, max, min, abs, dot, cross, normalize, floor, sign, select, mix, exp2, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
+import { Box3, Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, RepeatWrapping, ClampToEdgeWrapping } from 'three/webgpu';
+import { Fn, If, Loop, computeKernel, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, bitOr, max, min, abs, dot, cross, normalize, floor, sign, select, mix, exp2, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
 
 import { collectSceneTriangles, TRIANGLE_STRIDE } from './VXGISceneCollector.js';
 import { createConeTracer, gather } from './VXGIConeTracer.js';
@@ -7,6 +7,8 @@ import { createConeTracer, gather } from './VXGIConeTracer.js';
 const _position = /*@__PURE__*/ new Vector3();
 const _target = /*@__PURE__*/ new Vector3();
 const _origin = /*@__PURE__*/ new Vector3();
+const _matrix = /*@__PURE__*/ new Matrix4();
+const _box = /*@__PURE__*/ new Box3();
 
 const MAX_LEVELS = 8;
 const TRIANGLE_INDEX_BITS = 26;
@@ -23,6 +25,8 @@ const BOUNCE_CONE_COUNT = 8;
  * twice the voxel size of the previous one, is addressed toroidally and is snapped to two of
  * its voxels. When the camera moves, only the slabs that enter a level are voxelized and lit.
  * Where a finer level exists, a level holds the filtered voxels of that level instead of its own.
+ * Objects marked as dynamic are voxelized into a layer of their own, so moving them only
+ * re-voxelizes the box they moved through and never the static scene below it.
  * Opacity stores visibility per major axis, radiance is stored opacity-premultiplied and indirect
  * bounces are cached in the volume via cone tracing. Only direct lights are injected.
  * Voxelization uses conservative rasterization along the dominant triangle axis in a compute shader.
@@ -284,12 +288,28 @@ class VXGIVolume {
 
 		this._directTexture = null;
 
+		// static and dynamic voxels live in two layers of the same buffers
+
+		this._voxelCount = 0;
 		this._occupancyAttribute = null;
 		this._triangleIdAttribute = null;
+		this._layerNode = uniform( 0, 'uint' );
+
+		// static triangles come first, the kernels run on a range of them
+
 		this._triangleAttribute = null;
 		this._trianglesNode = null;
-		this._triangleCount = 0;
+		this._staticCount = 0;
+		this._dynamicCount = 0;
+		this._triangleStartNode = uniform( 0, 'uint' );
 		this._triangleCountNode = uniform( 0, 'uint' );
+
+		// dynamic meshes with the matrix and bounds they were voxelized with; matrix 0 is the identity
+
+		this._dynamic = new Set();
+		this._dynamicMeshes = [];
+		this._matrixAttribute = null;
+		this._matricesNode = null;
 
 		this._kernels = null;
 		this._environment = null;
@@ -396,6 +416,10 @@ class VXGIVolume {
 
 		this.updateLevels( renderer, this.center !== null ? this.center : _position.setFromMatrixPosition( camera.matrixWorld ) );
 
+		// moved objects also move their shadows, so direct light is injected again
+
+		if ( this.updateDynamic( renderer ) ) this.lightingNeedsUpdate = true;
+
 		const regions = this._regions;
 
 		if ( this.continuous === true ) {
@@ -438,6 +462,29 @@ class VXGIVolume {
 	}
 
 	/**
+	 * Marks an object and its descendants as moving. Their voxels follow them every update.
+	 *
+	 * @param {Object3D} object - The object.
+	 */
+	setDynamic( object ) {
+
+		this._dynamic.add( object );
+		this.needsUpdate = true;
+
+	}
+
+	/**
+	 * Marks an object as static again, which is the default.
+	 *
+	 * @param {Object3D} object - The object.
+	 */
+	setStatic( object ) {
+
+		if ( this._dynamic.delete( object ) ) this.needsUpdate = true;
+
+	}
+
+	/**
 	 * Collects the triangles of the scene and invalidates all levels. Call before `updateLevels()`.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
@@ -449,27 +496,123 @@ class VXGIVolume {
 		this._radianceIndex = - 1;
 		this._levelValid.fill( false );
 
-		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
-
 		if ( this.resolution !== this._resolution || this.levelCount !== this._levelCount ) this._allocateGrid();
+
+		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
 		this._exclude.clear();
 
-		const { data, count } = collectSceneTriangles( scene, { layers: this.layers, exclude: this._exclude, minOpacity: this.minOpacity } );
+		const { data, count, staticCount, meshes } = collectSceneTriangles( scene, { layers: this.layers, exclude: this._exclude, dynamic: this._dynamic, minOpacity: this.minOpacity } );
 
-		this._triangleCount = count;
-		this._triangleCountNode.value = count;
+		this._staticCount = staticCount;
+		this._dynamicCount = count - staticCount;
 
-		if ( this._triangleAttribute !== null ) this._triangleAttribute.dispose();
+		if ( this._triangleAttribute !== null ) {
+
+			this._triangleAttribute.dispose();
+			this._matrixAttribute.dispose();
+
+		}
 
 		this._triangleAttribute = new StorageBufferAttribute( count > 0 ? data : new Float32Array( TRIANGLE_STRIDE ), 4 );
 		this._trianglesNode = storage( this._triangleAttribute, 'vec4' ).toReadOnly();
+
+		this._matrixAttribute = new StorageBufferAttribute( ( meshes.length + 1 ) * 16, 16 );
+		this._matricesNode = storage( this._matrixAttribute, 'mat4' ).toReadOnly();
+
+		_matrix.identity().toArray( this._matrixAttribute.array, 0 );
+
+		this._dynamicMeshes.length = 0;
+
+		for ( let i = 0; i < meshes.length; i ++ ) {
+
+			const record = { mesh: meshes[ i ], matrix: new Matrix4(), bounds: new Box3() };
+
+			this._place( record, i );
+			this._dynamicMeshes.push( record );
+
+		}
 
 		// kernels depend on the triangle buffer and grid
 
 		this._disposeKernels();
 
 		this.needsUpdate = false;
+
+	}
+
+	/**
+	 * Stores the current matrix and world bounds of a dynamic mesh.
+	 *
+	 * @private
+	 */
+	_place( record, index ) {
+
+		const mesh = record.mesh;
+
+		if ( mesh.geometry.boundingBox === null ) mesh.geometry.computeBoundingBox();
+
+		record.matrix.copy( mesh.matrixWorld ).toArray( this._matrixAttribute.array, ( index + 1 ) * 16 );
+		record.bounds.copy( mesh.geometry.boundingBox ).applyMatrix4( mesh.matrixWorld );
+
+		this._matrixAttribute.needsUpdate = true;
+
+	}
+
+	/**
+	 * Re-voxelizes the boxes that dynamic objects moved through. Call after `updateLevels()`.
+	 *
+	 * @param {WebGPURenderer} renderer - The initialized renderer.
+	 * @return {boolean} Whether an object moved.
+	 */
+	updateDynamic( renderer ) {
+
+		const records = this._dynamicMeshes;
+
+		_box.makeEmpty();
+
+		for ( let i = 0; i < records.length; i ++ ) {
+
+			const record = records[ i ];
+
+			if ( record.matrix.equals( record.mesh.matrixWorld ) ) continue;
+
+			// the old and the new place of the object
+
+			_box.union( record.bounds );
+			this._place( record, i );
+			_box.union( record.bounds );
+
+		}
+
+		if ( _box.isEmpty() ) return false;
+
+		// ponytail: one merged box per level, cluster the boxes if far apart objects make it large
+
+		this._voxelizeBox( renderer, _box );
+
+		return true;
+
+	}
+
+	_voxelizeBox( renderer, box ) {
+
+		const resolution = this._resolution;
+
+		for ( let level = 0; level < this._levelCount; level ++ ) {
+
+			const size = this.voxelSize * 2 ** level;
+			const origin = this._origins[ level ];
+
+			// the box in voxels of the level, grown by one voxel and clipped to the level
+
+			const x0 = Math.max( Math.floor( box.min.x / size ) - 1, origin.x ), x1 = Math.min( Math.ceil( box.max.x / size ) + 1, origin.x + resolution );
+			const y0 = Math.max( Math.floor( box.min.y / size ) - 1, origin.y ), y1 = Math.min( Math.ceil( box.max.y / size ) + 1, origin.y + resolution );
+			const z0 = Math.max( Math.floor( box.min.z / size ) - 1, origin.z ), z1 = Math.min( Math.ceil( box.max.z / size ) + 1, origin.z + resolution );
+
+			if ( x1 > x0 && y1 > y0 && z1 > z0 ) this._voxelize( renderer, level, x0, y0, z0, x1 - x0, y1 - y0, z1 - z0, false );
+
+		}
 
 	}
 
@@ -540,14 +683,14 @@ class VXGIVolume {
 
 	}
 
-	_voxelize( renderer, level, x, y, z, sx, sy, sz ) {
+	_voxelize( renderer, level, x, y, z, sx, sy, sz, staticLayer = true ) {
 
 		const kernels = this._getKernels();
 		const count = this._setRegion( level, x, y, z, sx, sy, sz );
 
-		renderer.compute( kernels.clear, count );
+		if ( staticLayer ) this._voxelizeLayer( renderer, count, 0, 0, this._staticCount );
 
-		if ( this._triangleCount > 0 ) renderer.compute( kernels.voxelize, this._triangleCount );
+		if ( this._dynamicCount > 0 ) this._voxelizeLayer( renderer, count, this._voxelCount, this._staticCount, this._dynamicCount );
 
 		renderer.compute( kernels.resolve, count );
 
@@ -561,7 +704,23 @@ class VXGIVolume {
 
 		}
 
-		this._regions.push( level, x, y, z, sx, sy, sz );
+		// static voxels that entered the clipmap start from their direct light
+
+		if ( staticLayer ) this._regions.push( level, x, y, z, sx, sy, sz );
+
+	}
+
+	_voxelizeLayer( renderer, count, layer, triangleStart, triangleCount ) {
+
+		const kernels = this._getKernels();
+
+		this._layerNode.value = layer;
+		this._triangleStartNode.value = triangleStart;
+		this._triangleCountNode.value = triangleCount;
+
+		renderer.compute( kernels.clear, count );
+
+		if ( triangleCount > 0 ) renderer.compute( kernels.voxelize, triangleCount );
 
 	}
 
@@ -571,7 +730,7 @@ class VXGIVolume {
 
 		const resolution = this._resolution = this.resolution;
 		const levelCount = this._levelCount = this.levelCount = Math.min( this.levelCount, MAX_LEVELS );
-		const voxelCount = levelCount * resolution ** 3;
+		const voxelCount = this._voxelCount = levelCount * resolution ** 3;
 
 		this.resolutionNode.value = resolution;
 		this.levelCountNode.value = levelCount;
@@ -588,8 +747,8 @@ class VXGIVolume {
 		this.opacityNode.value = this.opacityTexture;
 		this.radianceNode.value = this.radianceTexture;
 
-		this._occupancyAttribute = new StorageBufferAttribute( voxelCount, 1, Uint32Array );
-		this._triangleIdAttribute = new StorageBufferAttribute( voxelCount, 1, Uint32Array );
+		this._occupancyAttribute = new StorageBufferAttribute( voxelCount * 2, 1, Uint32Array );
+		this._triangleIdAttribute = new StorageBufferAttribute( voxelCount * 2, 1, Uint32Array );
 
 	}
 
@@ -632,9 +791,12 @@ class VXGIVolume {
 		if ( this._triangleAttribute !== null ) {
 
 			this._triangleAttribute.dispose();
+			this._matrixAttribute.dispose();
 
 			this._triangleAttribute = null;
 			this._trianglesNode = null;
+			this._matrixAttribute = null;
+			this._matricesNode = null;
 
 		}
 
@@ -964,7 +1126,7 @@ class VXGIVolume {
 
 			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
-				const { index } = this._voxel();
+				const index = this._voxel().index.add( this._layerNode ).toConst();
 
 				occupancy.element( index ).assign( uint( 0 ) );
 				triangleIds.element( index ).assign( uint( 0 ) );
@@ -980,7 +1142,7 @@ class VXGIVolume {
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toAtomic();
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toAtomic();
 		const triangles = this._trianglesNode;
-		const triangleCount = this._triangleCountNode;
+		const matrices = this._matricesNode;
 
 		// sub-voxel space of the region
 
@@ -990,15 +1152,18 @@ class VXGIVolume {
 
 		return computeKernel( Fn( () => {
 
-			const triangleIndex = instanceIndex;
+			If( instanceIndex.lessThan( this._triangleCountNode ), () => {
 
-			If( triangleIndex.lessThan( triangleCount ), () => {
-
+				const triangleIndex = instanceIndex.add( this._triangleStartNode ).toConst();
 				const base = triangleIndex.mul( 5 ).toConst();
 
-				const p0 = triangles.element( base ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
-				const p1 = triangles.element( base.add( 1 ) ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
-				const p2 = triangles.element( base.add( 2 ) ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
+				const v0 = triangles.element( base ).toConst();
+				const matrix = matrices.element( uint( v0.w ) ).toConst();
+				const place = ( v ) => matrix.mul( vec4( v, 1 ) ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
+
+				const p0 = place( v0.xyz );
+				const p1 = place( triangles.element( base.add( 1 ) ).xyz );
+				const p2 = place( triangles.element( base.add( 2 ) ).xyz );
 
 				const n = cross( p1.sub( p0 ), p2.sub( p0 ) ).toConst();
 				const an = abs( n ).toConst();
@@ -1071,7 +1236,7 @@ class VXGIVolume {
 
 								const voxel = s.div( 2 ).toConst();
 								const bit = uint( s.x.bitAnd( 1 ) ).bitOr( uint( s.y.bitAnd( 1 ) ).shiftLeft( uint( 1 ) ) ).bitOr( uint( s.z.bitAnd( 1 ) ).shiftLeft( uint( 2 ) ) ).toConst();
-								const { index } = this._address( ivec3( this._regionMinNode ).add( voxel ) );
+								const index = this._address( ivec3( this._regionMinNode ).add( voxel ) ).index.add( this._layerNode ).toConst();
 
 								const distance = abs( dot( planeNormal, vec3( voxel ).mul( 2 ).add( 1 ).sub( p0 ) ) ).toConst();
 								const closeness = uint( distance.div( Math.sqrt( 3 ) ).oneMinus().saturate().mul( CLOSENESS_LEVELS ) ).toConst();
@@ -1130,7 +1295,7 @@ class VXGIVolume {
 
 					// ponytail: filtered from the finer level's own voxels rather than its filtered ones, chain the levels if coarse occlusion looks blocky
 
-					const children = this._children( world ).map( ( child ) => resolve( occupancy.element( child.index ).toConst() ).toConst() );
+					const children = this._children( world ).map( ( child ) => resolve( this._merge( occupancy, child.index, bitOr ).toConst() ).toConst() );
 					const child = ( x, y, z ) => children[ x + y * 2 + z * 4 ];
 					const combine = ( a, b ) => a.oneMinus().mul( b.oneMinus() ).oneMinus();
 
@@ -1156,7 +1321,7 @@ class VXGIVolume {
 
 				} ).Else( () => {
 
-					result.assign( resolve( occupancy.element( index ).toConst() ) );
+					result.assign( resolve( this._merge( occupancy, index, bitOr ).toConst() ) );
 
 				} );
 
@@ -1165,6 +1330,17 @@ class VXGIVolume {
 			} );
 
 		} )() ).setName( 'VXGI / Resolve' );
+
+	}
+
+	/**
+	 * Emits the value of a voxel in the static layer merged with its value in the dynamic layer.
+	 *
+	 * @private
+	 */
+	_merge( buffer, index, operator ) {
+
+		return operator( buffer.element( index ), buffer.element( index.add( uint( this._voxelCount ) ) ) );
 
 	}
 
@@ -1178,9 +1354,13 @@ class VXGIVolume {
 		const triangles = this._trianglesNode;
 
 		const base = triangleId.bitAnd( uint( TRIANGLE_INDEX_MASK ) ).sub( 1 ).mul( 5 ).toConst();
-		const a = triangles.element( base ).xyz.toConst();
-		const b = triangles.element( base.add( 1 ) ).xyz.toConst();
-		const c = triangles.element( base.add( 2 ) ).xyz.toConst();
+		const v0 = triangles.element( base ).toConst();
+		const matrix = this._matricesNode.element( uint( v0.w ) ).toConst();
+		const place = ( v ) => matrix.mul( vec4( v, 1 ) ).xyz.toConst();
+
+		const a = place( v0.xyz );
+		const b = place( triangles.element( base.add( 1 ) ).xyz );
+		const c = place( triangles.element( base.add( 2 ) ).xyz );
 		const albedo = triangles.element( base.add( 3 ) ).toConst();
 		const emissive = triangles.element( base.add( 4 ) ).xyz.toConst();
 
@@ -1216,12 +1396,12 @@ class VXGIVolume {
 			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
 				const { world, texel, index, coords } = this._voxel();
-				const bits = occupancy.element( index ).toConst();
+				const bits = this._merge( occupancy, index, bitOr ).toConst();
 				const result = vec4( 0 ).toVar();
 
 				If( bits.notEqual( uint( 0 ) ), () => {
 
-					const { normal, albedo, side, emissive } = this._surface( triangleIds.element( index ) );
+					const { normal, albedo, side, emissive } = this._surface( this._merge( triangleIds, index, max ) );
 					const position = vec3( world ).add( 0.5 ).mul( voxelSize ).toConst();
 
 					const irradiance = vec3( 0 ).toVar();
@@ -1383,7 +1563,7 @@ class VXGIVolume {
 			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
 				const { world, covered, texel, index, coords } = this._voxel();
-				const bits = occupancy.element( index ).toConst();
+				const bits = this._merge( occupancy, index, bitOr ).toConst();
 				const result = vec4( 0 ).toVar();
 
 				If( covered, () => {
@@ -1392,7 +1572,7 @@ class VXGIVolume {
 
 				} ).ElseIf( bits.notEqual( uint( 0 ) ), () => {
 
-					const { normal, albedo } = this._surface( triangleIds.element( index ) );
+					const { normal, albedo } = this._surface( this._merge( triangleIds, index, max ) );
 					const position = vec3( world ).add( 0.5 ).mul( voxelSize ).toConst();
 
 					const directRadiance = direct.load( coords ).level( 0 ).toConst();
@@ -1412,8 +1592,10 @@ class VXGIVolume {
 
 					If( this._continuousNode, () => {
 
-						const previous = source.load( coords ).level( 0 ).rgb;
-						result.rgb.assign( mix( previous, result.rgb, this.continuousAccumulationFactor.saturate() ) );
+						// a voxel that was empty has no history to blend with
+
+						const previous = source.load( coords ).level( 0 ).toConst();
+						result.rgb.assign( mix( previous.rgb, result.rgb, select( previous.a.greaterThan( 0 ), this.continuousAccumulationFactor.saturate(), 1 ) ) );
 
 					} );
 

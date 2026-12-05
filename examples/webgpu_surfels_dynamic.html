@@ -19,7 +19,7 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Surfel Global Illumination</span>
 			</div>
 
-			<small>World space surfels that are spawned and recycled as the camera moves, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
+			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
 		</div>
 
 		<script type="importmap">
@@ -28,7 +28,8 @@
 					"three": "../build/three.webgpu.js",
 					"three/webgpu": "../build/three.webgpu.js",
 					"three/tsl": "../build/three.tsl.js",
-					"three/addons/": "./jsm/"
+					"three/addons/": "./jsm/",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/webgpu/index.js"
 				}
 			}
 		</script>
@@ -36,12 +37,15 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, cross, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+
+			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 
@@ -73,9 +77,13 @@
 			const TILE = 4, MAX_TILES = 65536;
 			const SPAWN_COVERAGE = 1, SPAWN_CHANCE = 0.25, MAX_COVERAGE = 6;
 
-			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty' ];
+			// Each surfel traces a few rays per frame and averages them over at most this many frames
 
-			const params = { view: 'Irradiance', surfelSize: 0.04, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const RAYS = 8, MAX_FRAMES = 256;
+
+			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
+
+			const params = { view: 'Beauty', surfelSize: 0.04, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -87,6 +95,8 @@
 			const horizonColor = new THREE.Color( 0xff8a3c );
 
 			const viewIndex = uniform( 0, 'uint' );
+			const giAmount = uniform( 1 );
+			const sunIrradiance = uniform( new THREE.Color() );
 
 			init();
 
@@ -162,7 +172,9 @@
 				sun.shadow.normalBias = bounds.radius * 0.004;
 				sun.target.position.copy( bounds.center );
 
-				setupSurfels();
+				status.textContent = 'Building the BVH...';
+
+				setupSurfels( createBVH( gltf.scene ) );
 
 				// GUI
 
@@ -181,7 +193,112 @@
 
 			}
 
-			function setupSurfels() {
+			// The scene as world space triangles with the normal and the albedo of each vertex. The albedo is
+			// the color of the material times its map at the vertex.
+			// ponytail: a 32 pixel copy of the map and no alpha test, sample the textures in the hit shader for more
+
+			function createBVH( root ) {
+
+				const samplers = new Map();
+				const color = new THREE.Color();
+
+				const samplerOf = ( material ) => {
+
+					if ( samplers.has( material ) ) return samplers.get( material );
+
+					const size = 32;
+
+					let data = null;
+
+					if ( material.map !== null && material.map.image ) {
+
+						const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+
+						context.drawImage( material.map.image, 0, 0, size, size );
+						data = context.getImageData( 0, 0, size, size ).data;
+
+					}
+
+					const sampler = ( u, v ) => {
+
+						if ( data === null ) return color.copy( material.color );
+
+						const x = Math.floor( ( u - Math.floor( u ) ) * size ), y = Math.floor( ( v - Math.floor( v ) ) * size );
+						const texel = ( Math.min( y, size - 1 ) * size + Math.min( x, size - 1 ) ) * 4;
+
+						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, THREE.SRGBColorSpace ).multiply( material.color );
+
+					};
+
+					samplers.set( material, sampler );
+
+					return sampler;
+
+				};
+
+				const meshes = [];
+
+				let count = 0;
+
+				root.updateMatrixWorld( true );
+				root.traverse( ( object ) => {
+
+					if ( object.isMesh ) {
+
+						meshes.push( object );
+						count += object.geometry.getIndex() !== null ? object.geometry.getIndex().count : object.geometry.getAttribute( 'position' ).count;
+
+					}
+
+				} );
+
+				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), albedos = new Float32Array( count * 3 );
+				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
+
+				let offset = 0;
+
+				for ( const mesh of meshes ) {
+
+					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
+					const uvs = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
+					const sampler = samplerOf( mesh.material );
+					const vertices = index !== null ? index.count : position.count;
+
+					normalMatrix.getNormalMatrix( mesh.matrixWorld );
+
+					for ( let i = 0; i < vertices; i ++, offset += 3 ) {
+
+						const v = index !== null ? index.getX( i ) : i;
+
+						vertex.fromBufferAttribute( position, v ).applyMatrix4( mesh.matrixWorld ).toArray( positions, offset );
+						vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset );
+
+						// the bounces converge with an albedo below one
+
+						const albedo = uvs !== undefined ? sampler( uvs.getX( v ), uvs.getY( v ) ) : sampler( 0, 0 );
+
+						albedos[ offset ] = Math.min( albedo.r, 0.9 );
+						albedos[ offset + 1 ] = Math.min( albedo.g, 0.9 );
+						albedos[ offset + 2 ] = Math.min( albedo.b, 0.9 );
+
+					}
+
+				}
+
+				const geometry = new THREE.BufferGeometry();
+				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
+				geometry.setAttribute( 'normal', new THREE.BufferAttribute( normals, 3 ) );
+				geometry.setAttribute( 'albedo', new THREE.BufferAttribute( albedos, 3 ) );
+				geometry.setIndex( new THREE.BufferAttribute( new Uint32Array( count ).map( ( value, i ) => i ), 1 ) );
+
+				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f' } } );
+				bvh.update();
+
+				return bvh;
+
+			}
+
+			function setupSurfels( bvh ) {
 
 				// Pool: per surfel the position and radius, then the normal and the frame it was last seen in.
 				// A radius of zero marks a free surfel. The light holds the irradiance and its sample count
@@ -273,13 +390,15 @@
 
 				} )().compute( CAPACITY ).setName( 'Surfel Grid Scatter' );
 
-				// Gather: the weighted sum of the light of the surfels of the cell of a point, with the sum of the
+				// Gather: the weighted mean of the light of the surfels of the cell of a point, with the sum of the
 				// weights, the coverage, in alpha. A surfel fades out towards its radius, away from its plane
 				// and with the angle between the normals
 
-				const gather = Fn( ( [ position, normal ] ) => {
+				// The irradiance is normalized, and a surfel counts for less until it has averaged a few frames
 
-					const result = vec4( 0 ).toVar();
+				const createGather = ( light ) => Fn( ( [ position, normal ] ) => {
+
+					const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
 					const cell = cellOf( position ).toVar();
 
 					If( inGrid( cell ), () => {
@@ -303,7 +422,11 @@
 								const plane = dot( offset, surfelNormal ).abs().div( surfel.w ).mul( 2 ).oneMinus().max( 0 );
 								const weight = falloff.mul( facing ).mul( plane ).toVar();
 
-								result.addAssign( vec4( lightRead.element( id ).rgb.mul( weight ), weight ) );
+								const irradiance = light.element( id );
+								const confidence = weight.mul( irradiance.w.div( 8 ).clamp( 0.05, 1 ) );
+
+								result.addAssign( vec4( irradiance.rgb.mul( confidence ), confidence ) );
+								coverage.addAssign( weight );
 
 							} );
 
@@ -311,9 +434,11 @@
 
 					} );
 
-					return result;
+					return vec4( result.rgb.div( result.a.max( 1e-4 ) ), coverage );
 
 				} );
+
+				const gather = createGather( lightRead );
 
 				// G-buffer: depth and world normal, downsampled to a quarter of the resolution
 
@@ -336,7 +461,7 @@
 				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
 				const worldPosition = ( coordinate, depth ) => cameraWorld.mul( vec4( getViewPosition( coordinate, depth, projectionInverse ), 1 ) ).xyz;
 
-				// The gather of each pixel at quarter resolution: normalized irradiance and raw coverage
+				// The gather of each pixel at quarter resolution
 
 				const gatherTexture = rtt( Fn( () => {
 
@@ -345,9 +470,7 @@
 
 					If( depth.lessThan( 1 ), () => {
 
-						const sum = gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize() );
-
-						result.assign( vec4( sum.rgb.div( sum.a.max( 1e-4 ) ), sum.a ) );
+						result.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize() ) );
 
 					} );
 
@@ -420,7 +543,7 @@
 				} )().compute( CAPACITY ).setName( 'Surfel Recycle' );
 
 				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
-				// a radius in proportion to its distance. Until it is lit, a surfel has a color of its own
+				// a radius in proportion to its distance. It starts with the light that is gathered there
 
 				const spawn = Fn( () => {
 
@@ -475,9 +598,141 @@
 
 					geometry.element( id.mul( 2 ) ).assign( vec4( position, radius ) );
 					geometry.element( id.mul( 2 ).add( 1 ) ).assign( vec4( normal, frame ) );
-					light.element( id.mul( 2 ) ).assign( vec4( hash( id ), hash( id.add( 1 << 20 ) ), hash( id.add( 1 << 21 ) ), 0 ) );
+
+					const gathered = textureLoad( coverageTexture, best ).toVar();
+					const luminance = dot( gathered.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+
+					light.element( id.mul( 2 ) ).assign( vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
+					light.element( id.mul( 2 ).add( 1 ) ).assign( vec4( gathered.rgb, luminance ) );
 
 				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
+
+				// Integrate: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
+				// by the sun, with a shadow ray, and by the surfels around it, which adds a bounce per frame.
+				// A miss sees the sky
+
+				const { raycastFirstHit, raycastAnyHit, sampleTrianglePoint } = bvh.fns;
+
+				const visibility = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelVisibility( origin: vec3f, direction: vec3f ) -> f32 {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = 0.0;
+
+						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
+
+					}
+				`;
+
+				// the barycentric coordinates of the hit, its triangle plus one and its distance, or zeros
+
+				const trace = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelTrace( origin: vec3f, direction: vec3f ) -> vec4f {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = 0.0;
+
+						var hit: ${ rayIntersectionResultStruct };
+						${ raycastFirstHit }( ray, &hit );
+
+						if ( ! hit.didHit ) {
+
+							return vec4f( 0.0 );
+
+						}
+
+						return vec4f( hit.barycoord.yz, f32( hit.indices.x / 3u ) + 1.0, hit.dist );
+
+					}
+				`;
+
+				const surface = ( name ) => wgslTagFn/* wgsl */`
+					// fn
+					fn surfel_${ name }( hit: vec3f ) -> vec3f {
+
+						let vertex = ( u32( hit.z ) - 1u ) * 3u;
+
+						return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).${ name }.xyz;
+
+					}
+				`;
+
+				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' );
+
+				const gatherBounce = createGather( light );
+				const skyTexture = cubeCamera.renderTarget.texture;
+				const sunDirectionNode = uniform( sunDirection );
+				const luminance = ( color ) => dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+
+				const integrate = Fn( () => {
+
+					const id = instanceIndex.mul( 2 ).toVar();
+					const surfel = geometryRead.element( id ).toVar();
+
+					If( surfel.w.lessThanEqual( 0 ), () => Return() );
+
+					const normal = geometryRead.element( id.add( 1 ) ).xyz.toVar();
+					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const bitangent = cross( normal, tangent ).toVar();
+					const origin = surfel.xyz.add( normal.mul( 0.02 ) ).toVar();
+					const sum = vec3( 0 ).toVar();
+
+					Loop( RAYS, ( { i } ) => {
+
+						const seed = instanceIndex.mul( RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
+						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
+						const hit = trace( origin, direction ).toVar();
+
+						If( hit.z.equal( 0 ), () => {
+
+							sum.addAssign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+
+						} ).Else( () => {
+
+							const shadingNormal = surfaceNormal( hit.xyz ).normalize().toVar();
+							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
+							const point = origin.add( direction.mul( hit.w ) ).add( hitNormal.mul( 0.02 ) ).toVar();
+							const incoming = gatherBounce( point, hitNormal ).rgb.toVar();
+							const cosine = dot( hitNormal, sunDirectionNode ).toVar();
+
+							If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
+
+								incoming.addAssign( sunIrradiance.mul( cosine ).mul( visibility( point, sunDirectionNode ) ) );
+
+							} );
+
+							sum.addAssign( surfaceAlbedo( hit.xyz ).mul( incoming ).div( Math.PI ) );
+
+						} );
+
+					} );
+
+					// Two moving averages: where the short one leaves the long one by more than the noise of
+					// the samples, the light has changed and the long one starts over
+
+					const sample = sum.mul( Math.PI / RAYS ).toVar();
+					const mean = light.element( id ).toVar(), short = light.element( id.add( 1 ) ).toVar();
+					const count = mean.w.toVar();
+					const shortMean = mix( short.rgb, sample, select( count.equal( 0 ), 1, 0.15 ) ).toVar();
+					const deviation = mix( short.w, luminance( sample ).sub( luminance( short.rgb ) ).abs(), 0.15 ).toVar();
+
+					If( luminance( shortMean ).sub( luminance( mean.rgb ) ).abs().greaterThan( deviation.mul( 1.5 ) ), () => {
+
+						count.assign( count.min( 8 ) );
+
+					} );
+
+					light.element( id ).assign( vec4( mix( mean.rgb, sample, count.add( 1 ).reciprocal() ), count.add( 1 ).min( MAX_FRAMES ) ) );
+					light.element( id.add( 1 ) ).assign( vec4( shortMean, deviation ) );
+
+				} )().compute( CAPACITY ).setName( 'Surfel Integrate' );
 
 				simulate = () => {
 
@@ -494,7 +749,7 @@
 
 						gridMin.value.copy( camera.position ).divideScalar( cellSize.value ).floor().subScalar( GRID / 2 ).multiplyScalar( cellSize.value );
 
-						renderer.compute( [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid ] );
+						renderer.compute( [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid, integrate ] );
 
 					}
 
@@ -523,7 +778,7 @@
 
 				} )();
 
-				material.colorNode = lightRead.element( instanceIndex.mul( 2 ) ).rgb.toVarying();
+				material.colorNode = lightRead.element( instanceIndex.mul( 2 ) ).rgb.div( Math.PI ).toVarying();
 
 				surfelMesh = new THREE.Mesh( new THREE.CircleGeometry( 1, 8 ), material );
 				surfelMesh.count = CAPACITY;
@@ -533,7 +788,17 @@
 
 				// Views
 
+				// The surfels replace the diffuse light of the environment, and its reflections as if they were
+				// rough, where they cover the pixel. Ambient occlusion adds the detail that is below their size
+
+				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
+				const amount = upsampled.a.mul( 4 ).min( 1 ).mul( giAmount );
+
 				const beauty = pass( scene, camera );
+				beauty.contextNode = builtinIndirectContext( {
+					diffuse: [ () => vec4( upsampled.rgb.mul( occlusion ), amount ) ],
+					specular: [ () => vec4( upsampled.rgb.mul( occlusion ).div( Math.PI ), amount ) ]
+				} );
 
 				const grid3 = Fn( () => {
 
@@ -551,7 +816,7 @@
 
 				} )();
 
-				const outputs = [ vec4( upsampled.rgb, 1 ), vec4( vec3( upsampled.a.div( MAX_COVERAGE ) ), 1 ), grid3 ];
+				const outputs = [ vec4( upsampled.rgb.div( Math.PI ), 1 ), vec4( vec3( upsampled.a.div( MAX_COVERAGE ) ), 1 ), grid3 ];
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
@@ -560,11 +825,12 @@
 
 			function setView() {
 
-				const beautyView = params.view === 'Beauty' || params.view === 'Surfels';
+				const debugView = params.view === 'Coverage' || params.view === 'Grid';
 
 				viewIndex.value = views.indexOf( params.view );
+				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
 				surfelMesh.visible = params.view === 'Surfels';
-				renderer.toneMapping = beautyView ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+				renderer.toneMapping = debugView ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
 			}
 
@@ -580,6 +846,7 @@
 
 				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
 				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
+				sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );
 				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
 
 				sky.sunPosition.value.copy( sunDirection );

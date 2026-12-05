@@ -111,8 +111,14 @@
 
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 80 );
 				giPass.continuous = true;
+
+				// the box is small and seen from outside, so the clipmap stays centered on it
+
+				giPass.volume.voxelSize = 0.33;
+				giPass.volume.levelCount = 3;
+				giPass.volume.center = new THREE.Vector3( 0, 7.5, 0 );
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -235,7 +241,7 @@
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
 				gui.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				gui.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
+				gui.add( giPass.debugLevel, 'value', 0, 2, 1 ).name( 'voxel view level' );
 				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
@@ -246,7 +252,6 @@
 				gui.add( giPass, 'continuous' ).name( 'continuous' );
 				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
-				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight ).listen();
 				gui.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' ).onChange( invalidateDirectLight );

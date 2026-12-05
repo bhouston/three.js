@@ -433,6 +433,7 @@
 		"webgpu_occlusion",
 		"webgpu_ocean",
 		"webgpu_oit",
+		"webgpu_panels_dynamic",
 		"webgpu_parallax_uv",
 		"webgpu_particles",
 		"webgpu_particles_soft",

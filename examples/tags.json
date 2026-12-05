@@ -144,6 +144,7 @@
 	"webgpu_multisampled_renderbuffers": [ "msaa", "anti-aliasing" ],
 	"webgpu_ocean": [ "water" ],
 	"webgpu_oit": [ "transparency" ],
+	"webgpu_panels_dynamic": [ "global illumination", "indirect diffuse", "compute", "lumen" ],
 	"webgpu_particles": [ "fire" ],
 	"webgpu_postprocessing_3dlut": [ "color grading" ],
 	"webgpu_postprocessing_afterimage": [ "trails" ],

@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - dynamic panel global illumination</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - dynamic panel global illumination">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_panels_dynamic.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_panels_dynamic.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Panel Global Illumination</span>
+			</div>
+
+			<small>Real-time multi-bounce diffuse GI from a surface cache of panels, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/webgpu/index.js"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { Fn, If, Loop, Return, attribute, builtinIndirectContext, cos, cross, cubeTexture, dot, hash, instanceIndex, mix, mrt, pass, screenUV, select, sin, storage, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
+
+			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { ao } from 'three/addons/tsl/display/GTAONode.js';
+
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
+
+			// A panel is a rectangle along one of the six axis directions that the triangles facing it are
+			// projected onto. The triangles are grouped by their depth along the axis and by a tile across it
+
+			const SLAB = 0.5, TILE = 4;
+
+			// The panels are packed into an atlas of this width, with texels of this size in the world
+
+			const ATLAS = 1024, TEXEL = 0.2;
+
+			// A texel is lit on one frame in this many, with a few rays, and averages them over at most this many updates
+
+			const INTERVAL = 4, RAYS = 4, MAX_UPDATES = 256;
+
+			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
+
+			const params = { view: 'Beauty', exposure: 0.6, azimuth: 206, altitude: 72 };
+
+			let camera, scene, renderer, renderPipeline, controls, timer, status;
+			let sky, sun, cubeCamera, bounds;
+			let simulate, frameCount = 0;
+
+			const sunDirection = new THREE.Vector3();
+			const environmentSunDirection = new THREE.Vector3();
+			const sunColor = new THREE.Color( 0xfff2dc );
+			const horizonColor = new THREE.Color( 0xff8a3c );
+
+			const viewIndex = uniform( 0, 'uint' );
+			const giAmount = uniform( 1 );
+			const sunIrradiance = uniform( new THREE.Color() );
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 );
+
+				scene = new THREE.Scene();
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				timer = new THREE.Timer();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
+
+				status = document.getElementById( 'status' );
+
+				// The sky is on layer 1
+
+				sky = new SkyMesh();
+				sky.scale.setScalar( 450 );
+				sky.rayleigh.value = 2;
+				sky.mieCoefficient.value = 0.025;
+				sky.cloudSpeed.value = 0;
+				sky.showSunDisc.value = false;
+				sky.layers.set( 1 );
+				scene.add( sky );
+
+				sun = new THREE.DirectionalLight();
+				sun.castShadow = true;
+				sun.shadow.mapSize.setScalar( 2048 );
+				scene.add( sun, sun.target );
+
+				cubeCamera = new THREE.CubeCamera( 1, 1000, new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } ) );
+				cubeCamera.layers.set( 1 );
+				scene.environment = cubeCamera.renderTarget.texture;
+
+				// Scene
+
+				status.textContent = 'Loading Sponza...';
+
+				const gltf = await new GLTFLoader().loadAsync( SPONZA_URL );
+
+				gltf.scene.traverse( ( object ) => {
+
+					if ( object.isLight ) object.visible = false;
+					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
+
+				} );
+
+				scene.add( gltf.scene );
+
+				bounds = new THREE.Box3().setFromObject( gltf.scene ).getBoundingSphere( new THREE.Sphere() );
+
+				const shadowCamera = sun.shadow.camera;
+
+				shadowCamera.left = shadowCamera.bottom = - bounds.radius;
+				shadowCamera.right = shadowCamera.top = bounds.radius;
+				shadowCamera.near = bounds.radius * 0.1;
+				shadowCamera.far = bounds.radius * 4;
+				shadowCamera.updateProjectionMatrix();
+
+				sun.shadow.normalBias = bounds.radius * 0.004;
+				sun.target.position.copy( bounds.center );
+
+				status.textContent = 'Placing the panels...';
+
+				const panels = createPanels( gltf.scene );
+
+				setupPanels( panels );
+
+				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.used.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
+
+				// GUI
+
+				const gui = renderer.inspector.createParameters( 'Panel GI' );
+				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
+				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				setView();
+
+				window.addEventListener( 'resize', onWindowResize );
+
+				renderer.setAnimationLoop( animate );
+
+			}
+
+			// Places the panels and captures the surface into their texels: the scene as world space triangles
+			// with the place of each vertex in the atlas, and per texel the position, the normal and the albedo.
+			// ponytail: panels are axis aligned and surfaces that overlap within a slab share texels, fit
+			// oriented panels to clusters of the surface for more
+
+			function createPanels( root ) {
+
+				const samplers = new Map();
+				const color = new THREE.Color();
+
+				// ponytail: a 32 pixel copy of the map and no alpha test
+
+				const samplerOf = ( material ) => {
+
+					if ( samplers.has( material ) ) return samplers.get( material );
+
+					const size = 32;
+
+					let data = null;
+
+					if ( material.map !== null && material.map.image ) {
+
+						const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+
+						context.drawImage( material.map.image, 0, 0, size, size );
+						data = context.getImageData( 0, 0, size, size ).data;
+
+					}
+
+					const sampler = ( u, v ) => {
+
+						if ( data === null ) return color.copy( material.color );
+
+						const x = Math.floor( ( u - Math.floor( u ) ) * size ), y = Math.floor( ( v - Math.floor( v ) ) * size );
+						const texel = ( Math.min( y, size - 1 ) * size + Math.min( x, size - 1 ) ) * 4;
+
+						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, THREE.SRGBColorSpace ).multiply( material.color );
+
+					};
+
+					samplers.set( material, sampler );
+
+					return sampler;
+
+				};
+
+				// the triangles in world space
+
+				const meshes = [];
+
+				let count = 0;
+
+				root.updateMatrixWorld( true );
+				root.traverse( ( object ) => {
+
+					if ( object.isMesh ) {
+
+						meshes.push( object );
+						count += object.geometry.getIndex() !== null ? object.geometry.getIndex().count : object.geometry.getAttribute( 'position' ).count;
+
+					}
+
+				} );
+
+				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), uvs = new Float32Array( count * 2 );
+				const atlas = new Float32Array( count * 3 ).fill( - 1 ), materials = [];
+				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
+
+				let offset = 0;
+
+				for ( const mesh of meshes ) {
+
+					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
+					const uv = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
+					const sampler = samplerOf( mesh.material );
+					const vertices = index !== null ? index.count : position.count;
+
+					normalMatrix.getNormalMatrix( mesh.matrixWorld );
+
+					for ( let i = 0; i < vertices; i ++, offset ++ ) {
+
+						const v = index !== null ? index.getX( i ) : i;
+
+						vertex.fromBufferAttribute( position, v ).applyMatrix4( mesh.matrixWorld ).toArray( positions, offset * 3 );
+						vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset * 3 );
+
+						if ( uv !== undefined ) {
+
+							uvs[ offset * 2 ] = uv.getX( v );
+							uvs[ offset * 2 + 1 ] = uv.getY( v );
+
+						}
+
+						if ( i % 3 === 0 ) materials.push( sampler );
+
+					}
+
+				}
+
+				// Panels: a triangle goes to the panel of the axis its normal is closest to, of the slab of its
+				// depth and of the tile of its center
+
+				const panels = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+				const panelOf = new Int32Array( count / 3 ).fill( - 1 );
+
+				for ( let t = 0; t < count / 3; t ++ ) {
+
+					a.fromArray( positions, t * 9 );
+					b.fromArray( positions, t * 9 + 3 );
+					c.fromArray( positions, t * 9 + 6 );
+
+					const normal = b.clone().sub( a ).cross( c.clone().sub( a ) );
+
+					if ( normal.lengthSq() === 0 ) continue;
+
+					const axis = Math.abs( normal.x ) > Math.abs( normal.y ) ? ( Math.abs( normal.x ) > Math.abs( normal.z ) ? 0 : 2 ) : ( Math.abs( normal.y ) > Math.abs( normal.z ) ? 1 : 2 );
+					const u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
+					const center = a.clone().add( b ).add( c ).divideScalar( 3 );
+					const key = `${ axis },${ normal.getComponent( axis ) > 0 },${ Math.floor( center.getComponent( axis ) / SLAB ) },${ Math.floor( center.getComponent( u ) / TILE ) },${ Math.floor( center.getComponent( v ) / TILE ) }`;
+
+					if ( ! panels.has( key ) ) panels.set( key, { id: panels.size, u, v, minU: Infinity, minV: Infinity, maxU: - Infinity, maxV: - Infinity, x: 0, y: 0, width: 0, height: 0 } );
+
+					const panel = panels.get( key );
+
+					for ( const point of [ a, b, c ] ) {
+
+						panel.minU = Math.min( panel.minU, point.getComponent( u ) );
+						panel.maxU = Math.max( panel.maxU, point.getComponent( u ) );
+						panel.minV = Math.min( panel.minV, point.getComponent( v ) );
+						panel.maxV = Math.max( panel.maxV, point.getComponent( v ) );
+
+					}
+
+					panelOf[ t ] = panel.id;
+
+				}
+
+				// Atlas: the panels on shelves, the tallest first, with an empty texel between them
+
+				const list = [ ...panels.values() ];
+
+				for ( const panel of list ) {
+
+					panel.width = Math.ceil( ( panel.maxU - panel.minU ) / TEXEL ) + 1;
+					panel.height = Math.ceil( ( panel.maxV - panel.minV ) / TEXEL ) + 1;
+
+				}
+
+				let x = 0, y = 0, shelf = 0;
+
+				for ( const panel of [ ...list ].sort( ( a, b ) => b.height - a.height ) ) {
+
+					if ( x + panel.width > ATLAS ) {
+
+						x = 0;
+						y += shelf + 1;
+						shelf = 0;
+
+					}
+
+					panel.x = x;
+					panel.y = y;
+
+					x += panel.width + 1;
+					shelf = Math.max( shelf, panel.height );
+
+				}
+
+				const height = y + shelf;
+
+				// the place of the vertices in the atlas, with the center of a texel at its half, and their panel
+
+				for ( let i = 0; i < count; i ++ ) {
+
+					const panel = list[ panelOf[ Math.floor( i / 3 ) ] ];
+
+					if ( panel === undefined ) continue;
+
+					atlas[ i * 3 ] = panel.x + ( positions[ i * 3 + panel.u ] - panel.minU ) / TEXEL + 0.5;
+					atlas[ i * 3 + 1 ] = panel.y + ( positions[ i * 3 + panel.v ] - panel.minV ) / TEXEL + 0.5;
+					atlas[ i * 3 + 2 ] = panel.id;
+
+				}
+
+				// Capture: the triangles are rasterized into the atlas. A texel that a triangle only touches takes the
+				// closest point of it, so the texels along the borders of a panel are filled as well
+
+				const texels = new Float32Array( ATLAS * height * 12 ), inside = new Uint8Array( ATLAS * height );
+				const weights = [ 0, 0, 0 ];
+
+				let used = 0;
+
+				for ( let t = 0; t < count / 3; t ++ ) {
+
+					const panel = list[ panelOf[ t ] ];
+
+					if ( panel === undefined ) continue;
+
+					const i = t * 3;
+					const ax = atlas[ i * 3 ], ay = atlas[ i * 3 + 1 ], bx = atlas[ i * 3 + 3 ], by = atlas[ i * 3 + 4 ], cx = atlas[ i * 3 + 6 ], cy = atlas[ i * 3 + 7 ];
+					const area = ( bx - ax ) * ( cy - ay ) - ( by - ay ) * ( cx - ax );
+
+					if ( area === 0 ) continue;
+
+					const x0 = Math.max( Math.floor( Math.min( ax, bx, cx ) - 1 ), panel.x ), x1 = Math.min( Math.floor( Math.max( ax, bx, cx ) + 1 ), panel.x + panel.width - 1 );
+					const y0 = Math.max( Math.floor( Math.min( ay, by, cy ) - 1 ), panel.y ), y1 = Math.min( Math.floor( Math.max( ay, by, cy ) + 1 ), panel.y + panel.height - 1 );
+
+					for ( let py = y0; py <= y1; py ++ ) {
+
+						for ( let px = x0; px <= x1; px ++ ) {
+
+							const qx = px + 0.5, qy = py + 0.5;
+
+							weights[ 1 ] = ( ( qx - ax ) * ( cy - ay ) - ( qy - ay ) * ( cx - ax ) ) / area;
+							weights[ 2 ] = ( ( bx - ax ) * ( qy - ay ) - ( by - ay ) * ( qx - ax ) ) / area;
+							weights[ 0 ] = 1 - weights[ 1 ] - weights[ 2 ];
+
+							const covered = weights[ 0 ] >= 0 && weights[ 1 ] >= 0 && weights[ 2 ] >= 0;
+							const texel = py * ATLAS + px;
+
+							if ( covered === false ) {
+
+								if ( inside[ texel ] !== 0 ) continue;
+
+								// the closest point of the triangle, roughly, and its distance to the texel
+
+								const sum = Math.max( weights[ 0 ], 0 ) + Math.max( weights[ 1 ], 0 ) + Math.max( weights[ 2 ], 0 );
+
+								for ( let k = 0; k < 3; k ++ ) weights[ k ] = Math.max( weights[ k ], 0 ) / sum;
+
+								const dx = weights[ 0 ] * ax + weights[ 1 ] * bx + weights[ 2 ] * cx - qx, dy = weights[ 0 ] * ay + weights[ 1 ] * by + weights[ 2 ] * cy - qy;
+
+								if ( Math.max( Math.abs( dx ), Math.abs( dy ) ) > 1 ) continue;
+
+							}
+
+							if ( texels[ texel * 12 + 3 ] === 0 ) used ++;
+
+							inside[ texel ] = covered ? 1 : 0;
+
+							let u = 0, v = 0;
+
+							a.set( 0, 0, 0 );
+							b.set( 0, 0, 0 );
+
+							for ( let k = 0; k < 3; k ++ ) {
+
+								a.addScaledVector( vertex.fromArray( positions, ( i + k ) * 3 ), weights[ k ] );
+								b.addScaledVector( vertex.fromArray( normals, ( i + k ) * 3 ), weights[ k ] );
+								u += uvs[ ( i + k ) * 2 ] * weights[ k ];
+								v += uvs[ ( i + k ) * 2 + 1 ] * weights[ k ];
+
+							}
+
+							const albedo = materials[ t ]( u, v );
+
+							a.toArray( texels, texel * 12 );
+							b.normalize().toArray( texels, texel * 12 + 4 );
+
+							// the bounces converge with an albedo below one
+
+							texels[ texel * 12 + 3 ] = 1;
+							texels[ texel * 12 + 8 ] = Math.min( albedo.r, 0.9 );
+							texels[ texel * 12 + 9 ] = Math.min( albedo.g, 0.9 );
+							texels[ texel * 12 + 10 ] = Math.min( albedo.b, 0.9 );
+
+						}
+
+					}
+
+				}
+
+				const geometry = new THREE.BufferGeometry();
+				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
+				geometry.setAttribute( 'atlas', new THREE.BufferAttribute( atlas, 3 ) );
+				geometry.setIndex( new THREE.BufferAttribute( new Uint32Array( count ).map( ( value, i ) => i ), 1 ) );
+
+				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
+				bvh.update();
+
+				return { geometry, bvh, texels, height, used, count: list.length };
+
+			}
+
+			function setupPanels( { geometry, bvh, texels, height } ) {
+
+				// Surface cache: per texel the position, the normal and the albedo, then the mean of the indirect
+				// irradiance with its count of updates and its short mean, then the radiance that leaves the texel
+
+				const TEXELS = ATLAS * height;
+
+				const surfaceAttribute = new THREE.StorageBufferAttribute( texels, 4 );
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 8 ), 4 );
+				const radianceAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
+
+				const surface = storage( surfaceAttribute, 'vec4' ).toReadOnly();
+				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
+				const radiance = storage( radianceAttribute, 'vec4' ), radianceRead = storage( radianceAttribute, 'vec4' ).toReadOnly();
+
+				const frame = uniform( 0 );
+
+				const texelOf = ( place ) => uint( place.y ).mul( ATLAS ).add( uint( place.x ) );
+
+				// Rays
+
+				const { raycastFirstHit, raycastAnyHit, sampleTrianglePoint } = bvh.fns;
+
+				const visibility = wgslTagFn/* wgsl */`
+					// fn
+					fn panelVisibility( origin: vec3f, direction: vec3f ) -> f32 {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = 0.0;
+
+						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
+
+					}
+				`;
+
+				// the place of the hit in the atlas and its distance, which is zero for a miss
+
+				const trace = wgslTagFn/* wgsl */`
+					// fn
+					fn panelTrace( origin: vec3f, direction: vec3f ) -> vec3f {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = 0.0;
+
+						var hit: ${ rayIntersectionResultStruct };
+						${ raycastFirstHit }( ray, &hit );
+
+						if ( ! hit.didHit ) {
+
+							return vec3f( 0.0 );
+
+						}
+
+						let vertex = ( hit.indices.x / 3u ) * 3u;
+
+						return vec3f( ${ sampleTrianglePoint }( hit.barycoord, vec3u( vertex, vertex + 1u, vertex + 2u ) ).atlas.xy, hit.dist );
+
+					}
+				`;
+
+				// Light: a texel is lit by the sun, with a shadow ray, and traces rays over its hemisphere with a
+				// cosine distribution. A hit returns the radiance of its texel, which adds a bounce per update,
+				// and a miss sees the sky
+
+				const skyTexture = cubeCamera.renderTarget.texture;
+				const sunDirectionNode = uniform( sunDirection );
+				const luminance = ( color ) => dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+
+				const integrate = Fn( () => {
+
+					const texel = instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) ).toVar();
+
+					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
+
+					const position = surface.element( texel.mul( 3 ) ).toVar();
+
+					If( position.w.equal( 0 ), () => Return() );
+
+					const normal = surface.element( texel.mul( 3 ).add( 1 ) ).xyz.toVar();
+					const albedo = surface.element( texel.mul( 3 ).add( 2 ) ).rgb;
+					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const bitangent = cross( normal, tangent ).toVar();
+					const origin = position.xyz.add( normal.mul( 0.02 ) ).toVar();
+
+					const direct = vec3( 0 ).toVar();
+					const cosine = dot( normal, sunDirectionNode ).toVar();
+
+					If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
+
+						direct.assign( sunIrradiance.mul( cosine ).mul( visibility( origin, sunDirectionNode ) ) );
+
+					} );
+
+					const sum = vec3( 0, 0, 0 ).toVar();
+
+					Loop( RAYS, ( { i } ) => {
+
+						const seed = texel.mul( RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
+						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
+						const hit = trace( origin, direction ).toVar();
+
+						If( hit.z.equal( 0 ), () => {
+
+							sum.addAssign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+
+						} ).ElseIf( hit.x.greaterThanEqual( 0 ), () => {
+
+							// the back of a surface is inside of the geometry, which is dark
+
+							const hitTexel = texelOf( hit.xy ).toVar();
+
+							If( dot( surface.element( hitTexel.mul( 3 ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
+
+								sum.addAssign( radiance.element( hitTexel ).rgb );
+
+							} );
+
+						} );
+
+					} );
+
+					// Two moving averages: where the short one leaves the long one by more than the noise of
+					// the samples, the light has changed and the long one starts over
+
+					const sample = sum.mul( Math.PI / RAYS ).toVar();
+					const mean = light.element( texel.mul( 2 ) ).toVar(), short = light.element( texel.mul( 2 ).add( 1 ) ).toVar();
+					const count = mean.w.toVar();
+					const shortMean = mix( short.rgb, sample, select( count.equal( 0 ), 1, 0.15 ) ).toVar();
+					const deviation = mix( short.w, luminance( sample ).sub( luminance( short.rgb ) ).abs(), 0.15 ).toVar();
+
+					If( luminance( shortMean ).sub( luminance( mean.rgb ) ).abs().greaterThan( deviation.mul( 1.5 ) ), () => {
+
+						count.assign( count.min( 8 ) );
+
+					} );
+
+					const irradiance = mix( mean.rgb, sample, count.add( 1 ).reciprocal() ).toVar();
+
+					light.element( texel.mul( 2 ) ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
+					light.element( texel.mul( 2 ).add( 1 ) ).assign( vec4( shortMean, deviation ) );
+					radiance.element( texel ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ), 1 ) );
+
+				} )().compute( Math.ceil( TEXELS / INTERVAL ) ).setName( 'Panel Light' );
+
+				simulate = () => {
+
+					frame.value = frameCount ++;
+
+					renderer.compute( integrate );
+					renderPipeline.render();
+
+				};
+
+				// Screen: the triangles are drawn with their place in the atlas, which finds the texels of each pixel
+
+				const lookupScene = new THREE.Scene();
+				lookupScene.add( new THREE.Mesh( geometry, new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } ) ) );
+
+				const lookup = pass( lookupScene, camera, { samples: 0 } );
+				lookup.name = 'Panel Lookup';
+				lookup.setMRT( mrt( { output: vec4( attribute( 'atlas', 'vec3' ), 1 ) } ) );
+
+				const lookupTexture = lookup.getTexture( 'output' );
+				lookupTexture.type = THREE.FloatType;
+				lookupTexture.minFilter = lookupTexture.magFilter = THREE.NearestFilter;
+
+				const lookupDepth = lookup.getTextureNode( 'depth' );
+				const place = lookup.getTextureNode( 'output' ).sample( screenUV );
+				const covered = lookupDepth.sample( screenUV ).r.lessThan( 1 ).and( place.x.greaterThanEqual( 0 ) );
+
+				// the irradiance of the four texels around the pixel that are lit, with one in alpha where there are any
+
+				const gather = Fn( () => {
+
+					const result = vec4( 0 ).toVar();
+
+					If( covered, () => {
+
+						const corner = place.xy.sub( 0.5 ).floor().toVar(), fraction = place.xy.sub( 0.5 ).fract().toVar();
+
+						for ( let i = 0; i < 4; i ++ ) {
+
+							const x = i & 1, y = i >> 1;
+							const tap = corner.add( vec2( x, y ) ).max( 0 ).toVar();
+							const irradiance = lightRead.element( texelOf( tap ).mul( 2 ) ).toVar();
+							const weight = ( x === 1 ? fraction.x : fraction.x.oneMinus() ).mul( y === 1 ? fraction.y : fraction.y.oneMinus() ).add( 1e-3 ).mul( irradiance.w.min( 1 ) );
+
+							result.addAssign( vec4( irradiance.rgb.mul( weight ), weight ) );
+
+						}
+
+						result.assign( vec4( result.rgb.div( result.a.max( 1e-6 ) ), result.a.greaterThan( 0 ) ) );
+
+					} );
+
+					return result;
+
+				} )().toVar();
+
+				// Views
+
+				// The panels replace the diffuse light of the environment, and its reflections as if they were
+				// rough. Ambient occlusion adds the detail that is below the size of a texel
+
+				const occlusion = ao( lookupDepth, null, camera ).getTextureNode().sample( screenUV ).r;
+				const amount = gather.a.mul( giAmount );
+
+				const beauty = pass( scene, camera );
+				beauty.contextNode = builtinIndirectContext( {
+					diffuse: [ () => vec4( gather.rgb.mul( occlusion ), amount ) ],
+					specular: [ () => vec4( gather.rgb.mul( occlusion ).div( Math.PI ), amount ) ]
+				} );
+
+				// the surface cache as the rays see it, and the panels in a color each with their texels as a checker
+
+				const cache = select( covered, radianceRead.element( texelOf( place.xy ) ).rgb, vec3( 0 ) );
+				const id = uint( place.z );
+				const checker = place.x.floor().add( place.y.floor() ).mod( 2 ).mul( 0.25 ).add( 0.75 );
+				const tint = select( covered, vec3( hash( id ), hash( id.add( 7919 ) ), hash( id.add( 104729 ) ) ).mul( checker ), vec3( 0 ) );
+
+				const outputs = [ vec4( gather.rgb.div( Math.PI ), 1 ), vec4( cache, 1 ), vec4( tint, 1 ) ];
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
+
+			}
+
+			function setView() {
+
+				viewIndex.value = views.indexOf( params.view );
+				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				renderer.toneMapping = params.view === 'Panels' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+
+			}
+
+			function updateSun() {
+
+				// the azimuth turns from +x towards +z, the altitude rises from the horizon
+
+				const azimuth = THREE.MathUtils.degToRad( params.azimuth ), altitude = THREE.MathUtils.degToRad( params.altitude );
+
+				sunDirection.set( Math.cos( altitude ) * Math.cos( azimuth ), Math.sin( altitude ), Math.cos( altitude ) * Math.sin( azimuth ) );
+
+				// a low sun is warmer and fades out at the horizon
+
+				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
+				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
+				sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );
+				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
+
+				sky.sunPosition.value.copy( sunDirection );
+
+				// capture the environment again when the sun moved by more than half a degree
+
+				if ( sunDirection.angleTo( environmentSunDirection ) > 0.0087 ) {
+
+					environmentSunDirection.copy( sunDirection );
+					cubeCamera.update( renderer, scene );
+
+				}
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate( timestamp ) {
+
+				timer.update( timestamp );
+				controls.update( timer.getDelta() );
+
+				updateSun();
+
+				renderer.toneMappingExposure = params.exposure;
+
+				simulate();
+
+			}
+
+		</script>
+	</body>
+</html>

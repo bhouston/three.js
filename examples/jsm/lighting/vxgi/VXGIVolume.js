@@ -133,6 +133,31 @@ class VXGIVolume {
 		this.continuousAccumulationFactor = uniform( 0.05 );
 
 		/**
+		 * Number of updates between two bounces of a level above the finest one in continuous
+		 * mode. The levels take turns, so the cost is spread evenly across the updates.
+		 *
+		 * @type {number}
+		 * @default 4
+		 */
+		this.coarseUpdateInterval = 4;
+
+		/**
+		 * Number of voxels an update may re-voxelize for moving objects. Beyond it the coarser
+		 * levels wait for a later update, the finest level is always current.
+		 *
+		 * @type {number}
+		 * @default 262144
+		 */
+		this.maxDirtyVoxels = 262144;
+
+		/**
+		 * Counters of the work done by the last update.
+		 *
+		 * @type {{voxelizedVoxels: number, voxelizedTriangles: number, movedMeshes: number, injectedVoxels: number, tracedVoxels: number}}
+		 */
+		this.stats = { voxelizedVoxels: 0, voxelizedTriangles: 0, movedMeshes: 0, injectedVoxels: 0, tracedVoxels: 0 };
+
+		/**
 		 * Triangles with a lower opacity are not voxelized.
 		 *
 		 * @type {number}
@@ -264,16 +289,20 @@ class VXGIVolume {
 		this._radianceIndex = - 1;
 		this._bounceFrame = uniform( 0, 'uint' );
 		this._continuousNode = uniform( false, 'bool' );
+		this._traceNode = uniform( true, 'bool' );
+		this._accumulationNode = uniform( 0.05 );
 
 		// per level: the voxel coordinates of its minimum corner, in its own voxel size
 
 		this._origins = [];
 		this._levelValid = [];
+		this._dirty = [];
 
 		for ( let i = 0; i < MAX_LEVELS; i ++ ) {
 
 			this._origins.push( new Vector3() );
 			this._levelValid.push( false );
+			this._dirty.push( new Box3() );
 
 		}
 
@@ -407,6 +436,9 @@ class VXGIVolume {
 	 * @param {number} [frameId] - The renderer's frame ID for the continuous bounce.
 	 */
 	update( renderer, scene, camera, frameId ) {
+
+		const stats = this.stats;
+		stats.voxelizedVoxels = stats.voxelizedTriangles = stats.movedMeshes = stats.injectedVoxels = stats.tracedVoxels = 0;
 
 		if ( this.needsUpdate === true || this.resolution !== this._resolution || this.levelCount !== this._levelCount ) {
 
@@ -563,11 +595,12 @@ class VXGIVolume {
 	 * Re-voxelizes the boxes that dynamic objects moved through. Call after `updateLevels()`.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
-	 * @return {boolean} Whether an object moved.
+	 * @return {boolean} Whether voxels changed.
 	 */
 	updateDynamic( renderer ) {
 
 		const records = this._dynamicMeshes;
+		const resolution = this._resolution;
 
 		_box.makeEmpty();
 
@@ -583,23 +616,19 @@ class VXGIVolume {
 			this._place( record, i );
 			_box.union( record.bounds );
 
-		}
+			this.stats.movedMeshes ++;
 
-		if ( _box.isEmpty() ) return false;
+		}
 
 		// ponytail: one merged box per level, cluster the boxes if far apart objects make it large
 
-		this._voxelizeBox( renderer, _box );
-
-		return true;
-
-	}
-
-	_voxelizeBox( renderer, box ) {
-
-		const resolution = this._resolution;
+		let voxelized = false;
 
 		for ( let level = 0; level < this._levelCount; level ++ ) {
+
+			const box = this._dirty[ level ].union( _box );
+
+			if ( box.isEmpty() ) continue;
 
 			const size = this.voxelSize * 2 ** level;
 			const origin = this._origins[ level ];
@@ -610,9 +639,22 @@ class VXGIVolume {
 			const y0 = Math.max( Math.floor( box.min.y / size ) - 1, origin.y ), y1 = Math.min( Math.ceil( box.max.y / size ) + 1, origin.y + resolution );
 			const z0 = Math.max( Math.floor( box.min.z / size ) - 1, origin.z ), z1 = Math.min( Math.ceil( box.max.z / size ) + 1, origin.z + resolution );
 
-			if ( x1 > x0 && y1 > y0 && z1 > z0 ) this._voxelize( renderer, level, x0, y0, z0, x1 - x0, y1 - y0, z1 - z0, false );
+			if ( x1 > x0 && y1 > y0 && z1 > z0 ) {
+
+				// over the budget the level keeps its box for a later update
+
+				if ( level > 0 && this.stats.voxelizedVoxels + ( x1 - x0 ) * ( y1 - y0 ) * ( z1 - z0 ) > this.maxDirtyVoxels ) continue;
+
+				this._voxelize( renderer, level, x0, y0, z0, x1 - x0, y1 - y0, z1 - z0, false );
+				voxelized = true;
+
+			}
+
+			box.makeEmpty();
 
 		}
+
+		return voxelized;
 
 	}
 
@@ -688,6 +730,8 @@ class VXGIVolume {
 		const kernels = this._getKernels();
 		const count = this._setRegion( level, x, y, z, sx, sy, sz );
 
+		this.stats.voxelizedVoxels += count;
+
 		if ( staticLayer ) this._voxelizeLayer( renderer, count, 0, 0, this._staticCount );
 
 		if ( this._dynamicCount > 0 ) this._voxelizeLayer( renderer, count, this._voxelCount, this._staticCount, this._dynamicCount );
@@ -721,6 +765,8 @@ class VXGIVolume {
 		renderer.compute( kernels.clear, count );
 
 		if ( triangleCount > 0 ) renderer.compute( kernels.voxelize, triangleCount );
+
+		this.stats.voxelizedTriangles += triangleCount;
 
 	}
 
@@ -966,11 +1012,23 @@ class VXGIVolume {
 		this._continuousNode.value = this.continuous;
 		this._bounceFrame.value = this.continuous ? frameId >>> 0 : 0;
 
+		// the levels above the finest one take turns, their bounce weighs as much as the bounces it stands for
+
+		const interval = this.continuous ? Math.max( 1, Math.round( this.coarseUpdateInterval ) ) : 1;
+		const factor = Math.min( Math.max( this.continuousAccumulationFactor.value, 0 ), 1 );
+
 		for ( let level = 0; level < this._levelCount; level ++ ) {
 
 			const { x, y, z } = this._origins[ level ];
+			const trace = level === 0 || ( this._bounceFrame.value + level ) % interval === 0;
+			const count = this._setRegion( level, x, y, z, resolution, resolution, resolution );
 
-			renderer.compute( kernel, this._setRegion( level, x, y, z, resolution, resolution, resolution ) );
+			this._traceNode.value = trace;
+			this._accumulationNode.value = level === 0 ? factor : 1 - ( 1 - factor ) ** interval;
+
+			renderer.compute( kernel, count );
+
+			if ( trace ) this.stats.tracedVoxels += count;
 
 		}
 
@@ -994,7 +1052,11 @@ class VXGIVolume {
 
 		}
 
-		renderer.compute( kernels.inject[ mode ], this._setRegion( level, x, y, z, sx, sy, sz ) );
+		const count = this._setRegion( level, x, y, z, sx, sy, sz );
+
+		renderer.compute( kernels.inject[ mode ], count );
+
+		this.stats.injectedVoxels += count;
 
 	}
 
@@ -1576,26 +1638,36 @@ class VXGIVolume {
 					const position = vec3( world ).add( 0.5 ).mul( voxelSize ).toConst();
 
 					const directRadiance = direct.load( coords ).level( 0 ).toConst();
+					const previous = source.load( coords ).level( 0 ).toConst();
 
-					const seed = index.add( this._bounceFrame.mul( uint( 0x9e3779b9 ) ) ).toConst();
-					const rotation = hash( seed ).toConst();
-					const elevation = select( stochastic, hash( seed.add( uint( 0x85ebca6b ) ) ), 0.5 ).toConst();
-					const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) ).toConst();
+					// a level that waits for its turn keeps its radiance, voxels that were empty have none
 
-					// a voxel gathers from its own level and coarser ones, finer voxels around it would occlude it
+					If( this._traceNode.not().and( previous.a.greaterThan( 0 ) ), () => {
 
-					const { color } = gather( trace, origin, normal, coneCount, tanHalfAngle, traceDistance, rotation, elevation, null, level );
+						result.assign( previous );
 
-					const bounce = albedo.mul( color );
+					} ).Else( () => {
 
-					result.assign( vec4( directRadiance.rgb.add( bounce.mul( directRadiance.a ) ), directRadiance.a ) );
+						const seed = index.add( this._bounceFrame.mul( uint( 0x9e3779b9 ) ) ).toConst();
+						const rotation = hash( seed ).toConst();
+						const elevation = select( stochastic, hash( seed.add( uint( 0x85ebca6b ) ) ), 0.5 ).toConst();
+						const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) ).toConst();
 
-					If( this._continuousNode, () => {
+						// a voxel gathers from its own level and coarser ones, finer voxels around it would occlude it
 
-						// a voxel that was empty has no history to blend with
+						const { color } = gather( trace, origin, normal, coneCount, tanHalfAngle, traceDistance, rotation, elevation, null, level );
 
-						const previous = source.load( coords ).level( 0 ).toConst();
-						result.rgb.assign( mix( previous.rgb, result.rgb, select( previous.a.greaterThan( 0 ), this.continuousAccumulationFactor.saturate(), 1 ) ) );
+						const bounce = albedo.mul( color );
+
+						result.assign( vec4( directRadiance.rgb.add( bounce.mul( directRadiance.a ) ), directRadiance.a ) );
+
+						If( this._continuousNode, () => {
+
+							// a voxel that was empty has no history to blend with
+
+							result.rgb.assign( mix( previous.rgb, result.rgb, select( previous.a.greaterThan( 0 ), this._accumulationNode, 1 ) ) );
+
+						} );
 
 					} );
 

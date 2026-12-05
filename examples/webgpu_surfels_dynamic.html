@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, sample as sampler, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -46,6 +46,7 @@
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
+			import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 
@@ -500,7 +501,16 @@
 
 				gatherTexture.setResolutionScale( 1 / TILE );
 
-				const upsampled = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) ).sample( screenUV );
+				// The gather shows single surfels where few of them overlap. An edge-aware a-trous filter weighs
+				// each pixel by its coverage, so those with little take the light of those with more
+
+				const viewMatrix = uniform( camera.matrixWorldInverse );
+				const lowViewNormal = sampler( ( coordinate ) => viewMatrix.mul( vec4( unpackRGBToNormal( lowNormal.sample( coordinate ).rgb ), 0 ) ).xyz.normalize() );
+
+				const filter = denoise( gatherTexture, { depth: lowDepth, normal: lowViewNormal, camera, coverage: true } );
+				filter.iterations = 3;
+
+				const upsampled = rtt( jointBilateralUpsample( filter.getTextureNode(), lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) ).sample( screenUV );
 
 				// The G-buffer and the gather that the simulation reads are those of the previous frame
 

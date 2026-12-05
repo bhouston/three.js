@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -84,6 +84,10 @@
 			// The radius of a surfel is in proportion to its distance, between that of this distance and the size of a cell
 
 			const MIN_DISTANCE = 5;
+
+			// A surfel fades into the image between these frames of its life
+
+			const FADE_START = 4, FADE_END = 32;
 
 			// A surfel asks for rays by its noise, more while it is new and fewer while it is off screen, and
 			// gets its share of the rays of a frame, at most this many
@@ -421,7 +425,7 @@
 				// The irradiance is normalized, and a surfel counts for less until it has averaged 32 frames. The
 				// samples of a frame are gathered the same way, by their rays
 
-				const createGather = ( geometry, light, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal ] ) => {
+				const createGather = ( geometry, light, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
 
 					const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
 					const cell = cellOf( position ).toVar();
@@ -452,6 +456,10 @@
 
 								result.addAssign( vec4( irradiance.rgb.mul( confidence ), confidence ) );
 								coverage.addAssign( weight );
+
+								// what is shown fades a surfel in over its first frames, the simulation does not
+
+								if ( shown !== undefined ) shown.addAssign( vec4( irradiance.rgb, 1 ).mul( weight.mul( irradiance.w.smoothstep( FADE_START, FADE_END ) ) ) );
 
 							} );
 
@@ -488,20 +496,28 @@
 
 				// The gather of each pixel at quarter resolution
 
-				const gatherTexture = rtt( Fn( () => {
+				const gathered = vec4().toVar();
+
+				const shown = Fn( () => {
 
 					const depth = lowDepth.sample( uv() ).r.toVar();
-					const result = vec4( 0 ).toVar();
+					const shown = vec4( 0 ).toVar();
+
+					gathered.assign( vec4( 0 ) );
 
 					If( depth.lessThan( 1 ), () => {
 
-						result.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize() ) );
+						gathered.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize(), shown ) );
 
 					} );
 
-					return result;
+					return vec4( shown.rgb.div( shown.a.max( 1e-4 ) ), shown.a );
 
-				} )() );
+				} )();
+
+				// the first attachment is what is shown, the second what the simulation reads
+
+				const gatherTexture = rtt( outputStruct( shown, gathered ), null, null, { count: 2 } );
 
 				gatherTexture.setResolutionScale( 1 / TILE );
 
@@ -510,7 +526,7 @@
 				// The G-buffer and the gather that the simulation reads are those of the previous frame
 
 				const lowDepthTexture = texture( lowDepth.value ), lowNormalTexture = texture( lowNormal.value );
-				const coverageTexture = texture( gatherTexture.renderTarget.texture );
+				const coverageTexture = texture( gatherTexture.renderTarget.textures[ 1 ] );
 
 				const previousView = uniform( new THREE.Matrix4() ), previousProjection = uniform( new THREE.Matrix4() );
 				const previousWorld = uniform( new THREE.Matrix4() ), previousProjectionInverse = uniform( new THREE.Matrix4() );

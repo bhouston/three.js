@@ -21,8 +21,8 @@ let _rendererState;
  *
  * - Compared to `SSGINode` it is free of screen-space artifacts and provides noticeably more
  *   consistent lighting, since off-screen surfaces and thin occluders contribute.
- *   However, it is less dynamic: objects should stay static, because geometry changes require
- *   a re-voxelization (`needsUpdate = true`) which is too expensive for per-frame animation.
+ *   However, it is less dynamic: only objects marked with `volume.setDynamic()` may move, other
+ *   geometry changes require a re-voxelization (`needsUpdate = true`).
  * - Compared to `LightProbeGrid` it supports dynamic lighting without a new baking process and
  *   produces a better overall lighting quality with less light bleeding. However, it is more
  *   expensive and therefore less suitable for performance restricted use cases.

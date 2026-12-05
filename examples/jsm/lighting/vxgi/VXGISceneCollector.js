@@ -1,6 +1,7 @@
 import { Box3, Color, Matrix4, Vector2, Vector3, BackSide, DoubleSide, SRGBColorSpace } from 'three/webgpu';
 
 const _matrix = /*@__PURE__*/ new Matrix4();
+const _identity = /*@__PURE__*/ new Matrix4();
 const _box = /*@__PURE__*/ new Box3();
 const _va = /*@__PURE__*/ new Vector3();
 const _vb = /*@__PURE__*/ new Vector3();
@@ -16,8 +17,8 @@ const _emissive = /*@__PURE__*/ new Color();
 const IMAGE_SAMPLE_SIZE = 64;
 
 /**
- * Number of floats per triangle record: three positions (vec4 each, w unused),
- * albedo (rgb + side flag) and emissive (rgb + unused).
+ * Number of floats per triangle record: three positions (vec4 each, the first w holds the
+ * index of the triangle's matrix), albedo (rgb + side flag) and emissive (rgb + unused).
  */
 export const TRIANGLE_STRIDE = 20;
 
@@ -220,29 +221,50 @@ function isVoxelizable( object, layers, exclude ) {
 }
 
 /**
- * Collects the triangles of all meshes in the scene as flat, world-space records suitable
- * for GPU voxelization. Per-triangle albedo and emissive colors are resolved on the CPU
+ * Returns `true` if the object or one of its ancestors is dynamic.
+ *
+ * @private
+ */
+function isDynamic( object, dynamic ) {
+
+	while ( object !== null ) {
+
+		if ( dynamic.has( object ) ) return true;
+
+		object = object.parent;
+
+	}
+
+	return false;
+
+}
+
+/**
+ * Collects the triangles of all meshes in the scene as flat records suitable for GPU
+ * voxelization. Static meshes are stored in world space. The meshes below a dynamic object
+ * follow in local space, each with the index of a matrix that places it. Per-triangle albedo and emissive colors are resolved on the CPU
  * (material color multiplied with a texture lookup at the triangle's centroid).
  *
  * @param {Scene} scene - The scene.
  * @param {Object} options - Options.
  * @param {Layers} options.layers - Objects must pass this layer test.
  * @param {Set<Object3D>} options.exclude - Objects to skip.
+ * @param {Set<Object3D>} options.dynamic - Objects whose meshes move.
  * @param {number} options.minOpacity - Triangles with lower opacity are skipped.
- * @return {{data: Float32Array, count: number}} The triangle records and triangle count.
+ * @return {{data: Float32Array, count: number, staticCount: number, meshes: Array<Mesh>}} The triangle records, their count, the count of static triangles and the dynamic meshes. Mesh `i` uses matrix `i + 1`.
  */
 export function collectSceneTriangles( scene, options ) {
 
-	const { layers, exclude, minOpacity } = options;
+	const { layers, exclude, dynamic, minOpacity } = options;
 
 	const materialCache = new Map();
 	const imageCache = new Map();
 	const buffer = new GrowableFloat32Array( 1024 * TRIANGLE_STRIDE );
 
-	function emit( a, b, c, albedo, emissive, side ) {
+	function emit( a, b, c, albedo, emissive, side, matrixIndex ) {
 
 		buffer.ensure( TRIANGLE_STRIDE );
-		buffer.push4( a.x, a.y, a.z, 0 );
+		buffer.push4( a.x, a.y, a.z, matrixIndex );
 		buffer.push4( b.x, b.y, b.z, 0 );
 		buffer.push4( c.x, c.y, c.z, 0 );
 		buffer.push4( albedo.r, albedo.g, albedo.b, side );
@@ -250,7 +272,7 @@ export function collectSceneTriangles( scene, options ) {
 
 	}
 
-	function processMesh( mesh, matrixWorld ) {
+	function processMesh( mesh, matrixWorld, matrixIndex ) {
 
 		const geometry = mesh.geometry;
 		const positionAttribute = geometry.getAttribute( 'position' );
@@ -357,13 +379,15 @@ export function collectSceneTriangles( scene, options ) {
 
 				}
 
-				emit( _va, _vb, _vc, _albedo, _emissive, info.side );
+				emit( _va, _vb, _vc, _albedo, _emissive, info.side, matrixIndex );
 
 			}
 
 		}
 
 	}
+
+	const meshes = [];
 
 	scene.traverseVisible( ( object ) => {
 
@@ -375,20 +399,28 @@ export function collectSceneTriangles( scene, options ) {
 
 				object.getMatrixAt( i, _matrix );
 				_matrix.premultiply( object.matrixWorld );
-				processMesh( object, _matrix );
+				processMesh( object, _matrix, 0 );
 
 			}
 
+		} else if ( isDynamic( object, dynamic ) ) {
+
+			meshes.push( object );
+
 		} else {
 
-			processMesh( object, object.matrixWorld );
+			processMesh( object, object.matrixWorld, 0 );
 
 		}
 
 	} );
 
+	const staticCount = buffer.length / TRIANGLE_STRIDE;
+
+	for ( let i = 0; i < meshes.length; i ++ ) processMesh( meshes[ i ], _identity, i + 1 );
+
 	const data = buffer.result();
 
-	return { data, count: data.length / TRIANGLE_STRIDE };
+	return { data, count: data.length / TRIANGLE_STRIDE, staticCount, meshes };
 
 }

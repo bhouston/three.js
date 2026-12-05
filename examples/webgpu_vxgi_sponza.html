@@ -38,6 +38,7 @@
 			import * as THREE from 'three/webgpu';
 			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
@@ -271,6 +272,20 @@
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
 				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
+
+				const levelsHelper = new VXGIVolumeHelper( giPass.volume );
+				levelsHelper.visible = false;
+				scene.add( levelsHelper );
+
+				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' );
+
+				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
+
+				effectFolder.add( { freeze: false }, 'freeze' ).name( 'freeze levels' ).onChange( ( value ) => {
+
+					giPass.volume.center = value ? camera.position.clone() : null;
+
+				} );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );

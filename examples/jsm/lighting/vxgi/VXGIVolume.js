@@ -1,77 +1,42 @@
-import { Box3, Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, StorageTexture3DNode, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, ClampToEdgeWrapping, MathUtils } from 'three/webgpu';
-import { Fn, If, Loop, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, uvec3, max, min, abs, dot, cross, normalize, floor, sign, select, mix, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
+import { Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, RepeatWrapping, ClampToEdgeWrapping } from 'three/webgpu';
+import { Fn, If, Loop, computeKernel, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, max, min, abs, dot, cross, normalize, floor, sign, select, mix, exp2, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
 
-import { collectSceneTriangles, computeSceneBounds, computeSolidVoxels, TRIANGLE_STRIDE } from './VXGISceneCollector.js';
+import { collectSceneTriangles, TRIANGLE_STRIDE } from './VXGISceneCollector.js';
 import { createConeTracer, gather } from './VXGIConeTracer.js';
 
-const _box = /*@__PURE__*/ new Box3();
-const _size = /*@__PURE__*/ new Vector3();
 const _position = /*@__PURE__*/ new Vector3();
 const _target = /*@__PURE__*/ new Vector3();
+const _origin = /*@__PURE__*/ new Vector3();
 
-const MAX_EDGE_SUBVOXELS = 16;
+const MAX_LEVELS = 8;
 const TRIANGLE_INDEX_BITS = 26;
 const TRIANGLE_INDEX_MASK = 2 ** TRIANGLE_INDEX_BITS - 1;
 const CLOSENESS_LEVELS = 63;
 const BOUNCE_CONE_COUNT = 8;
 
-// the six directions a ray can travel, as (axis, sign) pairs
-
-const DIRECTIONS = [[ 0, 1 ], [ 0, - 1 ], [ 1, 1 ], [ 1, - 1 ], [ 2, 1 ], [ 2, - 1 ]];
-
 /**
- * Storage texture node bound to a single mip level. Texture nodes normally share one binding
- * per texture; this node keys the binding by access and mip level so a kernel can read one
- * level while writing another.
+ * Holds the voxel representation of a scene for {@link VXGINode}: a clipmap of nested levels
+ * centered on the camera, each storing an anisotropic opacity, the direct radiance and the
+ * radiance with cached bounces.
  *
- * @private
- */
-class MipStorageTexture3DNode extends StorageTexture3DNode {
-
-	constructor( value, access, mipLevel ) {
-
-		super( value, null, null );
-
-		this.setAccess( access );
-		this.setMipLevel( mipLevel );
-
-	}
-
-	getUniformHash() {
-
-		return `${ this.value.uuid }:${ this.access }:${ this.mipLevel }`;
-
-	}
-
-}
-
-/**
- * Holds the voxel representation of a scene for {@link VXGINode}: an anisotropic opacity
- * mip chain, a direct radiance volume and a radiance volume with cached bounces.
- *
- * The representation is a dense variant of the pre-filtered voxel hierarchy of Crassin et al. 2011
- * (a dense mip chain instead of a sparse octree, which keeps cone samples to two texture fetches):
- * opacity stores visibility per major axis and is filtered directionally (volumetric integration
- * along the axis, averaging across it), radiance is stored opacity-premultiplied and indirect bounces
- * are cached in the volume via cone tracing. Only direct lights are injected.
+ * The clipmap follows NVIDIA VXGI (Panteleev 2014): every level has the same resolution and
+ * twice the voxel size of the previous one, is addressed toroidally and is snapped to two of
+ * its voxels. When the camera moves, only the slabs that enter a level are voxelized and lit.
+ * Where a finer level exists, a level holds the filtered voxels of that level instead of its own.
+ * Opacity stores visibility per major axis, radiance is stored opacity-premultiplied and indirect
+ * bounces are cached in the volume via cone tracing. Only direct lights are injected.
  * Voxelization uses conservative rasterization along the dominant triangle axis in a compute shader.
- * The interiors of closed meshes are filled, so cones starting inside an object (e.g. near contact
- * points) are blocked.
  *
- * Direct light is injected per voxel instead of splatting photons from a light-view map as in the
- * paper: the shadow maps rendered by the renderer are the light-view maps, and every occupied voxel
- * pulls its visibility from them (2D maps for directional and spot lights, cube maps for point
- * lights) and evaluates its irradiance analytically. This reuses the existing shadow passes, makes
- * the injected shadows match the direct lighting exactly and needs neither atomics nor a
- * normalization by photon density. Lights without a shadow map fall back to a visibility cone
- * traced through the volume. The trade-off is a cost proportional to the number of occupied voxels
- * times lights rather than to the light-view resolution, and that only outgoing diffuse radiance
- * is stored (no incoming direction distribution for glossy cones).
+ * Direct light is injected per voxel: every occupied voxel pulls its visibility from the shadow
+ * maps rendered by the renderer (2D maps for directional and spot lights, cube maps for point
+ * lights) and evaluates its irradiance analytically, so the injected shadows match the direct
+ * lighting. Lights without a shadow map fall back to a visibility cone traced through the volume.
  *
  * References:
  * - {@link https://research.nvidia.com/publication/2011-09_interactive-indirect-illumination-using-voxel-cone-tracing}:
  *   Crassin et al., Interactive Indirect Illumination Using Voxel Cone Tracing, Pacific Graphics 2011.
- * - {@link https://developer.nvidia.com/content/basics-gpu-voxelization}: Basics of GPU voxelization.
+ * - {@link https://on-demand.gputechconf.com/gtc/2014/presentations/S4552-rt-voxel-based-global-illumination-gpus.pdf}:
+ *   Panteleev, Practical Real-Time Voxel-Based Global Illumination for Current GPUs, GTC 2014.
  * - {@link https://doi.org/10.1145/1882261.1866201}: Schwarz and Seidel, Fast Parallel Surface and Solid
  *   Voxelization on GPUs, ACM Transactions on Graphics 2010.
  *
@@ -84,34 +49,41 @@ class VXGIVolume {
 	/**
 	 * Constructs a new volume.
 	 *
-	 * @param {number} [resolution=128] - Number of voxels along the longest axis of the bounds. Should not exceed `256`, higher values exceed the maximum storage buffer size of the voxelizer.
+	 * @param {number} [resolution=64] - Number of voxels along each axis of a clipmap level. Must be even.
 	 */
-	constructor( resolution = 128 ) {
+	constructor( resolution = 64 ) {
 
 		/**
-		 * Number of voxels along the longest axis of the bounds. Should not exceed `256`, higher values exceed the maximum storage buffer size of the voxelizer.
+		 * Number of voxels along each axis of a clipmap level. Must be even.
 		 *
 		 * @type {number}
-		 * @default 128
+		 * @default 64
 		 */
 		this.resolution = resolution;
 
 		/**
-		 * The requested world-space bounds of the volume. If empty (the default), the bounds are
-		 * computed from the scene at voxelization. See {@link VXGIVolume#worldBounds} for the
-		 * effective bounds.
+		 * Number of clipmap levels. Should be in the range `[1, 8]`.
 		 *
-		 * @type {Box3}
+		 * @type {number}
+		 * @default 6
 		 */
-		this.bounds = new Box3();
+		this.levelCount = 6;
 
 		/**
-		 * The effective world-space bounds of the voxel grid, updated at voxelization.
+		 * The voxel size of the finest level in world units. Each further level doubles it.
 		 *
-		 * @type {Box3}
-		 * @readonly
+		 * @type {number}
+		 * @default 0.125
 		 */
-		this.worldBounds = new Box3();
+		this.voxelSize = 0.125;
+
+		/**
+		 * The world position the clipmap is centered on. If `null`, it follows the camera.
+		 *
+		 * @type {?Vector3}
+		 * @default null
+		 */
+		this.center = null;
 
 		/**
 		 * Only meshes that pass this layer test are voxelized.
@@ -165,18 +137,6 @@ class VXGIVolume {
 		this.minOpacity = 0.1;
 
 		/**
-		 * Whether the coarser radiance levels are filtered directionally: along each axis the finer
-		 * voxels are composited front to back using their surface normals, so a cone only gathers
-		 * the surfaces facing it. This reduces light bleeding through thin walls and floors (e.g. a
-		 * sunlit floor brightening the ceiling of the room below) at the cost of additional memory
-		 * and a more expensive radiance lookup. Changing it triggers a re-voxelization.
-		 *
-		 * @type {boolean}
-		 * @default false
-		 */
-		this.directionalRadiance = false;
-
-		/**
 		 * Maximum number of lights injected into the volume.
 		 *
 		 * @type {number}
@@ -185,7 +145,7 @@ class VXGIVolume {
 		this.maxLights = 8;
 
 		/**
-		 * Set to `true` to re-voxelize the scene in the next update.
+		 * Set to `true` to collect the scene's triangles again and re-voxelize all levels in the next update.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -210,7 +170,7 @@ class VXGIVolume {
 		this.maxDistance = uniform( 0 );
 
 		/**
-		 * Step size relative to the texel size of the sampled mip level.
+		 * Step size relative to the voxel size of the sampled level.
 		 *
 		 * @type {UniformNode<float>}
 		 * @default 0.5
@@ -235,41 +195,41 @@ class VXGIVolume {
 		this.bounceConeAngle = uniform( 60 );
 
 		/**
-		 * The minimum corner of the volume.
+		 * The center of the clipmap, which follows the camera.
 		 *
 		 * @type {UniformNode<vec3>}
 		 */
-		this.boundsMinNode = uniform( new Vector3() );
+		this.centerNode = uniform( new Vector3() );
 
 		/**
-		 * The size of the volume.
-		 *
-		 * @type {UniformNode<vec3>}
-		 */
-		this.volumeSizeNode = uniform( new Vector3( 1, 1, 1 ) );
-
-		/**
-		 * The size of a voxel.
+		 * The voxel size of the finest level.
 		 *
 		 * @type {UniformNode<float>}
 		 */
 		this.voxelSizeNode = uniform( 1 );
 
 		/**
-		 * The highest valid mip level of the voxel textures.
+		 * The number of voxels along each axis of a level.
 		 *
 		 * @type {UniformNode<float>}
 		 */
-		this.maxLevelNode = uniform( 0 );
+		this.resolutionNode = uniform( 1 );
 
 		/**
-		 * The per-axis opacity of the scene (`xyz`) and the occupancy (`w`) as a mip chain.
+		 * The number of levels.
+		 *
+		 * @type {UniformNode<float>}
+		 */
+		this.levelCountNode = uniform( 1 );
+
+		/**
+		 * The per-axis opacity (`xyz`) and the occupancy (`w`) of all levels, stacked along z.
 		 *
 		 * @type {Storage3DTexture}
 		 */
-		this.opacityTexture = this._createTexture( 'VXGI.Opacity', UnsignedByteType, true, 1, 1, 1 );
+		this.opacityTexture = this._createTexture( 'VXGI.Opacity', UnsignedByteType, 1, 1 );
 
-		this._radianceTexture = this._createTexture( 'VXGI.Radiance', HalfFloatType, true, 1, 1, 1 );
+		this._radianceTextures = [ this._createTexture( 'VXGI.Radiance', HalfFloatType, 1, 1 ), null ];
 
 		/**
 		 * Texture node of {@link VXGIVolume#opacityTexture}. Stays valid across re-allocations of the volume.
@@ -283,23 +243,7 @@ class VXGIVolume {
 		 *
 		 * @type {Texture3DNode}
 		 */
-		this.radianceNode = texture3D( this._radianceTexture );
-
-		this._directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6, 1, 1 );
-
-		/**
-		 * Texture node of {@link VXGIVolume#directionalTexture}. Tracks the latest lighting pass.
-		 *
-		 * @type {Texture3DNode}
-		 */
-		this.directionalNode = texture3D( this._directionalTexture );
-
-		/**
-		 * The width of one direction block of the directional texture in texels (at its level 0).
-		 *
-		 * @type {UniformNode<float>}
-		 */
-		this.directionalWidthNode = uniform( 1 );
+		this.radianceNode = texture3D( this._radianceTextures[ 0 ] );
 
 		/**
 		 * Multiplier for the environment radiance sampled by cones that reach the exterior.
@@ -311,26 +255,37 @@ class VXGIVolume {
 		// private
 
 		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
-		this._allocated = false;
+		this._resolution = 0;
+		this._levelCount = 0;
 		this._radianceIndex = - 1;
 		this._bounceFrame = uniform( 0, 'uint' );
 		this._continuousNode = uniform( false, 'bool' );
 
-		this._gridSize = new Vector3();
-		this._levels = 1;
-		this._voxelCount = 0;
-		this._gridSizeNode = [ uniform( 1, 'uint' ), uniform( 1, 'uint' ), uniform( 1, 'uint' ) ];
-		this._voxelCountNode = uniform( 0, 'uint' );
+		// per level: the voxel coordinates of its minimum corner, in its own voxel size
 
-		this._pingPongTexture = null;
+		this._origins = [];
+		this._levelValid = [];
+
+		for ( let i = 0; i < MAX_LEVELS; i ++ ) {
+
+			this._origins.push( new Vector3() );
+			this._levelValid.push( false );
+
+		}
+
+		// the box of voxels a kernel runs on, and the boxes that entered the clipmap in this update
+
+		this._levelNode = uniform( 0, 'int' );
+		this._regionMinNode = uniform( new Vector3() );
+		this._regionSizeNode = uniform( new Vector3() );
+		this._regionCountNode = uniform( 0, 'uint' );
+		this._innerMinNode = uniform( new Vector3() );
+		this._regions = [];
+
 		this._directTexture = null;
-		this._pingPongDirectionalTexture = null;
-		this._normalTexture = null;
-		this._directional = false;
 
 		this._occupancyAttribute = null;
 		this._triangleIdAttribute = null;
-		this._solidAttribute = null;
 		this._triangleAttribute = null;
 		this._trianglesNode = null;
 		this._triangleCount = 0;
@@ -361,15 +316,12 @@ class VXGIVolume {
 
 		this._lightsKey = '';
 
-
 		this._exclude = new Set();
 
 	}
 
 	/**
-	 * The radiance of the scene including cached bounces, premultiplied by occupancy, as a mip chain.
-	 * With {@link VXGIVolume#directionalRadiance} only the finest level is used and the coarser
-	 * levels live in {@link VXGIVolume#directionalTexture}.
+	 * The radiance of all levels including cached bounces, premultiplied by occupancy and stacked along z.
 	 *
 	 * Use `radianceNode` for persistent shader bindings.
 	 *
@@ -377,25 +329,7 @@ class VXGIVolume {
 	 */
 	get radianceTexture() {
 
-		return this._getRadianceTexture( Math.max( 0, this._radianceIndex ) );
-
-	}
-
-	/**
-	 * The coarser radiance levels filtered directionally for the six directions a ray can travel
-	 * (+x, -x, +y, -y, +z, -z), only allocated with {@link VXGIVolume#directionalRadiance}. Each
-	 * texel holds the radiance of the surfaces facing the direction premultiplied by their weight
-	 * (`rgb`) and the weight (`a`); occlusion comes from the opacity mip chain. The six directions
-	 * are stored side by side along x in one half-resolution mip chain; level `n` of the volume is
-	 * its level `n - 1`.
-	 *
-	 * Use `directionalNode` for persistent shader bindings.
-	 *
-	 * @type {Storage3DTexture}
-	 */
-	get directionalTexture() {
-
-		return this._getDirectionalTexture( Math.max( 0, this._radianceIndex ) );
+		return this._radianceTextures[ Math.max( 0, this._radianceIndex ) ];
 
 	}
 
@@ -449,29 +383,48 @@ class VXGIVolume {
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
+	 * @param {Camera} camera - The camera the clipmap follows unless a center is set.
 	 * @param {number} [frameId] - The renderer's frame ID for the continuous bounce.
 	 */
-	update( renderer, scene, frameId ) {
+	update( renderer, scene, camera, frameId ) {
 
-		if ( this.needsUpdate === true || this._allocated === false || this._directional !== this.directionalRadiance ) {
+		if ( this.needsUpdate === true || this.resolution !== this._resolution || this.levelCount !== this._levelCount ) {
 
 			this.voxelizeScene( renderer, scene );
 
 		}
 
+		this.updateLevels( renderer, this.center !== null ? this.center : _position.setFromMatrixPosition( camera.matrixWorld ) );
+
+		const regions = this._regions;
+
 		if ( this.continuous === true ) {
 
-			if ( this.lightingNeedsUpdate === true ) this.updateDirectLight( renderer, scene, true, true, true );
+			if ( this.lightingNeedsUpdate === true ) {
 
-			this.bounceIndirectLight( renderer, true, frameId );
+				this.updateDirectLight( renderer, scene, true, true );
 
-		} else if ( this.updateDirectLight( renderer, scene ) ) {
+			} else {
+
+				for ( let i = 0; i < regions.length; i += 7 ) {
+
+					this._inject( renderer, true, regions[ i ], regions[ i + 1 ], regions[ i + 2 ], regions[ i + 3 ], regions[ i + 4 ], regions[ i + 5 ], regions[ i + 6 ] );
+
+				}
+
+			}
+
+			this.bounceIndirectLight( renderer, frameId );
+
+		} else if ( this.updateDirectLight( renderer, scene, regions.length > 0 ) ) {
 
 			const bounces = Math.max( 0, Math.round( this.bounces ) );
 
 			for ( let i = 0; i < bounces; i ++ ) this.bounceIndirectLight( renderer );
 
 		}
+
+		regions.length = 0;
 
 	}
 
@@ -485,7 +438,7 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Voxelizes the scene and builds opacity mipmaps. Call before injecting lighting.
+	 * Collects the triangles of the scene and invalidates all levels. Call before `updateLevels()`.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {Scene} scene - The scene to voxelize.
@@ -494,58 +447,15 @@ class VXGIVolume {
 
 		this.lightingNeedsUpdate = true;
 		this._radianceIndex = - 1;
+		this._levelValid.fill( false );
 
 		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
+		if ( this.resolution !== this._resolution || this.levelCount !== this._levelCount ) this._allocateGrid();
+
 		this._exclude.clear();
 
-		const bounds = this.bounds.isEmpty() ? computeSceneBounds( scene, this.layers, this._exclude, _box ) : _box.copy( this.bounds );
-
-		if ( bounds.isEmpty() ) bounds.min.set( - 1, - 1, - 1 ), bounds.max.set( 1, 1, 1 );
-
-		// grid setup: the longest axis gets `resolution` voxels, all dimensions are padded by
-		// one voxel and rounded up so every mip level has integer dimensions
-
-		bounds.getSize( _size );
-
-		const resolution = Math.max( 8, this.resolution );
-		const voxelSize = Math.max( _size.x, _size.y, _size.z ) / resolution;
-		let levels = MathUtils.clamp( Math.floor( Math.log2( resolution ) ) - 2, 1, 8 );
-		const multiple = 2 ** ( levels - 1 );
-
-		const gridSize = _size.clone();
-		gridSize.x = Math.ceil( ( Math.ceil( _size.x / voxelSize ) + 2 ) / multiple ) * multiple;
-		gridSize.y = Math.ceil( ( Math.ceil( _size.y / voxelSize ) + 2 ) / multiple ) * multiple;
-		gridSize.z = Math.ceil( ( Math.ceil( _size.z / voxelSize ) + 2 ) / multiple ) * multiple;
-
-		levels = Math.min( levels, Math.floor( Math.log2( Math.max( gridSize.x, gridSize.y ) ) ) + 1 );
-
-		this.boundsMinNode.value.copy( bounds.min ).subScalar( voxelSize );
-		this.volumeSizeNode.value.copy( gridSize ).multiplyScalar( voxelSize );
-		this.worldBounds.min.copy( this.boundsMinNode.value );
-		this.worldBounds.max.copy( this.boundsMinNode.value ).add( this.volumeSizeNode.value );
-		this.voxelSizeNode.value = voxelSize;
-		this.maxLevelNode.value = levels - 1;
-
-		if ( this._allocated === false || gridSize.equals( this._gridSize ) === false || levels !== this._levels || this._directional !== this.directionalRadiance ) {
-
-			this._allocateGrid( gridSize, levels );
-
-		}
-
-		// collect triangles
-
-		_box.min.copy( this.boundsMinNode.value );
-		_box.max.copy( this.boundsMinNode.value ).add( this.volumeSizeNode.value );
-
-		const { data, count } = collectSceneTriangles( scene, {
-			bounds: _box,
-			layers: this.layers,
-			exclude: this._exclude,
-			subVoxelSize: voxelSize * 0.5,
-			maxEdge: MAX_EDGE_SUBVOXELS,
-			minOpacity: this.minOpacity
-		} );
+		const { data, count } = collectSceneTriangles( scene, { layers: this.layers, exclude: this._exclude, minOpacity: this.minOpacity } );
 
 		this._triangleCount = count;
 		this._triangleCountNode.value = count;
@@ -555,91 +465,144 @@ class VXGIVolume {
 		this._triangleAttribute = new StorageBufferAttribute( count > 0 ? data : new Float32Array( TRIANGLE_STRIDE ), 4 );
 		this._trianglesNode = storage( this._triangleAttribute, 'vec4' ).toReadOnly();
 
-		const solid = this._solidAttribute.array;
-
-		solid.fill( 0 );
-		computeSolidVoxels( scene, { boundsMin: this.boundsMinNode.value, voxelSize, gridSize, layers: this.layers, exclude: this._exclude }, new Uint8Array( solid.buffer ) );
-		this._solidAttribute.needsUpdate = true;
-
 		// kernels depend on the triangle buffer and grid
 
 		this._disposeKernels();
-		const kernels = this._getKernels();
-
-		renderer.compute( kernels.clear );
-
-		if ( count > 0 ) renderer.compute( kernels.voxelize );
-
-		renderer.compute( kernels.resolve );
-
-		for ( const kernel of kernels.opacityMips ) renderer.compute( kernel );
 
 		this.needsUpdate = false;
 
 	}
 
-	_allocateGrid( gridSize, levels ) {
+	/**
+	 * Centers the levels on the given position and voxelizes the slabs that entered them.
+	 * Call after `voxelizeScene()` and before injecting lighting.
+	 *
+	 * @param {WebGPURenderer} renderer - The initialized renderer.
+	 * @param {Vector3} position - The world position the clipmap follows.
+	 */
+	updateLevels( renderer, position ) {
 
-		this._disposeGrid();
+		const resolution = this._resolution;
 
-		const { x, y, z } = gridSize;
+		if ( this.voxelSizeNode.value !== this.voxelSize ) {
 
-		this._gridSize.copy( gridSize );
-		this._levels = levels;
-		this._voxelCount = x * y * z;
-		this._gridSizeNode[ 0 ].value = x;
-		this._gridSizeNode[ 1 ].value = y;
-		this._gridSizeNode[ 2 ].value = z;
-		this._voxelCountNode.value = this._voxelCount;
-
-		const directional = this._directional = this.directionalRadiance;
-
-		this.opacityTexture = this._createTexture( 'VXGI.Opacity', UnsignedByteType, true, x, y, z );
-		this._radianceTexture = this._createTexture( 'VXGI.Radiance', HalfFloatType, directional === false, x, y, z );
-		this._pingPongTexture = this._createTexture( 'VXGI.RadiancePingPong', HalfFloatType, directional === false, x, y, z );
-		this._directTexture = this._createTexture( 'VXGI.Direct', HalfFloatType, false, x, y, z );
-
-		// the directional levels start at level 1, i.e. at half resolution, six direction blocks along x
-
-		if ( directional === true ) {
-
-			const hx = Math.ceil( x / 2 ), hy = Math.ceil( y / 2 ), hz = Math.ceil( z / 2 );
-
-			this._directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6 * hx, hy, hz );
-			this._pingPongDirectionalTexture = this._createTexture( 'VXGI.DirectionalPingPong', HalfFloatType, true, 6 * hx, hy, hz );
-			this._normalTexture = this._createTexture( 'VXGI.Normal', UnsignedByteType, false, x, y, z );
-			this.directionalWidthNode.value = hx;
-
-		} else {
-
-			this._directionalTexture = this._createTexture( 'VXGI.Directional', HalfFloatType, true, 6, 1, 1 );
-			this.directionalWidthNode.value = 1;
+			this.voxelSizeNode.value = this.voxelSize;
+			this._levelValid.fill( false );
 
 		}
 
-		this.opacityNode.value = this.opacityTexture;
-		this.radianceNode.value = this.radianceTexture;
-		this.directionalNode.value = this.directionalTexture;
+		this.centerNode.value.copy( position );
 
-		this._allocated = true;
+		for ( let level = 0; level < this._levelCount; level ++ ) {
 
-		this._occupancyAttribute = new StorageBufferAttribute( this._voxelCount, 1, Uint32Array );
-		this._triangleIdAttribute = new StorageBufferAttribute( this._voxelCount, 1, Uint32Array );
-		this._solidAttribute = new StorageBufferAttribute( Math.ceil( this._voxelCount / 4 ), 1, Uint32Array );
+			const origin = this._origins[ level ];
+
+			// snapping to two voxels keeps the level aligned with the voxels of the next one
+
+			_origin.copy( position ).divideScalar( this.voxelSize * 2 ** ( level + 1 ) ).floor().multiplyScalar( 2 ).subScalar( resolution / 2 );
+
+			const dx = _origin.x - origin.x, dy = _origin.y - origin.y, dz = _origin.z - origin.z;
+			const { x, y, z } = origin.copy( _origin );
+
+			if ( this._levelValid[ level ] === false || Math.max( Math.abs( dx ), Math.abs( dy ), Math.abs( dz ) ) >= resolution ) {
+
+				this._voxelize( renderer, level, x, y, z, resolution, resolution, resolution );
+
+			} else {
+
+				// one slab per axis the level moved along
+
+				if ( dx !== 0 ) this._voxelize( renderer, level, dx > 0 ? x + resolution - dx : x, y, z, Math.abs( dx ), resolution, resolution );
+				if ( dy !== 0 ) this._voxelize( renderer, level, x, dy > 0 ? y + resolution - dy : y, z, resolution, Math.abs( dy ), resolution );
+				if ( dz !== 0 ) this._voxelize( renderer, level, x, y, dz > 0 ? z + resolution - dz : z, resolution, resolution, Math.abs( dz ) );
+
+			}
+
+			this._levelValid[ level ] = true;
+
+		}
 
 	}
 
-	_createTexture( name, type, mipmaps, x, y, z ) {
+	_setRegion( level, x, y, z, sx, sy, sz ) {
 
-		const texture = new Storage3DTexture( x, y, z );
+		const count = sx * sy * sz;
+
+		this._levelNode.value = level;
+
+		if ( level > 0 ) this._innerMinNode.value.copy( this._origins[ level - 1 ] ).multiplyScalar( 0.5 );
+
+		this._regionMinNode.value.set( x, y, z );
+		this._regionSizeNode.value.set( sx, sy, sz );
+		this._regionCountNode.value = count;
+
+		return count;
+
+	}
+
+	_voxelize( renderer, level, x, y, z, sx, sy, sz ) {
+
+		const kernels = this._getKernels();
+		const count = this._setRegion( level, x, y, z, sx, sy, sz );
+
+		renderer.compute( kernels.clear, count );
+
+		if ( this._triangleCount > 0 ) renderer.compute( kernels.voxelize, this._triangleCount );
+
+		renderer.compute( kernels.resolve, count );
+
+		// the next level takes its opacity in this box from the voxels just written
+
+		if ( level + 1 < this._levelCount && this._levelValid[ level + 1 ] === true ) {
+
+			const x0 = Math.floor( x / 2 ), y0 = Math.floor( y / 2 ), z0 = Math.floor( z / 2 );
+
+			renderer.compute( kernels.resolve, this._setRegion( level + 1, x0, y0, z0, Math.ceil( ( x + sx ) / 2 ) - x0, Math.ceil( ( y + sy ) / 2 ) - y0, Math.ceil( ( z + sz ) / 2 ) - z0 ) );
+
+		}
+
+		this._regions.push( level, x, y, z, sx, sy, sz );
+
+	}
+
+	_allocateGrid() {
+
+		this._disposeGrid();
+
+		const resolution = this._resolution = this.resolution;
+		const levelCount = this._levelCount = this.levelCount = Math.min( this.levelCount, MAX_LEVELS );
+		const voxelCount = levelCount * resolution ** 3;
+
+		this.resolutionNode.value = resolution;
+		this.levelCountNode.value = levelCount;
+
+		// levels are stacked along z, each with a guard slice on both sides for the toroidal filtering
+
+		const depth = levelCount * ( resolution + 2 );
+
+		this.opacityTexture = this._createTexture( 'VXGI.Opacity', UnsignedByteType, resolution, depth );
+		this._radianceTextures[ 0 ] = this._createTexture( 'VXGI.Radiance', HalfFloatType, resolution, depth );
+		this._radianceTextures[ 1 ] = this._createTexture( 'VXGI.RadiancePingPong', HalfFloatType, resolution, depth );
+		this._directTexture = this._createTexture( 'VXGI.Direct', HalfFloatType, resolution, depth );
+
+		this.opacityNode.value = this.opacityTexture;
+		this.radianceNode.value = this.radianceTexture;
+
+		this._occupancyAttribute = new StorageBufferAttribute( voxelCount, 1, Uint32Array );
+		this._triangleIdAttribute = new StorageBufferAttribute( voxelCount, 1, Uint32Array );
+
+	}
+
+	_createTexture( name, type, size, depth ) {
+
+		const texture = new Storage3DTexture( size, size, depth );
 		texture.name = name;
 		texture.type = type;
 		texture.format = RGBAFormat;
-		texture.generateMipmaps = mipmaps;
-		texture.mipmapsAutoUpdate = false;
-		texture.minFilter = mipmaps ? LinearMipmapLinearFilter : LinearFilter;
-		texture.magFilter = LinearFilter;
-		texture.wrapS = texture.wrapT = texture.wrapR = ClampToEdgeWrapping;
+		texture.generateMipmaps = false;
+		texture.minFilter = texture.magFilter = LinearFilter;
+		texture.wrapS = texture.wrapT = RepeatWrapping;
+		texture.wrapR = ClampToEdgeWrapping;
 
 		return texture;
 
@@ -650,38 +613,19 @@ class VXGIVolume {
 		this._disposeKernels();
 
 		this.opacityTexture.dispose();
-		this._radianceTexture.dispose();
-		this._directionalTexture.dispose();
+		this._radianceTextures[ 0 ].dispose();
 
-		if ( this._pingPongTexture !== null ) {
+		if ( this._directTexture !== null ) {
 
-			this._pingPongTexture.dispose();
+			this._radianceTextures[ 1 ].dispose();
 			this._directTexture.dispose();
-
-			this._pingPongTexture = null;
-			this._directTexture = null;
-
-		}
-
-		if ( this._normalTexture !== null ) {
-
-			this._normalTexture.dispose();
-			this._pingPongDirectionalTexture.dispose();
-
-			this._normalTexture = null;
-			this._pingPongDirectionalTexture = null;
-
-		}
-
-		if ( this._occupancyAttribute !== null ) {
-
 			this._occupancyAttribute.dispose();
 			this._triangleIdAttribute.dispose();
-			this._solidAttribute.dispose();
 
+			this._radianceTextures[ 1 ] = null;
+			this._directTexture = null;
 			this._occupancyAttribute = null;
 			this._triangleIdAttribute = null;
-			this._solidAttribute = null;
 
 		}
 
@@ -694,7 +638,8 @@ class VXGIVolume {
 
 		}
 
-		this._allocated = false;
+		this._resolution = 0;
+		this._levelCount = 0;
 		this._radianceIndex = - 1;
 
 	}
@@ -801,17 +746,16 @@ class VXGIVolume {
 	}
 
 	/**
-	 * Updates direct and emissive light when the cached inputs change. Preserve indirect
-	 * radiance to use it as the input to the next bounce. Call after `voxelizeScene()`.
+	 * Updates direct and emissive light in all levels when the cached inputs change. Preserve
+	 * indirect radiance to use it as the input to the next bounce. Call after `updateLevels()`.
 	 *
 	 * @param {WebGPURenderer} renderer - The initialized renderer.
 	 * @param {Scene} scene - The scene containing the lights.
 	 * @param {boolean} [force=false] - Whether to update even when the lighting cache is current.
-	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
 	 * @param {boolean} [preserveIndirect=false] - Whether to keep the previous radiance once it has been initialized.
 	 * @return {boolean} Whether lighting was injected.
 	 */
-	updateDirectLight( renderer, scene, force = false, updateMipmaps = true, preserveIndirect = false ) {
+	updateDirectLight( renderer, scene, force = false, preserveIndirect = false ) {
 
 		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
@@ -822,9 +766,63 @@ class VXGIVolume {
 
 		if ( force === false && this.lightingNeedsUpdate === false && lightKey === this._lightKey ) return false;
 
-		const kernels = this._getKernels();
 		const seedRadiance = ! preserveIndirect || this._radianceIndex === - 1;
+		const resolution = this._resolution;
+
+		for ( let level = 0; level < this._levelCount; level ++ ) {
+
+			const { x, y, z } = this._origins[ level ];
+
+			this._inject( renderer, seedRadiance, level, x, y, z, resolution, resolution, resolution );
+
+		}
+
+		if ( this._radianceIndex === - 1 ) this._radianceIndex = 0;
+
+		this.radianceNode.value = this.radianceTexture;
+
+		this._lightKey = lightKey;
+		this.lightingNeedsUpdate = false;
+
+		return true;
+
+	}
+
+	/**
+	 * Computes one indirect bounce from the current radiance. In continuous mode the bounce
+	 * is accumulated into the current radiance. Call after `updateDirectLight()`.
+	 *
+	 * @param {WebGPURenderer} renderer - The initialized renderer.
+	 * @param {number} [frameId] - The sample seed of the continuous mode. Defaults to advancing the bounce counter.
+	 */
+	bounceIndirectLight( renderer, frameId = this._bounceFrame.value + 1 ) {
+
+		const target = 1 - this._radianceIndex;
+		const kernel = this._getKernels().bounce[ target ];
+		const resolution = this._resolution;
+
+		this._continuousNode.value = this.continuous;
+		this._bounceFrame.value = this.continuous ? frameId >>> 0 : 0;
+
+		for ( let level = 0; level < this._levelCount; level ++ ) {
+
+			const { x, y, z } = this._origins[ level ];
+
+			renderer.compute( kernel, this._setRegion( level, x, y, z, resolution, resolution, resolution ) );
+
+		}
+
+		this._radianceIndex = target;
+		this.radianceNode.value = this.radianceTexture;
+
+	}
+
+	_inject( renderer, seedRadiance, level, x, y, z, sx, sy, sz ) {
+
+		const kernels = this._getKernels();
 		const mode = seedRadiance ? 0 : 1;
+
+		// the inject kernels are specialized for the set of lights and their shadow maps
 
 		if ( kernels.inject[ mode ] === null || kernels.injectKey[ mode ] !== this._lightsKey ) {
 
@@ -834,107 +832,26 @@ class VXGIVolume {
 
 		}
 
-		renderer.compute( kernels.inject[ mode ] );
-
-		if ( seedRadiance ) {
-
-			this._finishLightingPass( renderer, 0, updateMipmaps );
-
-		}
-
-		this._lightKey = lightKey;
-		this.lightingNeedsUpdate = seedRadiance && ! updateMipmaps;
-
-		return true;
-
-	}
-
-	/**
-	 * Computes one indirect bounce from the current radiance and updates its mipmaps. In
-	 * continuous mode the bounce is accumulated into the current radiance. Call after `updateDirectLight()`.
-	 *
-	 * @param {WebGPURenderer} renderer - The initialized renderer.
-	 * @param {boolean} [updateMipmaps=true] - Whether to rebuild the coarser radiance levels.
-	 * @param {number} [frameId] - The sample seed of the continuous mode. Defaults to advancing the bounce counter.
-	 */
-	bounceIndirectLight( renderer, updateMipmaps = true, frameId = this._bounceFrame.value + 1 ) {
-
-		const target = 1 - this._radianceIndex;
-		this._continuousNode.value = this.continuous;
-		this._bounceFrame.value = this.continuous ? frameId >>> 0 : 0;
-
-		renderer.compute( this._getKernels().bounce[ target ] );
-		this._finishLightingPass( renderer, target, updateMipmaps );
-
-	}
-
-	_finishLightingPass( renderer, index, updateMipmaps ) {
-
-		if ( updateMipmaps ) {
-
-			for ( const kernel of this._getKernels().radianceMips[ index ] ) renderer.compute( kernel );
-
-		} else {
-
-			this.lightingNeedsUpdate = true;
-
-		}
-
-		this._radianceIndex = index;
-		this.radianceNode.value = this.radianceTexture;
-		this.directionalNode.value = this.directionalTexture;
+		renderer.compute( kernels.inject[ mode ], this._setRegion( level, x, y, z, sx, sy, sz ) );
 
 	}
 
 	// kernels
 
-	_getRadianceTexture( index ) {
-
-		return index === 0 ? this._radianceTexture : this._pingPongTexture;
-
-	}
-
-	_getDirectionalTexture( index ) {
-
-		return index === 0 || this._directional === false ? this._directionalTexture : this._pingPongDirectionalTexture;
-
-	}
-
 	_getKernels() {
 
 		if ( this._kernels !== null ) return this._kernels;
 
-		const kernels = {
+		this._kernels = {
 			clear: this._createClearKernel(),
 			voxelize: this._createVoxelizeKernel(),
 			resolve: this._createResolveKernel(),
-			opacityMips: [],
-			radianceMips: [[], []],
 			inject: [ null, null ],
 			injectKey: [ null, null ],
-			bounce: [ null, null ]
+			bounce: [ this._createBounceKernel( 0 ), this._createBounceKernel( 1 ) ]
 		};
 
-		for ( let level = 1; level < this._levels; level ++ ) {
-
-			kernels.opacityMips.push( this._createOpacityMipKernel( level ) );
-
-			// the coarser radiance levels are either isotropic mips or directionally filtered
-
-			for ( let index = 0; index < 2; index ++ ) {
-
-				kernels.radianceMips[ index ].push( this._directional === true ? this._createDirectionalKernel( index, level ) : this._createRadianceMipKernel( this._getRadianceTexture( index ), level ) );
-
-			}
-
-		}
-
-		kernels.bounce[ 0 ] = this._createBounceKernel( 0 );
-		kernels.bounce[ 1 ] = this._createBounceKernel( 1 );
-
-		this._kernels = kernels;
-
-		return kernels;
+		return this._kernels;
 
 	}
 
@@ -942,9 +859,9 @@ class VXGIVolume {
 
 		if ( this._kernels === null ) return;
 
-		const { clear, voxelize, resolve, opacityMips, radianceMips, inject, bounce } = this._kernels;
+		const { clear, voxelize, resolve, inject, bounce } = this._kernels;
 
-		for ( const kernel of [ clear, voxelize, resolve, ...opacityMips, ...radianceMips.flat(), ...inject, ...bounce ] ) {
+		for ( const kernel of [ clear, voxelize, resolve, ...inject, ...bounce ] ) {
 
 			if ( kernel !== null ) kernel.dispose();
 
@@ -954,22 +871,87 @@ class VXGIVolume {
 
 	}
 
-	_getLevelSize( level ) {
+	/**
+	 * Emits the addresses of a voxel of a level from its world voxel coordinates.
+	 *
+	 * @private
+	 */
+	_address( world, level = this._levelNode ) {
 
-		return [ this._gridSize.x >> level, this._gridSize.y >> level, this._gridSize.z >> level ];
+		const resolution = this._resolution;
+
+		// toroidal addressing: a voxel keeps its texel while the level moves
+
+		const texel = world.mod( resolution ).add( resolution ).mod( resolution ).toConst();
+		const index = uint( level.mul( resolution ** 3 ).add( texel.x ).add( texel.y.mul( resolution ) ).add( texel.z.mul( resolution ** 2 ) ) ).toConst();
+		const coords = ivec3( texel.xy, level.mul( resolution + 2 ).add( 1 ).add( texel.z ) ).toConst();
+
+		return { texel, index, coords };
 
 	}
 
 	/**
-	 * Returns the 3D coordinates of the given linear voxel index.
+	 * Emits the voxel of the current region that the kernel invocation works on.
 	 *
 	 * @private
 	 */
-	_coords( index, size ) {
+	_voxel() {
 
-		const [ x, y ] = size;
+		const size = ivec3( this._regionSizeNode ).toConst();
+		const i = int( instanceIndex ).toConst();
+		const world = ivec3( this._regionMinNode ).add( ivec3( i.mod( size.x ), i.div( size.x ).mod( size.y ), i.div( size.x.mul( size.y ) ) ) ).toConst();
 
-		return uvec3( index.mod( uint( x ) ), index.div( uint( x ) ).mod( uint( y ) ), index.div( uint( x * y ) ) );
+		// whether the next finer level holds the voxel, which then is filtered from that level
+
+		const inner = world.sub( ivec3( this._innerMinNode ) ).toConst();
+		const half = this._resolution / 2;
+		const covered = this._levelNode.greaterThan( 0 ).and( min( inner.x, min( inner.y, inner.z ) ).greaterThanEqual( 0 ) ).and( max( inner.x, max( inner.y, inner.z ) ).lessThan( half ) ).toConst();
+
+		return { world, covered, ...this._address( world ) };
+
+	}
+
+	/**
+	 * Emits the addresses of the eight voxels of the next finer level inside a voxel.
+	 *
+	 * @private
+	 */
+	_children( world ) {
+
+		const children = [];
+
+		for ( let i = 0; i < 8; i ++ ) {
+
+			children.push( this._address( world.mul( 2 ).add( ivec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 ) ), this._levelNode.sub( 1 ) ) );
+
+		}
+
+		return children;
+
+	}
+
+	/**
+	 * Emits a store into a filtered texture, which also fills the guard slices of the level.
+	 *
+	 * @private
+	 */
+	_store( texture, texel, coords, value ) {
+
+		const resolution = this._resolution;
+
+		textureStore( texture, coords, value );
+
+		If( texel.z.equal( 0 ), () => {
+
+			textureStore( texture, coords.add( ivec3( 0, 0, resolution ) ), value );
+
+		} );
+
+		If( texel.z.equal( resolution - 1 ), () => {
+
+			textureStore( texture, coords.sub( ivec3( 0, 0, resolution ) ), value );
+
+		} );
 
 	}
 
@@ -977,18 +959,19 @@ class VXGIVolume {
 
 		const occupancy = storage( this._occupancyAttribute, 'uint' );
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' );
-		const voxelCount = this._voxelCountNode;
 
-		return Fn( () => {
+		return computeKernel( Fn( () => {
 
-			If( instanceIndex.lessThan( voxelCount ), () => {
+			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
-				occupancy.element( instanceIndex ).assign( uint( 0 ) );
-				triangleIds.element( instanceIndex ).assign( uint( 0 ) );
+				const { index } = this._voxel();
+
+				occupancy.element( index ).assign( uint( 0 ) );
+				triangleIds.element( index ).assign( uint( 0 ) );
 
 			} );
 
-		} )().compute( this._voxelCount ).setName( 'VXGI / Clear' );
+		} )() ).setName( 'VXGI / Clear' );
 
 	}
 
@@ -998,12 +981,14 @@ class VXGIVolume {
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toAtomic();
 		const triangles = this._trianglesNode;
 		const triangleCount = this._triangleCountNode;
-		const boundsMin = this.boundsMinNode;
-		const invSubVoxel = float( 2 ).div( this.voxelSizeNode );
-		const [ gx, gy ] = this._gridSizeNode;
-		const subSize = vec3( this._gridSize.x * 2, this._gridSize.y * 2, this._gridSize.z * 2 );
 
-		return Fn( () => {
+		// sub-voxel space of the region
+
+		const invSubVoxel = float( 2 ).div( this.voxelSizeNode.mul( exp2( float( this._levelNode ) ) ) );
+		const regionMin = this._regionMinNode.mul( 2 );
+		const subSize = this._regionSizeNode.mul( 2 );
+
+		return computeKernel( Fn( () => {
 
 			const triangleIndex = instanceIndex;
 
@@ -1011,11 +996,9 @@ class VXGIVolume {
 
 				const base = triangleIndex.mul( 5 ).toConst();
 
-				// triangle in sub-voxel space
-
-				const p0 = triangles.element( base ).xyz.sub( boundsMin ).mul( invSubVoxel ).toConst();
-				const p1 = triangles.element( base.add( 1 ) ).xyz.sub( boundsMin ).mul( invSubVoxel ).toConst();
-				const p2 = triangles.element( base.add( 2 ) ).xyz.sub( boundsMin ).mul( invSubVoxel ).toConst();
+				const p0 = triangles.element( base ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
+				const p1 = triangles.element( base.add( 1 ) ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
+				const p2 = triangles.element( base.add( 2 ) ).xyz.mul( invSubVoxel ).sub( regionMin ).toConst();
 
 				const n = cross( p1.sub( p0 ), p2.sub( p0 ) ).toConst();
 				const an = abs( n ).toConst();
@@ -1036,6 +1019,8 @@ class VXGIVolume {
 
 				const qmin = min( q0, min( q1, q2 ) ).toConst();
 				const qmax = max( q0, max( q1, q2 ) ).toConst();
+
+				// the loops are clipped to the region, so a triangle outside of it costs nothing
 
 				const i0 = int( floor( qmin.x ) ).max( 0 ).toConst();
 				const i1 = int( floor( qmax.x ) ).min( int( sd.x ).sub( 1 ) ).toConst();
@@ -1061,39 +1046,43 @@ class VXGIVolume {
 
 				const halfExtent = float( 0.5 ).mul( abs( nq.x ).add( abs( nq.y ) ) ).div( abs( nq.z ) ).toConst();
 
-				Loop( { start: i0, end: i1, type: 'int', condition: '<=', name: 'i' }, { start: j0, end: j1, type: 'int', condition: '<=', name: 'j' }, ( { i, j } ) => {
+				If( qmax.z.greaterThanEqual( 0 ).and( qmin.z.lessThan( sd.z ) ), () => {
 
-					const c = vec2( float( i ).add( 0.5 ), float( j ).add( 0.5 ) ).toConst();
+					Loop( { start: i0, end: i1, type: 'int', condition: '<=', name: 'i' }, { start: j0, end: j1, type: 'int', condition: '<=', name: 'j' }, ( { i, j } ) => {
 
-					const inside = dot( e0.normal, c.sub( e0.a ) ).add( e0.bias ).greaterThanEqual( 0 )
-						.and( dot( e1.normal, c.sub( e1.a ) ).add( e1.bias ).greaterThanEqual( 0 ) )
-						.and( dot( e2.normal, c.sub( e2.a ) ).add( e2.bias ).greaterThanEqual( 0 ) );
+						const c = vec2( float( i ).add( 0.5 ), float( j ).add( 0.5 ) ).toConst();
 
-					If( inside, () => {
+						const inside = dot( e0.normal, c.sub( e0.a ) ).add( e0.bias ).greaterThanEqual( 0 )
+							.and( dot( e1.normal, c.sub( e1.a ) ).add( e1.bias ).greaterThanEqual( 0 ) )
+							.and( dot( e2.normal, c.sub( e2.a ) ).add( e2.bias ).greaterThanEqual( 0 ) );
 
-						// depth range of the triangle plane within this column
+						If( inside, () => {
 
-						const wc = q0.z.sub( nq.x.mul( c.x.sub( q0.x ) ).add( nq.y.mul( c.y.sub( q0.y ) ) ).div( nq.z ) ).toConst();
+							// depth range of the triangle plane within this column
 
-						const k0 = int( floor( max( wc.sub( halfExtent ), qmin.z ) ) ).max( 0 ).toConst();
-						const k1 = int( floor( min( wc.add( halfExtent ), qmax.z ) ) ).min( int( sd.z ).sub( 1 ) ).toConst();
+							const wc = q0.z.sub( nq.x.mul( c.x.sub( q0.x ) ).add( nq.y.mul( c.y.sub( q0.y ) ) ).div( nq.z ) ).toConst();
 
-						Loop( { start: k0, end: k1, type: 'int', condition: '<=', name: 'k' }, ( { k } ) => {
+							const k0 = int( floor( max( wc.sub( halfExtent ), qmin.z ) ) ).max( 0 ).toConst();
+							const k1 = int( floor( min( wc.add( halfExtent ), qmax.z ) ) ).min( int( sd.z ).sub( 1 ) ).toConst();
 
-							const s = select( isZ, ivec3( i, j, k ), select( isY, ivec3( j, k, i ), ivec3( k, i, j ) ) ).toConst();
+							Loop( { start: k0, end: k1, type: 'int', condition: '<=', name: 'k' }, ( { k } ) => {
 
-							const voxel = uvec3( s.div( 2 ) ).toConst();
-							const bit = uint( s.x.bitAnd( 1 ) ).bitOr( uint( s.y.bitAnd( 1 ) ).shiftLeft( uint( 1 ) ) ).bitOr( uint( s.z.bitAnd( 1 ) ).shiftLeft( uint( 2 ) ) ).toConst();
-							const voxelIndex = voxel.x.add( gx.mul( voxel.y.add( gy.mul( voxel.z ) ) ) ).toConst();
+								const s = select( isZ, ivec3( i, j, k ), select( isY, ivec3( j, k, i ), ivec3( k, i, j ) ) ).toConst();
 
-							const distance = abs( dot( planeNormal, vec3( voxel ).mul( 2 ).add( 1 ).sub( p0 ) ) ).toConst();
-							const closeness = uint( distance.div( Math.sqrt( 3 ) ).oneMinus().saturate().mul( CLOSENESS_LEVELS ) ).toConst();
+								const voxel = s.div( 2 ).toConst();
+								const bit = uint( s.x.bitAnd( 1 ) ).bitOr( uint( s.y.bitAnd( 1 ) ).shiftLeft( uint( 1 ) ) ).bitOr( uint( s.z.bitAnd( 1 ) ).shiftLeft( uint( 2 ) ) ).toConst();
+								const { index } = this._address( ivec3( this._regionMinNode ).add( voxel ) );
 
-							atomicOr( occupancy.element( voxelIndex ), uint( 1 ).shiftLeft( bit ) );
+								const distance = abs( dot( planeNormal, vec3( voxel ).mul( 2 ).add( 1 ).sub( p0 ) ) ).toConst();
+								const closeness = uint( distance.div( Math.sqrt( 3 ) ).oneMinus().saturate().mul( CLOSENESS_LEVELS ) ).toConst();
 
-							// the triangle closest to the voxel center wins, regardless of the processing order
+								atomicOr( occupancy.element( index ), uint( 1 ).shiftLeft( bit ) );
 
-							atomicMax( triangleIds.element( voxelIndex ), closeness.shiftLeft( uint( TRIANGLE_INDEX_BITS ) ).bitOr( triangleIndex.add( 1 ) ) );
+								// the triangle closest to the voxel center wins, regardless of the processing order
+
+								atomicMax( triangleIds.element( index ), closeness.shiftLeft( uint( TRIANGLE_INDEX_BITS ) ).bitOr( triangleIndex.add( 1 ) ) );
+
+							} );
 
 						} );
 
@@ -1103,246 +1092,88 @@ class VXGIVolume {
 
 			} );
 
-		} )().compute( this._triangleCount ).setName( 'VXGI / Voxelize' );
+		} )() ).setName( 'VXGI / Voxelize' );
 
 	}
 
 	_createResolveKernel() {
 
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toReadOnly();
-		const solid = storage( this._solidAttribute, 'uint' ).toReadOnly();
 		const opacityTexture = this.opacityTexture;
-		const voxelCount = this._voxelCountNode;
-		const size = this._getLevelSize( 0 );
 
-		return Fn( () => {
+		return computeKernel( Fn( () => {
 
-			If( instanceIndex.lessThan( voxelCount ), () => {
+			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
-				const coords = this._coords( instanceIndex, size ).toConst();
-				const solidBits = solid.element( instanceIndex.shiftRight( uint( 2 ) ) ).shiftRight( instanceIndex.bitAnd( uint( 3 ) ).mul( uint( 8 ) ) ).bitAnd( uint( 0xFF ) );
-				const bits = occupancy.element( instanceIndex ).bitOr( solidBits ).toConst();
+				const { world, covered, texel, index, coords } = this._voxel();
 
-				// per-axis coverage from the 2x2x2 sub-voxel occupancy
+				// per-axis coverage and occupancy from the 2x2x2 sub-voxel bits
 
-				const coverage = ( m0, m1, m2, m3 ) => {
+				const resolve = ( bits ) => {
 
-					return select( bits.bitAnd( uint( m0 ) ).notEqual( uint( 0 ) ), 0.25, 0 )
-						.add( select( bits.bitAnd( uint( m1 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) )
-						.add( select( bits.bitAnd( uint( m2 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) )
-						.add( select( bits.bitAnd( uint( m3 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) );
+					const coverage = ( m0, m1, m2, m3 ) => {
+
+						return select( bits.bitAnd( uint( m0 ) ).notEqual( uint( 0 ) ), 0.25, 0 )
+							.add( select( bits.bitAnd( uint( m1 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) )
+							.add( select( bits.bitAnd( uint( m2 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) )
+							.add( select( bits.bitAnd( uint( m3 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) );
+
+					};
+
+					return vec4( coverage( 0x03, 0x0C, 0x30, 0xC0 ), coverage( 0x05, 0x0A, 0x50, 0xA0 ), coverage( 0x11, 0x22, 0x44, 0x88 ), float( countOneBits( bits ) ).div( 8 ) );
 
 				};
 
-				const opacityX = coverage( 0x03, 0x0C, 0x30, 0xC0 );
-				const opacityY = coverage( 0x05, 0x0A, 0x50, 0xA0 );
-				const opacityZ = coverage( 0x11, 0x22, 0x44, 0x88 );
-				const occupied = float( countOneBits( bits ) ).div( 8 );
+				const result = vec4( 0 ).toVar();
 
-				textureStore( opacityTexture, coords, vec4( opacityX, opacityY, opacityZ, occupied ) );
+				If( covered, () => {
 
-			} );
+					// ponytail: filtered from the finer level's own voxels rather than its filtered ones, chain the levels if coarse occlusion looks blocky
 
-		} )().compute( this._voxelCount ).setName( 'VXGI / Resolve' );
+					const children = this._children( world ).map( ( child ) => resolve( occupancy.element( child.index ).toConst() ).toConst() );
+					const child = ( x, y, z ) => children[ x + y * 2 + z * 4 ];
+					const combine = ( a, b ) => a.oneMinus().mul( b.oneMinus() ).oneMinus();
 
-	}
+					// along each axis the two children are combined, across the axis they are averaged
 
-	_createOpacityMipKernel( level ) {
+					let opacityX = float( 0 ), opacityY = float( 0 ), opacityZ = float( 0 ), occupied = float( 0 );
 
-		const size = this._getLevelSize( level );
-		const count = size[ 0 ] * size[ 1 ] * size[ 2 ];
+					for ( let a = 0; a < 2; a ++ ) {
 
-		const source = new MipStorageTexture3DNode( this.opacityTexture, 'readOnly', level - 1 );
-		const target = new MipStorageTexture3DNode( this.opacityTexture, 'writeOnly', level );
+						for ( let b = 0; b < 2; b ++ ) {
 
-		return Fn( () => {
-
-			If( instanceIndex.lessThan( uint( count ) ), () => {
-
-				const coords = this._coords( instanceIndex, size ).toConst();
-				const base = ivec3( coords.mul( uint( 2 ) ) ).toConst();
-
-				const children = [];
-
-				for ( let z = 0; z < 2; z ++ ) {
-
-					for ( let y = 0; y < 2; y ++ ) {
-
-						for ( let x = 0; x < 2; x ++ ) {
-
-							children[ x + y * 2 + z * 4 ] = source.load( base.add( ivec3( x, y, z ) ) ).toConst();
+							opacityX = opacityX.add( combine( child( 0, a, b ).x, child( 1, a, b ).x ) );
+							opacityY = opacityY.add( combine( child( a, 0, b ).y, child( a, 1, b ).y ) );
+							opacityZ = opacityZ.add( combine( child( a, b, 0 ).z, child( a, b, 1 ).z ) );
 
 						}
 
 					}
 
-				}
+					for ( let i = 0; i < 8; i ++ ) occupied = occupied.add( children[ i ].w );
 
-				// along each axis the two children are combined, across the axis they are averaged
+					result.assign( vec4( opacityX.mul( 0.25 ), opacityY.mul( 0.25 ), opacityZ.mul( 0.25 ), occupied.mul( 0.125 ) ) );
 
-				const child = ( x, y, z ) => children[ x + y * 2 + z * 4 ];
-				const combine = ( a, b ) => a.oneMinus().mul( b.oneMinus() ).oneMinus();
+				} ).Else( () => {
 
-				let opacityX = float( 0 ), opacityY = float( 0 ), opacityZ = float( 0 ), occupied = float( 0 );
+					result.assign( resolve( occupancy.element( index ).toConst() ) );
 
-				for ( let a = 0; a < 2; a ++ ) {
+				} );
 
-					for ( let b = 0; b < 2; b ++ ) {
-
-						opacityX = opacityX.add( combine( child( 0, a, b ).x, child( 1, a, b ).x ) );
-						opacityY = opacityY.add( combine( child( a, 0, b ).y, child( a, 1, b ).y ) );
-						opacityZ = opacityZ.add( combine( child( a, b, 0 ).z, child( a, b, 1 ).z ) );
-
-					}
-
-				}
-
-				for ( let i = 0; i < 8; i ++ ) occupied = occupied.add( children[ i ].w );
-
-				textureStore( target, coords, vec4( opacityX.mul( 0.25 ), opacityY.mul( 0.25 ), opacityZ.mul( 0.25 ), occupied.mul( 0.125 ) ) );
+				this._store( opacityTexture, texel, coords, result );
 
 			} );
 
-		} )().compute( count ).setName( `VXGI / Opacity / Mip ${ level }` );
-
-	}
-
-	_createRadianceMipKernel( radianceTexture, level ) {
-
-		const size = this._getLevelSize( level );
-		const count = size[ 0 ] * size[ 1 ] * size[ 2 ];
-
-		const source = new MipStorageTexture3DNode( radianceTexture, 'readOnly', level - 1 );
-		const target = new MipStorageTexture3DNode( radianceTexture, 'writeOnly', level );
-
-		return Fn( () => {
-
-			If( instanceIndex.lessThan( uint( count ) ), () => {
-
-				const coords = this._coords( instanceIndex, size ).toConst();
-				const base = ivec3( coords.mul( uint( 2 ) ) ).toConst();
-
-				let sum = vec4( 0 );
-
-				for ( let z = 0; z < 2; z ++ ) {
-
-					for ( let y = 0; y < 2; y ++ ) {
-
-						for ( let x = 0; x < 2; x ++ ) {
-
-							sum = sum.add( source.load( base.add( ivec3( x, y, z ) ) ) );
-
-						}
-
-					}
-
-				}
-
-				textureStore( target, coords, sum.mul( 0.125 ) );
-
-			} );
-
-		} )().compute( count ).setName( `VXGI / Radiance / Mip ${ level }` );
+		} )() ).setName( 'VXGI / Resolve' );
 
 	}
 
 	/**
-	 * Creates the kernel that filters the six direction blocks of the directional texture at a
-	 * level from the next finer level: along the direction's axis the two finer voxels are
-	 * composited front to back with the front voxel's opacity along that axis, across the axis
-	 * they are averaged. Level 1 is filtered from the isotropic finest level, where a voxel only
-	 * contributes to the directions its surface faces against.
+	 * Emits the code for reading the surface data of a voxel.
 	 *
 	 * @private
 	 */
-	_createDirectionalKernel( index, level ) {
-
-		const size = this._getLevelSize( level );
-		const count = size[ 0 ] * size[ 1 ] * size[ 2 ];
-		const texture = this._getDirectionalTexture( index );
-		const opacity = texture3D( this.opacityTexture );
-		const radiance = texture3D( this._getRadianceTexture( index ) );
-		const normals = texture3D( this._normalTexture );
-
-		// level n of the volume is level n - 1 of the half resolution directional texture
-
-		const source = level === 1 ? null : new MipStorageTexture3DNode( texture, 'readOnly', level - 2 );
-		const target = new MipStorageTexture3DNode( texture, 'writeOnly', level - 1 );
-		const blockWidth = size[ 0 ];
-
-		return Fn( () => {
-
-			If( instanceIndex.lessThan( uint( count ) ), () => {
-
-				const coords = this._coords( instanceIndex, size ).toConst();
-				const base = ivec3( coords.mul( uint( 2 ) ) ).toConst();
-
-				const offset = ( i ) => ivec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 );
-
-				const childOpacity = [];
-				const childNormal = [];
-				const childRadiance = [];
-
-				for ( let i = 0; i < 8; i ++ ) {
-
-					childOpacity.push( opacity.load( base.add( offset( i ) ) ).level( level - 1 ).toConst() );
-
-					if ( level === 1 ) {
-
-						childNormal.push( normals.load( base.add( offset( i ) ) ).xyz.mul( 2 ).sub( 1 ).toConst() );
-						childRadiance.push( radiance.load( base.add( offset( i ) ) ).toConst() );
-
-					}
-
-				}
-
-				for ( let direction = 0; direction < 6; direction ++ ) {
-
-					const [ axis, sign ] = DIRECTIONS[ direction ];
-					const travel = vec3( axis === 0 ? sign : 0, axis === 1 ? sign : 0, axis === 2 ? sign : 0 );
-					const block = ivec3( direction * blockWidth * 2, 0, 0 ); // block offset in the finer level
-
-					// a child holds the radiance of its surfaces facing the direction premultiplied by
-					// their weight (rgb) and the weight (a); at the finest level a voxel only counts for a
-					// direction if its surface faces against it, so a surface parallel to the axis does
-					// not mix in. The front child hides the back child by its opacity along the axis.
-
-					const child = ( i ) => level === 1
-						? childRadiance[ i ].mul( smoothstep( 0, 0.3, dot( childNormal[ i ], travel.negate() ) ) )
-						: source.load( base.add( block ).add( offset( i ) ) );
-					const axisOpacity = ( i ) => [ childOpacity[ i ].x, childOpacity[ i ].y, childOpacity[ i ].z ][ axis ];
-
-					let sum = vec4( 0 );
-
-					for ( let i = 0; i < 8; i ++ ) {
-
-						// each column along the axis is composited once, starting at its front voxel
-
-						if ( ( ( i >> axis ) & 1 ) !== ( sign > 0 ? 0 : 1 ) ) continue;
-
-						const front = i;
-						const back = i ^ ( 1 << axis );
-
-						sum = sum.add( child( front ) ).add( child( back ).mul( axisOpacity( front ).oneMinus() ) );
-
-					}
-
-					textureStore( target, ivec3( coords ).add( ivec3( direction * blockWidth, 0, 0 ) ), sum.mul( 0.25 ) );
-
-				}
-
-			} );
-
-		} )().compute( count ).setName( `VXGI / Directional / Mip ${ level }` );
-
-	}
-
-	/**
-	 * Emits the code for reading the surface data of the given voxel.
-	 *
-	 * @private
-	 */
-	_surface( coords, triangleId ) {
+	_surface( triangleId ) {
 
 		const triangles = this._trianglesNode;
 
@@ -1356,9 +1187,7 @@ class VXGIVolume {
 		const normal = normalize( cross( b.sub( a ), c.sub( a ) ) ).toVar();
 		normal.assign( select( albedo.w.equal( 1 ), normal.negate(), normal ) ); // back side
 
-		const position = this.boundsMinNode.add( vec3( coords ).add( 0.5 ).mul( this.voxelSizeNode ) ).toConst();
-
-		return { position, normal, albedo: albedo.xyz, side: albedo.w, emissive };
+		return { normal, albedo: albedo.xyz, side: albedo.w, emissive };
 
 	}
 
@@ -1366,14 +1195,12 @@ class VXGIVolume {
 
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toReadOnly();
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toReadOnly();
-		const voxelCount = this._voxelCountNode;
-		const size = this._getLevelSize( 0 );
-		const voxelSize = this.voxelSizeNode;
+		const level = float( this._levelNode );
+		const voxelSize = this.voxelSizeNode.mul( exp2( level ) );
 		const lights = this._lightsNode;
 
 		const directTexture = this._directTexture;
-		const normalTexture = seedRadiance ? this._normalTexture : null;
-		const radianceTexture = seedRadiance ? this._radianceTexture : null;
+		const radianceTextures = seedRadiance ? this._radianceTextures : [];
 
 		const lightTypes = this._lightTypes.slice();
 		const lightShadows = this._lightShadows.slice();
@@ -1384,21 +1211,18 @@ class VXGIVolume {
 
 		const trace = createConeTracer( this, { maxSteps: 256 } );
 
-		return Fn( () => {
+		return computeKernel( Fn( () => {
 
-			If( instanceIndex.lessThan( voxelCount ), () => {
+			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
-				const coords = this._coords( instanceIndex, size ).toConst();
-				const bits = occupancy.element( instanceIndex ).toConst();
+				const { world, texel, index, coords } = this._voxel();
+				const bits = occupancy.element( index ).toConst();
 				const result = vec4( 0 ).toVar();
-				const encodedNormal = normalTexture !== null ? vec4( 0 ).toVar() : null;
 
 				If( bits.notEqual( uint( 0 ) ), () => {
 
-					const surface = this._surface( coords, triangleIds.element( instanceIndex ) );
-					const { position, normal, albedo, side, emissive } = surface;
-
-					if ( encodedNormal !== null ) encodedNormal.assign( vec4( normal.mul( 0.5 ).add( 0.5 ), 1 ) );
+					const { normal, albedo, side, emissive } = this._surface( triangleIds.element( index ) );
+					const position = vec3( world ).add( 0.5 ).mul( voxelSize ).toConst();
 
 					const irradiance = vec3( 0 ).toVar();
 
@@ -1450,7 +1274,7 @@ class VXGIVolume {
 								// no shadow map: trace a visibility cone through the volume
 
 								const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) );
-								const occlusion = trace( origin, lightDirection, shadowTanHalfAngle, lightDistance.sub( voxelSize ) );
+								const occlusion = trace( origin, lightDirection, shadowTanHalfAngle, lightDistance.sub( voxelSize ), null, level );
 								visibility.assign( occlusion.alpha.oneMinus() );
 
 							} else if ( type === 1 ) {
@@ -1526,13 +1350,14 @@ class VXGIVolume {
 				} );
 
 				textureStore( directTexture, coords, result );
-				if ( radianceTexture !== null ) textureStore( radianceTexture, coords, result );
 
-				if ( encodedNormal !== null ) textureStore( normalTexture, coords, encodedNormal );
+				// a voxel that entered the clipmap starts from its direct light
+
+				for ( const radianceTexture of radianceTextures ) this._store( radianceTexture, texel, coords, result );
 
 			} );
 
-		} )().compute( this._voxelCount ).setName( 'VXGI / Inject' );
+		} )() ).setName( 'VXGI / Inject' );
 
 	}
 
@@ -1540,62 +1365,65 @@ class VXGIVolume {
 
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toReadOnly();
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toReadOnly();
-		const voxelCount = this._voxelCountNode;
-		const size = this._getLevelSize( 0 );
-		const voxelSize = this.voxelSizeNode;
+		const level = float( this._levelNode );
+		const voxelSize = this.voxelSizeNode.mul( exp2( level ) );
 
-		const directTexture = this._directTexture;
-		const source = texture3D( this._getRadianceTexture( 1 - index ) );
-		const targetTexture = this._getRadianceTexture( index );
+		const direct = texture3D( this._directTexture );
+		const source = texture3D( this._radianceTextures[ 1 - index ] );
+		const targetTexture = this._radianceTextures[ index ];
 
-		const trace = createConeTracer( this, {
-			radianceNode: source,
-			directionalNode: this._directional === true ? texture3D( this._getDirectionalTexture( 1 - index ) ) : null
-		} );
+		const trace = createConeTracer( this, { radianceNode: source } );
 		const traceDistance = this._traceDistance;
 		const tanHalfAngle = this.bounceConeAngle.mul( 0.5 ).radians().tan();
 		const coneCount = select( this._continuousNode, max( this.continuousTracesPerBounce, uint( 1 ) ), uint( BOUNCE_CONE_COUNT ) );
 		const stochastic = coneCount.equal( 1 );
 
-		return Fn( () => {
+		return computeKernel( Fn( () => {
 
-			If( instanceIndex.lessThan( voxelCount ), () => {
+			If( instanceIndex.lessThan( this._regionCountNode ), () => {
 
-				const coords = this._coords( instanceIndex, size ).toConst();
-				const bits = occupancy.element( instanceIndex ).toConst();
+				const { world, covered, texel, index, coords } = this._voxel();
+				const bits = occupancy.element( index ).toConst();
 				const result = vec4( 0 ).toVar();
 
-				If( bits.notEqual( uint( 0 ) ), () => {
+				If( covered, () => {
 
-					const { position, normal, albedo } = this._surface( coords, triangleIds.element( instanceIndex ) );
+					for ( const child of this._children( world ) ) result.addAssign( source.load( child.coords ).level( 0 ).mul( 0.125 ) );
 
-					const direct = texture3D( directTexture, vec3( coords ).add( 0.5 ).div( vec3( size[ 0 ], size[ 1 ], size[ 2 ] ) ), float( 0 ) ).toConst();
+				} ).ElseIf( bits.notEqual( uint( 0 ) ), () => {
 
-					const seed = instanceIndex.add( this._bounceFrame.mul( uint( 0x9e3779b9 ) ) ).toConst();
+					const { normal, albedo } = this._surface( triangleIds.element( index ) );
+					const position = vec3( world ).add( 0.5 ).mul( voxelSize ).toConst();
+
+					const directRadiance = direct.load( coords ).level( 0 ).toConst();
+
+					const seed = index.add( this._bounceFrame.mul( uint( 0x9e3779b9 ) ) ).toConst();
 					const rotation = hash( seed ).toConst();
 					const elevation = select( stochastic, hash( seed.add( uint( 0x85ebca6b ) ) ), 0.5 ).toConst();
 					const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) ).toConst();
 
-					const { color } = gather( trace, origin, normal, coneCount, tanHalfAngle, traceDistance, rotation, elevation );
+					// a voxel gathers from its own level and coarser ones, finer voxels around it would occlude it
+
+					const { color } = gather( trace, origin, normal, coneCount, tanHalfAngle, traceDistance, rotation, elevation, null, level );
 
 					const bounce = albedo.mul( color );
 
-					result.assign( vec4( direct.rgb.add( bounce.mul( direct.a ) ), direct.a ) );
+					result.assign( vec4( directRadiance.rgb.add( bounce.mul( directRadiance.a ) ), directRadiance.a ) );
 
 					If( this._continuousNode, () => {
 
-						const previous = source.load( ivec3( coords ) ).level( 0 ).rgb;
+						const previous = source.load( coords ).level( 0 ).rgb;
 						result.rgb.assign( mix( previous, result.rgb, this.continuousAccumulationFactor.saturate() ) );
 
 					} );
 
 				} );
 
-				textureStore( targetTexture, coords, result );
+				this._store( targetTexture, texel, coords, result );
 
 			} );
 
-		} )().compute( this._voxelCount ).setName( 'VXGI / Bounce' );
+		} )() ).setName( 'VXGI / Bounce' );
 
 	}
 

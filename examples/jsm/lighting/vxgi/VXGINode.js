@@ -1,8 +1,8 @@
 import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat, UnsignedByteType } from 'three/webgpu';
-import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, passTexture, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
+import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, passTexture, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
 
 import { VXGIVolume } from './VXGIVolume.js';
-import { createConeTracer, gather, intersectVolume, sampleDirectional } from './VXGIConeTracer.js';
+import { createConeTracer, gather, clipmapLevel, clipmapUVW } from './VXGIConeTracer.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
@@ -14,8 +14,8 @@ let _rendererState;
 
 /**
  * Post processing node for voxel based global illumination. The scene is voxelized into a
- * {@link VXGIVolume} and indirect diffuse light and ambient occlusion are gathered per
- * pixel with approximate voxel cone tracing.
+ * {@link VXGIVolume}, a clipmap that follows the camera, and indirect diffuse light and
+ * ambient occlusion are gathered per pixel with approximate voxel cone tracing.
  *
  * The node is a middle path between SSGI and Light Probe Grids:
  *
@@ -56,9 +56,9 @@ class VXGINode extends Node {
 	 * @param {?TextureNode} normalNode - A texture node that represents the scene's view space normals.
 	 * @param {Scene} scene - The scene to voxelize.
 	 * @param {Camera} camera - The camera the scene is rendered with.
-	 * @param {number} [resolution=128] - Number of voxels along the longest axis of the volume. Should not exceed `256`, higher values exceed the maximum storage buffer size of the voxelizer.
+	 * @param {number} [resolution=64] - Number of voxels along each axis of a clipmap level. Must be even.
 	 */
-	constructor( depthNode, normalNode, scene, camera, resolution = 128 ) {
+	constructor( depthNode, normalNode, scene, camera, resolution = 64 ) {
 
 		super( 'vec4' );
 
@@ -91,7 +91,7 @@ class VXGINode extends Node {
 		this.camera = camera;
 
 		/**
-		 * The voxel volume. Use it to configure bounds, layers and bounces.
+		 * The voxel volume. Use it to configure the clipmap, layers and bounces.
 		 *
 		 * @type {VXGIVolume}
 		 */
@@ -163,7 +163,7 @@ class VXGINode extends Node {
 		this.aoDistance = uniform( 1 );
 
 		/**
-		 * Offset of the cone origins along the surface normal in voxels. The surface's own voxel
+		 * Offset of the cone origins along the surface normal in voxels of the level at the surface. The surface's own voxel
 		 * can extend up to half a voxel above the surface and the trilinear footprint of a sample
 		 * spans another half voxel, so 1.5 voxels avoid self-occlusion in every case.
 		 *
@@ -182,7 +182,7 @@ class VXGINode extends Node {
 		this.debug = uniform( 0, 'int' );
 
 		/**
-		 * The mip level shown by the debug visualization.
+		 * The clipmap level shown by the debug visualization.
 		 *
 		 * @type {UniformNode<float>}
 		 * @default 0
@@ -231,10 +231,9 @@ class VXGINode extends Node {
 		this._material = new NodeMaterial();
 		this._material.name = 'VXGI';
 
-		// the shared context of the last build and the directional setting the material was built with
+		// the shared context of the last build and the environment the material was built with
 
 		this._sharedContext = null;
-		this._directional = null;
 		this._environment = null;
 
 		this._aoNode = passTexture( this, aoTexture );
@@ -300,25 +299,6 @@ class VXGINode extends Node {
 	get continuousAccumulationFactor() {
 
 		return this.volume.continuousAccumulationFactor;
-
-	}
-
-	/**
-	 * Whether the coarser radiance levels are filtered directionally to reduce light bleeding
-	 * through thin walls and floors. Off by default since it costs memory and performance.
-	 * See {@link VXGIVolume#directionalRadiance}.
-	 *
-	 * @type {boolean}
-	 */
-	get directionalRadiance() {
-
-		return this.volume.directionalRadiance;
-
-	}
-
-	set directionalRadiance( value ) {
-
-		this.volume.directionalRadiance = value;
 
 	}
 
@@ -410,11 +390,11 @@ class VXGINode extends Node {
 
 		// voxelization and light injection
 
-		this.volume.update( renderer, this.scene, frame.frameId );
+		this.volume.update( renderer, this.scene, this.camera, frame.frameId );
 
-		// the sampling code depends on the volume's directional layout and environment
+		// the sampling code depends on the volume's environment
 
-		if ( this._sharedContext !== null && ( this._directional !== this.volume.directionalRadiance || this._environment !== this.volume.environment ) ) {
+		if ( this._sharedContext !== null && this._environment !== this.volume.environment ) {
 
 			this._setupMaterial();
 
@@ -473,7 +453,6 @@ class VXGINode extends Node {
 	_setupMaterial() {
 
 		const volume = this.volume;
-		const directional = this._directional = volume.directionalRadiance;
 		this._environment = volume.environment;
 		const uvNode = uv();
 
@@ -484,10 +463,7 @@ class VXGINode extends Node {
 		const voxelSize = volume.voxelSizeNode;
 		const projectionMatrixInverse = this._cameraProjectionMatrixInverse;
 
-		const trace = createConeTracer( volume, {
-			radianceNode: volume.radianceNode,
-			directionalNode: directional === true ? volume.directionalNode : null
-		} );
+		const trace = createConeTracer( volume, { radianceNode: volume.radianceNode } );
 
 		const gi = Fn( () => {
 
@@ -510,7 +486,8 @@ class VXGINode extends Node {
 			const tanHalfAngle = this.coneAngle.mul( 0.5 ).radians().tan().toConst();
 			const traceDistance = volume.traceDistanceNode;
 			const aoDistance = this.aoDistance;
-			const origin = worldPosition.add( worldNormal.mul( voxelSize.mul( this.normalOffset ) ) ).toConst();
+			const surfaceVoxelSize = voxelSize.mul( exp2( clipmapLevel( volume, worldPosition ).lod ) );
+			const origin = worldPosition.add( worldNormal.mul( surfaceVoxelSize.mul( this.normalOffset ) ) ).toConst();
 
 			const { color: radiance, ao: occlusion } = gather( trace, origin, worldNormal, CONE_COUNT, tanHalfAngle, traceDistance, rotationNoise, elevationNoise, aoDistance );
 
@@ -529,12 +506,16 @@ class VXGINode extends Node {
 				const surfaceDistance = worldPosition.sub( cameraPosition ).length().toConst();
 				const level = this.debugLevel.toConst();
 				const texel = voxelSize.mul( exp2( level ) ).toConst();
-				const levelSize = volume.volumeSizeNode.div( texel ).toConst();
-				const boundsMin = volume.boundsMinNode;
 
-				const { tEnter, tExit } = intersectVolume( volume, cameraPosition, direction );
-				const tMax = tExit.min( surfaceDistance ).toConst();
-				const t = tEnter.toVar();
+				// the part of the view ray inside the level
+
+				const halfExtent = volume.resolutionNode.mul( 0.5 ).sub( 3 ).mul( texel );
+				const t0 = volume.centerNode.sub( halfExtent ).sub( cameraPosition ).div( direction.add( 1e-6 ) ).toConst();
+				const t1 = volume.centerNode.add( halfExtent ).sub( cameraPosition ).div( direction.add( 1e-6 ) ).toConst();
+				const tNear = min( t0, t1 ).toConst();
+				const tFar = max( t0, t1 ).toConst();
+				const tMax = min( min( tFar.x, tFar.y ), min( tFar.z, surfaceDistance ) ).toConst();
+				const t = max( max( tNear.x, tNear.y ), max( tNear.z, 0 ) ).toVar();
 
 				color.assign( 0 );
 				ao.assign( 1 );
@@ -547,32 +528,12 @@ class VXGINode extends Node {
 
 					} );
 
-					const uvw = cameraPosition.add( direction.mul( t ) ).sub( boundsMin ).div( volume.volumeSizeNode );
-					const snapped = floor( uvw.mul( levelSize ) ).add( 0.5 ).div( levelSize ).toConst();
+					const position = cameraPosition.add( direction.mul( t ) ).toConst();
+					const snapped = clipmapUVW( volume, floor( position.div( texel ) ).add( 0.5 ).mul( texel ), level ).toConst();
 
 					If( this.debug.equal( 1 ), () => {
 
-						let radiance;
-
-						if ( directional === false ) {
-
-							radiance = volume.radianceNode.sample( snapped ).level( level ).toConst();
-
-						} else {
-
-							radiance = vec4( 0 ).toVar();
-
-							If( level.lessThan( 1 ), () => {
-
-								radiance.assign( volume.radianceNode.sample( snapped ).level( float( 0 ) ) );
-
-							} ).Else( () => {
-
-								radiance.assign( sampleDirectional( volume, volume.directionalNode, snapped, level.sub( 1 ), direction ) );
-
-							} );
-
-						}
+						const radiance = volume.radianceNode.sample( snapped ).level( 0 ).toConst();
 
 						If( radiance.a.greaterThan( 0.01 ), () => {
 
@@ -583,7 +544,7 @@ class VXGINode extends Node {
 
 					} ).Else( () => {
 
-						const opacity = volume.opacityNode.sample( snapped ).level( level ).toConst();
+						const opacity = volume.opacityNode.sample( snapped ).level( 0 ).toConst();
 
 						If( opacity.w.greaterThan( 0.01 ), () => {
 
@@ -639,7 +600,7 @@ export default VXGINode;
  * @param {?TextureNode} normalNode - A texture node that represents the scene's view space normals.
  * @param {Scene} scene - The scene to voxelize.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @param {number} [resolution=128] - Number of voxels along the longest axis of the volume. Should not exceed `256`, higher values exceed the maximum storage buffer size of the voxelizer.
+ * @param {number} [resolution=64] - Number of voxels along each axis of a clipmap level. Must be even.
  * @returns {VXGINode}
  */
 export const vxgi = ( depthNode, normalNode, scene, camera, resolution ) => new VXGINode( depthNode, normalNode, scene, camera, resolution );

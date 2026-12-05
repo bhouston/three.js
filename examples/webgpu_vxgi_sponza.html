@@ -194,6 +194,7 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+				giPass.velocityNode = prePassVelocity;
 				giPass.continuous = true;
 
 				// the sky lights the scene through the cones that leave the volume, the sun disc is left to the light

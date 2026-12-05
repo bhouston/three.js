@@ -175,6 +175,7 @@ function getMaterialInfo( material, cache, imageCache ) {
 		opacity: material.transparent === true ? material.opacity : 1,
 		alphaTest: material.alphaTest || 0,
 		color: material.color ? material.color : null,
+		metalness: material.metalnessMap ? 0 : ( material.metalness || 0 ), // ponytail: metalness maps are not sampled, such materials bounce as dielectrics
 		emissive: ( ! unlit && material.emissive ) ? material.emissive : null,
 		emissiveIntensity: material.emissiveIntensity !== undefined ? material.emissiveIntensity : 1,
 		map: null,
@@ -332,6 +333,8 @@ export function collectSceneTriangles( scene, options ) {
 				let alpha = info.opacity;
 
 				if ( info.color !== null ) _albedo.copy( info.color ); else _albedo.setRGB( 1, 1, 1 );
+
+				_albedo.multiplyScalar( 1 - info.metalness ); // metals have no diffuse bounce
 
 				if ( uvAttribute !== undefined && uvAttribute !== null ) {
 

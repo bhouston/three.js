@@ -128,7 +128,8 @@ class MeshStandardNodeMaterial extends NodeMaterial {
 	 */
 	setupIndirectLightings( builder ) {
 
-		const { indirectSpecular = [], indirectDiffuse = [] } = builder.context;
+		const { indirectSpecular = [] } = builder.context;
+		const indirectDiffuse = Array.isArray( builder.context.indirectDiffuse ) ? builder.context.indirectDiffuse : [];
 
 		const environmentNode = this.setupEnvironment( builder );
 

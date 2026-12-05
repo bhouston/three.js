@@ -1189,10 +1189,11 @@ class NodeBuilder {
 		delete context.getUV;
 		delete context.getOutput;
 		delete context.getTextureLevel;
-		delete context.getAO;
+		delete context.ao;
 		delete context.indirectSpecular;
 		delete context.indirectDiffuse;
-		delete context.getShadow;
+		delete context.shadow;
+		delete context.shadowLight;
 		delete context.nodeLoop;
 		delete context.nodeBlock;
 

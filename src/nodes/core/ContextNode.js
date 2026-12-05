@@ -94,23 +94,22 @@ class ContextNode extends Node {
 	}
 
 	/**
-	 * Gathers the context data from all parent context nodes.
+	 * Gathers the context data from this node and the context nodes it wraps.
 	 *
 	 * @return {Object} The gathered context data.
 	 */
 	getFlowContextData() {
 
 		let data = {};
+		let node = this;
 
-		this.traverse( ( node ) => {
+		while ( node !== null && node.isContextNode === true ) {
 
-			if ( node.isContextNode === true ) {
+			data = mergeContext( data, node.value );
 
-				data = mergeContext( data, node.value );
+			node = node.node;
 
-			}
-
-		} );
+		}
 
 		return data;
 
@@ -230,17 +229,8 @@ export function builtinShadowContext( shadowNode, light, node = null ) {
 
 	return context( node, {
 
-		getShadow: ( { light: shadowLight, shadowColorNode } ) => {
-
-			if ( light === shadowLight ) {
-
-				return shadowColorNode.mul( shadowNode );
-
-			}
-
-			return shadowColorNode;
-
-		}
+		shadow: shadowNode,
+		shadowLight: light
 
 	} );
 
@@ -259,13 +249,29 @@ export function builtinAOContext( aoNode, node = null ) {
 
 	return context( node, {
 
-		getAO: ( inputNode, { material } ) => {
+		ao: aoNode
 
-			if ( material.transparent === true ) return inputNode;
+	} );
 
-			return inputNode !== null ? inputNode.mul( aoNode ) : aoNode;
+}
 
-		}
+/**
+ * TSL function for defining a built-in indirect diffuse context for a given node. The node holds
+ * irradiance in RGB and coverage in alpha, e.g. global illumination. The materials add the irradiance
+ * as is, without applying occlusion, and scale their own occluded irradiance by one minus the coverage.
+ * The context skips materials with `transparent` enabled.
+ *
+ * @tsl
+ * @function
+ * @param {Node<vec4>} diffuseNode - The indirect diffuse irradiance and coverage node to apply.
+ * @param {Node} [node=null] - The node whose context should be modified.
+ * @returns {ContextNode}
+ */
+export function builtinIndirectDiffuseContext( diffuseNode, node = null ) {
+
+	return context( node, {
+
+		indirectDiffuse: diffuseNode
 
 	} );
 
@@ -320,3 +326,4 @@ addMethodChaining( 'setName', setName );
 addMethodChaining( 'builtinShadowContext', ( node, shadowNode, light ) => builtinShadowContext( shadowNode, light, node ) );
 addMethodChaining( 'builtinAOContext', ( node, aoValue ) => builtinAOContext( aoValue, node ) );
 addMethodChaining( 'builtinIndirectContext', ( node, sources ) => builtinIndirectContext( sources, node ) );
+addMethodChaining( 'builtinIndirectDiffuseContext', ( node, diffuseValue ) => builtinIndirectDiffuseContext( diffuseValue, node ) );

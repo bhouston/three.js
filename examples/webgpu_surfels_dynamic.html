@@ -81,9 +81,9 @@
 
 			const HIT_COVERAGE = 0.1, HIT_CHANCE = 0.02;
 
-			// The radius of a surfel is in proportion to its distance, between this and the size of a cell
+			// The radius of a surfel is in proportion to its distance, between that of this distance and the size of a cell
 
-			const MIN_RADIUS = 0.2;
+			const MIN_DISTANCE = 5;
 
 			// A surfel asks for rays by its noise, more while it is new and fewer while it is off screen, and
 			// gets its share of the rays of a frame, at most this many
@@ -203,7 +203,7 @@
 				const gui = renderer.inspector.createParameters( 'Surfel GI' );
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
-				gui.add( params, 'surfelSize', 0.01, 0.1, 0.001 ).name( 'Surfel Size' );
+				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
 				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
@@ -544,7 +544,7 @@
 							const young = lightRead.element( instanceIndex.mul( LIGHT ) ).w.lessThan( 64 );
 
 							lastSeen.assign( frame );
-							surfel.w.assign( mix( surfel.w, view.z.negate().mul( surfelSize ).clamp( MIN_RADIUS, cellSize ), 0.05 ) );
+							surfel.w.assign( mix( surfel.w, view.z.negate().max( MIN_DISTANCE ).mul( surfelSize ).min( cellSize ), 0.05 ) );
 							chance.assign( select( textureLoad( coverageTexture, texel ).a.greaterThan( MAX_COVERAGE ), select( young, 0.1, 0.005 ), 0 ) );
 
 						} );
@@ -638,7 +638,7 @@
 					const normal = unpackRGBToNormal( textureLoad( lowNormalTexture, best ).rgb ).normalize();
 					const gathered = textureLoad( coverageTexture, best ).toVar();
 
-					allocate( position, normal, position.distance( cameraPosition ).mul( surfelSize ).clamp( MIN_RADIUS, cellSize ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
+					allocate( position, normal, position.distance( cameraPosition ).max( MIN_DISTANCE ).mul( surfelSize ).min( cellSize ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
 
 				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
 
@@ -825,11 +825,26 @@
 
 				} )().compute( CAPACITY ).setName( 'Surfel Accumulate' );
 
+				// the surfels start over when their size changes
+
+				const reset = Fn( () => {
+
+					geometry.element( instanceIndex.mul( 2 ) ).assign( vec4( 0 ) );
+					atomicStore( pool.element( instanceIndex ), int( instanceIndex ) );
+					atomicStore( freeTop, int( CAPACITY ) );
+
+				} )().compute( CAPACITY ).setName( 'Surfel Reset' );
+
 				simulate = () => {
 
 					const { width, height } = lowDepth.value.image;
 
-					surfelSize.value = params.surfelSize;
+					if ( surfelSize.value !== params.surfelSize ) {
+
+						surfelSize.value = params.surfelSize;
+						renderer.compute( reset );
+
+					}
 
 					if ( frameCount > 0 && width * height <= MAX_TILES * TILE * TILE ) {
 

@@ -278,6 +278,14 @@
 				scene.add( levelsHelper );
 
 				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' );
+
+				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
+
+				effectFolder.add( { freeze: false }, 'freeze' ).name( 'freeze levels' ).onChange( ( value ) => {
+
+					giPass.volume.center = value ? camera.position.clone() : null;
+
+				} );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );

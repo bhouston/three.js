@@ -36,7 +36,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
+			import { pass, mrt, output, normalView, velocity, roughness, specularColor, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
@@ -92,7 +92,8 @@
 
 				prePass.setMRT( mrt( {
 					output: packNormalToRGB( normalView ),
-					velocity: velocity
+					velocity: velocity,
+					roughness: roughness
 				} ) );
 
 				const prePassNormal = sample( ( uv ) => {
@@ -109,10 +110,15 @@
 				const normalTexture = prePass.getTexture( 'output' );
 				normalTexture.type = THREE.UnsignedByteType;
 
+				const roughnessTexture = prePass.getTexture( 'roughness' );
+				roughnessTexture.type = THREE.UnsignedByteType;
+
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 80 );
 				giPass.continuous = true;
+				giPass.roughnessNode = prePass.getTextureNode( 'roughness' );
+				giPass.velocityNode = prePassVelocity;
 
 				// the box is small and seen from outside, so the clipmap stays centered on it
 
@@ -122,6 +128,7 @@
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
+				const specular = giPass.getSpecularNode().toInspector( 'VXGI.Specular' );
 
 				// scene pass: AO and indirect irradiance are injected into the materials' lighting
 
@@ -129,9 +136,18 @@
 				const giContext = builtinAOContext( ao.sample( screenUV ).r, builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, 0 ) ) );
 				scenePass.contextNode = giContext;
 
+				// glossy reflections are added on top, weighted by the specular color of the surface
+
+				scenePass.setMRT( mrt( {
+					output: output,
+					specularColor: specularColor
+				} ) );
+
+				const combined = scenePass.getTextureNode().add( specular.rgb.mul( scenePass.getTextureNode( 'specularColor' ).rgb ) );
+
 				// traa ( resolves the temporal noise of the cone tracing )
 
-				const traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
+				const traaPass = traa( combined, prePassDepth, prePassVelocity, camera );
 				renderPipeline.outputNode = traaPass;
 
 				// Cornell Box inspired scene
@@ -185,7 +201,7 @@
 
 				// Boxes
 				const tallBoxGeometry = new THREE.BoxGeometry( 5, 7, 5 );
-				const tallBox = new THREE.Mesh( tallBoxGeometry, whiteMaterial );
+				const tallBox = new THREE.Mesh( tallBoxGeometry, new THREE.MeshPhysicalMaterial( { color: '#fff', roughness: 0.15, metalness: 1 } ) );
 				tallBox.rotation.y = Math.PI * 0.25;
 				tallBox.position.set( - 3, 3.5, - 2 );
 				tallBox.castShadow = true;
@@ -297,7 +313,7 @@
 
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : scenePass;
+						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : combined;
 
 					}
 

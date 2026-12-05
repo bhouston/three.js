@@ -1,10 +1,12 @@
-import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat, UnsignedByteType } from 'three/webgpu';
-import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, passTexture, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
+import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat } from 'three/webgpu';
+import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, reflect, select, sample, texture, passTexture, property, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
 
+import { jointBilateralUpsample } from '../../tsl/display/JointBilateralUpsample.js';
 import { VXGIVolume } from './VXGIVolume.js';
 import { createConeTracer, gather, clipmapLevel, clipmapUVW } from './VXGIConeTracer.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
+const _upsampleMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
 
 const TEMPORAL_SHIFT = 5.588238;
@@ -14,8 +16,9 @@ let _rendererState;
 
 /**
  * Post processing node for voxel based global illumination. The scene is voxelized into a
- * {@link VXGIVolume}, a clipmap that follows the camera, and indirect diffuse light and
- * ambient occlusion are gathered per pixel with approximate voxel cone tracing.
+ * {@link VXGIVolume}, a clipmap that follows the camera, and indirect diffuse light, ambient
+ * occlusion and optionally glossy reflections are gathered per pixel with approximate voxel
+ * cone tracing. The cones are traced at a reduced resolution and upsampled along depth and normals.
  *
  * The node is a middle path between SSGI and Light Probe Grids:
  *
@@ -75,6 +78,40 @@ class VXGINode extends Node {
 		 * @type {?TextureNode}
 		 */
 		this.normalNode = normalNode;
+
+		/**
+		 * A node that represents the scene's roughness. If set before the first render, a cone
+		 * is traced along the reflection vector and `getSpecularNode()` holds its result.
+		 *
+		 * @type {?TextureNode}
+		 * @default null
+		 */
+		this.roughnessNode = null;
+
+		/**
+		 * A node that represents the scene's velocity. If set before the first render, the result
+		 * is accumulated over time, which resolves the noise of the reduced resolution.
+		 *
+		 * @type {?TextureNode}
+		 * @default null
+		 */
+		this.velocityNode = null;
+
+		/**
+		 * The weight of the history in the temporal accumulation.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 0.9
+		 */
+		this.historyWeight = uniform( 0.9 );
+
+		/**
+		 * The resolution of the cone tracing relative to the drawing buffer. The result is upsampled if below `1`.
+		 *
+		 * @type {number}
+		 * @default 0.5
+		 */
+		this.resolutionScale = 0.5;
 
 		/**
 		 * The scene to voxelize.
@@ -201,43 +238,76 @@ class VXGINode extends Node {
 		// private uniforms
 
 		this._resolution = uniform( new Vector2() );
+		this._cameraPositionNode = uniform( new Vector3() ).onRenderUpdate( ( _, self ) => self.value.setFromMatrixPosition( camera.matrixWorld ) );
 		this._frame = uniform( 0 );
 		this._cameraProjectionMatrix = uniform( camera.projectionMatrix );
 		this._cameraProjectionMatrixInverse = uniform( camera.projectionMatrixInverse );
 		this._cameraWorldMatrix = uniform( camera.matrixWorld );
-		this._cameraPosition = uniform( new Vector3() ).onRenderUpdate( ( _, self ) => self.value.setFromMatrixPosition( camera.matrixWorld ) );
 		this._cameraNear = reference( 'near', 'float', camera );
 		this._cameraFar = reference( 'far', 'float', camera );
 
 		/**
-		 * The render target the effect is rendered into. The first texture holds the AO,
-		 * the second one the GI.
+		 * The render target the cones are traced into. The textures hold the AO, the GI
+		 * and the specular radiance.
 		 *
 		 * @private
 		 * @type {RenderTarget}
 		 */
-		this._renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, count: 2 } );
+		this._renderTarget = this._createRenderTarget();
 
-		const aoTexture = this._renderTarget.textures[ 0 ];
-		aoTexture.name = 'VXGI / AO';
-		aoTexture.type = UnsignedByteType;
-		aoTexture.format = RedFormat;
+		/**
+		 * The render target the traced result is upsampled into.
+		 *
+		 * @private
+		 * @type {RenderTarget}
+		 */
+		this._upsampleTarget = this._createRenderTarget();
 
-		const giTexture = this._renderTarget.textures[ 1 ];
-		giTexture.name = 'VXGI / GI';
-		giTexture.type = HalfFloatType;
-		giTexture.format = RGBAFormat;
+		/**
+		 * The upsampled result of the previous frame.
+		 *
+		 * @private
+		 * @type {RenderTarget}
+		 */
+		this._historyTarget = this._createRenderTarget();
+
+		this._historyNodes = this._historyTarget.textures.map( ( map ) => texture( map ) );
 
 		this._material = new NodeMaterial();
 		this._material.name = 'VXGI';
+
+		this._upsampleMaterial = new NodeMaterial();
+		this._upsampleMaterial.name = 'VXGI.Upsample';
 
 		// the shared context of the last build and the environment the material was built with
 
 		this._sharedContext = null;
 		this._environment = null;
 
-		this._aoNode = passTexture( this, aoTexture );
-		this._giNode = passTexture( this, giTexture );
+		this._aoNode = passTexture( this, this._upsampleTarget.textures[ 0 ] );
+		this._giNode = passTexture( this, this._upsampleTarget.textures[ 1 ] );
+		this._specularNode = passTexture( this, this._upsampleTarget.textures[ 2 ] );
+
+	}
+
+	_createRenderTarget() {
+
+		const renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, count: 3 } );
+		const [ ao, gi, specular ] = renderTarget.textures;
+
+		ao.name = 'VXGI / AO';
+		ao.type = HalfFloatType;
+		ao.format = RedFormat;
+
+		gi.name = 'VXGI / GI';
+		gi.type = HalfFloatType;
+		gi.format = RGBAFormat;
+
+		specular.name = 'VXGI / Specular';
+		specular.type = HalfFloatType;
+		specular.format = RGBAFormat;
+
+		return renderTarget;
 
 	}
 
@@ -360,6 +430,18 @@ class VXGINode extends Node {
 	}
 
 	/**
+	 * Returns the specular result of the effect as a texture node. The texture holds the radiance
+	 * arriving along the reflection vector. Requires {@link VXGINode#roughnessNode}.
+	 *
+	 * @return {PassTextureNode} A texture node that represents the specular result of the effect.
+	 */
+	getSpecularNode() {
+
+		return this._specularNode;
+
+	}
+
+	/**
 	 * Sets the size of the effect.
 	 *
 	 * @param {number} width - The width of the effect.
@@ -367,8 +449,12 @@ class VXGINode extends Node {
 	 */
 	setSize( width, height ) {
 
-		this._resolution.value.set( width, height );
-		this._renderTarget.setSize( width, height );
+		const scale = this.resolutionScale;
+
+		this._resolution.value.set( Math.max( 1, Math.round( width * scale ) ), Math.max( 1, Math.round( height * scale ) ) );
+		this._renderTarget.setSize( this._resolution.value.x, this._resolution.value.y );
+		this._upsampleTarget.setSize( width, height );
+		this._historyTarget.setSize( width, height );
 
 	}
 
@@ -424,6 +510,31 @@ class VXGINode extends Node {
 		renderer.setRenderTarget( this._renderTarget );
 		_quadMesh.render( renderer );
 
+		// at full resolution the traced result is the output
+
+		let output = this._renderTarget;
+
+		if ( this.resolutionScale < 1 || this.velocityNode !== null ) {
+
+			output = this._upsampleTarget;
+
+			this._historyNodes.forEach( ( node, i ) => node.value = this._historyTarget.textures[ i ] );
+
+			_upsampleMesh.material = this._upsampleMaterial;
+			_upsampleMesh.name = 'VXGI.Upsample';
+
+			renderer.setRenderTarget( output );
+			_upsampleMesh.render( renderer );
+
+			this._upsampleTarget = this._historyTarget;
+			this._historyTarget = output;
+
+		}
+
+		this._aoNode.value = output.textures[ 0 ];
+		this._giNode.value = output.textures[ 1 ];
+		this._specularNode.value = output.textures[ 2 ];
+
 		// restore
 
 		RendererUtils.restoreRendererState( renderer, _rendererState );
@@ -465,6 +576,10 @@ class VXGINode extends Node {
 
 		const trace = createConeTracer( volume, { radianceNode: volume.radianceNode } );
 
+		// the specular result leaves the functions below through a property
+
+		const specularResult = property( 'vec3' );
+
 		const gi = Fn( () => {
 
 			const depth = sampleDepth( uvNode ).toConst();
@@ -491,6 +606,19 @@ class VXGINode extends Node {
 
 			const { color: radiance, ao: occlusion } = gather( trace, origin, worldNormal, CONE_COUNT, tanHalfAngle, traceDistance, rotationNoise, elevationNoise, aoDistance );
 
+			// glossy reflection: one cone along the reflection vector, as wide as the surface is rough
+
+			specularResult.assign( 0 );
+
+			if ( this.roughnessNode !== null ) {
+
+				const roughness = this.roughnessNode.sample( uvNode ).r.toConst();
+				const reflection = reflect( normalize( worldPosition.sub( this._cameraPositionNode ) ), worldNormal ).toConst();
+
+				specularResult.assign( Fn( () => trace( origin, reflection, roughness.mul( roughness ).max( 0.03 ), traceDistance ).color )() );
+
+			}
+
 			// the mean radiance over the cosine-weighted hemisphere times PI is the irradiance
 
 			const color = radiance.mul( this.giIntensity.mul( PI ) ).toVar();
@@ -501,7 +629,7 @@ class VXGINode extends Node {
 
 			If( this.debug.greaterThan( 0 ), () => {
 
-				const cameraPosition = this._cameraPosition;
+				const cameraPosition = this._cameraPositionNode;
 				const direction = normalize( worldPosition.sub( cameraPosition ) ).toConst();
 				const surfaceDistance = worldPosition.sub( cameraPosition ).length().toConst();
 				const level = this.debugLevel.toConst();
@@ -568,8 +696,56 @@ class VXGINode extends Node {
 		const result = gi().toConst();
 
 		this._material.contextNode = context( this._sharedContext );
-		this._material.fragmentNode = outputStruct( result.w, vec4( result.xyz, 1 ) );
+		this._material.fragmentNode = outputStruct( result.w, vec4( result.xyz, 1 ), vec4( specularResult, 1 ) );
 		this._material.needsUpdate = true;
+
+		// joint bilateral upsample of the traced result, the depth of a traced pixel is the scene depth at its center
+
+		const [ aoTexture, giTexture, specularTexture ] = this._renderTarget.textures.map( ( map ) => texture( map ) );
+
+		const traced = sample( ( uv ) => vec4( giTexture.sample( uv ).rgb, aoTexture.sample( uv ).r ) );
+		const tracedSpecular = sample( ( uv ) => specularTexture.sample( uv ) );
+		const options = { size: this._resolution };
+
+		const upsample = Fn( () => {
+
+			this.depthNode.sample( uvNode ).r.greaterThanEqual( 1.0 ).discard();
+
+			const color = jointBilateralUpsample( traced, this.depthNode, this.depthNode, this.camera, options ).sample( uvNode ).toVar();
+
+			specularResult.assign( jointBilateralUpsample( tracedSpecular, this.depthNode, this.depthNode, this.camera, options ).sample( uvNode ).rgb );
+
+			if ( this.velocityNode !== null ) {
+
+				// the history is bound by the range of the four traced pixels around the pixel
+
+				const base = uvNode.mul( this._resolution ).sub( 0.5 ).floor().toConst();
+				const tapUVs = [[ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ]].map( ( offset ) => base.add( vec2( ...offset ) ).add( 0.5 ).div( this._resolution ).toConst() );
+				const taps = tapUVs.map( ( tapUV ) => traced.sample( tapUV ).toConst() );
+				const specularTaps = tapUVs.map( ( tapUV ) => tracedSpecular.sample( tapUV ).rgb.toConst() );
+
+				const [ historyAO, historyGI, historySpecular ] = this._historyNodes;
+
+				const historyUV = uvNode.sub( this.velocityNode.sample( uvNode ).xy.mul( vec2( 0.5, - 0.5 ) ) ).toConst();
+				const historyWeight = select( historyUV.greaterThanEqual( 0 ).all().and( historyUV.lessThanEqual( 1 ).all() ), this.historyWeight, 0 ).toConst();
+
+				const history = vec4( historyGI.sample( historyUV ).rgb, historyAO.sample( historyUV ).r ).clamp( taps.reduce( ( a, b ) => min( a, b ) ), taps.reduce( ( a, b ) => max( a, b ) ) );
+				const specularHistory = historySpecular.sample( historyUV ).rgb.clamp( specularTaps.reduce( ( a, b ) => min( a, b ) ), specularTaps.reduce( ( a, b ) => max( a, b ) ) );
+
+				color.assign( mix( color, history, historyWeight ) );
+				specularResult.assign( mix( specularResult, specularHistory, historyWeight ) );
+
+			}
+
+			return color;
+
+		} );
+
+		const upsampled = upsample().toConst();
+
+		this._upsampleMaterial.contextNode = context( this._sharedContext );
+		this._upsampleMaterial.fragmentNode = outputStruct( upsampled.w, vec4( upsampled.xyz, 1 ), vec4( specularResult, 1 ) );
+		this._upsampleMaterial.needsUpdate = true;
 
 	}
 
@@ -582,7 +758,10 @@ class VXGINode extends Node {
 		super.dispose();
 
 		this._renderTarget.dispose();
+		this._upsampleTarget.dispose();
+		this._historyTarget.dispose();
 		this._material.dispose();
+		this._upsampleMaterial.dispose();
 		this.volume.dispose();
 
 	}

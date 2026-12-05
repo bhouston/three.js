@@ -77,9 +77,14 @@
 			const TILE = 4, MAX_TILES = 65536;
 			const SPAWN_COVERAGE = 1, SPAWN_CHANCE = 0.25, MAX_COVERAGE = 6;
 
-			// Each surfel traces a few rays per frame and averages them over at most this many frames
+			// A ray that hits a surface with less coverage than this may spawn a surfel there, of the largest size
 
-			const RAYS = 8, MAX_FRAMES = 256;
+			const HIT_COVERAGE = 0.1, HIT_CHANCE = 0.02;
+
+			// A surfel traces a few rays per frame, or per interval while it is off screen, and averages them
+			// over at most this many frames
+
+			const RAYS = 8, MAX_FRAMES = 256, OFFSCREEN_INTERVAL = 8;
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
@@ -87,7 +92,7 @@
 
 			let camera, scene, renderer, renderPipeline, controls, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
-			let simulate, counterAttribute, frameCount = 0, alive = 0;
+			let simulate, poolAttribute, frameCount = 0, alive = 0;
 
 			const sunDirection = new THREE.Vector3();
 			const environmentSunDirection = new THREE.Vector3();
@@ -305,19 +310,20 @@
 
 				const geometryAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * 8 ), 4 );
 				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * 8 ), 4 );
-				const freeAttribute = new THREE.StorageBufferAttribute( new Uint32Array( CAPACITY ).map( ( value, i ) => i ), 1 );
 				const gridAttribute = new THREE.StorageBufferAttribute( new Uint32Array( CURSOR + 1 ), 1 );
 
-				counterAttribute = new THREE.StorageBufferAttribute( new Int32Array( [ CAPACITY, 0 ] ), 1 );
+				// the stack of the free IDs with its top behind it: one buffer, WebGPU allows 8 storage buffers
+				// per stage by default and the BVH takes four
+
+				poolAttribute = new THREE.StorageBufferAttribute( new Int32Array( CAPACITY + 1 ).map( ( value, i ) => i ), 1 );
 
 				const geometry = storage( geometryAttribute, 'vec4' ), geometryRead = storage( geometryAttribute, 'vec4' ).toReadOnly();
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
-				const freeStack = storage( freeAttribute, 'uint' );
-				const freeTop = storage( counterAttribute, 'int' ).toAtomic().element( 0 );
+				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY );
 				const grid = storage( gridAttribute, 'uint' ).toAtomic(), gridRead = storage( gridAttribute, 'uint' ).toReadOnly();
 
 				const cellSize = uniform( 0.5 ), gridMin = uniform( new THREE.Vector3() );
-				const frame = uniform( 0 ), surfelSize = uniform( 0.04 );
+				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
 
 				const cellOf = ( position ) => ivec3( position.sub( gridMin ).div( cellSize ).floor() );
 				const cellIndex = ( cell ) => uint( cell.x.add( cell.y.mul( GRID ) ).add( cell.z.mul( GRID * GRID ) ) ).mul( 2 );
@@ -396,7 +402,7 @@
 
 				// The irradiance is normalized, and a surfel counts for less until it has averaged a few frames
 
-				const createGather = ( light ) => Fn( ( [ position, normal ] ) => {
+				const createGather = ( geometry, light ) => Fn( ( [ position, normal ] ) => {
 
 					const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
 					const cell = cellOf( position ).toVar();
@@ -410,13 +416,13 @@
 						Loop( { start, end, type: 'uint', condition: '<' }, ( { i } ) => {
 
 							const id = gridRead.element( i.add( LIST_BASE ) ).mul( 2 ).toVar();
-							const surfel = geometryRead.element( id ).toVar();
+							const surfel = geometry.element( id ).toVar();
 							const offset = position.sub( surfel.xyz ).toVar();
 							const distance = offset.length().div( surfel.w ).toVar();
 
 							If( distance.lessThan( 1 ), () => {
 
-								const surfelNormal = geometryRead.element( id.add( 1 ) ).xyz.toVar();
+								const surfelNormal = geometry.element( id.add( 1 ) ).xyz.toVar();
 								const falloff = distance.mul( distance ).oneMinus().pow2();
 								const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
 								const plane = dot( offset, surfelNormal ).abs().div( surfel.w ).mul( 2 ).oneMinus().max( 0 );
@@ -438,7 +444,7 @@
 
 				} );
 
-				const gather = createGather( lightRead );
+				const gather = createGather( geometryRead, lightRead );
 
 				// G-buffer: depth and world normal, downsampled to a quarter of the resolution
 
@@ -532,7 +538,7 @@
 					If( inGrid( cellOf( surfel.xyz ) ).not().or( random( 1 ).lessThan( chance ) ), () => {
 
 						geometry.element( instanceIndex.mul( 2 ) ).assign( vec4( 0 ) );
-						freeStack.element( atomicAdd( freeTop, int( 1 ) ) ).assign( instanceIndex );
+						atomicStore( pool.element( atomicAdd( freeTop, int( 1 ) ) ), int( instanceIndex ) );
 
 					} ).Else( () => {
 
@@ -541,6 +547,29 @@
 					} );
 
 				} )().compute( CAPACITY ).setName( 'Surfel Recycle' );
+
+				// Takes a free surfel off the stack, if there is one, and writes it
+
+				const allocate = ( position, normal, radius, irradiance ) => {
+
+					const top = atomicSub( freeTop, int( 1 ) ).toVar();
+
+					If( top.greaterThan( 0 ), () => {
+
+						const id = uint( atomicLoad( pool.element( top.sub( 1 ) ) ) ).mul( 2 ).toVar();
+
+						geometry.element( id ).assign( vec4( position, radius ) );
+						geometry.element( id.add( 1 ) ).assign( vec4( normal, frame ) );
+						light.element( id ).assign( irradiance );
+						light.element( id.add( 1 ) ).assign( vec4( irradiance.rgb, dot( irradiance.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ) );
+
+					} ).Else( () => {
+
+						atomicAdd( freeTop, int( 1 ) );
+
+					} );
+
+				};
 
 				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
 				// a radius in proportion to its distance. It starts with the light that is gathered there
@@ -578,38 +607,21 @@
 					If( bestDepth.greaterThanEqual( 1 ).or( random( 2 ).greaterThan( SPAWN_CHANCE ) ), () => Return() );
 
 					const coordinate = vec2( best ).add( 0.5 ).div( lowSize );
-					const viewPosition = getViewPosition( coordinate, bestDepth, previousProjectionInverse ).toVar();
-					const position = previousWorld.mul( vec4( viewPosition, 1 ) ).xyz.toVar();
+					const position = previousWorld.mul( vec4( getViewPosition( coordinate, bestDepth, previousProjectionInverse ), 1 ) ).xyz.toVar();
 
 					If( inGrid( cellOf( position ) ).not(), () => Return() );
 
-					const top = atomicSub( freeTop, int( 1 ) ).toVar();
-
-					If( top.lessThanEqual( 0 ), () => {
-
-						atomicAdd( freeTop, int( 1 ) );
-						Return();
-
-					} );
-
-					const id = freeStack.element( top.sub( 1 ) ).toVar();
 					const normal = unpackRGBToNormal( textureLoad( lowNormalTexture, best ).rgb ).normalize();
-					const radius = viewPosition.z.negate().mul( surfelSize ).clamp( 0.1, cellSize );
-
-					geometry.element( id.mul( 2 ) ).assign( vec4( position, radius ) );
-					geometry.element( id.mul( 2 ).add( 1 ) ).assign( vec4( normal, frame ) );
-
 					const gathered = textureLoad( coverageTexture, best ).toVar();
-					const luminance = dot( gathered.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
 
-					light.element( id.mul( 2 ) ).assign( vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
-					light.element( id.mul( 2 ).add( 1 ) ).assign( vec4( gathered.rgb, luminance ) );
+					allocate( position, normal, position.distance( cameraPosition ).mul( surfelSize ).clamp( 0.1, cellSize ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
 
 				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
 
 				// Integrate: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
 				// by the sun, with a shadow ray, and by the surfels around it, which adds a bounce per frame.
-				// A miss sees the sky
+				// A miss sees the sky. Where no surfels cover a hit, it may spawn one, so the light also bounces
+				// off what the camera has not seen
 
 				const { raycastFirstHit, raycastAnyHit, sampleTrianglePoint } = bvh.fns;
 
@@ -665,7 +677,7 @@
 
 				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' );
 
-				const gatherBounce = createGather( light );
+				const gatherBounce = createGather( geometry, light );
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
 				const luminance = ( color ) => dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
@@ -673,11 +685,18 @@
 				const integrate = Fn( () => {
 
 					const id = instanceIndex.mul( 2 ).toVar();
-					const surfel = geometryRead.element( id ).toVar();
+					const surfel = geometry.element( id ).toVar();
 
 					If( surfel.w.lessThanEqual( 0 ), () => Return() );
 
-					const normal = geometryRead.element( id.add( 1 ) ).xyz.toVar();
+					// the rays go to the surfels on screen and to the new ones, the others take turns
+
+					const lastSeen = geometry.element( id.add( 1 ) ).w;
+					const turn = instanceIndex.add( uint( frame ) ).mod( OFFSCREEN_INTERVAL ).equal( 0 );
+
+					If( frame.sub( lastSeen ).greaterThan( 2 ).and( light.element( id ).w.greaterThanEqual( 8 ) ).and( turn.not() ), () => Return() );
+
+					const normal = geometry.element( id.add( 1 ) ).xyz.toVar();
 					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
 					const bitangent = cross( normal, tangent ).toVar();
 					const origin = surfel.xyz.add( normal.mul( 0.02 ) ).toVar();
@@ -699,7 +718,14 @@
 							const shadingNormal = surfaceNormal( hit.xyz ).normalize().toVar();
 							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
 							const point = origin.add( direction.mul( hit.w ) ).add( hitNormal.mul( 0.02 ) ).toVar();
-							const incoming = gatherBounce( point, hitNormal ).rgb.toVar();
+							const bounce = gatherBounce( point, hitNormal ).toVar();
+							const incoming = bounce.rgb.toVar();
+
+							If( bounce.a.lessThan( HIT_COVERAGE ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inGrid( cellOf( point ) ) ), () => {
+
+								allocate( point, hitNormal, cellSize, vec4( 0 ) );
+
+							} );
 							const cosine = dot( hitNormal, sunDirectionNode ).toVar();
 
 							If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
@@ -883,7 +909,7 @@
 
 				if ( frameCount % 30 === 0 ) {
 
-					renderer.getArrayBufferAsync( counterAttribute ).then( ( buffer ) => alive = CAPACITY - new Int32Array( buffer )[ 0 ] );
+					renderer.getArrayBufferAsync( poolAttribute ).then( ( buffer ) => alive = CAPACITY - new Int32Array( buffer )[ CAPACITY ] );
 
 					status.textContent = `${ alive.toLocaleString() } of ${ CAPACITY.toLocaleString() } surfels`;
 

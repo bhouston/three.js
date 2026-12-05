@@ -19,7 +19,7 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Surfel Global Illumination</span>
 			</div>
 
-			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
+			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
 		</div>
 
 		<script type="importmap">
@@ -41,7 +41,7 @@
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
-			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
@@ -90,7 +90,7 @@
 
 			const params = { view: 'Beauty', surfelSize: 0.04, exposure: 0.6, azimuth: 206, altitude: 72 };
 
-			let camera, scene, renderer, renderPipeline, controls, status;
+			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0;
 
@@ -123,9 +123,12 @@
 
 				await renderer.init();
 
-				controls = new OrbitControls( camera, renderer.domElement );
-				controls.target.set( 0, 4, 0 );
-				controls.update();
+				timer = new THREE.Timer();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
 
 				status = document.getElementById( 'status' );
 
@@ -897,7 +900,10 @@
 
 			}
 
-			function animate() {
+			function animate( timestamp ) {
+
+				timer.update( timestamp );
+				controls.update( timer.getDelta() );
 
 				updateSun();
 

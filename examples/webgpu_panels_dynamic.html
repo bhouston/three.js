@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, attribute, builtinIndirectContext, cos, cross, cubeTexture, dot, hash, instanceIndex, mix, mrt, pass, screenUV, select, sin, storage, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, attribute, builtinIndirectContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, pass, positionView, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -60,25 +60,33 @@
 			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
 
 			// A panel is a rectangle along one of the six axis directions that the triangles facing it are
-			// projected onto. The triangles are grouped by their depth along the axis and by a tile across it
-
-			const SLAB = 0.5, TILE = 4;
+			// projected onto. Triangles that face the same direction and share a corner are of one panel
 
 			// The panels are packed into an atlas of this width, with texels of this size in the world
 
 			const ATLAS = 1024, TEXEL = 0.2;
 
-			// A texel is lit on one frame in this many, with a few rays, and averages them over at most this many updates
+			// A texel is lit on one frame in this many, with a few rays, and averages them over at most this many updates,
+			// or over a few while the light changes and during the first frames, when the bounces build up
 
-			const INTERVAL = 4, RAYS = 4, MAX_UPDATES = 256;
+			const INTERVAL = 4, RAYS = 4, MAX_UPDATES = 256, CHANGE_UPDATES = 8, WARM_UP = 96;
+
+			// The part of its sample that a texel takes from the texels beside it
+
+			const SHARE = 0.75;
+
+			// Final gather: a probe on every tile of this many pixels traces this many rays over its hemisphere,
+			// squared, and a pixel blends the probes around it with this part of every new frame
+
+			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBES = 65536, BLEND = 0.05;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', finalGather: true, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds;
-			let simulate, frameCount = 0;
+			let simulate, frameCount = 0, changed = 0;
 
 			const sunDirection = new THREE.Vector3();
 			const environmentSunDirection = new THREE.Vector3();
@@ -177,6 +185,7 @@
 
 				const gui = renderer.inspector.createParameters( 'Panel GI' );
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
+				gui.add( params, 'finalGather' ).name( 'Final Gather' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
 				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
@@ -191,7 +200,7 @@
 
 			// Places the panels and captures the surface into their texels: the scene as world space triangles
 			// with the place of each vertex in the atlas, and per texel the position, the normal and the albedo.
-			// ponytail: panels are axis aligned and surfaces that overlap within a slab share texels, fit
+			// ponytail: panels are axis aligned and surfaces of a panel that overlap along its axis share texels, fit
 			// oriented panels to clusters of the surface for more
 
 			function createPanels( root ) {
@@ -288,11 +297,20 @@
 
 				}
 
-				// Panels: a triangle goes to the panel of the axis its normal is closest to, of the slab of its
-				// depth and of the tile of its center
+				// Panels: a triangle faces the axis direction its normal is closest to, and the triangles that are
+				// joined by corners and face the same direction make a panel
 
-				const panels = new Map(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-				const panelOf = new Int32Array( count / 3 ).fill( - 1 );
+				const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+				const facing = new Int8Array( count / 3 ).fill( - 1 ), parent = new Int32Array( count / 3 ).map( ( value, i ) => i );
+				const corners = new Map();
+
+				const find = ( i ) => {
+
+					while ( parent[ i ] !== i ) i = parent[ i ] = parent[ parent[ i ] ];
+
+					return i;
+
+				};
 
 				for ( let t = 0; t < count / 3; t ++ ) {
 
@@ -305,20 +323,39 @@
 					if ( normal.lengthSq() === 0 ) continue;
 
 					const axis = Math.abs( normal.x ) > Math.abs( normal.y ) ? ( Math.abs( normal.x ) > Math.abs( normal.z ) ? 0 : 2 ) : ( Math.abs( normal.y ) > Math.abs( normal.z ) ? 1 : 2 );
-					const u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
-					const center = a.clone().add( b ).add( c ).divideScalar( 3 );
-					const key = `${ axis },${ normal.getComponent( axis ) > 0 },${ Math.floor( center.getComponent( axis ) / SLAB ) },${ Math.floor( center.getComponent( u ) / TILE ) },${ Math.floor( center.getComponent( v ) / TILE ) }`;
+
+					facing[ t ] = axis * 2 + ( normal.getComponent( axis ) > 0 ? 1 : 0 );
+
+					for ( const point of [ a, b, c ] ) {
+
+						const key = `${ facing[ t ] },${ Math.round( point.x * 1000 ) },${ Math.round( point.y * 1000 ) },${ Math.round( point.z * 1000 ) }`;
+
+						if ( corners.has( key ) ) parent[ find( t ) ] = find( corners.get( key ) ); else corners.set( key, t );
+
+					}
+
+				}
+
+				const panels = new Map(), panelOf = new Int32Array( count / 3 ).fill( - 1 );
+
+				for ( let t = 0; t < count / 3; t ++ ) {
+
+					if ( facing[ t ] === - 1 ) continue;
+
+					const key = find( t ), axis = facing[ t ] >> 1, u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
 
 					if ( ! panels.has( key ) ) panels.set( key, { id: panels.size, u, v, minU: Infinity, minV: Infinity, maxU: - Infinity, maxV: - Infinity, x: 0, y: 0, width: 0, height: 0 } );
 
 					const panel = panels.get( key );
 
-					for ( const point of [ a, b, c ] ) {
+					for ( let k = 0; k < 3; k ++ ) {
 
-						panel.minU = Math.min( panel.minU, point.getComponent( u ) );
-						panel.maxU = Math.max( panel.maxU, point.getComponent( u ) );
-						panel.minV = Math.min( panel.minV, point.getComponent( v ) );
-						panel.maxV = Math.max( panel.maxV, point.getComponent( v ) );
+						const pu = positions[ ( t * 3 + k ) * 3 + u ], pv = positions[ ( t * 3 + k ) * 3 + v ];
+
+						panel.minU = Math.min( panel.minU, pu );
+						panel.maxU = Math.max( panel.maxU, pu );
+						panel.minV = Math.min( panel.minV, pv );
+						panel.maxV = Math.max( panel.maxV, pv );
 
 					}
 
@@ -476,19 +513,19 @@
 			function setupPanels( { geometry, bvh, texels, height } ) {
 
 				// Surface cache: per texel the position, the normal and the albedo, then the mean of the indirect
-				// irradiance with its count of updates and its short mean, then the radiance that leaves the texel
+				// irradiance with its count of updates, then the radiance that leaves the texel
 
 				const TEXELS = ATLAS * height;
 
 				const surfaceAttribute = new THREE.StorageBufferAttribute( texels, 4 );
-				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 8 ), 4 );
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
 				const radianceAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
 
 				const surface = storage( surfaceAttribute, 'vec4' ).toReadOnly();
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
 				const radiance = storage( radianceAttribute, 'vec4' ), radianceRead = storage( radianceAttribute, 'vec4' ).toReadOnly();
 
-				const frame = uniform( 0 );
+				const frame = uniform( 0 ), reset = uniform( false, 'bool' );
 
 				const texelOf = ( place ) => uint( place.y ).mul( ATLAS ).add( uint( place.x ) );
 
@@ -543,7 +580,6 @@
 
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
-				const luminance = ( color ) => dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
 
 				const integrate = Fn( () => {
 
@@ -599,91 +635,299 @@
 
 					} );
 
-					// Two moving averages: where the short one leaves the long one by more than the noise of
-					// the samples, the light has changed and the long one starts over
+					// the sample takes a part of the light of the texels beside it that are of the same surface,
+					// which settles the noise over a few texels
 
 					const sample = sum.mul( Math.PI / RAYS ).toVar();
-					const mean = light.element( texel.mul( 2 ) ).toVar(), short = light.element( texel.mul( 2 ).add( 1 ) ).toVar();
-					const count = mean.w.toVar();
-					const shortMean = mix( short.rgb, sample, select( count.equal( 0 ), 1, 0.15 ) ).toVar();
-					const deviation = mix( short.w, luminance( sample ).sub( luminance( short.rgb ) ).abs(), 0.15 ).toVar();
+					const beside = vec4( 0 ).toVar();
 
-					If( luminance( shortMean ).sub( luminance( mean.rgb ) ).abs().greaterThan( deviation.mul( 1.5 ) ), () => {
+					for ( const step of [ 1, ATLAS ] ) {
 
-						count.assign( count.min( 8 ) );
+						for ( const other of [ texel.add( step ), texel.sub( step ) ] ) {
+
+							const id = other.min( uint( TEXELS - 1 ) ).toVar();
+							const otherPosition = surface.element( id.mul( 3 ) ).toVar();
+							const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( 3 ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
+							const otherLight = light.element( id ).toVar();
+
+							If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
+
+								beside.addAssign( vec4( otherLight.rgb, 1 ) );
+
+							} );
+
+						}
+
+					}
+
+					If( beside.a.greaterThan( 0 ), () => {
+
+						sample.assign( mix( sample, beside.rgb.div( beside.a ), SHARE ) );
 
 					} );
 
+					// the mean of the samples, of the last few while the light changes
+
+					const mean = light.element( texel ).toVar();
+					const count = select( reset, mean.w.min( CHANGE_UPDATES ), mean.w ).toVar();
 					const irradiance = mix( mean.rgb, sample, count.add( 1 ).reciprocal() ).toVar();
 
-					light.element( texel.mul( 2 ) ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
-					light.element( texel.mul( 2 ).add( 1 ) ).assign( vec4( shortMean, deviation ) );
+					light.element( texel ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
 					radiance.element( texel ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ), 1 ) );
 
 				} )().compute( Math.ceil( TEXELS / INTERVAL ) ).setName( 'Panel Light' );
 
-				simulate = () => {
+				// Screen: the triangles are drawn with their place in the atlas, their panel and their distance to the
+				// camera, which finds the texels and the position of each pixel
 
-					frame.value = frameCount ++;
-
-					renderer.compute( integrate );
-					renderPipeline.render();
-
-				};
-
-				// Screen: the triangles are drawn with their place in the atlas, which finds the texels of each pixel
+				const lookupMaterial = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } );
+				lookupMaterial.fragmentNode = vec4( attribute( 'atlas', 'vec3' ), positionView.length() );
 
 				const lookupScene = new THREE.Scene();
-				lookupScene.add( new THREE.Mesh( geometry, new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } ) ) );
+				lookupScene.add( new THREE.Mesh( geometry, lookupMaterial ) );
 
-				const lookup = pass( lookupScene, camera, { samples: 0 } );
-				lookup.name = 'Panel Lookup';
-				lookup.setMRT( mrt( { output: vec4( attribute( 'atlas', 'vec3' ), 1 ) } ) );
+				const lookupTarget = new THREE.RenderTarget( 1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture() } );
+				const lookupTexture = texture( lookupTarget.texture ), lookupDepth = texture( lookupTarget.depthTexture );
 
-				const lookupTexture = lookup.getTexture( 'output' );
-				lookupTexture.type = THREE.FloatType;
-				lookupTexture.minFilter = lookupTexture.magFilter = THREE.NearestFilter;
+				const screenSize = uniform( new THREE.Vector2( 1, 1 ) ), probeJitter = uniform( new THREE.Vector2() );
+				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
+				const cameraPosition = uniform( camera.position );
 
-				const lookupDepth = lookup.getTextureNode( 'depth' );
-				const place = lookup.getTextureNode( 'output' ).sample( screenUV );
-				const covered = lookupDepth.sample( screenUV ).r.lessThan( 1 ).and( place.x.greaterThanEqual( 0 ) );
+				// the world position of a pixel from its distance to the camera
 
-				// the irradiance of the four texels around the pixel that are lit, with one in alpha where there are any
+				const worldPosition = ( coordinate, distance ) => cameraPosition.add( cameraWorld.mul( vec4( getViewPosition( coordinate, 0.5, projectionInverse ).normalize(), 0 ) ).xyz.mul( distance ) );
 
-				const gather = Fn( () => {
+				// Probes: one pixel of each tile, another every frame, traces rays over its hemisphere and keeps
+				// what they see as spherical harmonics of two bands, per channel, behind its position and normal
 
+				const probeAttribute = new THREE.StorageBufferAttribute( new Float32Array( MAX_PROBES * 20 ), 4 );
+				const probes = storage( probeAttribute, 'vec4' ), probesRead = storage( probeAttribute, 'vec4' ).toReadOnly();
+
+				const probeGrid = () => ivec2( screenSize.add( PROBE_TILE - 1 ).div( PROBE_TILE ) );
+
+				const traceProbes = Fn( () => {
+
+					const grid = probeGrid().toVar();
+					const tile = ivec2( int( instanceIndex ).mod( grid.x ), int( instanceIndex ).div( grid.x ) ).toVar();
+
+					If( tile.y.greaterThanEqual( grid.y ), () => Return() );
+
+					const id = instanceIndex.mul( 5 ).toVar();
+					const pixel = tile.mul( PROBE_TILE ).add( ivec2( probeJitter ) ).min( ivec2( screenSize ).sub( 1 ) ).toVar();
+					const place = textureLoad( lookupTexture, pixel ).toVar();
+
+					probes.element( id ).assign( vec4( 0 ) );
+
+					If( place.w.equal( 0 ).or( place.x.lessThan( 0 ) ), () => Return() );
+
+					const normal = surface.element( texelOf( place.xy ).mul( 3 ).add( 1 ) ).xyz.toVar();
+
+					// a texel that no triangle was captured into has no normal
+
+					If( dot( normal, normal ).lessThan( 0.5 ), () => Return() );
+
+					const position = worldPosition( vec2( pixel ).add( 0.5 ).div( screenSize ), place.w ).toVar();
+					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const bitangent = cross( normal, tangent ).toVar();
+					const origin = position.add( normal.mul( 0.02 ) ).toVar();
+
+					const red = vec4( 0 ).toVar( 'red' ), green = vec4( 0 ).toVar( 'green' ), blue = vec4( 0 ).toVar( 'blue' );
+
+					Loop( PROBE_RAYS * PROBE_RAYS, ( { i } ) => {
+
+						// a ray in each cell of the square that maps to the hemisphere, evenly
+
+						const seed = instanceIndex.mul( PROBE_RAYS * PROBE_RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+						const u = hash( seed ).add( i.mod( PROBE_RAYS ) ).div( PROBE_RAYS ).toVar();
+						const angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).add( i.div( PROBE_RAYS ) ).mul( Math.PI * 2 / PROBE_RAYS ).toVar();
+						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.mul( u ).oneMinus().sqrt() ).add( normal.mul( u ) ).normalize().toVar();
+						const hit = trace( origin, direction ).toVar();
+						const seen = vec3( 0, 0, 0 ).toVar( 'seen' );
+
+						If( hit.z.equal( 0 ), () => {
+
+							seen.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+
+						} ).ElseIf( hit.x.greaterThanEqual( 0 ), () => {
+
+							const hitTexel = texelOf( hit.xy ).toVar();
+
+							If( dot( surface.element( hitTexel.mul( 3 ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
+
+								seen.assign( radianceRead.element( hitTexel ).rgb );
+
+							} );
+
+						} );
+
+						const basis = vec4( 0.282095, direction.mul( 0.488603 ) ).toVar();
+
+						red.addAssign( basis.mul( seen.r ) );
+						green.addAssign( basis.mul( seen.g ) );
+						blue.addAssign( basis.mul( seen.b ) );
+
+					} );
+
+					const scale = Math.PI * 2 / ( PROBE_RAYS * PROBE_RAYS );
+
+					probes.element( id ).assign( vec4( position, 1 ) );
+					probes.element( id.add( 1 ) ).assign( vec4( normal, 0 ) );
+					probes.element( id.add( 2 ) ).assign( red.mul( scale ) );
+					probes.element( id.add( 3 ) ).assign( green.mul( scale ) );
+					probes.element( id.add( 4 ) ).assign( blue.mul( scale ) );
+
+				} )().compute( MAX_PROBES ).setName( 'Panel Probes' );
+
+				// Gather: a pixel takes the irradiance of the four probes around it that are of its plane, for
+				// its own normal, and blends it into that of the frames before, which it finds by its position.
+				// Where it has no probes it takes the irradiance of the four texels around it
+
+				const finalGather = uniform( true, 'bool' ), blend = uniform( BLEND );
+				const previousViewProjection = uniform( new THREE.Matrix4() ), previousCameraPosition = uniform( new THREE.Vector3() );
+
+				const gatherTargets = [ 0, 1 ].map( () => new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType } ) );
+				const history = texture( gatherTargets[ 0 ].texture ), gathered = texture( gatherTargets[ 1 ].texture );
+
+				const gatherMaterial = new THREE.NodeMaterial();
+
+				gatherMaterial.fragmentNode = Fn( () => {
+
+					const place = lookupTexture.sample( uv() ).toVar();
 					const result = vec4( 0 ).toVar();
 
-					If( covered, () => {
+					If( place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) ), () => {
 
+						const position = worldPosition( uv(), place.w ).toVar();
+						const normal = surface.element( texelOf( place.xy ).mul( 3 ).add( 1 ) ).xyz.toVar();
+
+						// the texels
+
+						const cache = vec4( 0 ).toVar( 'cache' );
 						const corner = place.xy.sub( 0.5 ).floor().toVar(), fraction = place.xy.sub( 0.5 ).fract().toVar();
 
 						for ( let i = 0; i < 4; i ++ ) {
 
 							const x = i & 1, y = i >> 1;
-							const tap = corner.add( vec2( x, y ) ).max( 0 ).toVar();
-							const irradiance = lightRead.element( texelOf( tap ).mul( 2 ) ).toVar();
+							const irradiance = lightRead.element( texelOf( corner.add( vec2( x, y ) ).max( 0 ) ) ).toVar();
 							const weight = ( x === 1 ? fraction.x : fraction.x.oneMinus() ).mul( y === 1 ? fraction.y : fraction.y.oneMinus() ).add( 1e-3 ).mul( irradiance.w.min( 1 ) );
 
-							result.addAssign( vec4( irradiance.rgb.mul( weight ), weight ) );
+							cache.addAssign( vec4( irradiance.rgb.mul( weight ), weight ) );
 
 						}
 
-						result.assign( vec4( result.rgb.div( result.a.max( 1e-6 ) ), result.a.greaterThan( 0 ) ) );
+						const irradiance = cache.rgb.div( cache.a.max( 1e-6 ) ).toVar();
+
+						// the probes
+
+						If( finalGather, () => {
+
+							const grid = probeGrid().toVar();
+							const cell = uv().mul( screenSize ).sub( 0.5 ).sub( probeJitter ).div( PROBE_TILE ).toVar();
+							const tolerance = place.w.mul( 0.02 ).add( 0.02 );
+							const sum = vec4( 0 ).toVar( 'sum' );
+
+							for ( let i = 0; i < 4; i ++ ) {
+
+								const x = i & 1, y = i >> 1;
+								const tile = ivec2( cell.floor() ).add( ivec2( x, y ) ).clamp( ivec2( 0 ), grid.sub( 1 ) ).toVar();
+								const id = uint( tile.y.mul( grid.x ).add( tile.x ) ).mul( 5 ).toVar();
+								const probe = probesRead.element( id ).toVar();
+								const plane = dot( probe.xyz.sub( position ), normal ).div( tolerance );
+								const facing = dot( probesRead.element( id.add( 1 ) ).xyz, normal ).max( 0 ).pow2().pow2();
+								const weight = ( x === 1 ? cell.x.fract() : cell.x.fract().oneMinus() ).mul( y === 1 ? cell.y.fract() : cell.y.fract().oneMinus() ).add( 1e-3 ).mul( probe.w ).mul( facing ).mul( plane.mul( plane ).negate().exp() ).toVar();
+
+								// the irradiance of the bands for the normal of the pixel
+
+								const band = vec4( Math.PI * 0.282095, normal.mul( Math.PI * 2 / 3 * 0.488603 ) ).toVar();
+								const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 );
+
+								sum.addAssign( vec4( light.mul( weight ), weight ) );
+
+							}
+
+							irradiance.assign( mix( irradiance, sum.rgb.div( sum.a.max( 1e-6 ) ), sum.a.mul( 8 ).min( 1 ) ) );
+
+						} );
+
+						// the frames before, where the pixel was at the same distance to their camera
+
+						const clip = previousViewProjection.mul( vec4( position, 1 ) ).toVar();
+						const coordinate = vec2( clip.x, clip.y.negate() ).div( clip.w ).mul( 0.5 ).add( 0.5 ).toVar();
+						const before = history.sample( coordinate ).toVar();
+						const distance = position.distance( previousCameraPosition ).toVar();
+						const kept = clip.w.greaterThan( 0 ).and( max( coordinate.x.sub( 0.5 ).abs(), coordinate.y.sub( 0.5 ).abs() ).lessThan( 0.5 ) ).and( before.a.sub( distance ).abs().lessThan( distance.mul( 0.05 ).add( 0.05 ) ) );
+
+						result.assign( vec4( mix( irradiance, before.rgb, select( kept, blend.oneMinus(), 0 ) ), place.w ) );
 
 					} );
 
 					return result;
 
-				} )().toVar();
+				} )();
+
+				const gatherMesh = new THREE.QuadMesh( gatherMaterial );
+				const size = new THREE.Vector2();
+
+				let rendererState, jitter = 1;
+
+				simulate = () => {
+
+					reset.value = frameCount < WARM_UP || changed > 0;
+					changed = Math.max( changed - 1, 0 );
+
+					frame.value = frameCount ++;
+
+					finalGather.value = params.finalGather;
+					blend.value = reset.value ? 0.3 : BLEND;
+
+					// another pixel of the tiles every frame
+
+					jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
+					probeJitter.value.set( ( jitter >>> 8 ) % PROBE_TILE, ( jitter >>> 16 ) % PROBE_TILE );
+
+					renderer.getDrawingBufferSize( size );
+					screenSize.value.copy( size );
+
+					lookupTarget.setSize( size.x, size.y );
+					gatherTargets.forEach( ( target ) => target.setSize( size.x, size.y ) );
+
+					rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
+
+					renderer.setClearColor( 0x000000, 0 );
+					renderer.setRenderTarget( lookupTarget );
+					renderer.render( lookupScene, camera );
+
+					renderer.compute( [ integrate, traceProbes ] );
+
+					// the frame before is read while this one is written
+
+					gatherTargets.reverse();
+					history.value = gatherTargets[ 0 ].texture;
+					gathered.value = gatherTargets[ 1 ].texture;
+
+					renderer.setRenderTarget( gatherTargets[ 1 ] );
+					gatherMesh.render( renderer );
+
+					THREE.RendererUtils.restoreRendererState( renderer, rendererState );
+
+					renderPipeline.render();
+
+					previousViewProjection.value.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
+					previousCameraPosition.value.copy( camera.position );
+
+				};
 
 				// Views
 
 				// The panels replace the diffuse light of the environment, and its reflections as if they were
-				// rough. Ambient occlusion adds the detail that is below the size of a texel
+				// rough. Ambient occlusion adds the detail that is below the size of a tile of the probes
+
+				const place = lookupTexture.sample( screenUV );
+				const covered = place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
+				const gather = gathered.sample( screenUV );
 
 				const occlusion = ao( lookupDepth, null, camera ).getTextureNode().sample( screenUV ).r;
-				const amount = gather.a.mul( giAmount );
+				const amount = gather.a.greaterThan( 0 ).select( giAmount, 0 );
 
 				const beauty = pass( scene, camera );
 				beauty.contextNode = builtinIndirectContext( {
@@ -727,6 +971,10 @@
 				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
 				sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );
 				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
+
+				// every texel has to see the new light
+
+				if ( sky.sunPosition.value.equals( sunDirection ) === false ) changed = INTERVAL * 2;
 
 				sky.sunPosition.value.copy( sunDirection );
 

@@ -485,6 +485,24 @@ class VXGIVolume {
 	}
 
 	/**
+	 * Returns the world space bounds of a clipmap level.
+	 *
+	 * @param {number} level - The clipmap level.
+	 * @param {Box3} target - The target box.
+	 * @return {Box3} The bounds of the level.
+	 */
+	getLevelBounds( level, target ) {
+
+		const size = this.voxelSize * 2 ** level;
+
+		target.min.copy( this._origins[ level ] ).multiplyScalar( size );
+		target.max.copy( this._origins[ level ] ).addScalar( this.resolution ).multiplyScalar( size );
+
+		return target;
+
+	}
+
+	/**
 	 * Frees internal resources.
 	 */
 	dispose() {

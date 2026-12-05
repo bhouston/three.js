@@ -398,7 +398,7 @@ class NodeMaterialObserver {
 
 		// context
 
-		if ( builder.context.modelViewMatrix || builder.context.modelNormalViewMatrix || builder.context.getAO || builder.context.getShadow || builder.context.indirectSpecular || builder.context.indirectDiffuse )
+		if ( builder.context.modelViewMatrix || builder.context.modelNormalViewMatrix || builder.context.ao || builder.context.shadow || builder.context.indirectSpecular || builder.context.indirectDiffuse )
 			return true;
 
 		return false;

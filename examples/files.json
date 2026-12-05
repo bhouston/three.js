@@ -505,6 +505,7 @@
 		"webgpu_storage_buffer",
 		"webgpu_struct_drawindirect",
 		"webgpu_surfels",
+		"webgpu_surfels_dynamic",
 		"webgpu_test_memory",
 		"webgpu_texturegather",
 		"webgpu_texturegrad",

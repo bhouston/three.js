@@ -92,11 +92,12 @@
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, finalGather: true, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
-			let sky, sun, cubeCamera, bounds, panelRoot, emitter, disposePanels;
-			const capturedMeshes = new Map();
+			let sky, sun, cubeCamera, bounds, panelRoot, emitter, panelCache;
+			let capturedMeshes = new Map();
+			const atlasStats = { packed: 0, occupied: 0, preserved: 0, updated: 0, dirty: 0, visible: 0 };
 			let simulate, frameCount = 0;
 
 			const sunDirection = new THREE.Vector3();
@@ -212,6 +213,7 @@
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
+				gui.add( params, 'atlasUpdateBudget', { Legacy: 0, '8K': 8192, '16K': 16384, '32K': 32768, '64K': 65536, '128K': 131072 } ).name( 'Atlas Texel Budget' );
 				gui.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
 				gui.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
 				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
@@ -246,8 +248,20 @@
 
 			const attributeVersion = ( attribute ) => attribute?.isInterleavedBufferAttribute ? attribute.data.version : attribute?.version;
 
-			// World-space geometry, atlas coordinates, and the BVH must be refreshed together.
-			// Changing the geometry also invalidates the accumulated light and screen history.
+			function needsCapture( mesh, previous ) {
+
+				const geometry = mesh.geometry;
+				const position = geometry.getAttribute( 'position' ), normal = geometry.getAttribute( 'normal' );
+				const uv = geometry.getAttribute( 'uv' ), index = geometry.getIndex();
+
+				return previous === undefined || previous.geometry !== geometry || previous.material !== mesh.material ||
+					! previous.matrix.equals( mesh.matrixWorld ) ||
+					previous.position !== position || previous.positionVersion !== attributeVersion( position ) ||
+					previous.normal !== normal || previous.normalVersion !== attributeVersion( normal ) ||
+					previous.uv !== uv || previous.uvVersion !== attributeVersion( uv ) ||
+					previous.index !== index || previous.indexVersion !== attributeVersion( index );
+
+			}
 
 			function updatePanels() {
 
@@ -260,36 +274,23 @@
 					if ( ! mesh.isMesh ) return;
 
 					count ++;
-
-					const geometry = mesh.geometry;
-					const position = geometry.getAttribute( 'position' );
-					const normal = geometry.getAttribute( 'normal' );
-					const uv = geometry.getAttribute( 'uv' );
-					const index = geometry.getIndex();
-					const previous = capturedMeshes.get( mesh );
-
-					if ( previous === undefined || previous.geometry !== geometry || previous.material !== mesh.material ||
-						! previous.matrix.equals( mesh.matrixWorld ) ||
-						previous.position !== position || previous.positionVersion !== attributeVersion( position ) ||
-						previous.normal !== normal || previous.normalVersion !== attributeVersion( normal ) ||
-						previous.uv !== uv || previous.uvVersion !== attributeVersion( uv ) ||
-						previous.index !== index || previous.indexVersion !== attributeVersion( index ) ) {
-
-						dirty = true;
-
-					}
+					dirty ||= needsCapture( mesh, capturedMeshes.get( mesh ) );
 
 				} );
 
 				if ( ! dirty && count === capturedMeshes.size ) return;
 
 				const panels = createPanels( panelRoot );
+				const previous = panelCache;
 
-				disposePanels?.();
-				disposePanels = setupPanels( panels );
+				// A changed mesh can affect lighting elsewhere. Reuse unedited chart data as
+				// a starting point with a fresh light revision, and discard screen history.
+				if ( previous !== undefined ) lightRevision.value ++;
+				panelCache = setupPanels( panels, previous );
+				previous?.dispose();
 				frameCount = 0;
 
-				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.used.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
+				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.occupied.length.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
 
 			}
 
@@ -367,7 +368,7 @@
 
 				let count = 0;
 
-				capturedMeshes.clear();
+				const nextMeshes = new Map();
 				root.traverseVisible( ( object ) => {
 
 					if ( object.isMesh ) {
@@ -381,6 +382,7 @@
 
 				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), uvs = new Float32Array( count * 2 );
 				const atlas = new Float32Array( count * 3 ).fill( - 1 ), materials = [];
+				const triangleKeys = [], changedTriangles = new Uint8Array( count / 3 );
 				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
 
 				let offset = 0;
@@ -389,7 +391,8 @@
 
 					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
 					const uv = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
-					capturedMeshes.set( mesh, {
+					const changed = needsCapture( mesh, capturedMeshes.get( mesh ) );
+					nextMeshes.set( mesh, {
 						geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld.clone(),
 						position, positionVersion: attributeVersion( position ), normal, normalVersion: attributeVersion( normal ),
 						uv, uvVersion: attributeVersion( uv ), index, indexVersion: attributeVersion( index )
@@ -414,7 +417,13 @@
 
 						}
 
-						if ( i % 3 === 0 ) materials.push( sampler );
+						if ( i % 3 === 0 ) {
+
+							changedTriangles[ materials.length ] = changed;
+							triangleKeys.push( `${ mesh.id }:${ i / 3 }` );
+							materials.push( sampler );
+
+						}
 
 					}
 
@@ -558,7 +567,7 @@
 
 						if ( panel === undefined ) {
 
-							panel = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0 };
+							panel = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0, members: [], dirty: false };
 							list.push( panel );
 							charts.push( panel );
 
@@ -569,6 +578,8 @@
 						panel.minV = Math.min( panel.minV, minV );
 						panel.maxV = Math.max( panel.maxV, maxV );
 						panelOf[ t ] = panel.id;
+						panel.members.push( triangleKeys[ t ] );
+						panel.dirty ||= changedTriangles[ t ] !== 0;
 
 					}
 
@@ -622,7 +633,11 @@
 				// Capture: the triangles are rasterized into the atlas. A texel that a triangle only touches takes the
 				// closest point of it, so the texels along the borders of a panel are filled as well
 
-				const texels = new Float32Array( ATLAS * height * SURFACE_STRIDE * 4 ), inside = new Uint8Array( ATLAS * height );
+				const texelCount = ATLAS * height;
+				// Pack the uploaded schedule behind the surface properties to stay within the
+				// eight compute storage bindings already used by the integrator.
+				const scheduleSize = Math.ceil( Math.ceil( texelCount / INTERVAL ) / 4 ) * 4;
+				const texels = new Float32Array( texelCount * SURFACE_STRIDE * 4 + scheduleSize ), inside = new Uint8Array( texelCount );
 				const weights = [ 0, 0, 0 ];
 
 				let used = 0;
@@ -708,6 +723,40 @@
 
 				}
 
+				const occupied = new Uint32Array( used );
+				const charts = new Map();
+				let cursor = 0;
+
+				for ( const panel of list ) {
+
+					const { x, y, width, height, dirty } = panel;
+					const bounds = new THREE.Box3();
+					const start = cursor;
+
+					for ( let row = y; row < y + height; row ++ ) {
+
+						for ( let column = x; column < x + width; column ++ ) {
+
+							const id = row * ATLAS + column;
+							const offset = id * SURFACE_STRIDE * 4;
+
+							if ( texels[ offset + 3 ] === 0 ) continue;
+
+							occupied[ cursor ++ ] = id;
+							bounds.expandByPoint( vertex.fromArray( texels, offset ) );
+
+						}
+
+					}
+
+					if ( cursor === start ) continue;
+
+					const key = panel.members.join( ',' );
+					const indices = occupied.subarray( start, cursor );
+					charts.set( key, { x, y, width, height, bounds, dirty, indices } );
+
+				}
+
 				const geometry = new THREE.BufferGeometry();
 				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
 				geometry.setAttribute( 'atlas', new THREE.BufferAttribute( atlas, 3 ) );
@@ -716,11 +765,13 @@
 				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
 				bvh.update();
 
-				return { geometry, bvh, texels, height, used, count: list.length };
+				capturedMeshes = nextMeshes;
+
+				return { geometry, bvh, texels, height, occupied, charts, count: list.length };
 
 			}
 
-			function setupPanels( { geometry, bvh, texels, height } ) {
+			function setupPanels( { geometry, bvh, texels, height, occupied, charts }, previous ) {
 
 				// Each texel stores its surface properties, accumulated indirect irradiance, and outgoing radiance.
 
@@ -752,6 +803,188 @@
 				const staged = storage( stagedAttribute, 'vec4' ), stagedRead = storage( stagedAttribute, 'vec4' ).toReadOnly();
 
 				const frame = uniform( 0 );
+				const legacyAtlas = uniform( false, 'bool' ), atlasUpdateCount = uniform( 0, 'uint' );
+				const scheduleOffset = TEXELS * SURFACE_STRIDE;
+				const schedule = texels.subarray( scheduleOffset * 4 );
+
+				atlasStats.packed = TEXELS;
+				atlasStats.occupied = occupied.length;
+				atlasStats.preserved = 0;
+
+				const dirty = new Uint32Array( occupied.length );
+				let dirtyCount = 0;
+
+				for ( const [ key, chart ] of charts ) {
+
+					const old = previous?.charts.get( key );
+
+					if ( chart.dirty || old === undefined || chart.width !== old.width || chart.height !== old.height ) {
+
+						dirty.set( chart.indices, dirtyCount );
+						dirtyCount += chart.indices.length;
+
+					}
+
+				}
+
+				if ( previous !== undefined && dirtyCount < occupied.length ) {
+
+					const pairs = new Uint32Array( ( occupied.length - dirtyCount ) * 2 );
+					let count = 0;
+
+					for ( const [ key, chart ] of charts ) {
+
+						const old = previous.charts.get( key );
+
+						if ( chart.dirty || old === undefined || chart.width !== old.width || chart.height !== old.height ) continue;
+
+						const offset = ( old.y - chart.y ) * ATLAS + old.x - chart.x;
+
+						for ( const next of chart.indices ) {
+
+							const source = next + offset;
+
+							if ( previous.texels[ source * SURFACE_STRIDE * 4 + 3 ] === 0 ) {
+
+								dirty[ dirtyCount ++ ] = next;
+								continue;
+
+							}
+
+							pairs[ count * 2 ] = source;
+							pairs[ count * 2 + 1 ] = next;
+							count ++;
+
+						}
+
+					}
+
+					if ( count > 0 ) {
+
+						const pairAttribute = new THREE.StorageBufferAttribute( pairs.subarray( 0, count * 2 ), 2 );
+						const pair = storage( pairAttribute, 'uvec2' ).toReadOnly();
+						const transfer = Fn( () => {
+
+							const mapping = pair.element( instanceIndex ).toVar();
+							const source = mapping.x.mul( 2 ), target = mapping.y.mul( 2 );
+
+							light.element( target ).assign( previous.lightRead.element( source ) );
+							light.element( target.add( 1 ) ).assign( previous.lightRead.element( source.add( 1 ) ) );
+							radiance.element( mapping.y ).assign( previous.radianceRead.element( mapping.x ) );
+
+						} )().compute( count ).setName( 'Restore panel light' );
+
+						renderer.compute( transfer );
+						transfer.dispose();
+						pairAttribute.dispose();
+						atlasStats.preserved = count;
+
+					}
+
+				}
+
+				const inFrustum = new Uint32Array( occupied.length ), scheduled = new Uint32Array( TEXELS );
+				const viewProjection = new THREE.Matrix4(), previousViewProjection = new THREE.Matrix4();
+				const frustum = new THREE.Frustum();
+				const legacyCounts = new Uint32Array( INTERVAL );
+				let epoch = 0, cursor = 0, visibleCursor = 0, visibleCount = 0, dirtyCursor = 0;
+				let scheduledCount = 0;
+
+				for ( const index of occupied ) legacyCounts[ index % INTERVAL ] ++;
+
+				function enqueue( texel ) {
+
+					if ( scheduled[ texel ] === epoch ) return;
+
+					scheduled[ texel ] = epoch;
+					schedule[ scheduledCount ++ ] = texel;
+
+				}
+
+				function scheduleAtlas() {
+
+					legacyAtlas.value = params.atlasUpdateBudget === 0;
+					atlasStats.dirty = 0;
+					atlasStats.visible = 0;
+
+					if ( legacyAtlas.value ) {
+
+						atlasUpdateCount.value = UPDATE_COUNT;
+						atlasStats.updated = legacyCounts[ frame.value % INTERVAL ];
+						return;
+
+					}
+
+					const cap = Math.min( Math.ceil( occupied.length / INTERVAL ), params.atlasUpdateBudget );
+					camera.updateMatrixWorld();
+					viewProjection.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
+
+					if ( ! previousViewProjection.equals( viewProjection ) ) {
+
+						previousViewProjection.copy( viewProjection );
+						frustum.setFromProjectionMatrix( viewProjection, camera.coordinateSystem, camera.reversedDepth );
+						visibleCount = 0;
+
+						for ( const chart of charts.values() ) {
+
+							if ( ! frustum.intersectsBox( chart.bounds ) ) continue;
+
+							inFrustum.set( chart.indices, visibleCount );
+							visibleCount += chart.indices.length;
+
+						}
+
+						visibleCursor = visibleCount > 0 ? visibleCursor % visibleCount : 0;
+
+					}
+
+					epoch ++;
+					scheduledCount = 0;
+					// Round-robin slots guarantee that off-screen surfaces keep receiving bounces.
+					const fair = Math.ceil( cap / 2 );
+
+					while ( scheduledCount < fair ) {
+
+						enqueue( occupied[ cursor ] );
+						cursor = ( cursor + 1 ) % occupied.length;
+
+					}
+
+					// Give newly captured texels their first update promptly. Both priority lists
+					// share the remaining slots and skip anything selected by the fair pass.
+					const dirtyLimit = fair + Math.ceil( ( cap - fair ) / 2 );
+
+					while ( dirtyCursor < dirtyCount && scheduledCount < dirtyLimit ) {
+
+						enqueue( dirty[ dirtyCursor ++ ] );
+
+					}
+
+					atlasStats.dirty = scheduledCount - fair;
+					const beforeVisible = scheduledCount;
+
+					for ( let i = 0; i < visibleCount && scheduledCount < cap; i ++ ) {
+
+						enqueue( inFrustum[ visibleCursor ] );
+						visibleCursor = ( visibleCursor + 1 ) % visibleCount;
+
+					}
+
+					atlasStats.visible = scheduledCount - beforeVisible;
+
+					while ( scheduledCount < cap ) {
+
+						enqueue( occupied[ cursor ] );
+						cursor = ( cursor + 1 ) % occupied.length;
+
+					}
+
+					surfaceAttribute.addUpdateRange( scheduleOffset * 4, scheduledCount );
+					surfaceAttribute.needsUpdate = true;
+					atlasUpdateCount.value = scheduledCount;
+					atlasStats.updated = scheduledCount;
+
+				}
 
 				const texelOf = ( place ) => uint( place.y ).mul( ATLAS ).add( uint( place.x ) );
 
@@ -824,9 +1057,14 @@
 				} ) : [];
 
 
-				const updateTexel = () => instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) );
+				const updateTexel = () => select( legacyAtlas,
+					instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) ),
+					uint( surface.element( uint( scheduleOffset ).add( instanceIndex.div( 4 ) ) ).element( instanceIndex.mod( 4 ) ) )
+				);
 
 				const integrate = Fn( () => {
+
+					If( instanceIndex.greaterThanEqual( atlasUpdateCount ), () => Return() );
 
 					const texel = updateTexel().toVar();
 
@@ -969,11 +1207,13 @@
 					staged.element( update.add( 1 ) ).assign( vec4( shortMean, variance ) );
 					staged.element( update.add( 2 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ).add( surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
 
-				} )().compute( UPDATE_COUNT ).setName( 'Panel light' );
+				} )().computeKernel().setName( 'Panel light' );
 
 				// Complete all cache reads before publishing the updates from this phase.
 
 				const publish = Fn( () => {
+
+					If( instanceIndex.greaterThanEqual( atlasUpdateCount ), () => Return() );
 
 					const texel = updateTexel().toVar();
 
@@ -987,7 +1227,7 @@
 					light.element( history.add( 1 ) ).assign( stagedRead.element( update.add( 1 ) ) );
 					radiance.element( texel ).assign( stagedRead.element( update.add( 2 ) ) );
 
-				} )().compute( UPDATE_COUNT ).setName( 'Publish panel light' );
+				} )().computeKernel().setName( 'Publish panel light' );
 
 				const updatePanels = [ integrate, publish ];
 
@@ -1374,7 +1614,8 @@
 
 						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
 
-						renderer.compute( updatePanels );
+						scheduleAtlas();
+						renderer.compute( updatePanels, atlasUpdateCount.value );
 
 						if ( finalGather.value ) {
 
@@ -1502,13 +1743,15 @@
 				const pipeline = renderPipeline = new THREE.RenderPipeline( renderer );
 				pipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
 
-				return () => {
+				const dispose = () => {
 
 					for ( const resource of [ pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
 						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updatePanels, traceProbes,
 						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter ] ) resource.dispose();
 
 				};
+
+				return { charts, texels, lightRead, radianceRead, dispose };
 
 			}
 

@@ -34,7 +34,15 @@
 					"three/webgpu": "../build/three.webgpu.js",
 					"three/tsl": "../build/three.tsl.js",
 					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js",
 					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
 				}
 			}
 		</script>
@@ -50,6 +58,7 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
@@ -98,7 +107,7 @@
 
 			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
-			let camera, scene, renderer, renderPipeline, controls, timer, status;
+			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
 			let sky, sun, cubeCamera, bounds, panelRoot, emitter, panelCache, fixtureLights;
 			let capturedMeshes = new Map();
 			const atlasStats = { packed: 0, occupied: 0, preserved: 0, updated: 0, dirty: 0, visible: 0 };
@@ -215,7 +224,7 @@
 				// GUI
 
 				const gui = renderer.inspector.createParameters( 'Panel GI' );
-				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
+				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
 				gui.add( params, 'atlasUpdateBudget', { Legacy: 0, '8K': 8192, '16K': 16384, '32K': 32768, '64K': 65536, '128K': 131072 } ).name( 'Atlas Texel Budget' );
@@ -244,6 +253,18 @@
 				gui.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
 
 				setView();
+
+				giReference = setupGIReference( {
+					renderer, camera, root: panelRoot, lights: [ sun ],
+					getEnvironment: () => fixtureScene ? null : cubeCamera.renderTarget.texture,
+					isBeauty: () => params.view === 'Beauty',
+					onEnable: () => {
+
+						params.view = 'Beauty';
+						setView();
+
+					}
+				} );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -1861,6 +1882,7 @@
 
 				updatePanels();
 				simulate();
+				giReference.update( params.emitter ? params.emitterOffset : '' );
 
 			}
 

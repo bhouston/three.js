@@ -32,7 +32,15 @@
 					"three": "../build/three.webgpu.js",
 					"three/webgpu": "../build/three.webgpu.js",
 					"three/tsl": "../build/three.tsl.js",
-					"three/addons/": "./jsm/"
+					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
 				}
 			}
 		</script>
@@ -52,13 +60,14 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
 			const preset = selectGIScene();
 			const fixtureScene = preset.id !== 'sponza';
 
-			let camera, scene, renderer, renderPipeline, controls, timer;
+			let camera, scene, renderer, renderPipeline, controls, timer, giReference;
 			let dirLight = null, sky = null, animateLight = null;
 
 			const sun = new THREE.Vector3();
@@ -295,8 +304,8 @@
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 
 				const effectFolder = gui.addFolder( 'Effect Settings' );
-				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
-				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
+				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing ).listen();
+				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing ).listen();
 				effectFolder.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
 				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
 
@@ -304,7 +313,7 @@
 				levelsHelper.visible = false;
 				scene.add( levelsHelper );
 
-				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' );
+				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' ).listen();
 
 				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
 
@@ -405,6 +414,21 @@
 
 				}
 
+				giReference = setupGIReference( {
+					renderer, camera, root: model, lights: [ dirLight ],
+					getEnvironment: () => fixtureScene ? null : skyTarget.texture,
+					isBeauty: () => params.output === types.Combined && params.debug === debugTypes.Off && ! levelsHelper.visible && ambientLight.intensity === 0,
+					onEnable: () => {
+
+						params.output = types.Combined;
+						params.debug = debugTypes.Off;
+						levelsHelper.visible = false;
+						ambientLight.intensity = 0;
+						updatePostprocessing();
+
+					}
+				} );
+
 				window.addEventListener( 'resize', onWindowResize );
 
 			}
@@ -423,9 +447,10 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( animateLight !== null ) animateLight( timestamp );
+				if ( animateLight !== null && ! giReference?.active ) animateLight( timestamp );
 
 				if ( renderPipeline ) renderPipeline.render();
+				giReference?.update();
 
 			}
 

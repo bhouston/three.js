@@ -34,7 +34,15 @@
 					"three/webgpu": "../build/three.webgpu.js",
 					"three/tsl": "../build/three.tsl.js",
 					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js",
 					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
 				}
 			}
 		</script>
@@ -50,6 +58,7 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -130,7 +139,7 @@
 
 			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, sampling: 'Guided', guideShare: GUIDE_SHARE, visibility: false, exposure: 0.6, azimuth: 206, altitude: 72, emissiveBounce: true };
 
-			let camera, scene, renderer, renderPipeline, controls, timer, status;
+			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
 
@@ -235,7 +244,7 @@
 				// GUI
 
 				const gui = renderer.inspector.createParameters( 'Surfel GI' );
-				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
+				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
 				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
@@ -279,6 +288,18 @@
 				}
 
 				setView();
+
+				giReference = setupGIReference( {
+					renderer, camera, root: root, lights: [ sun ],
+					getEnvironment: () => fixtureScene ? null : cubeCamera.renderTarget.texture,
+					isBeauty: () => params.view === 'Beauty',
+					onEnable: () => {
+
+						params.view = 'Beauty';
+						setView();
+
+					}
+				} );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -1628,6 +1649,7 @@
 				renderer.toneMappingExposure = params.exposure;
 
 				simulate();
+				giReference.update();
 
 				// the number of surfels in use, read back now and then
 

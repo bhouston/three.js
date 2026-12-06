@@ -1,10 +1,17 @@
 import { CanvasTarget, Color, Scene, Vector2 } from 'three/webgpu';
 
-export async function createGIPathTracer( renderer ) {
+/**
+ * Creates a progressive tracer for linear reference renders.
+ *
+ * @param {WebGPURenderer} renderer - The renderer to share with the GI example.
+ * @param {number} [maxBounces=16] - The maximum path depth.
+ * @return {Promise<WebGPUPathTracer>} The configured path tracer.
+ */
+export async function createGIPathTracer( renderer, maxBounces = 16 ) {
 
 	const { WebGPUPathTracer } = await import( 'three-gpu-pathtracer/webgpu' );
 	const tracer = new WebGPUPathTracer( renderer );
-	tracer.maxBounces = 16;
+	tracer.maxBounces = maxBounces;
 	tracer.dynamicLowRes = false;
 	tracer.renderDelay = 0;
 	tracer.renderToCanvas = false;
@@ -54,7 +61,14 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 	const target = new CanvasTarget( canvas );
 	const size = new Vector2();
 	const referenceCamera = camera.clone();
-	let tracer, pending = false, failed = false, sceneKey, hasSamples = false;
+	let tracer, pending = false, failed = false, sceneKey, sampleCount = 0;
+
+	function showSamples() {
+
+		const view = mode.value === 'split' ? 'GI left · Path trace right' : 'Path trace';
+		status.textContent = `${ view } · ${ Math.floor( sampleCount ) } spp`;
+
+	}
 
 	mode.addEventListener( 'change', () => {
 
@@ -65,7 +79,8 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 		samples.hidden = sampleLabel.hidden = ! enabled;
 		canvas.style.clipPath = mode.value === 'split' ? 'inset(0 0 0 50%)' : '';
 		if ( ! enabled ) status.textContent = '';
-		canvas.hidden = ! enabled || ! hasSamples;
+		else if ( sampleCount > 0 ) showSamples();
+		canvas.hidden = ! enabled || sampleCount === 0;
 
 	} );
 
@@ -82,15 +97,15 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 
 	} );
 
-	function rebuild( key, environment ) {
+	async function rebuild( key, environment ) {
 
 		sceneKey = key;
-		hasSamples = false;
+		sampleCount = 0;
 		canvas.hidden = true;
 		pending = true;
 		status.textContent = 'Building path-traced reference…';
 
-		( async () => {
+		try {
 
 			if ( tracer === undefined ) {
 
@@ -99,9 +114,8 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 
 					if ( mode.value === 'gi' || event.stage !== 'rendering' ) return;
 
-					hasSamples = event.samples.avg > 0;
-					canvas.hidden = ! hasSamples;
-					status.textContent = `${ mode.value === 'split' ? 'GI left · ' : '' }Path trace ${ mode.value === 'split' ? 'right · ' : '· ' }${ Math.floor( event.samples.avg ) } spp`;
+					sampleCount = event.samples.avg;
+					showSamples();
 
 				} );
 
@@ -124,17 +138,17 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 			referenceCamera.copy( camera );
 			await tracer.setScene( scene, referenceCamera );
 
-		} )().catch( error => {
+		} catch ( error ) {
 
 			console.error( error );
 			failed = true;
-			status.textContent = 'Could not start the path-traced reference.';
+			if ( mode.value !== 'gi' ) status.textContent = 'Could not start the path-traced reference.';
 
-		} ).finally( () => {
+		} finally {
 
 			pending = false;
 
-		} );
+		}
 
 	}
 
@@ -176,7 +190,7 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 			if ( ! camera.matrixWorld.equals( referenceCamera.matrixWorld ) || ! camera.projectionMatrix.equals( referenceCamera.projectionMatrix ) ) {
 
 				referenceCamera.copy( camera );
-				hasSamples = false;
+				sampleCount = 0;
 				canvas.hidden = true;
 				status.textContent = 'Accumulating path-traced samples…';
 				tracer.updateCamera();
@@ -192,7 +206,7 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 
 				target.setPixelRatio( previousTarget.getPixelRatio() );
 				target.setSize( size.x, size.y );
-				hasSamples = false;
+				sampleCount = 0;
 				canvas.hidden = true;
 
 			}
@@ -202,7 +216,7 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 			try {
 
 				tracer.renderSample();
-				if ( hasSamples ) {
+				if ( sampleCount > 0 ) {
 
 					canvas.hidden = false;
 					tracer.renderTo( null, { output: 'accumulated' } );

@@ -137,9 +137,9 @@
 
 			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, sampling: 'Guided', guideShare: GUIDE_SHARE, visibility: false, exposure: 0.6, azimuth: 206, altitude: 72, emissiveBounce: true };
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, clampSamples: true, sampling: 'Guided', guideShare: GUIDE_SHARE, visibility: false, exposure: 0.6, azimuth: 206, altitude: 72, emissiveBounce: true };
 
-			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
+			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference, fixtureEmitter;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
 
@@ -214,6 +214,7 @@
 
 				const root = await loadGIScene( preset );
 				const fixtureLights = fixtureScene ? setupGILights( root ) : [];
+				fixtureEmitter = preset.id === 'emissive' ? root.getObjectByName( 'Right_emitter' ) : undefined;
 				setupGIViews( root, camera, controls );
 
 				root.traverse( ( object ) => {
@@ -265,6 +266,7 @@
 				// surfel keeps to the average of this many frames and the estimator of the mean never takes over
 
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
+				gui.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
 
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				if ( fixtureScene ) {
@@ -272,11 +274,10 @@
 					gui.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
 					for ( const light of fixtureLights ) gui.add( light, 'visible' ).name( light.name );
 
-					if ( preset.id === 'emissive' ) {
+					if ( fixtureEmitter !== undefined ) {
 
-						const emitter = root.getObjectByName( 'Right_emitter' );
-						const start = emitter.position.z;
-						gui.add( emitter.position, 'z', start, start + 3, 0.01 ).name( 'Emitter Position' );
+						const start = fixtureEmitter.position.z;
+						gui.add( fixtureEmitter.position, 'z', start, start + 3, 0.01 ).name( 'Emitter Position' );
 
 					}
 
@@ -1408,6 +1409,7 @@
 				const gatherSamples = createGather( geometryRead, light, depthTarget, 3, ( rays ) => rays );
 
 				const motionRecovery = uniform( false, 'bool' );
+				const clampSamples = uniform( true, 'bool' );
 
 				const accumulate = Fn( () => {
 
@@ -1428,7 +1430,7 @@
 
 					} );
 
-					If( count.greaterThanEqual( 16 ).and( motionRecovery.not() ), () => {
+					If( clampSamples.and( count.greaterThanEqual( 16 ) ).and( motionRecovery.not() ), () => {
 
 						sample.assign( sample.min( short.rgb.add( spread.rgb.max( 1e-5 ).sqrt().mul( 8 ) ).add( 0.1 ) ) );
 
@@ -1480,9 +1482,10 @@
 					const guided = params.sampling !== 'Cosine';
 					guideShare.value = params.sampling === 'Guided + Sharing' ? params.guideShare : 0;
 
-					if ( surfelSize.value !== params.surfelSize ) {
+					if ( surfelSize.value !== params.surfelSize || clampSamples.value !== params.clampSamples ) {
 
 						surfelSize.value = params.surfelSize;
+						clampSamples.value = params.clampSamples;
 						renderer.compute( reset );
 
 					}
@@ -1649,7 +1652,7 @@
 				renderer.toneMappingExposure = params.exposure;
 
 				simulate();
-				giReference.update();
+				giReference.update( fixtureEmitter?.position.z );
 
 				// the number of surfels in use, read back now and then
 

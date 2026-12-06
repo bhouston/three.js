@@ -19,6 +19,9 @@ const { values: options } = parseArgs( { options: {
 	height: { type: 'string', default: '180' },
 	frames: { type: 'string', default: '850' },
 	samples: { type: 'string', default: '64' },
+	'gi-checkpoints': { type: 'string', default: '64,256,1024,2048' },
+	'pt-bounces': { type: 'string', default: '16' },
+	'pt-checkpoints': { type: 'string', default: '16,64,256,1024,4096' },
 	seconds: { type: 'string', default: '5' },
 	rounds: { type: 'string', default: '2' },
 	settings: { type: 'string' },
@@ -35,8 +38,10 @@ const methods = {
 const variants = {
 	surfels: { method: 'surfels', params: {} },
 	'surfels-no-visibility': { method: 'surfels', params: { visibility: false } },
+	'surfels-no-clamp': { method: 'surfels', params: { clampSamples: false } },
 	'surfels-visibility': { method: 'surfels', params: { visibility: true } },
 	panels: { method: 'panels', params: { probeRayBudget: 16384 } },
+	'panels-no-sharing': { method: 'panels', params: { atlasSampleSharing: 0 } },
 	'panels-interleaved': { method: 'panels', params: { probeRayBudget: 16384, atlasUpdateBudget: 0 } },
 	'panels-atlas': { method: 'panels', params: { finalGather: false } },
 	vxgi: { method: 'vxgi', params: { directionalRadiance: false } },
@@ -46,6 +51,10 @@ const cases = options.cases.split( ',' );
 const scenarios = options.scenarios.split( ',' );
 const stage = options.stage;
 const scene = options.scene;
+const convergence = stage === 'convergence';
+const giCheckpoints = parseCheckpoints( options[ 'gi-checkpoints' ] );
+const ptCheckpoints = parseCheckpoints( options[ 'pt-checkpoints' ] );
+const ptBounces = Number( options[ 'pt-bounces' ] );
 if ( scene !== undefined && ( stage !== 'timing' || options.room !== undefined ) ) {
 
 	throw new Error( 'Use --scene with --stage=timing and without --room.' );
@@ -59,10 +68,10 @@ const seconds = Number( options.seconds ), rounds = Number( options.rounds );
 const maxMs = options[ 'max-ms' ] === undefined ? null : Number( options[ 'max-ms' ] );
 if ( maxMs !== null && ( ! Number.isFinite( maxMs ) || maxMs <= 0 ) ) throw new Error( 'Use a positive frame budget.' );
 const settings = options.settings ? JSON.parse( await readFile( options.settings, 'utf8' ) ) : {};
-if ( ! [ 'reference', 'quality', 'timing', 'recovery', 'all' ].includes( stage ) ) throw new Error( 'Unknown stage: ' + stage );
+if ( ! [ 'reference', 'quality', 'timing', 'recovery', 'convergence', 'all' ].includes( stage ) ) throw new Error( 'Unknown stage: ' + stage );
 if ( cases.some( name => ! Object.hasOwn( variants, name ) ) || new Set( cases ).size !== cases.length ) throw new Error( 'Unknown or duplicate case.' );
 if ( scenarios.some( name => ! [ 'reveal', 'light', 'move' ].includes( name ) ) || new Set( scenarios ).size !== scenarios.length ) throw new Error( 'Unknown or duplicate recovery scenario.' );
-if ( [ width, height, frames, samples, rounds ].some( value => ! Number.isInteger( value ) || value < 1 ) || ! Number.isFinite( seconds ) || seconds < 5 ) {
+if ( [ width, height, frames, samples, rounds, ptBounces ].some( value => ! Number.isInteger( value ) || value < 1 ) || ! Number.isFinite( seconds ) || seconds < 5 ) {
 
 	throw new Error( 'Use positive integer dimensions and counts, and allow at least five seconds per timing window.' );
 
@@ -85,13 +94,16 @@ const movedRoom = { ...room, boxes: room.boxes.map( box => {
 } ) };
 const captureFrames = [ 1, 4, 16, 60, 120, 300 ];
 const references = {};
+let pathReference;
+const checkpointParams = { giCheckpoints, ptCheckpoints, ptBounces };
 
 await mkdir( output, { recursive: true } );
 
 if ( stage !== 'timing' ) {
 
-	references.static = await getReference( room );
-	await saveImage( 'reference', references.static.rgb );
+	// Only the primary-surface labels are needed in the GPU beauty comparison.
+	references.static = await getReference( room, convergence ? 1 : samples );
+	if ( ! convergence ) await saveImage( 'reference', references.static.rgb );
 
 	const recovery = [ 'reference', 'recovery', 'all' ].includes( stage );
 	if ( recovery && scenarios.includes( 'light' ) ) {
@@ -114,9 +126,22 @@ if ( stage !== 'timing' ) {
 
 if ( stage !== 'reference' ) await run();
 
-async function getReference( fixture ) {
+function parseCheckpoints( input ) {
 
-	const hash = createHash( 'sha256' ).update( referenceSource ).update( JSON.stringify( { fixture, width, height, samples } ) ).digest( 'hex' );
+	const values = input.split( ',' ).map( Number );
+	if ( values.some( ( value, i ) => ! Number.isInteger( value ) || value < 1 || ( i > 0 && value <= values[ i - 1 ] ) ) ) {
+
+		throw new Error( 'Checkpoints must be increasing positive integers.' );
+
+	}
+
+	return values;
+
+}
+
+async function getReference( fixture, sampleCount = samples ) {
+
+	const hash = createHash( 'sha256' ).update( referenceSource ).update( JSON.stringify( { fixture, width, height, samples: sampleCount } ) ).digest( 'hex' );
 	const file = resolve( output, `reference-${ hash.slice( 0, 16 ) }.json` );
 
 	try {
@@ -130,7 +155,7 @@ async function getReference( fixture ) {
 	}
 
 	console.log( 'Tracing', file );
-	const reference = traceReference( fixture, width, height, samples );
+	const reference = traceReference( fixture, width, height, sampleCount );
 	await writeFile( file, JSON.stringify( reference ) );
 	return reference;
 
@@ -159,13 +184,27 @@ async function saveImage( name, rgb ) {
 
 }
 
+function scoreBeauty( rgb, reference ) {
+
+	const regions = scoreReference( rgb, reference, room.boxes );
+	return Object.fromEntries( Object.entries( regions ).map( ( [ name, region ] ) => {
+
+		const { meanIrradiance, referenceMeanIrradiance, irradianceRatio, ...errors } = region;
+		return [ name, { ...errors, meanRadiance: meanIrradiance, referenceMeanRadiance: referenceMeanIrradiance, radianceRatio: irradianceRatio } ];
+
+	} ) );
+
+}
+
 async function run() {
 
 	const root = fileURLToPath( new URL( '../../', import.meta.url ) );
 	const server = createServer( { root } );
 	await new Promise( resolve => server.listen( 0, '127.0.0.1', resolve ) );
 	const origin = `http://127.0.0.1:${ server.address().port }`;
-	const report = { width, height, frames, samples, seconds, rounds, maxMs, scene, results: {} };
+	const report = convergence ?
+		{ width, height, ...checkpointParams, results: {} } :
+		{ width, height, frames, samples, seconds, rounds, maxMs, scene, results: {} };
 	let browser;
 
 	try {
@@ -178,7 +217,7 @@ async function run() {
 		for ( const name of cases ) {
 
 			const { method, params } = variants[ name ];
-			const defaults = scene !== undefined && name === 'panels' ? {} : params;
+			const defaults = ( scene !== undefined || convergence ) && name === 'panels' ? {} : params;
 			const overrides = { ...defaults, ...settings[ name ] };
 			validateBudget( method, overrides );
 			const filename = methods[ method ];
@@ -191,7 +230,24 @@ async function run() {
 
 				console.log( 'Running', name, stage );
 				const measurement = await runPage( url, html, 'static' );
-				const { rgb, ...metrics } = measurement;
+				const { rgb, giImages, ptImages, ...metrics } = measurement;
+				if ( ptImages ) {
+
+					pathReference = { ...references.static, rgb: ptImages.at( - 1 ).rgb };
+					report.reference = ptImages.map( ( { spp, rgb } ) => ( { spp, quality: scoreBeauty( rgb, pathReference ) } ) );
+					await saveImage( 'path-reference', pathReference.rgb );
+					await writeFile( resolve( output, 'path-reference-linear.json' ), JSON.stringify( { width, height, ptImages } ) );
+
+				}
+
+				if ( giImages ) {
+
+					result.convergence = giImages.map( ( { frames, rgb } ) => ( { frames, quality: scoreBeauty( rgb, pathReference ) } ) );
+					await saveImage( name, giImages.at( - 1 ).rgb );
+					await writeFile( resolve( output, name + '-linear.json' ), JSON.stringify( { width, height, giImages } ) );
+
+				}
+
 				Object.assign( result, metrics );
 				if ( result.windows ) {
 
@@ -273,7 +329,7 @@ async function run() {
 			page.on( 'request', request => request.url() === url ? request.respond( { contentType: 'text/html', body: html } ) : request.continue() );
 			await page.goto( url, { waitUntil: 'domcontentloaded' } );
 			await page.waitForFunction( 'window.giComparison !== undefined', { timeout: 30000 } );
-			const result = await page.evaluate( measure, { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene } );
+			const result = await page.evaluate( measure, { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene, ...checkpointParams, tracePath: convergence && pathReference === undefined } );
 			if ( errors.length ) throw new Error( errors.join( '\n' ) );
 			return result;
 
@@ -299,6 +355,15 @@ function patch( source, method, settings, fixture ) {
 		[ 'await loadGIScene( preset )', 'createLightingRoom()' ],
 	] : [];
 	let expose = 'window.giComparison = { renderer, animate, THREE, preset: preset.id';
+	if ( convergence ) {
+
+		const model = { panels: 'panelRoot', surfels: 'root', vxgi: 'model' }[ method ];
+		expose += `, camera, model: ${ model }`;
+		replacements.push( [ 'import * as THREE from \'three/webgpu\';', 'import * as THREE from \'three/webgpu\'; import { createGIPathTracer } from \'three/addons/lighting/GIReference.js\';' ] );
+		expose += ', createGIPathTracer';
+
+	}
+
 	if ( fixture ) expose += ', setCamera: pose => frameLightingRoom( camera, controls, pose )';
 	if ( method === 'vxgi' ) {
 
@@ -307,7 +372,7 @@ function patch( source, method, settings, fixture ) {
 			[ 'giPass.continuous = true;', `giPass.continuous = true;
 				${ vxgiSettings( settings ) }` ],
 			[ 'window.addEventListener( \'resize\', onWindowResize );', `params.animate = false;
-				${ fixture ? 'params.output = 2; updatePostprocessing(); renderPipeline.outputColorTransform = false;' : '' }
+				${ fixture ? `params.output = ${ convergence ? 0 : 2 }; updatePostprocessing(); renderPipeline.outputColorTransform = false;` : '' }
 				${ expose }, object: name => model.getObjectByName( name ), lightChanged: () => invalidateDirectLight(), prepareMove: object => giPass.volume.setDynamic( object ), stats: () => giPass.volume.stats,
 				parameters: { directionalRadiance: giPass.volume.directionalRadiance, resolution: giPass.volume.resolution, voxelSize: giPass.volume.voxelSize, levelCount: giPass.volume.levelCount, coneCount: giPass.coneCount.value, coneAngle: giPass.coneAngle.value } };` ]
 		);
@@ -329,7 +394,7 @@ function patch( source, method, settings, fixture ) {
 					params[ key ] = value;
 
 				}
-				${ fixture ? 'params.view = \'Irradiance\'; setView();' : '' }
+				${ fixture && ! convergence ? 'params.view = \'Irradiance\'; setView();' : '' }
 				${ expose } };
 			` ]
 		);
@@ -376,9 +441,9 @@ function vxgiSettings( settings ) {
 
 }
 
-async function measure( { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene } ) {
+async function measure( { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene, giCheckpoints, ptCheckpoints, ptBounces, tracePath } ) {
 
-	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters, preset } = window.giComparison;
+	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters, preset, camera, model, createGIPathTracer } = window.giComparison;
 	if ( scene !== undefined && scene !== preset ) throw new Error( 'Unknown example scene: ' + scene );
 	renderer.info.autoReset = false;
 	const device = renderer.backend.device;
@@ -463,6 +528,66 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 				elapsed += performance.now() - checkpoint;
 				const rgb = await read();
 				result.checkpoints.push( { frames: offset, elapsed, rgb } );
+
+			}
+
+		} else if ( stage === 'convergence' ) {
+
+			result.giImages = [];
+			for ( const frames of giCheckpoints ) {
+
+				await advance( frames );
+				result.giImages.push( { frames, rgb: await read() } );
+
+			}
+
+			if ( tracePath ) {
+
+				renderer.setRenderTarget( null );
+				const tracer = await createGIPathTracer( renderer, ptBounces );
+				const scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0 );
+				scene.add( model.clone() );
+				tracer.adaptiveFrameBudget = false;
+				tracer.synchronizeRenderSize = false;
+				tracer.setSize( width, height );
+				tracer.frameBudget = width * height * 16;
+				camera.updateMatrixWorld();
+				await tracer.setScene( scene, camera.clone() );
+
+				try {
+
+					result.ptImages = [];
+					for ( const spp of ptCheckpoints ) {
+
+						tracer.maxSamples = spp;
+						let counts;
+						const deadline = performance.now() + 240000;
+						do {
+
+							for ( let i = 0; i < batchSize; i ++ ) {
+
+								renderer._nodes.nodeFrame.update();
+								tracer.renderSample();
+
+							}
+
+							await device.queue.onSubmittedWorkDone();
+							counts = await tracer.getSampleCountsAsync();
+							if ( performance.now() > deadline ) throw new Error( 'Path tracing timed out at ' + JSON.stringify( counts ) );
+
+						} while ( counts.min < spp );
+
+						tracer.renderTo( target, { output: 'accumulated' } );
+						result.ptImages.push( { spp, rgb: await read() } );
+
+					}
+
+				} finally {
+
+					tracer.dispose();
+
+				}
 
 			}
 

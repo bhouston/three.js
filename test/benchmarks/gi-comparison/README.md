@@ -55,3 +55,18 @@ PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.j
   --stage=timing --scene=warehouse --width=1280 --height=720 \
   --cases=surfels,panels,vxgi --output=/tmp/three-gi-warehouse
 ```
+
+## Path-traced convergence
+
+The three examples' **Compare** menu offers a split view and a full path-traced view. Use the sample menu to choose a stopping point. The tracer starts a fresh accumulation after camera, resolution, or supported lighting and geometry changes. On Sponza the comparison uses the captured sky cube for the environment and VXGI holds its sun position while the comparison is active.
+
+Run the linear beauty comparison with a fixed camera and the emissive box room. The real-time checkpoints count rendered frames. The path-traced checkpoints count samples per pixel and complete when the least-sampled pixel reaches the target.
+
+```sh
+PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.js \
+  --stage=convergence --width=160 --height=90 --output=/tmp/three-gi-convergence
+```
+
+Use `--gi-checkpoints=64,256,1024,2048` and `--pt-checkpoints=16,64,256,1024,4096` to change the sample schedule. The largest path-traced checkpoint is the comparison target. Use `--pt-bounces=32` to vary path depth. This mode saves the raw linear images and a JSON report with normalized absolute RGB error and mean radiance for each region. The reference uses the branch version of Three.js and `three-gpu-pathtracer` 0.0.30.
+
+**Clamp Bright Samples** and **Atlas Sample Sharing** expose two variance and bias tradeoffs in the surfel and panel demos. The runner's `surfels-no-clamp` and `panels-no-sharing` cases isolate those controls in fresh caches. Use the sample schedules and settings in the [measured convergence report](CONVERGENCE.md) to reproduce the results.

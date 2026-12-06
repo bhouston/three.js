@@ -92,7 +92,7 @@
 
 			// The part of its sample that a texel takes from the texels beside it
 
-			const SHARE = 0.75;
+			const ATLAS_SAMPLE_SHARING = 0.75;
 
 			// Final gather, at a reduced resolution: a probe on every tile of this many pixels of the screen traces this
 			// many rays over its hemisphere, squared, and a pixel blends the probes around it over this many frames,
@@ -105,7 +105,7 @@
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
 			let sky, sun, cubeCamera, bounds, panelRoot, emitter, panelCache, fixtureLights;
@@ -121,6 +121,7 @@
 			const viewIndex = uniform( 0, 'uint' );
 			const giAmount = uniform( 1 );
 			const sunIrradiance = uniform( new THREE.Color() ), lightRevision = uniform( 0 );
+			const atlasSampleSharing = uniform( ATLAS_SAMPLE_SHARING );
 
 			init();
 
@@ -228,6 +229,7 @@
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
 				gui.add( params, 'atlasUpdateBudget', { Legacy: 0, '8K': 8192, '16K': 16384, '32K': 32768, '64K': 65536, '128K': 131072 } ).name( 'Atlas Texel Budget' );
+				gui.add( params, 'atlasSampleSharing', 0, 1, 0.05 ).name( 'Atlas Sample Sharing' );
 				gui.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
 				gui.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
 				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
@@ -1220,7 +1222,7 @@
 
 					If( beside.a.greaterThan( 0 ), () => {
 
-						sample.assign( mix( sample, beside.rgb.div( beside.a ), SHARE ) );
+						sample.assign( mix( sample, beside.rgb.div( beside.a ), atlasSampleSharing ) );
 
 					} );
 
@@ -1877,6 +1879,13 @@
 
 					emitter.visible = params.emitter;
 					emitter.position.z = params.emitterOffset;
+
+				}
+
+				if ( atlasSampleSharing.value !== params.atlasSampleSharing ) {
+
+					atlasSampleSharing.value = params.atlasSampleSharing;
+					lightRevision.value ++;
 
 				}
 

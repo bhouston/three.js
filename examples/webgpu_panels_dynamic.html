@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, NodeUpdateType, pass, passTexture, positionView, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -48,6 +48,7 @@
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -78,9 +79,10 @@
 			const SHARE = 0.75;
 
 			// Final gather, at half the resolution: a probe on every tile of this many pixels traces this many rays
-			// over its hemisphere, squared, and a pixel blends the probes around it with this part of every new frame
+			// over its hemisphere, squared, and a pixel blends the probes around it over this many frames, or
+			// over a few while the light changes
 
-			const PROBE_TILE = 8, PROBE_RAYS = 8, MAX_PROBES = 65536, BLEND = 0.05;
+			const PROBE_TILE = 8, PROBE_RAYS = 8, MAX_PROBES = 65536, HISTORY = 20, CHANGE_HISTORY = 3;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
 
@@ -682,14 +684,21 @@
 				// Screen: the triangles are drawn with their place in the atlas, their panel and their distance to the
 				// camera, which finds the texels and the position of each pixel
 
-				const lookupMaterial = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } );
-				lookupMaterial.fragmentNode = vec4( attribute( 'atlas', 'vec3' ), positionView.length() );
-
 				const lookupScene = new THREE.Scene();
-				lookupScene.add( new THREE.Mesh( geometry, lookupMaterial ) );
+				lookupScene.add( new THREE.Mesh( geometry, new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } ) ) );
 
 				const prePass = pass( lookupScene, camera, { samples: 0 } );
 				prePass.name = 'Panel Lookup';
+				prePass.setMRT( mrt( {
+					output: vec4( attribute( 'atlas', 'vec3' ), positionView.length() ),
+					normal: packNormalToRGB( normalViewGeometry ),
+					velocity: velocity
+				} ) );
+				prePass.getTexture( 'normal' ).type = THREE.UnsignedByteType;
+
+				// two channels, so the attachments of the downsample stay within the bytes a sample can hold
+
+				prePass.getTexture( 'velocity' ).format = THREE.RGFormat;
 
 				const lookupMap = prePass.getTexture( 'output' );
 				lookupMap.type = THREE.FloatType;
@@ -699,7 +708,7 @@
 
 				// the probes and the gather work at half the resolution, and read the lookup as it is when they are updated
 
-				const downsample = depthAwareDownsample( prePassDepth, { lookup: prePassLookup } );
+				const downsample = depthAwareDownsample( prePassDepth, { lookup: prePassLookup, normal: prePass.getTextureNode( 'normal' ), velocity: prePass.getTextureNode( 'velocity' ) } );
 				const downsampleDepth = downsample.getTextureNode( 'depth' ), downsampleLookup = downsample.getTextureNode( 'lookup' );
 
 				const lookupTexture = texture( downsampleLookup.value );
@@ -794,14 +803,12 @@
 				} )().compute( MAX_PROBES ).setName( 'Panel Probes' );
 
 				// Gather: a pixel takes the irradiance of the four probes around it that are of its plane, for
-				// its own normal, and blends it into that of the frames before, which it finds by its position.
-				// Where it has no probes it takes the irradiance of the four texels around it
+				// its own normal. Where it has no probes it takes the irradiance of the four texels around it.
+				// The alpha is the coverage
 
-				const finalGather = uniform( true, 'bool' ), blend = uniform( BLEND );
-				const previousViewProjection = uniform( new THREE.Matrix4() ), previousCameraPosition = uniform( new THREE.Vector3() );
+				const finalGather = uniform( true, 'bool' );
 
-				const gatherTargets = [ 0, 1 ].map( () => new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType } ) );
-				const history = texture( gatherTargets[ 0 ].texture );
+				const gatherTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false } );
 
 				const gatherMaterial = new THREE.NodeMaterial();
 
@@ -864,15 +871,7 @@
 
 						} );
 
-						// the frames before, where the pixel was at the same distance to their camera
-
-						const clip = previousViewProjection.mul( vec4( position, 1 ) ).toVar();
-						const coordinate = vec2( clip.x, clip.y.negate() ).div( clip.w ).mul( 0.5 ).add( 0.5 ).toVar();
-						const before = history.sample( coordinate ).toVar();
-						const distance = position.distance( previousCameraPosition ).toVar();
-						const kept = clip.w.greaterThan( 0 ).and( max( coordinate.x.sub( 0.5 ).abs(), coordinate.y.sub( 0.5 ).abs() ).lessThan( 0.5 ) ).and( before.a.sub( distance ).abs().lessThan( distance.mul( 0.05 ).add( 0.05 ) ) );
-
-						result.assign( vec4( mix( irradiance, before.rgb, select( kept, blend.oneMinus(), 0 ) ), place.w ) );
+						result.assign( vec4( irradiance, 1 ) );
 
 					} );
 
@@ -893,7 +892,7 @@
 						super( 'vec4' );
 
 						this.updateBeforeType = NodeUpdateType.FRAME;
-						this.textureNode = passTexture( this, gatherTargets[ 1 ].texture );
+						this.textureNode = passTexture( this, gatherTarget.texture );
 
 					}
 
@@ -902,25 +901,16 @@
 						const { width, height } = downsampleLookup.value.image;
 
 						screenSize.value.set( width, height );
-						gatherTargets.forEach( ( target ) => target.setSize( width, height ) );
+						gatherTarget.setSize( width, height );
 
 						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
 
 						renderer.compute( [ integrate, traceProbes ] );
 
-						// the frame before is read while this one is written
-
-						gatherTargets.reverse();
-						history.value = gatherTargets[ 0 ].texture;
-						this.textureNode.value = gatherTargets[ 1 ].texture;
-
-						renderer.setRenderTarget( gatherTargets[ 1 ] );
+						renderer.setRenderTarget( gatherTarget );
 						gatherMesh.render( renderer );
 
 						THREE.RendererUtils.restoreRendererState( renderer, rendererState );
-
-						previousViewProjection.value.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
-						previousCameraPosition.value.copy( camera.position );
 
 					}
 
@@ -938,6 +928,12 @@
 
 				const gathered = new PanelGatherNode().textureNode;
 
+				// The gather is blended over time, where the frames before saw the same surface. The light of
+				// the cache is steady, so the history is not clamped to the frame
+
+				const accumulated = temporalReproject( gathered, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
+				accumulated.clampIntensity.value = 0;
+
 				simulate = () => {
 
 					reset.value = frameCount < WARM_UP || changed > 0;
@@ -946,7 +942,7 @@
 					frame.value = frameCount ++;
 
 					finalGather.value = params.finalGather;
-					blend.value = reset.value ? 0.3 : BLEND;
+					accumulated.maxFrames.value = reset.value ? CHANGE_HISTORY : HISTORY;
 
 					// another pixel of the tiles every frame
 
@@ -964,13 +960,13 @@
 
 				const place = prePassLookup.sample( screenUV );
 				const covered = place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
-				const gather = rtt( jointBilateralUpsample( gathered, downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
+				const gather = rtt( jointBilateralUpsample( accumulated.getTextureNode(), downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
-				const amount = gather.a.greaterThan( 0 ).select( giAmount, 0 );
+				const amount = gather.a.mul( giAmount );
 
 				const beauty = pass( scene, camera );
-				const indirect = gather.rgb.mul( occlusion ).mul( amount );
+				const indirect = gather.rgb.mul( occlusion ).mul( giAmount );
 
 				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 

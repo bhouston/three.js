@@ -128,7 +128,10 @@ class MeshStandardNodeMaterial extends NodeMaterial {
 	 */
 	setupIndirectLightings( builder ) {
 
-		const { indirectSpecular = [] } = builder.context;
+		// the node of `builtinIndirectSpecularContext()` is a single source, which skips transparent materials
+
+		const specular = builder.context.indirectSpecular;
+		const indirectSpecular = Array.isArray( specular ) ? specular : ( specular && specular.isNode === true && this.transparent !== true ? [ specular ] : [] );
 		const indirectDiffuse = Array.isArray( builder.context.indirectDiffuse ) ? builder.context.indirectDiffuse : [];
 
 		const environmentNode = this.setupEnvironment( builder );

@@ -1,13 +1,11 @@
 import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat } from 'three/webgpu';
 import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, reflect, select, sample, texture, passTexture, property, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
 
-import { jointBilateralUpsample } from '../../tsl/display/JointBilateralUpsample.js';
 import { VXGIVolume } from './VXGIVolume.js';
 import { createConeTracer, gather, clipmapLevel, clipmapUVW } from './VXGIConeTracer.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _upsampleMesh = /*@__PURE__*/ new QuadMesh();
-const _size = /*@__PURE__*/ new Vector2();
 
 const TEMPORAL_SHIFT = 5.588238;
 const TEMPORAL_CYCLE = 64;
@@ -18,7 +16,8 @@ let _rendererState;
  * Post processing node for voxel based global illumination. The scene is voxelized into a
  * {@link VXGIVolume}, a clipmap that follows the camera, and indirect diffuse light, ambient
  * occlusion and optionally glossy reflections are gathered per pixel with approximate voxel
- * cone tracing. The cones are traced at a reduced resolution and upsampled along depth and normals.
+ * cone tracing. The cones are traced at the resolution of the depth, which can be a reduced one,
+ * see `depthAwareDownsample()` and `jointBilateralUpsample()`.
  *
  * The node is a middle path between SSGI and Light Probe Grids:
  *
@@ -90,7 +89,7 @@ class VXGINode extends Node {
 
 		/**
 		 * A node that represents the scene's velocity. If set before the first render, the result
-		 * is accumulated over time, which resolves the noise of the reduced resolution.
+		 * is accumulated over time, which resolves the noise of the cones.
 		 *
 		 * @type {?TextureNode}
 		 * @default null
@@ -104,14 +103,6 @@ class VXGINode extends Node {
 		 * @default 0.9
 		 */
 		this.historyWeight = uniform( 0.9 );
-
-		/**
-		 * The resolution of the cone tracing relative to the drawing buffer. The result is upsampled if below `1`.
-		 *
-		 * @type {number}
-		 * @default 0.5
-		 */
-		this.resolutionScale = 0.5;
 
 		/**
 		 * The scene to voxelize.
@@ -449,10 +440,8 @@ class VXGINode extends Node {
 	 */
 	setSize( width, height ) {
 
-		const scale = this.resolutionScale;
-
-		this._resolution.value.set( Math.max( 1, Math.round( width * scale ) ), Math.max( 1, Math.round( height * scale ) ) );
-		this._renderTarget.setSize( this._resolution.value.x, this._resolution.value.y );
+		this._resolution.value.set( width, height );
+		this._renderTarget.setSize( width, height );
 		this._upsampleTarget.setSize( width, height );
 		this._historyTarget.setSize( width, height );
 
@@ -471,8 +460,12 @@ class VXGINode extends Node {
 
 		//
 
-		const size = renderer.getDrawingBufferSize( _size );
-		this.setSize( size.width, size.height );
+		// the effect renders at the resolution of its depth input, so a pass that provides the depth must be up to date
+
+		if ( this.depthNode.isPassTextureNode === true ) frame.updateBeforeNode( this.depthNode.passNode );
+
+		const { width, height } = this.depthNode.value.image;
+		this.setSize( width, height );
 
 		// voxelization and light injection
 
@@ -510,11 +503,11 @@ class VXGINode extends Node {
 		renderer.setRenderTarget( this._renderTarget );
 		_quadMesh.render( renderer );
 
-		// at full resolution the traced result is the output
+		// without a velocity the traced result is the output
 
 		let output = this._renderTarget;
 
-		if ( this.resolutionScale < 1 || this.velocityNode !== null ) {
+		if ( this.velocityNode !== null ) {
 
 			output = this._upsampleTarget;
 
@@ -699,21 +692,19 @@ class VXGINode extends Node {
 		this._material.fragmentNode = outputStruct( result.w, vec4( result.xyz, 1 ), vec4( specularResult, 1 ) );
 		this._material.needsUpdate = true;
 
-		// joint bilateral upsample of the traced result, the depth of a traced pixel is the scene depth at its center
+		// temporal accumulation of the traced result
 
 		const [ aoTexture, giTexture, specularTexture ] = this._renderTarget.textures.map( ( map ) => texture( map ) );
 
 		const traced = sample( ( uv ) => vec4( giTexture.sample( uv ).rgb, aoTexture.sample( uv ).r ) );
 		const tracedSpecular = sample( ( uv ) => specularTexture.sample( uv ) );
-		const options = { size: this._resolution };
-
 		const upsample = Fn( () => {
 
 			this.depthNode.sample( uvNode ).r.greaterThanEqual( 1.0 ).discard();
 
-			const color = jointBilateralUpsample( traced, this.depthNode, this.depthNode, this.camera, options ).sample( uvNode ).toVar();
+			const color = traced.sample( uvNode ).toVar();
 
-			specularResult.assign( jointBilateralUpsample( tracedSpecular, this.depthNode, this.depthNode, this.camera, options ).sample( uvNode ).rgb );
+			specularResult.assign( tracedSpecular.sample( uvNode ).rgb );
 
 			if ( this.velocityNode !== null ) {
 

@@ -36,9 +36,11 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, roughness, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, roughness, rtt, textureSize, vec2, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -97,12 +99,6 @@
 					roughness: roughness
 				} ) );
 
-				const prePassNormal = sample( ( uv ) => {
-
-					return unpackRGBToNormal( prePass.getTextureNode().sample( uv ) );
-
-				} );
-
 				const prePassDepth = prePass.getTextureNode( 'depth' ).toInspector( 'Depth', () => prePass.getLinearDepthNode() );
 				const prePassVelocity = prePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
@@ -114,12 +110,24 @@
 				const roughnessTexture = prePass.getTexture( 'roughness' );
 				roughnessTexture.type = THREE.UnsignedByteType;
 
+				// the cones are traced at half the resolution, from downsampled inputs
+
+				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity, roughness: prePass.getTextureNode( 'roughness' ) } );
+				const downsampleDepth = downsample.getTextureNode( 'depth' );
+				const downsampleNormal = sample( ( uv ) => {
+
+					return unpackRGBToNormal( downsample.getTextureNode( 'normal' ).sample( uv ) );
+
+				} );
+
+				const upsample = ( node, size ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera, { size } ).sample( screenUV ) ).sample( screenUV );
+
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 80 );
+				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera, 80 );
 				giPass.continuous = true;
-				giPass.roughnessNode = prePass.getTextureNode( 'roughness' );
-				giPass.velocityNode = prePassVelocity;
+				giPass.roughnessNode = downsample.getTextureNode( 'roughness' );
+				giPass.velocityNode = downsample.getTextureNode( 'velocity' );
 
 				// the box is small and seen from outside, so the clipmap stays centered on it
 
@@ -127,14 +135,19 @@
 				giPass.volume.levelCount = 3;
 				giPass.volume.center = new THREE.Vector3( 0, 7.5, 0 );
 
-				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
-				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
-				const specular = giPass.getSpecularNode().toInspector( 'VXGI.Specular' );
+				// the GI in rgb and the AO in alpha, upsampled along the depth
+
+				const traced = sample( ( uv ) => vec4( giPass.getGINode().sample( uv ).rgb, giPass.getAONode().sample( uv ).r ) );
+				const upsampled = upsample( traced, vec2( textureSize( giPass.getGINode() ) ) );
+
+				const ao = upsampled.a.toInspector( 'VXGI.AO' );
+				const gi = upsampled.rgb.toInspector( 'VXGI.GI' );
+				const specular = upsample( giPass.getSpecularNode() ).rgb.toInspector( 'VXGI.Specular' );
 
 				// scene pass: AO, indirect irradiance and glossy reflections are injected into the materials' lighting
 
 				const scenePass = pass( scene, camera ).toInspector( 'Color' );
-				const giContext = builtinAOContext( ao.sample( screenUV ).r, builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, 0 ), builtinIndirectSpecularContext( vec4( specular.sample( screenUV ).rgb, 0 ) ) ) );
+				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 0 ), builtinIndirectSpecularContext( vec4( specular, 0 ) ) ) );
 				scenePass.contextNode = giContext;
 
 				// traa ( resolves the temporal noise of the cone tracing )
@@ -295,7 +308,7 @@
 
 					if ( params.debug !== 0 ) {
 
-						renderPipeline.outputNode = vec4( gi.rgb, 1 );
+						renderPipeline.outputNode = vec4( gi, 1 );
 
 					} else if ( params.output === 1 ) {
 
@@ -303,7 +316,7 @@
 
 					} else if ( params.output === 2 ) {
 
-						renderPipeline.outputNode = vec4( gi.rgb, 1 );
+						renderPipeline.outputNode = vec4( gi, 1 );
 
 					} else if ( params.output === 3 ) {
 

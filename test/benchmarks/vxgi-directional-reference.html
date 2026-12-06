@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<title>VXGI directional radiance reference</title>
+		<style>
+			body { color: #eee; background: #18191b; font: 17px system-ui; margin: 2rem; }
+			table { border-collapse: collapse; }
+			td, th { padding: 0.45rem 0.8rem; border-bottom: 1px solid #46494c; text-align: left; }
+			.swatch { display: inline-block; width: 1.25rem; height: 1rem; vertical-align: middle; margin-right: 0.4rem; border: 1px solid #555; }
+		</style>
+	</head>
+	<body>
+		<h1>VXGI directional radiance</h1>
+		<p>Opposing or open emissive planes against an independent cosine-weighted ray reference.</p>
+		<table id="results">
+			<thead><tr><th>Scene and measurement</th><th>Reference</th><th>Isotropic</th><th>Directional</th></tr></thead>
+			<tbody></tbody>
+		</table>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../../src/Three.WebGPU.js",
+					"three/webgpu": "../../src/Three.WebGPU.js",
+					"three/tsl": "../../src/Three.TSL.js",
+					"three/addons/": "../../examples/jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+			import * as THREE from 'three/webgpu';
+			import { Fn, Loop, float, uint, vec3, vec4, storage, instanceIndex, hash } from 'three/tsl';
+			import { VXGIVolume } from 'three/addons/lighting/vxgi/VXGIVolume.js';
+			import { createConeTracer, gather } from 'three/addons/lighting/vxgi/VXGIConeTracer.js';
+
+			const planes = {
+				'Thin partition': [ { x: 0.04, side: - 1, blue: false }, { x: 0.18, side: 1, blue: true } ],
+				'Thick partition': [ { x: 0.04, side: - 1, blue: false }, { x: 0.68, side: 1, blue: true } ],
+				'Open emitter': [ { x: 0.04, side: - 1, blue: false } ]
+			};
+			const extent = 1.5;
+			const coneAngle = Math.tan( THREE.MathUtils.degToRad( 20 ) );
+			const maxDistance = 8;
+			const sampleCount = 64;
+			const body = document.querySelector( 'tbody' );
+			const format = value => value.toFixed( 3 );
+
+			run().catch( error => {
+
+				window.vxgiReference = { error: error.message };
+				document.querySelector( 'p' ).textContent = error.message;
+
+			} );
+
+			function addResult( label, values, swatch = false ) {
+
+				const row = body.insertRow();
+				row.insertCell().textContent = label;
+				for ( const { rgb, value } of values ) {
+
+					const cell = row.insertCell();
+					if ( swatch ) {
+
+						const chip = document.createElement( 'span' );
+						chip.className = 'swatch';
+						chip.style.background = '#' + new THREE.Color().fromArray( rgb ).getHexString();
+						cell.append( chip );
+
+					}
+
+					cell.append( format( value ) );
+
+				}
+
+			}
+
+			// Integrate exact finite, one-sided plane hits under cosine-weighted directions.
+			function reference( planeList, [ x, y, z, facing ] ) {
+
+				const samples = 32768;
+				const result = [ 0, 0, 0 ];
+
+				for ( let i = 0; i < samples; i ++ ) {
+
+					const radius = Math.sqrt( ( i + 0.5 ) / samples );
+					const phi = 2 * Math.PI * ( i * 0.61803398875 % 1 );
+					const dx = facing * Math.sqrt( 1 - radius * radius );
+					const dy = radius * Math.cos( phi ), dz = radius * Math.sin( phi );
+					let distance = maxDistance;
+					let color = - 1;
+
+					for ( const plane of planeList ) {
+
+						const t = ( plane.x - x ) / dx;
+						if ( dx * plane.side >= 0 || t <= 0 || t >= distance ) continue;
+						if ( Math.abs( y + t * dy ) > extent || Math.abs( z + t * dz ) > extent ) continue;
+						distance = t;
+						color = plane.blue ? 2 : 0;
+
+					}
+
+					if ( color >= 0 ) result[ color ] += 1 / samples;
+
+				}
+
+				return result;
+
+			}
+
+			async function measure( renderer, scene, camera, input, positions, directional ) {
+
+				const volume = new VXGIVolume( 32 );
+				volume.levelCount = 4;
+				volume.center = new THREE.Vector3();
+				volume.directionalRadiance = directional;
+				volume.bounces = 0;
+				const output = new THREE.StorageBufferAttribute( positions.length * 2, 4 );
+				const data = storage( output, 'vec4', positions.length * 2 );
+				const trace = createConeTracer( volume, { radianceNode: volume.radianceNode } );
+
+				const compute = Fn( () => {
+
+					const point = input.element( instanceIndex ).toConst();
+					const direction = vec3( point.w, 0, 0 ).toConst();
+					const total = vec3( 0 ).toVar();
+
+					Loop( sampleCount, ( { i } ) => {
+
+						const seed = uint( i ).mul( 149 );
+						const sample = gather( trace, point.xyz, direction, uint( 3 ), float( coneAngle ), float( maxDistance ), hash( seed ), hash( seed.add( 31 ) ) );
+						total.addAssign( sample.color );
+
+					} );
+
+					const probe = trace( point.xyz, direction, float( 0 ), float( maxDistance ), null, 2 );
+					data.element( instanceIndex.mul( 2 ) ).assign( vec4( total.div( sampleCount ), 1 ) );
+					data.element( instanceIndex.mul( 2 ).add( 1 ) ).assign( vec4( probe.color, probe.alpha ) );
+
+				} )().compute( positions.length );
+
+				try {
+
+					volume.update( renderer, scene, camera, 1 );
+					renderer.compute( compute );
+					const values = new Float32Array( await renderer.getArrayBufferAsync( output ) );
+					return positions.map( ( _, index ) => ( { rgb: Array.from( values.slice( index * 8, index * 8 + 3 ) ), axial: Array.from( values.slice( index * 8 + 4, index * 8 + 8 ) ) } ) );
+
+				} finally {
+
+					compute.dispose();
+					volume.dispose();
+
+				}
+
+			}
+
+			function rmse( samples, truth ) {
+
+				return Math.sqrt( samples.reduce( ( total, { rgb }, i ) => total + rgb.reduce( ( error, sample, j ) => error + ( sample - truth[ i ][ j ] ) ** 2, 0 ), 0 ) / ( samples.length * 3 ) );
+
+			}
+
+			async function run() {
+
+				const renderer = new THREE.WebGPURenderer();
+				await renderer.init();
+				if ( ! renderer.backend.isWebGPUBackend ) throw new Error( 'Hardware WebGPU is required.' );
+				const device = renderer.backend.device;
+				const { vendor, architecture, description, isFallbackAdapter } = device.adapterInfo;
+				if ( ! vendor || isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|software/i.test( `${ vendor } ${ architecture } ${ description }` ) ) throw new Error( 'Hardware WebGPU is required.' );
+				device.pushErrorScope( 'validation' );
+				const camera = new THREE.PerspectiveCamera();
+				const results = {};
+				const geometry = new THREE.PlaneGeometry( extent * 2, extent * 2 );
+
+				for ( const [ name, planeList ] of Object.entries( planes ) ) {
+
+					const scene = new THREE.Scene();
+					for ( const { x, side, blue } of planeList ) {
+
+						const mesh = new THREE.Mesh( geometry, new THREE.MeshStandardMaterial( { color: 0, emissive: blue ? 0x0000ff : 0xff0000 } ) );
+						mesh.rotation.y = side * Math.PI / 2;
+						mesh.position.x = x;
+						scene.add( mesh );
+
+					}
+
+					const rightEdge = planeList.at( - 1 ).x;
+					const positions = [
+						[ - 0.75, 0.0625, 0.0625, 1 ], [ - 2, 0.0625, 0.0625, 1 ], [ - 1.25, 1.34, - 0.2, 1 ],
+						[ rightEdge + 0.75, 0.0625, 0.0625, - 1 ], [ rightEdge + 2, 0.0625, 0.0625, - 1 ], [ rightEdge + 1.25, 1.34, - 0.2, - 1 ]
+					];
+					const input = storage( new THREE.StorageBufferAttribute( new Float32Array( positions.flat() ), 4 ), 'vec4', positions.length ).toReadOnly();
+					const truth = positions.map( position => reference( planeList, position ) );
+					const isotropic = await measure( renderer, scene, camera, input, positions, false );
+					const directional = await measure( renderer, scene, camera, input, positions, true );
+					const errors = { isotropic: rmse( isotropic, truth ), directional: rmse( directional, truth ) };
+					results[ name ] = { positions, truth, isotropic, directional, errors };
+					addResult( name + ' · diffuse RMSE', [ { value: 0 }, { value: errors.isotropic }, { value: errors.directional } ] );
+
+					if ( name === 'Thin partition' ) {
+
+						for ( const [ i, side ] of [[ 0, 'red' ], [ 3, 'blue' ]] ) {
+
+							const channel = i === 0 ? 2 : 0;
+							const a = isotropic[ i ].axial, b = directional[ i ].axial;
+							addResult( 'Forced LOD 2 · opposite color from ' + side, [ { rgb: i === 0 ? [ 1, 0, 0 ] : [ 0, 0, 1 ], value: 0 }, { rgb: a, value: a[ channel ] }, { rgb: b, value: b[ channel ] } ], true );
+
+						}
+
+					}
+
+				}
+
+				const error = await device.popErrorScope();
+				if ( error ) throw new Error( error.message );
+				window.vxgiReference = { adapter: { vendor, architecture, description }, results };
+
+			}
+		</script>
+	</body>
+</html>

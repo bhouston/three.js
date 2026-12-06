@@ -234,6 +234,7 @@ class VXGINode extends Node {
 
 		this._sharedContext = null;
 		this._environment = null;
+		this._directionalRadiance = false;
 
 		this._aoNode = passTexture( this, this._renderTarget.textures[ 0 ] );
 		this._giNode = passTexture( this, this._renderTarget.textures[ 1 ] );
@@ -429,9 +430,9 @@ class VXGINode extends Node {
 
 		this.volume.update( renderer, this.scene, this.camera, frame.frameId );
 
-		// the sampling code depends on the volume's environment
+		// the sampling code depends on the volume's environment and radiance representation
 
-		if ( this._sharedContext !== null && this._environment !== this.volume.environment ) {
+		if ( this._sharedContext !== null && ( this._environment !== this.volume.environment || this._directionalRadiance !== this.volume.directionalRadiance ) ) {
 
 			this._setupMaterial();
 
@@ -491,6 +492,7 @@ class VXGINode extends Node {
 
 		const volume = this.volume;
 		this._environment = volume.environment;
+		this._directionalRadiance = volume.directionalRadiance;
 		const uvNode = uv();
 
 		const sampleDepth = ( uv ) => projectionDepth( this.depthNode.sample( uv ).r, this._cameraNear, this._cameraFar );

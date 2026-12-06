@@ -294,6 +294,7 @@
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'continuous' ).name( 'continuous' );
 				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );

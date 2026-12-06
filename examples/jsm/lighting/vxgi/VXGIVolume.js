@@ -82,6 +82,15 @@ class VXGIVolume {
 		this.voxelSize = 0.125;
 
 		/**
+		 * Stores directional radiance where a coarse level overlaps its finer level. A
+		 * change rebuilds the volume at the next update.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.directionalRadiance = false;
+
+		/**
 		 * The world position the clipmap is centered on. If `null`, it follows the camera.
 		 *
 		 * @type {?Vector3}
@@ -274,6 +283,24 @@ class VXGIVolume {
 		 */
 		this.radianceNode = texture3D( this._radianceTextures[ 0 ] );
 
+		this._directionalTextures = [ null, null ];
+		this._directionalOrigins = Array.from( { length: MAX_LEVELS }, () => new Vector3() );
+		this._useDirectionalRadiance = false;
+
+		/**
+		 * Texture nodes for the compact radiance atlases of the odd and even clipmap levels.
+		 *
+		 * @type {Array<Texture3DNode>}
+		 */
+		this.directionalNodes = [ texture3D( this.opacityTexture ), texture3D( this.opacityTexture ) ];
+
+		/**
+		 * The minimum voxel coordinates of each level's directional region.
+		 *
+		 * @type {UniformArrayNode<vec3>}
+		 */
+		this.directionalOriginsNode = uniformArray( this._directionalOrigins, 'vec3' );
+
 		/**
 		 * Multiplier for the environment radiance sampled by cones that reach the exterior.
 		 *
@@ -440,7 +467,7 @@ class VXGIVolume {
 		const stats = this.stats;
 		stats.voxelizedVoxels = stats.voxelizedTriangles = stats.movedMeshes = stats.injectedVoxels = stats.tracedVoxels = 0;
 
-		if ( this.needsUpdate === true || this.resolution !== this._resolution || this.levelCount !== this._levelCount ) {
+		if ( this.needsUpdate === true || this.resolution !== this._resolution || this.levelCount !== this._levelCount || this.directionalRadiance !== this._useDirectionalRadiance ) {
 
 			this.voxelizeScene( renderer, scene );
 
@@ -456,17 +483,19 @@ class VXGIVolume {
 
 		if ( this.continuous === true ) {
 
-			if ( this.lightingNeedsUpdate === true ) {
+			const seedVolume = this._radianceIndex === - 1;
 
-				this.updateDirectLight( renderer, scene, true, true );
+			if ( this.lightingNeedsUpdate === true ) this.updateDirectLight( renderer, scene, true, true );
 
-			} else {
+			if ( ! seedVolume && regions.length > 0 ) {
 
 				for ( let i = 0; i < regions.length; i += 7 ) {
 
 					this._inject( renderer, true, regions[ i ], regions[ i + 1 ], regions[ i + 2 ], regions[ i + 3 ], regions[ i + 4 ], regions[ i + 5 ], regions[ i + 6 ] );
 
 				}
+
+				this._filterRadiance( renderer );
 
 			}
 
@@ -546,7 +575,7 @@ class VXGIVolume {
 		this._radianceIndex = - 1;
 		this._levelValid.fill( false );
 
-		if ( this.resolution !== this._resolution || this.levelCount !== this._levelCount ) this._allocateGrid();
+		if ( this.resolution !== this._resolution || this.levelCount !== this._levelCount || this.directionalRadiance !== this._useDirectionalRadiance ) this._allocateGrid();
 
 		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
@@ -798,6 +827,7 @@ class VXGIVolume {
 
 		this.resolutionNode.value = resolution;
 		this.levelCountNode.value = levelCount;
+		this._useDirectionalRadiance = this.directionalRadiance;
 
 		// levels are stacked along z, each with a guard slice on both sides for the toroidal filtering
 
@@ -811,14 +841,24 @@ class VXGIVolume {
 		this.opacityNode.value = this.opacityTexture;
 		this.radianceNode.value = this.radianceTexture;
 
+		for ( let bank = 0; bank < 2; bank ++ ) {
+
+			const levels = this._useDirectionalRadiance ? Math.floor( ( levelCount - bank ) / 2 ) : 0;
+			const size = resolution / 2;
+			const atlas = levels > 0 ? this._createTexture( `VXGI.Directional.${ bank }`, HalfFloatType, size * 3, levels * size, size * 2 ) : null;
+			this._directionalTextures[ bank ] = atlas;
+			this.directionalNodes[ bank ].value = atlas ?? this.opacityTexture;
+
+		}
+
 		this._occupancyAttribute = new StorageBufferAttribute( voxelCount * 2, 1, Uint32Array );
 		this._triangleIdAttribute = new StorageBufferAttribute( voxelCount * 2, 1, Uint32Array );
 
 	}
 
-	_createTexture( name, type, size, depth ) {
+	_createTexture( name, type, width, depth, height = width ) {
 
-		const texture = new Storage3DTexture( size, size, depth );
+		const texture = new Storage3DTexture( width, height, depth );
 		texture.name = name;
 		texture.type = type;
 		texture.format = RGBAFormat;
@@ -836,6 +876,14 @@ class VXGIVolume {
 		this._disposeKernels();
 
 		this.opacityTexture.dispose();
+
+		for ( let bank = 0; bank < 2; bank ++ ) {
+
+			this._directionalTextures[ bank ]?.dispose();
+			this._directionalTextures[ bank ] = null;
+
+		}
+
 		this._radianceTextures[ 0 ].dispose();
 
 		if ( this._directTexture !== null ) {
@@ -1007,6 +1055,8 @@ class VXGIVolume {
 
 		this.radianceNode.value = this.radianceTexture;
 
+		if ( seedRadiance ) this._filterRadiance( renderer );
+
 		this._lightKey = lightKey;
 		this.lightingNeedsUpdate = false;
 
@@ -1052,6 +1102,27 @@ class VXGIVolume {
 
 		this._radianceIndex = target;
 		this.radianceNode.value = this.radianceTexture;
+		this._filterRadiance( renderer );
+
+	}
+
+	_filterRadiance( renderer ) {
+
+		if ( ! this._useDirectionalRadiance || this._levelCount < 2 ) return;
+
+		const kernels = this._getKernels().filter;
+		// Use only complete pairs if the finer level begins on an odd voxel.
+		const size = 2 * Math.floor( this._resolution / 4 );
+
+		for ( let level = 1; level < this._levelCount; level ++ ) {
+
+			const { x, y, z } = this._directionalOrigins[ level ].copy( this._origins[ level - 1 ] ).multiplyScalar( 0.5 ).ceil();
+			const count = this._setRegion( level, x, y, z, size, size, size );
+
+			// Level one only reads finest-level voxels. Later levels read the opposite bank.
+			renderer.compute( kernels[ level === 1 ? 0 : 1 + level % 2 ], count );
+
+		}
 
 	}
 
@@ -1090,7 +1161,12 @@ class VXGIVolume {
 			resolve: this._createResolveKernel(),
 			inject: [ null, null ],
 			injectKey: [ null, null ],
-			bounce: [ this._createBounceKernel( 0 ), this._createBounceKernel( 1 ) ]
+			bounce: [ this._createBounceKernel( 0 ), this._createBounceKernel( 1 ) ],
+			filter: this._levelCount > 1 && this._useDirectionalRadiance ? [
+				this._createDirectionalFilter( 0, false ),
+				this._levelCount > 2 ? this._createDirectionalFilter( 1, true ) : null,
+				this._levelCount > 3 ? this._createDirectionalFilter( 0, true ) : null
+			] : []
 		};
 
 		return this._kernels;
@@ -1101,9 +1177,9 @@ class VXGIVolume {
 
 		if ( this._kernels === null ) return;
 
-		const { clear, voxelize, resolve, inject, bounce } = this._kernels;
+		const { clear, voxelize, resolve, inject, bounce, filter } = this._kernels;
 
-		for ( const kernel of [ clear, voxelize, resolve, ...inject, ...bounce ] ) {
+		for ( const kernel of [ clear, voxelize, resolve, ...inject, ...bounce, ...filter ] ) {
 
 			if ( kernel !== null ) kernel.dispose();
 
@@ -1618,6 +1694,92 @@ class VXGIVolume {
 			} );
 
 		} )() ).setName( 'VXGI / Inject' );
+
+	}
+
+	_createDirectionalFilter( bank, readFiner ) {
+
+		const size = this._resolution / 2;
+		const usableSize = 2 * Math.floor( size / 2 );
+		const target = this._directionalTextures[ bank ];
+		const fineAtlas = this.directionalNodes[ 1 - bank ];
+
+		return computeKernel( Fn( () => {
+
+			If( instanceIndex.lessThan( this._regionCountNode ), () => {
+
+				const { world } = this._voxel();
+				const local = world.sub( ivec3( this._regionMinNode ) ).toConst();
+				const level = this._levelNode;
+				const slot = level.sub( 1 ).div( 2 );
+				const fineSlot = level.sub( 2 ).div( 2 );
+				const fineOrigin = ivec3( this.directionalOriginsNode.element( level.sub( 1 ) ) );
+				const children = this._children( world ).map( ( { coords }, i ) => {
+
+					const fineLocal = world.mul( 2 ).add( ivec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 ) ).sub( fineOrigin ).toConst();
+					const radiance = this.radianceNode.load( coords ).level( 0 ).toConst();
+					const opacity = this.opacityNode.load( coords ).level( 0 ).xyz.toConst();
+
+					return { fineLocal, radiance, opacity };
+
+				} );
+
+				// Use the finer atlas only for blocks fully inside its overlap.
+				const fineLocal = children[ 0 ].fineLocal;
+				const useFine = min( fineLocal.x, min( fineLocal.y, fineLocal.z ) ).greaterThanEqual( 0 )
+					.and( max( fineLocal.x, max( fineLocal.y, fineLocal.z ) ).lessThan( usableSize - 1 ) ).toConst();
+
+				for ( let axis = 0; axis < 3; axis ++ ) {
+
+					const axisBit = 1 << axis;
+					const isotropic = children.map( ( { radiance, opacity } ) => {
+
+						const alpha = opacity[ 'xyz'[ axis ] ];
+						return vec4( radiance.rgb.mul( alpha.div( max( radiance.a, 1e-4 ) ) ), alpha );
+
+					} );
+
+					for ( let sign = 0; sign < 2; sign ++ ) {
+
+						const offset = ( layer ) => ivec3( axis * size, sign * size, layer.mul( size ) );
+						const samples = isotropic.map( ( value ) => value.toVar() );
+
+						if ( readFiner ) {
+
+							If( useFine, () => {
+
+								for ( let i = 0; i < 8; i ++ ) {
+
+									const coords = children[ i ].fineLocal.add( offset( fineSlot ) );
+									samples[ i ].assign( fineAtlas.load( coords ).level( 0 ) );
+
+								}
+
+							} );
+
+						}
+
+						let sum = vec4( 0 );
+
+						for ( let i = 0; i < 8; i ++ ) {
+
+							if ( ( i & axisBit ) !== 0 ) continue;
+
+							const near = samples[ i | ( sign * axisBit ) ];
+							const far = samples[ i | ( ( 1 - sign ) * axisBit ) ];
+							sum = sum.add( near.add( far.mul( near.a.oneMinus() ) ) );
+
+						}
+
+						textureStore( target, local.add( offset( slot ) ), sum.mul( 0.25 ) );
+
+					}
+
+				}
+
+			} );
+
+		} )() ).setName( 'VXGI / Filter Directional Radiance' );
 
 	}
 

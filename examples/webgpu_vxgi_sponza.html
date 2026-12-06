@@ -318,6 +318,7 @@
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				effectFolder.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'continuous' ).name( 'continuous' );
 				effectFolder.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				effectFolder.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );

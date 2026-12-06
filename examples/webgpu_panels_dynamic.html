@@ -89,7 +89,8 @@
 			// many rays over its hemisphere, squared, and a pixel blends the probes around it over this many frames,
 			// or over a few while the light changes
 
-			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20, HISTORY = 20;
+			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20;
+			const HISTORY = 20, STABLE_HISTORY = 128, LIGHT_RECOVERY = 256;
 			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
 			const SURFACE_STRIDE = 4;
 
@@ -1698,6 +1699,7 @@
 				accumulated.clampIntensity.value = 0;
 
 				const resetHistory = uniform( false, 'bool' );
+				const stableHistory = uniform( 0 );
 				accumulated.maxFrames = Fn( () => {
 
 					const place = lookupTexture.sample( uv() ).toVar();
@@ -1710,11 +1712,13 @@
 
 					} );
 
-					return select( resetHistory, 1, frames );
+					return select( resetHistory, 1, frames.max( stableHistory ) );
 
 				} )();
 
 				let previousGather = params.finalGather, previousBudget = params.probeRayBudget, previousLightRevision = lightRevision.value;
+				const previousPosition = camera.position.clone(), previousOrientation = camera.quaternion.clone();
+				let stableFrames = 0, lightRecovery = previous === undefined ? 0 : LIGHT_RECOVERY;
 
 				simulate = () => {
 
@@ -1726,9 +1730,20 @@
 					previousBudget = params.probeRayBudget;
 					adaptive.value = params.adaptiveProbes;
 					useScreenTraces.value = params.screenTraces;
-					resetHistory.value = gatherChanged || downsample.level !== params.downsample || previousLightRevision !== lightRevision.value;
+					const lightingChanged = previousLightRevision !== lightRevision.value;
+					resetHistory.value = gatherChanged || downsample.level !== params.downsample || lightingChanged;
 					previousLightRevision = lightRevision.value;
+					if ( lightingChanged && frameCount > 1 ) lightRecovery = LIGHT_RECOVERY;
 					downsample.level = params.downsample;
+
+					// Longer history settles the screen probes in a fixed view. Give atlas
+					// lighting time to propagate after a revision before growing it again.
+					const cameraMoved = ! camera.position.equals( previousPosition ) || ! camera.quaternion.equals( previousOrientation );
+					previousPosition.copy( camera.position );
+					previousOrientation.copy( camera.quaternion );
+					stableFrames = cameraMoved || resetHistory.value || lightRecovery > 0 ? 0 : Math.min( stableFrames + 1, STABLE_HISTORY );
+					lightRecovery = Math.max( 0, lightRecovery - 1 );
+					stableHistory.value = stableFrames;
 
 					renderPipeline.render();
 

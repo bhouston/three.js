@@ -13,6 +13,7 @@ const option = ( name, fallback ) => process.argv.find( value => value.startsWit
 const stage = option( 'stage', 'all' );
 const output = resolve( option( 'output', '/tmp/panel-gi-study' ) );
 const frames = Number( option( 'frames', 850 ) );
+const stabilityFrames = Number( option( 'stability-frames', 0 ) );
 const seconds = Number( option( 'seconds', 5 ) );
 const rounds = Number( option( 'rounds', 2 ) );
 const filter = option( 'cases', '' ).split( ',' ).filter( Boolean );
@@ -22,11 +23,12 @@ const demo = '/examples/webgpu_panels_dynamic.html';
 
 if ( ! [ 'reference', 'quality', 'timing', 'all' ].includes( stage ) ) throw new Error( 'Unknown benchmark stage.' );
 if ( ! ( Number.isInteger( frames ) && frames > 0 && seconds > 0 && Number.isInteger( rounds ) && rounds > 0 ) ) throw new Error( 'Frame count, duration and round count must be positive.' );
+if ( ! Number.isInteger( stabilityFrames ) || stabilityFrames < 0 || stabilityFrames === 1 ) throw new Error( 'Stability frame count must be zero or at least two.' );
 
 const atlas = { label: 'atlas', params: { finalGather: false } };
 const uniform = budget => ( { label: `uniform-${ budget / 1024 }k`, params: { adaptiveProbes: false, probeRayBudget: budget, screenTraces: false } } );
 const adaptive = ( budget, screen = false ) => ( { label: `${ screen ? 'screen' : 'adaptive' }-${ budget / 1024 }k`, params: { adaptiveProbes: true, probeRayBudget: budget, screenTraces: screen } } );
-const noHistory = [ 'return select( resetHistory, 1, frames );', 'return select( resetHistory, 1, 1 );' ];
+const noHistory = [ 'return select( resetHistory, 1, frames.max( stableHistory ) );', 'return select( resetHistory, 1, 1 );' ];
 const qualityCases = [
 	atlas,
 	{ ...atlas, label: 'atlas-no-sharing', edits: [[ 'const SHARE = 0.75;', 'const SHARE = 0;' ]] },
@@ -87,6 +89,7 @@ async function run() {
 	async function runCases( quality, cases, width, height ) {
 
 		const results = {};
+		const receiverPixels = quality && stabilityFrames > 0 ? reference.surfaces.flatMap( ( surface, i ) => surface >= 0 && ! room.boxes[ surface ].emission ? [ i ] : [] ) : [];
 		for ( const settings of cases ) {
 
 			if ( filter.length && ! filter.includes( settings.label ) ) continue;
@@ -113,7 +116,7 @@ async function run() {
 				} );
 				await page.goto( url, { waitUntil: 'domcontentloaded' } );
 				await page.waitForFunction( 'window.panelStudy !== undefined', { timeout: 60000 } );
-				const result = await page.evaluate( measure, { quality, frames, seconds, rounds, width, height } );
+				const result = await page.evaluate( measure, { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels } );
 				if ( errors.length > 0 ) throw new Error( errors.join( '\n' ) );
 
 				if ( quality ) {
@@ -184,7 +187,7 @@ function patch( source, quality, { params, edits = [] } ) {
 
 }
 
-async function measure( { quality, frames, seconds, rounds, width, height } ) {
+async function measure( { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels } ) {
 
 	const { renderer, animate, THREE } = window.panelStudy;
 	const device = renderer.backend.device;
@@ -220,11 +223,11 @@ async function measure( { quality, frames, seconds, rounds, width, height } ) {
 		const target = new THREE.RenderTarget( width, height, { type: THREE.HalfFloatType, depthBuffer: false } );
 		renderer.setRenderTarget( target );
 		render();
-		renderer.setRenderTarget( null );
 		await device.queue.onSubmittedWorkDone();
 
 		const pixels = await renderer.readRenderTargetPixelsAsync( target, 0, 0, width, height );
 		result.frames = frame;
+		result.probes = await window.readStudyProbes();
 		result.rgb = [];
 		for ( let i = 0; i < pixels.length; i += 4 ) {
 
@@ -232,6 +235,38 @@ async function measure( { quality, frames, seconds, rounds, width, height } ) {
 
 		}
 
+		if ( receiverPixels.length > 0 ) {
+
+			let previous = pixels, delta = 0, signal = 0;
+			for ( let i = 1; i < stabilityFrames; i ++ ) {
+
+				render();
+				await device.queue.onSubmittedWorkDone();
+				const current = await renderer.readRenderTargetPixelsAsync( target, 0, 0, width, height );
+
+				for ( const pixel of receiverPixels ) {
+
+					for ( let channel = 0; channel < 3; channel ++ ) {
+
+						const index = pixel * 4 + channel;
+						const a = THREE.DataUtils.fromHalfFloat( previous[ index ] );
+						const b = THREE.DataUtils.fromHalfFloat( current[ index ] );
+						delta += Math.abs( b - a );
+						signal += ( Math.abs( a ) + Math.abs( b ) ) * 0.5;
+
+					}
+
+				}
+
+				previous = current;
+
+			}
+
+			result.stability = { frames: stabilityFrames, pixels: receiverPixels.length, normalizedFrameDelta: signal > 0 ? delta / signal : null };
+
+		}
+
+		renderer.setRenderTarget( null );
 		target.dispose();
 
 	} else {
@@ -262,7 +297,7 @@ async function measure( { quality, frames, seconds, rounds, width, height } ) {
 
 	}
 
-	result.probes = await window.readStudyProbes();
+	if ( ! quality ) result.probes = await window.readStudyProbes();
 	const error = await device.popErrorScope();
 	if ( error ) errors.push( error.message );
 	if ( errors.length ) throw new Error( errors.join( '\n' ) );

@@ -7,6 +7,7 @@ const readJSON = async ( path ) => JSON.parse( await readFile( new URL( path, im
 const color = ( hex ) => new Color( hex ).toArray();
 const neutral = [ 0.66, 0.66, 0.66 ];
 const box = ( name, min, max, albedo = neutral, emission ) => ( { name, min, max, albedo, emission } );
+const instancedBox = ( instanceGroup, ...args ) => ( { ...box( ...args ), instanceGroup } );
 const pose = ( eye, target, fov = 50 ) => ( { eye, target, fov } );
 
 const lightingRoom = {
@@ -107,11 +108,12 @@ for ( let aisle = 0; aisle < 6; aisle ++ ) {
 
 			const z = row * 1.28 - 10.8;
 			const h = 0.33 + ( ( row * 13 + tier * 7 + aisle * 3 ) % 13 ) * 0.033;
-			warehouse.boxes.push( box( 'Crate', [ x - 0.62, y + 0.12, z ], [ x + 0.62, y + 0.12 + h, z + 0.9 ], crateColors[ ( row + tier + aisle ) % 3 ] ) );
+			// Keep each crate batch local so the renderer can still cull unused rack sections.
+			warehouse.boxes.push( instancedBox( `${ aisle }:${ Math.floor( row / 5 ) }`, 'Crate', [ x - 0.62, y + 0.12, z ], [ x + 0.62, y + 0.12 + h, z + 0.9 ], crateColors[ ( row + tier + aisle ) % 3 ] ) );
 
 		}
 
-		warehouse.boxes.push( box( 'Shelf', [ x - 0.71, y, - 11 ], [ x + 0.71, y + 0.12, 8.2 ], [ 0.22, 0.24, 0.27 ] ) );
+		warehouse.boxes.push( instancedBox( aisle, 'Shelf', [ x - 0.71, y, - 11 ], [ x + 0.71, y + 0.12, 8.2 ], [ 0.22, 0.24, 0.27 ] ) );
 
 	}
 
@@ -119,7 +121,7 @@ for ( let aisle = 0; aisle < 6; aisle ++ ) {
 
 		for ( const dx of [ - 0.7, 0.7 ] ) {
 
-			warehouse.boxes.push( box( 'Rack post', [ x + dx - 0.04, 0, z - 0.04 ], [ x + dx + 0.04, 3.8, z + 0.04 ], [ 0.23, 0.27, 0.3 ] ) );
+			warehouse.boxes.push( instancedBox( aisle, 'Rack post', [ x + dx - 0.04, 0, z - 0.04 ], [ x + dx + 0.04, 3.8, z + 0.04 ], [ 0.23, 0.27, 0.3 ] ) );
 
 		}
 
@@ -146,16 +148,16 @@ function exportRoom( { camera, reveal, boxes, lights = [] } ) {
 	const cube = new BoxGeometry();
 	const attributes = [ cube.attributes.position, cube.attributes.normal, cube.attributes.uv, cube.index ];
 	const data = attributes.map( ( attribute ) => Buffer.from( attribute.array.buffer, attribute.array.byteOffset, attribute.array.byteLength ) );
-	const buffer = Buffer.concat( data );
+	let byteOffset = data.reduce( ( offset, part ) => offset + part.length, 0 );
 	const extensions = new Set();
 	const nodes = [], materials = [], meshes = [], cameras = [];
-	const materialIndices = new Map();
+	const materialIndices = new Map(), instanceGroups = new Map();
 	const gltf = {
 		asset: { version: '2.0', generator: 'three.js generateGIScenes.js' },
 		scene: 0,
 		scenes: [ { nodes: [], extras: { camera, reveal } } ],
 		nodes, meshes, materials, cameras,
-		buffers: [ { byteLength: buffer.length, uri: 'data:application/octet-stream;base64,' + buffer.toString( 'base64' ) } ],
+		buffers: [],
 		bufferViews: data.map( ( part, i ) => ( {
 			buffer: 0,
 			byteOffset: data.slice( 0, i ).reduce( ( sum, bytes ) => sum + bytes.length, 0 ),
@@ -170,7 +172,7 @@ function exportRoom( { camera, reveal, boxes, lights = [] } ) {
 		]
 	};
 
-	for ( const { name, min, max, albedo, emission } of boxes ) {
+	for ( const { name, min, max, albedo, emission, instanceGroup } of boxes ) {
 
 		const key = JSON.stringify( [ albedo, emission ] );
 		let mesh = materialIndices.get( key );
@@ -197,11 +199,51 @@ function exportRoom( { camera, reveal, boxes, lights = [] } ) {
 
 		}
 
-		nodes.push( {
-			name, mesh,
-			translation: min.map( ( n, i ) => ( n + max[ i ] ) / 2 ),
-			scale: min.map( ( n, i ) => max[ i ] - n )
-		} );
+		const translation = min.map( ( n, i ) => ( n + max[ i ] ) / 2 );
+		const scale = min.map( ( n, i ) => max[ i ] - n );
+
+		if ( instanceGroup !== undefined ) {
+
+			const groupKey = mesh + ':' + instanceGroup;
+			if ( ! instanceGroups.has( groupKey ) ) instanceGroups.set( groupKey, { name, mesh, translations: [], scales: [] } );
+
+			const group = instanceGroups.get( groupKey );
+			group.translations.push( ...translation );
+			group.scales.push( ...scale );
+
+		} else {
+
+			nodes.push( { name, mesh, translation, scale } );
+
+		}
+
+	}
+
+	if ( instanceGroups.size > 0 ) {
+
+		const extension = 'EXT_mesh_gpu_instancing';
+		extensions.add( extension );
+		gltf.extensionsRequired = [ extension ];
+
+		const addAttribute = ( values ) => {
+
+			const array = new Float32Array( values );
+			const part = Buffer.from( array.buffer );
+			const bufferView = gltf.bufferViews.length;
+			gltf.bufferViews.push( { buffer: 0, byteOffset, byteLength: part.length, target: 34962 } );
+			byteOffset += part.length;
+			data.push( part );
+
+			return gltf.accessors.push( { bufferView, componentType: 5126, count: values.length / 3, type: 'VEC3' } ) - 1;
+
+		};
+
+		for ( const { name, mesh, translations, scales } of instanceGroups.values() ) {
+
+			const attributes = { TRANSLATION: addAttribute( translations ), SCALE: addAttribute( scales ) };
+			nodes.push( { name, mesh, extensions: { [ extension ]: { attributes } } } );
+
+		}
 
 	}
 
@@ -241,6 +283,8 @@ function exportRoom( { camera, reveal, boxes, lights = [] } ) {
 
 	}
 
+	const buffer = Buffer.concat( data );
+	gltf.buffers = [ { byteLength: buffer.length, uri: 'data:application/octet-stream;base64,' + buffer.toString( 'base64' ) } ];
 	gltf.scenes[ 0 ].nodes = nodes.map( ( _, i ) => i );
 	if ( extensions.size > 0 ) gltf.extensionsUsed = [ ...extensions ];
 

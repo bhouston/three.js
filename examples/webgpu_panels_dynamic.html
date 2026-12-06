@@ -260,6 +260,8 @@
 
 				return previous === undefined || previous.geometry !== geometry || previous.material !== mesh.material ||
 					! previous.matrix.equals( mesh.matrixWorld ) ||
+					previous.instanceCount !== mesh.count ||
+					previous.instanceMatrix !== mesh.instanceMatrix || previous.instanceVersion !== attributeVersion( mesh.instanceMatrix ) ||
 					previous.position !== position || previous.positionVersion !== attributeVersion( position ) ||
 					previous.normal !== normal || previous.normalVersion !== attributeVersion( normal ) ||
 					previous.uv !== uv || previous.uvVersion !== attributeVersion( uv ) ||
@@ -378,7 +380,8 @@
 					if ( object.isMesh ) {
 
 						meshes.push( object );
-						count += object.geometry.getIndex() !== null ? object.geometry.getIndex().count : object.geometry.getAttribute( 'position' ).count;
+						const vertices = object.geometry.getIndex()?.count ?? object.geometry.getAttribute( 'position' ).count;
+						count += vertices * ( object.isInstancedMesh ? object.count : 1 );
 
 					}
 
@@ -387,7 +390,7 @@
 				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), uvs = new Float32Array( count * 2 );
 				const atlas = new Float32Array( count * 3 ).fill( - 1 ), materials = [];
 				const triangleKeys = [], changedTriangles = new Uint8Array( count / 3 );
-				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
+				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3(), worldMatrix = new THREE.Matrix4();
 
 				let offset = 0;
 
@@ -398,6 +401,7 @@
 					const changed = needsCapture( mesh, capturedMeshes.get( mesh ) );
 					nextMeshes.set( mesh, {
 						geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld.clone(),
+						instanceCount: mesh.count, instanceMatrix: mesh.instanceMatrix, instanceVersion: attributeVersion( mesh.instanceMatrix ),
 						position, positionVersion: attributeVersion( position ), normal, normalVersion: attributeVersion( normal ),
 						uv, uvVersion: attributeVersion( uv ), index, indexVersion: attributeVersion( index )
 					} );
@@ -405,27 +409,44 @@
 					const sampler = samplerOf( mesh.material );
 					const vertices = index !== null ? index.count : position.count;
 
-					normalMatrix.getNormalMatrix( mesh.matrixWorld );
+					const instanceCount = mesh.isInstancedMesh ? mesh.count : 1;
 
-					for ( let i = 0; i < vertices; i ++, offset ++ ) {
+					for ( let instance = 0; instance < instanceCount; instance ++ ) {
 
-						const v = index !== null ? index.getX( i ) : i;
+						if ( mesh.isInstancedMesh ) {
 
-						vertex.fromBufferAttribute( position, v ).applyMatrix4( mesh.matrixWorld ).toArray( positions, offset * 3 );
-						vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset * 3 );
+							mesh.getMatrixAt( instance, worldMatrix );
+							worldMatrix.premultiply( mesh.matrixWorld );
 
-						if ( uv !== undefined ) {
+						} else {
 
-							uvs[ offset * 2 ] = uv.getX( v );
-							uvs[ offset * 2 + 1 ] = uv.getY( v );
+							worldMatrix.copy( mesh.matrixWorld );
 
 						}
 
-						if ( i % 3 === 0 ) {
+						normalMatrix.getNormalMatrix( worldMatrix );
 
-							changedTriangles[ materials.length ] = changed;
-							triangleKeys.push( `${ mesh.id }:${ i / 3 }` );
-							materials.push( sampler );
+						for ( let i = 0; i < vertices; i ++, offset ++ ) {
+
+							const v = index !== null ? index.getX( i ) : i;
+
+							vertex.fromBufferAttribute( position, v ).applyMatrix4( worldMatrix ).toArray( positions, offset * 3 );
+							vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset * 3 );
+
+							if ( uv !== undefined ) {
+
+								uvs[ offset * 2 ] = uv.getX( v );
+								uvs[ offset * 2 + 1 ] = uv.getY( v );
+
+							}
+
+							if ( i % 3 === 0 ) {
+
+								changedTriangles[ materials.length ] = changed;
+								triangleKeys.push( `${ mesh.id }:${ instance }:${ i / 3 }` );
+								materials.push( sampler );
+
+							}
 
 						}
 

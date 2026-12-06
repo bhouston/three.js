@@ -1,4 +1,4 @@
-import { float, bool, vec2, vec3, cubeTexture, texture, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, exp2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
+import { float, int, bool, vec2, vec3, vec4, cubeTexture, texture, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, exp2, fract, floor, ceil, sqrt, cos, sin, step, select, EPSILON, PI } from 'three/tsl';
 
 // width of the blend towards the next coarser level at the border of a level, in levels
 
@@ -47,6 +47,70 @@ export function clipmapUVW( volume, position, level ) {
 
 }
 
+// The directional atlases store X/Y/Z across x and the two signs across y.
+function sampleDirectionalRadiance( volume, radianceNode, position, level, uvw, signs, weights ) {
+
+	const iso = () => {
+
+		const radiance = radianceNode.sample( uvw ).level( 0 ).toConst();
+		const opacity = dot( volume.opacityNode.sample( uvw ).level( 0 ).xyz, weights ).toConst();
+
+		return vec4( radiance.rgb.mul( opacity.div( max( radiance.a, 1e-4 ) ) ), opacity );
+
+	};
+
+	const result = vec4( 0 ).toVar();
+
+	If( level.equal( 0 ), () => {
+
+		result.assign( iso() );
+
+	} ).Else( () => {
+
+		const size = volume.resolutionNode.mul( 0.5 ).toConst();
+		const usableSize = size.mul( 0.5 ).floor().mul( 2 );
+		const local = position.div( volume.voxelSizeNode.mul( exp2( level ) ) )
+			.sub( volume.directionalOriginsNode.element( int( level ) ) ).toConst();
+		const edge = min( local, usableSize.sub( local ) ).toConst();
+		const weight = min( edge.x, min( edge.y, edge.z ) ).sub( 0.5 ).saturate().toConst();
+
+		If( weight.lessThan( 1 ), () => {
+
+			result.assign( iso().mul( weight.oneMinus() ) );
+
+		} );
+
+		If( weight.greaterThan( 0 ), () => {
+
+			const slot = level.sub( 1 ).mul( 0.5 ).floor().toConst();
+			const sample = ( bank ) => {
+
+				const atlas = volume.directionalNodes[ bank ];
+				const bankLevels = volume.levelCountNode.sub( bank ).mul( 0.5 ).floor().max( 1 );
+				const atlasSize = vec3( 3, 2, bankLevels ).mul( size ).toConst();
+				const origin = local.add( vec3( 0, 0, slot.mul( size ) ) ).toConst();
+
+				for ( let axis = 0; axis < 3; axis ++ ) {
+
+					const component = 'xyz'[ axis ];
+					const coords = origin.add( vec3( size.mul( axis ), signs[ component ].mul( size ), 0 ) );
+					const tap = atlas.sample( coords.div( atlasSize ) ).level( 0 );
+					result.addAssign( tap.mul( weights[ component ].mul( weight ) ) );
+
+				}
+
+			};
+
+			If( level.mod( 2 ).equal( 1 ), () => sample( 0 ) ).Else( () => sample( 1 ) );
+
+		} );
+
+	} );
+
+	return result;
+
+}
+
 /**
  * Creates a cone tracing function for a {@link VXGIVolume}. The returned function emits
  * TSL code that marches a cone through the volume's clipmap and returns the gathered radiance,
@@ -74,6 +138,7 @@ export function createConeTracer( volume, options = {} ) {
 	const maxLevel = volume.levelCountNode.sub( 1 );
 	const stepScale = volume.stepScale;
 	const environment = radianceNode !== null ? volume.environment : null;
+	const directional = radianceNode !== null && volume.directionalRadiance;
 
 	return ( origin, direction, tanHalfAngle, maxDistance, aoDistance = null, minLevel = 0 ) => {
 
@@ -89,6 +154,7 @@ export function createConeTracer( volume, options = {} ) {
 		// interpolation weights of the three directional opacity values (sum to one)
 
 		const directionWeights = direction.mul( direction ).toConst();
+		const directionSigns = directional ? step( vec3( 0 ), direction ).oneMinus().toConst() : null;
 
 		// AO falloff 1 / ( 1 + r / aoDistance )
 
@@ -128,20 +194,36 @@ export function createConeTracer( volume, options = {} ) {
 			const uvwFine = clipmapUVW( volume, position, fine ).toConst();
 			const uvwCoarse = clipmapUVW( volume, position, coarse ).toConst();
 
-			const opacity = mix( opacityNode.sample( uvwFine ).level( 0 ), opacityNode.sample( uvwCoarse ).level( 0 ), blend ).toConst();
+			let radiance, opacity;
+
+			if ( directional ) {
+
+				const sample = ( uvw, level ) => sampleDirectionalRadiance( volume, radianceNode, position, level, uvw, directionSigns, directionWeights );
+				radiance = sample( uvwFine, fine ).toVar();
+
+				If( blend.greaterThan( 0 ), () => {
+
+					radiance.assign( mix( radiance, sample( uvwCoarse, coarse ), blend ) );
+
+				} );
+
+				opacity = radiance.a;
+
+			} else {
+
+				const coverage = mix( opacityNode.sample( uvwFine ).level( 0 ), opacityNode.sample( uvwCoarse ).level( 0 ), blend );
+				opacity = dot( coverage.xyz, directionWeights );
+
+				if ( radianceNode !== null ) radiance = mix( radianceNode.sample( uvwFine ).level( 0 ), radianceNode.sample( uvwCoarse ).level( 0 ), blend ).toConst();
+
+			}
 
 			// directional opacity, corrected for the step size relative to the voxel size
 
-			const a = dot( opacity.xyz, directionWeights ).saturate().oneMinus().pow( stepSize ).oneMinus().toConst();
+			const a = opacity.saturate().oneMinus().pow( stepSize ).oneMinus().toConst();
 			const weight = a.mul( alpha.oneMinus() ).toConst();
 
-			if ( radianceNode !== null ) {
-
-				const radiance = mix( radianceNode.sample( uvwFine ).level( 0 ), radianceNode.sample( uvwCoarse ).level( 0 ), blend ).toConst();
-
-				color.addAssign( radiance.rgb.div( max( radiance.a, 1e-4 ) ).mul( weight ) );
-
-			}
+			if ( radianceNode !== null ) color.addAssign( radiance.rgb.div( max( radiance.a, 1e-4 ) ).mul( weight ) );
 
 			alpha.addAssign( weight );
 

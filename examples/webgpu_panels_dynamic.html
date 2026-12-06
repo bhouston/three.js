@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, NodeUpdateType, pass, passTexture, positionView, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, NodeUpdateType, pass, passTexture, positionView, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -45,7 +45,9 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
+			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -75,10 +77,10 @@
 
 			const SHARE = 0.75;
 
-			// Final gather: a probe on every tile of this many pixels traces this many rays over its hemisphere,
-			// squared, and a pixel blends the probes around it with this part of every new frame
+			// Final gather, at half the resolution: a probe on every tile of this many pixels traces this many rays
+			// over its hemisphere, squared, and a pixel blends the probes around it with this part of every new frame
 
-			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBES = 65536, BLEND = 0.05;
+			const PROBE_TILE = 8, PROBE_RAYS = 8, MAX_PROBES = 65536, BLEND = 0.05;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
 
@@ -695,9 +697,12 @@
 
 				const prePassLookup = prePass.getTextureNode(), prePassDepth = prePass.getTextureNode( 'depth' );
 
-				// the probes and the gather read the pre-pass as it is when they are updated
+				// the probes and the gather work at half the resolution, and read the lookup as it is when they are updated
 
-				const lookupTexture = texture( lookupMap );
+				const downsample = depthAwareDownsample( prePassDepth, { lookup: prePassLookup } );
+				const downsampleDepth = downsample.getTextureNode( 'depth' ), downsampleLookup = downsample.getTextureNode( 'lookup' );
+
+				const lookupTexture = texture( downsampleLookup.value );
 
 				const screenSize = uniform( new THREE.Vector2( 1, 1 ) ), probeJitter = uniform( new THREE.Vector2() );
 				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
@@ -894,7 +899,7 @@
 
 					updateBefore( { renderer } ) {
 
-						const { width, height } = lookupMap.image;
+						const { width, height } = downsampleLookup.value.image;
 
 						screenSize.value.set( width, height );
 						gatherTargets.forEach( ( target ) => target.setSize( width, height ) );
@@ -921,9 +926,9 @@
 
 					setup( builder ) {
 
-						// the pre-pass must be updated before this node
+						// the lookup must be updated before this node
 
-						builder.getNodeProperties( this ).lookupNode = prePassLookup;
+						builder.getNodeProperties( this ).lookupNode = downsampleLookup;
 
 						return this.textureNode;
 
@@ -959,7 +964,7 @@
 
 				const place = prePassLookup.sample( screenUV );
 				const covered = place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
-				const gather = gathered.sample( screenUV );
+				const gather = rtt( jointBilateralUpsample( gathered, downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
 				const amount = gather.a.greaterThan( 0 ).select( giAmount, 0 );

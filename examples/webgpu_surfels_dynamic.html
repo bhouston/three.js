@@ -98,6 +98,10 @@
 
 			const SHARE = 2, MAX_SHARE = 0.9;
 
+			// The most frames a surfel counts
+
+			const MAX_FRAMES = 1024;
+
 			// The light of a surfel: mean irradiance and frame count, short mean and blend reduction,
 			// variance and inconsistency, and the sample of the frame with its rays
 
@@ -105,7 +109,7 @@
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -209,6 +213,16 @@
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
 				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
+
+				// a new surfel asks for more rays and takes more of its sample from its neighbours for a number of
+				// frames, and takes the plain average of its samples until the estimator of the mean takes over
+
+				const newSurfels = gui.addFolder( 'New Surfels' );
+				newSurfels.add( params, 'boostFrames', 0, 256, 1 ).name( 'Boost Frames' );
+				newSurfels.add( params, 'boostRays', 1, 16, 0.25 ).name( 'Boost Rays' );
+				newSurfels.add( params, 'boostShare', 0, 1, 0.01 ).name( 'Boost Sharing' );
+				newSurfels.add( params, 'averageFrames', 1, MAX_FRAMES, 1 ).name( 'Average Frames' );
+
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
 				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
@@ -347,6 +361,7 @@
 
 				const cellSize = uniform( 0.5 ), gridMin = uniform( new THREE.Vector3() );
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
+				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 );
 
 				const cellOf = ( position ) => ivec3( position.sub( gridMin ).div( cellSize ).floor() );
 				const cellIndex = ( cell ) => uint( cell.x.add( cell.y.mul( GRID ) ).add( cell.z.mul( GRID * GRID ) ) ).mul( 2 );
@@ -741,7 +756,7 @@
 
 					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) ).toVar();
 					const onScreen = frame.sub( geometry.element( id.add( 1 ) ).w ).lessThanEqual( 2 );
-					const request = select( count.lessThan( 32 ), 4, noise.mul( 2 ).clamp( 0.25, 4 ) ).mul( select( onScreen, 1, OFFSCREEN_SHARE ) ).toVar();
+					const request = select( count.lessThan( boostFrames ), boostRays, noise.mul( 2 ).clamp( 0.25, 4 ) ).mul( select( onScreen, 1, OFFSCREEN_SHARE ) ).toVar();
 
 					atomicAdd( pool.element( CAPACITY + 1 ), int( request.mul( 16 ) ) );
 
@@ -806,7 +821,7 @@
 				// takes of the samples of the surfels around it, with the weights of the gather. Then the
 				// multi-scale mean estimator: the mean follows the samples slowly, and slower the noisier they
 				// are, unless the short mean leaves it by more than the noise for a while. Bright outliers are
-				// clamped. Until it has 256 frames, a surfel takes their plain average
+				// clamped. For its first frames a surfel takes their plain average
 
 				const gatherSamples = createGather( geometryRead, light, 3, ( rays ) => rays );
 
@@ -819,10 +834,10 @@
 					If( surfel.w.lessThanEqual( 0 ).or( own.w.lessThanEqual( 0 ) ), () => Return() );
 
 					const mean = light.element( state ).toVar(), short = light.element( state.add( 1 ) ).toVar(), spread = light.element( state.add( 2 ) ).toVar();
-					const count = mean.w, warmUp = select( count.lessThan( 256 ), count.add( 1 ).reciprocal(), 0 ).toVar();
+					const count = mean.w, warmUp = select( count.lessThan( averageFrames ), count.add( 1 ).reciprocal(), 0 ).toVar();
 					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) );
 					const shared = gatherSamples( surfel.xyz, geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz );
-					const sample = mix( own.rgb, shared.rgb, select( count.lessThan( 32 ), MAX_SHARE, noise.mul( SHARE ).min( MAX_SHARE ) ) ).toVar();
+					const sample = mix( own.rgb, shared.rgb, select( count.lessThan( boostFrames ), boostShare, noise.mul( SHARE ).min( MAX_SHARE ) ) ).toVar();
 
 					If( count.greaterThanEqual( 16 ), () => {
 
@@ -839,7 +854,7 @@
 					const reduction = luminance( shortMean.div( deviation ) ).mul( 0.5 ).clamp( 1 / 32, 1 );
 					const catchUp = difference.mul( inconsistency.sub( 0.2 ).max( 0.02 ) ).smoothstep( 0, 1 ).clamp( 1 / 256, 1 ).mul( short.w );
 
-					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).saturate() ), count.add( 1 ).min( 256 ) ) );
+					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).saturate() ), count.add( 1 ).min( MAX_FRAMES ) ) );
 					light.element( state.add( 1 ) ).assign( vec4( shortMean, mix( short.w, reduction, 0.1 ) ) );
 					light.element( state.add( 2 ) ).assign( vec4( variance, inconsistency ) );
 
@@ -858,6 +873,11 @@
 				simulate = () => {
 
 					const { width, height } = lowDepth.value.image;
+
+					boostFrames.value = params.boostFrames;
+					boostRays.value = params.boostRays;
+					boostShare.value = params.boostShare;
+					averageFrames.value = params.averageFrames;
 
 					if ( surfelSize.value !== params.surfelSize ) {
 

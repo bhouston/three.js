@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -98,15 +98,17 @@
 
 			const MAX_FRAMES = 1024;
 
-			// The light of a surfel: mean irradiance and frame count, short mean and blend reduction,
-			// variance and inconsistency, the sample of the frame with its rays, and the guide
+			// Light storage holds irradiance history, two sets of guides, and a queue of ray-hit candidates.
+			// Keeping them together fits the storage binding limit of the trace pass.
 
-			const LIGHT = 8;
+			const LIGHT = 4, GUIDE = 4;
+			const GUIDE_BASE = CAPACITY * LIGHT, GUIDE_SIZE = CAPACITY * GUIDE;
+			const HIT_BASE = GUIDE_BASE + 2 * GUIDE_SIZE;
 
 			// Ray guiding, as in GIBS: a surfel keeps the radiance its rays saw in 16 cells of its hemisphere, 4 rings
 			// by 4 sectors of equal cosine-weighted measure, and sends its rays in proportion, but for this part
 
-			const GUIDE = 4, GUIDE_UNIFORM = 0.25, GUIDE_BLEND = 0.2, GUIDE_FRAMES = 16;
+			const GUIDE_UNIFORM = 0.25, GUIDE_BLEND = 0.2, GUIDE_FRAMES = 16;
 
 			// The part of its guide that a surfel takes per frame from one surfel around it
 
@@ -114,7 +116,9 @@
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, guide: true, guideShare: GUIDE_SHARE, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
+
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, sampling: 'Guided + Sharing', guideShare: GUIDE_SHARE, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -218,7 +222,7 @@
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
 				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
-				gui.add( params, 'guide' ).name( 'Ray Guiding' );
+				gui.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
 				gui.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
 
 				// a new surfel asks for more rays and takes a part of its sample from its neighbours for a number of
@@ -358,22 +362,22 @@
 				// A radius of zero marks a free surfel
 
 				const geometryAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * 8 ), 4 );
-				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * LIGHT * 4 ), 4 );
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( ( HIT_BASE + CAPACITY * 2 ) * 4 ), 4 );
 				const gridAttribute = new THREE.StorageBufferAttribute( new Uint32Array( CURSOR + 1 ), 1 );
 
-				// the stack of the free IDs, then its top and the rays that the surfels asked for: one buffer, WebGPU allows 8 storage buffers
-				// per stage by default and the BVH takes four
+				// The stack of free IDs, its top, the requested ray count, and the staged hit count.
 
-				poolAttribute = new THREE.StorageBufferAttribute( new Int32Array( CAPACITY + 2 ).map( ( value, i ) => i <= CAPACITY ? i : 0 ), 1 );
+				poolAttribute = new THREE.StorageBufferAttribute( new Int32Array( CAPACITY + 3 ).map( ( value, i ) => i <= CAPACITY ? i : 0 ), 1 );
 
 				const geometry = storage( geometryAttribute, 'vec4' ), geometryRead = storage( geometryAttribute, 'vec4' ).toReadOnly();
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
-				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY );
+				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY ), hitCount = pool.element( CAPACITY + 2 );
 				const grid = storage( gridAttribute, 'uint' ).toAtomic(), gridRead = storage( gridAttribute, 'uint' ).toReadOnly();
 
 				const cellSize = uniform( 0.5 ), gridMin = uniform( new THREE.Vector3() );
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
-				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES ), guideAmount = uniform( 1 - GUIDE_UNIFORM ), guideShare = uniform( GUIDE_SHARE );
+				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
+				const guideSource = uniform( GUIDE_BASE, 'uint' ), guideTarget = uniform( GUIDE_BASE, 'uint' ), guideShare = uniform( GUIDE_SHARE );
 
 				const cellOf = ( position ) => ivec3( position.sub( gridMin ).div( cellSize ).floor() );
 				const cellIndex = ( cell ) => uint( cell.x.add( cell.y.mul( GRID ) ).add( cell.z.mul( GRID * GRID ) ) ).mul( 2 );
@@ -407,6 +411,7 @@
 					If( instanceIndex.equal( uint( 0 ) ), () => {
 
 						atomicStore( grid.element( uint( CURSOR ) ), uint( 0 ) );
+						atomicStore( hitCount, int( 0 ) );
 
 					} );
 
@@ -641,6 +646,15 @@
 
 						for ( let i = 2; i < LIGHT; i ++ ) light.element( state.add( i ) ).assign( vec4( 0 ) );
 
+						const guide = index.mul( GUIDE ).add( GUIDE_BASE ).toVar();
+
+						for ( let i = 0; i < GUIDE; i ++ ) {
+
+							light.element( guide.add( i ) ).assign( vec4( 0 ) );
+							light.element( guide.add( GUIDE_SIZE + i ) ).assign( vec4( 0 ) );
+
+						}
+
 					} ).Else( () => {
 
 						atomicAdd( freeTop, int( 1 ) );
@@ -695,6 +709,18 @@
 					allocate( position, normal, position.distance( cameraPosition ).max( MIN_DISTANCE ).mul( surfelSize ).min( cellSize ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
 
 				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
+
+				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
+
+				const spawnHits = Fn( () => {
+
+					If( instanceIndex.greaterThanEqual( uint( atomicLoad( hitCount ) ) ), () => Return() );
+
+					const hit = instanceIndex.mul( 2 ).add( HIT_BASE ).toVar();
+
+					allocate( light.element( hit ).xyz, light.element( hit.add( 1 ) ).xyz, cellSize, vec4( 0 ) );
+
+				} )().compute( CAPACITY ).setName( 'Surfel Spawn Hits' );
 
 				// Trace: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
 				// by the sun, with a shadow ray, and by the surfels around it, which adds a bounce per frame.
@@ -787,15 +813,52 @@
 					}
 				`;
 
-				const gatherBounce = createGather( geometry, light );
+				const tangentOf = ( normal ) => cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize();
+
+				// Look up each receiving bin's center in the neighbor's frame. Bins below the neighbor's
+				// horizon keep their local values, and nearby aligned surfels can use the bins directly.
+
+				const reorientGuide = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelReorientGuide( row: u32, local: vec4f, g0: vec4f, g1: vec4f, g2: vec4f, g3: vec4f, basis: mat3x3f, neighborBasis: mat3x3f ) -> vec4f {
+
+						let guide = array<vec4f, 4>( g0, g1, g2, g3 );
+						let rotation = transpose( neighborBasis ) * basis;
+						let radial = ( f32( row ) + 0.5 ) * 0.25;
+						let lateral = sqrt( radial * 0.5 );
+						let height = sqrt( 1.0 - radial );
+						var result = local;
+
+						for ( var col = 0u; col < 4u; col ++ ) {
+
+							let x = select( -lateral, lateral, col == 0u || col == 3u );
+							let y = select( -lateral, lateral, col < 2u );
+							let direction = rotation * vec3f( x, y, height );
+
+							if ( direction.z > 0.0 ) {
+
+								let ring = u32( clamp( 4.0 * ( 1.0 - direction.z * direction.z ), 0.0, 3.0 ) );
+								let sector = select( select( 2u, 3u, direction.x >= 0.0 ), select( 1u, 0u, direction.x >= 0.0 ), direction.y >= 0.0 );
+								result[ col ] = guide[ ring ][ sector ];
+
+							}
+
+						}
+
+						return result;
+
+					}
+				`;
+
+				const gatherBounce = createGather( geometryRead, light );
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
 				const luminance = ( color ) => dot( color, vec3( 0.299, 0.587, 0.114 ) );
 
-				const tracePass = Fn( () => {
+				const createTracePass = ( useGuide ) => Fn( () => {
 
 					const id = instanceIndex.mul( 2 ).toVar();
-					const surfel = geometry.element( id ).toVar();
+					const surfel = geometryRead.element( id ).toVar();
 
 					If( surfel.w.lessThanEqual( 0 ), () => Return() );
 
@@ -806,35 +869,101 @@
 					// the rays it asks for, in sixteenths, and its share of the budget, rounded at random
 
 					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) ).toVar();
-					const onScreen = frame.sub( geometry.element( id.add( 1 ) ).w ).lessThanEqual( 2 );
+					const onScreen = frame.sub( geometryRead.element( id.add( 1 ) ).w ).lessThanEqual( 2 );
 					const request = select( count.lessThan( boostFrames ), boostRays, noise.mul( 2 ).clamp( 0.25, 4 ) ).mul( select( onScreen, 1, OFFSCREEN_SHARE ) ).toVar();
 
 					atomicAdd( pool.element( CAPACITY + 1 ), int( request.mul( 16 ) ) );
 
 					const rays = uint( request.mul( rayScale ).add( hash( instanceIndex.add( uint( frame ).mul( 0x2545F491 ) ) ) ) ).min( MAX_RAYS ).toVar();
 
+					const guideIn = useGuide ? instanceIndex.mul( GUIDE ).add( guideSource ).toVar() : null;
+					const guideOut = useGuide ? instanceIndex.mul( GUIDE ).add( guideTarget ).toVar() : null;
+
 					If( rays.equal( 0 ), () => {
+
+						if ( useGuide ) {
+
+							If( guideSource.notEqual( guideTarget ), () => {
+
+								for ( let i = 0; i < GUIDE; i ++ ) light.element( guideOut.add( i ) ).assign( light.element( guideIn.add( i ) ) );
+
+							} );
+
+						}
 
 						light.element( state.add( 3 ) ).assign( vec4( 0 ) );
 						Return();
 
 					} );
 
-					const normal = geometry.element( id.add( 1 ) ).xyz.toVar();
-					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const normal = geometryRead.element( id.add( 1 ) ).xyz.toVar();
+					const tangent = tangentOf( normal ).toVar();
 					const bitangent = cross( normal, tangent ).toVar();
 					const origin = surfel.xyz.add( normal.mul( 0.02 ) ).toVar();
 					const sum = vec3( 0 ).toVar();
 
-					// a new surfel trusts its guide more with each frame
+					const guide = useGuide ? [ 0, 1, 2, 3 ].map( ( i ) => light.element( guideIn.add( i ) ).toVar() ) : null;
+					const proposal = useGuide ? guide.map( ( row ) => vec4( row ).toVar() ) : null;
+					const guided = useGuide ? count.div( GUIDE_FRAMES ).min( 1 ).mul( 1 - GUIDE_UNIFORM ).toVar() : null;
 
-					const guide = [ 0, 1, 2, 3 ].map( ( i ) => light.element( state.add( GUIDE + i ) ).toVar() );
-					const guided = guideAmount.mul( count.div( GUIDE_FRAMES ).min( 1 ) ).toVar();
+					if ( useGuide ) {
+
+						// Sharing changes the sampling proposal. The local guide keeps its own observations.
+						// While sharing, every invocation reads the old guide bank and writes the other one.
+
+						If( guideShare.greaterThan( 0 ), () => {
+
+							const index = cellIndex( cellOf( surfel.xyz ) ).toVar();
+							const start = gridRead.element( index ).toVar();
+							const length = gridRead.element( index.add( 1 ) ).min( uint( LIST ).sub( start.min( uint( LIST ) ) ) ).toVar();
+
+							If( length.greaterThan( 0 ), () => {
+
+								const other = gridRead.element( start.add( uint( random( 3 ).mul( float( length ) ) ).min( length.sub( 1 ) ) ).add( LIST_BASE ) ).toVar();
+								const neighbor = geometryRead.element( other.mul( 2 ) ).toVar();
+								const offset = surfel.xyz.sub( neighbor.xyz ).toVar();
+								const distance = offset.length().div( neighbor.w ).toVar();
+
+								If( other.notEqual( instanceIndex ).and( distance.lessThan( 1 ) ), () => {
+
+									const neighborNormal = geometryRead.element( other.mul( 2 ).add( 1 ) ).xyz.toVar();
+									const weight = weightOf( offset, distance, normal, neighborNormal, neighbor.w ).toVar();
+
+									If( weight.greaterThan( 0 ), () => {
+
+										const neighborGuide = [ 0, 1, 2, 3 ].map( ( i ) => light.element( other.mul( GUIDE ).add( guideSource ).add( i ) ).toVar() );
+										const neighborTangent = tangentOf( neighborNormal ).toVar();
+										const share = guideShare.mul( weight ).toVar();
+										const aligned = dot( tangent, neighborTangent ).min( dot( normal, neighborNormal ) ).greaterThan( 0.9999 );
+
+										If( aligned, () => {
+
+											proposal.forEach( ( row, i ) => row.assign( mix( guide[ i ], neighborGuide[ i ], share ) ) );
+
+										} ).Else( () => {
+
+											const basis = mat3( tangent, bitangent, normal ).toVar();
+											const neighborBasis = mat3( neighborTangent, cross( neighborNormal, neighborTangent ), neighborNormal ).toVar();
+
+											proposal.forEach( ( row, i ) => row.assign( mix( guide[ i ], reorientGuide( uint( i ), guide[ i ], ...neighborGuide, basis, neighborBasis ), share ) ) );
+
+										} );
+
+									} );
+
+								} );
+
+							} );
+
+						} );
+
+					}
 
 					Loop( { start: uint( 0 ), end: rays, type: 'uint', condition: '<' }, ( { i } ) => {
 
 						const seed = instanceIndex.mul( MAX_RAYS ).add( i ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
-						const pick = guideSample( ...guide, guided, hash( seed ) ).toVar();
+						const xi = hash( seed ).toVar();
+						const pick = useGuide ? guideSample( ...proposal, guided, xi ).toVar() : vec3( xi.mul( 16 ).floor(), 1, xi.mul( 16 ).fract() ).toVar();
 						const ring = float( uint( pick.x ).shiftRight( 2 ) ), sector = float( uint( pick.x ).bitAnd( 3 ) ).toVar();
 						const u = ring.add( pick.z ).div( 4 ).toVar(), angle = sector.add( hash( seed.bitXor( uint( 0xA511E9B3 ) ) ) ).mul( Math.PI / 2 ).toVar();
 						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
@@ -855,7 +984,16 @@
 
 							If( bounce.a.lessThan( HIT_COVERAGE ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inGrid( cellOf( point ) ) ), () => {
 
-								allocate( point, hitNormal, cellSize, vec4( 0 ) );
+								const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
+
+								If( candidate.lessThan( uint( CAPACITY ) ), () => {
+
+									const hit = candidate.mul( 2 ).add( HIT_BASE ).toVar();
+
+									light.element( hit ).assign( vec4( point, 0 ) );
+									light.element( hit.add( 1 ) ).assign( vec4( hitNormal, 0 ) );
+
+								} );
 
 							} );
 							const cosine = dot( hitNormal, sunDirectionNode ).toVar();
@@ -872,25 +1010,30 @@
 
 						sum.addAssign( radiance.div( pick.y ) );
 
-						// the cell follows the radiance of its rays, and takes that of its first one
+						if ( useGuide ) {
 
-						const column = vec4( 0, 1, 2, 3 ).sub( sector ).abs().oneMinus().max( 0 ).toVar();
+							// The cell follows the raw radiance of its rays, and takes that of its first one.
 
-						guide.forEach( ( cells, row ) => {
+							const column = vec4( 0, 1, 2, 3 ).sub( sector ).abs().oneMinus().max( 0 ).toVar();
 
-							const blend = column.mul( select( ring.equal( row ), 1, 0 ) ).mul( select( cells.greaterThan( 0 ), vec4( GUIDE_BLEND ), vec4( 1 ) ) );
+							guide.forEach( ( cells, row ) => {
 
-							cells.assign( mix( cells, vec4( luminance( radiance ) ), blend ) );
+								const blend = column.mul( select( ring.equal( row ), 1, 0 ) ).mul( select( cells.greaterThan( 0 ), vec4( GUIDE_BLEND ), vec4( 1 ) ) );
+								cells.assign( mix( cells, vec4( luminance( radiance ) ), blend ) );
 
-						} );
+							} );
+
+						}
 
 					} );
 
-					guide.forEach( ( cells, i ) => light.element( state.add( GUIDE + i ) ).assign( cells ) );
+					if ( useGuide ) guide.forEach( ( cells, i ) => light.element( guideOut.add( i ) ).assign( cells ) );
 
 					light.element( state.add( 3 ) ).assign( vec4( sum.mul( Math.PI ).div( float( rays ) ), rays ) );
 
-				} )().compute( CAPACITY ).setName( 'Surfel Trace' );
+				} )().compute( CAPACITY ).setName( useGuide ? 'Surfel Trace Guided' : 'Surfel Trace Cosine' );
+
+				const traceCosine = createTracePass( false ), traceGuided = createTracePass( true );
 
 				// Accumulate: first irradiance sharing, as in GIBS. While a surfel is new, its sample takes a part
 				// of the samples of the surfels around it, with the weights of the gather. Then the
@@ -938,32 +1081,6 @@
 					light.element( state.add( 1 ) ).assign( vec4( shortMean, mix( short.w, reduction, 0.1 ) ) );
 					light.element( state.add( 2 ) ).assign( vec4( variance, inconsistency ) );
 
-					// Guide sharing: the guide takes a part of that of one surfel around it, all of it while it is empty
-
-					const cell = cellOf( surfel.xyz ).toVar();
-
-					If( inGrid( cell ).and( guideShare.greaterThan( 0 ) ), () => {
-
-						const index = cellIndex( cell ).toVar();
-						const length = gridRead.element( index.add( 1 ) ).min( uint( LIST ).sub( gridRead.element( index ) ) ).toVar();
-						const other = gridRead.element( gridRead.element( index ).add( uint( random( 3 ).mul( float( length ) ) ).min( length.sub( 1 ) ) ).add( LIST_BASE ) ).toVar();
-						const neighbour = geometryRead.element( other.mul( 2 ) ).toVar();
-						const offset = surfel.xyz.sub( neighbour.xyz ).toVar();
-						const distance = offset.length().div( neighbour.w ).toVar();
-
-						If( length.greaterThan( 0 ).and( other.notEqual( instanceIndex ) ).and( distance.lessThan( 1 ) ), () => {
-
-							const weight = weightOf( offset, distance, normal, geometryRead.element( other.mul( 2 ).add( 1 ) ).xyz, neighbour.w ).toVar();
-							const guide = [ 0, 1, 2, 3 ].map( ( i ) => light.element( state.add( GUIDE + i ) ).toVar() );
-							const empty = guide[ 0 ].add( guide[ 1 ] ).add( guide[ 2 ] ).add( guide[ 3 ] ).dot( vec4( 1 ) ).lessThanEqual( 0 );
-							const share = select( empty, 1, guideShare ).mul( weight.greaterThan( 0 ) );
-
-							guide.forEach( ( cells, i ) => light.element( state.add( GUIDE + i ) ).assign( mix( cells, light.element( other.mul( LIGHT ).add( GUIDE + i ) ), share ) ) );
-
-						} );
-
-					} );
-
 				} )().compute( CAPACITY ).setName( 'Surfel Accumulate' );
 
 				// the surfels start over when their size changes
@@ -976,6 +1093,11 @@
 
 				} )().compute( CAPACITY ).setName( 'Surfel Reset' );
 
+				const prepare = [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid ];
+				const cosinePasses = [ ...prepare, traceCosine, accumulate, spawnHits ];
+				const guidedPasses = [ ...prepare, traceGuided, accumulate, spawnHits ];
+				let guideBank = GUIDE_BASE;
+
 				simulate = () => {
 
 					const { width, height } = lowDepth.value.image;
@@ -985,8 +1107,8 @@
 					boostShare.value = params.boostShare;
 					averageFrames.value = params.averageFrames;
 					maxFrames.value = params.maxFrames;
-					guideAmount.value = params.guide ? 1 - GUIDE_UNIFORM : 0;
-					guideShare.value = params.guideShare;
+					const guided = params.sampling !== 'Cosine';
+					guideShare.value = params.sampling === 'Guided + Sharing' ? params.guideShare : 0;
 
 					if ( surfelSize.value !== params.surfelSize ) {
 
@@ -1014,7 +1136,11 @@
 
 						gridMin.value.copy( camera.position ).divideScalar( cellSize.value ).floor().subScalar( GRID / 2 ).multiplyScalar( cellSize.value );
 
-						renderer.compute( [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid, tracePass, accumulate ] );
+						guideSource.value = guideBank;
+						if ( guideShare.value > 0 ) guideBank = guideBank === GUIDE_BASE ? GUIDE_BASE + GUIDE_SIZE : GUIDE_BASE;
+						guideTarget.value = guideBank;
+
+						renderer.compute( guided ? guidedPasses : cosinePasses );
 
 					}
 

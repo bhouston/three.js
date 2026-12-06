@@ -19,7 +19,7 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Surfel Global Illumination</span>
 			</div>
 
-			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
+			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><a href="?scene=room">Lighting Room</a> · <a href="?">Sponza</a><br/><span id="status"></span></small>
 		</div>
 
 		<script type="importmap">
@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, smoothstep, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -58,6 +58,8 @@
 				throw new Error( 'No WebGPU support' );
 
 			}
+
+			const lightingRoom = new URLSearchParams( location.search ).get( 'scene' ) === 'room';
 
 			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
 
@@ -118,7 +120,7 @@
 
 			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, sampling: 'Guided', guideShare: GUIDE_SHARE, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, sampling: 'Guided', guideShare: GUIDE_SHARE, exposure: 0.6, azimuth: 206, altitude: 72, emissiveBounce: true };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -131,7 +133,7 @@
 
 			const viewIndex = uniform( 0, 'uint' );
 			const giAmount = uniform( 1 );
-			const sunIrradiance = uniform( new THREE.Color() );
+			const emissiveBounce = uniform( 1 );
 			const rayScale = uniform( 1 );
 
 			init();
@@ -140,6 +142,7 @@
 
 				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
 				camera.position.set( - 10.25, 5, 0.4 );
+				if ( lightingRoom ) camera.position.set( 0, 2.65, 7.25 );
 				camera.layers.enable( 1 );
 				camera.layers.enable( 2 );
 
@@ -160,6 +163,7 @@
 				controls.movementSpeed = 2;
 				controls.lookSpeed = 0.2;
 				controls.lookAt( 0, 4, 0 );
+				if ( lightingRoom ) controls.lookAt( 0, 2.1, - 2 );
 
 				status = document.getElementById( 'status' );
 
@@ -172,10 +176,12 @@
 				sky.cloudSpeed.value = 0;
 				sky.showSunDisc.value = false;
 				sky.layers.set( 1 );
+				sky.visible = ! lightingRoom;
 				scene.add( sky );
 
 				sun = new THREE.DirectionalLight();
 				sun.castShadow = true;
+				sun.visible = ! lightingRoom;
 				sun.shadow.mapSize.setScalar( 2048 );
 				scene.add( sun, sun.target );
 
@@ -185,20 +191,19 @@
 
 				// Scene
 
-				status.textContent = 'Loading Sponza...';
+				status.textContent = lightingRoom ? 'Building the lighting room...' : 'Loading Sponza...';
 
-				const gltf = await new GLTFLoader().loadAsync( SPONZA_URL );
+				const root = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;
 
-				gltf.scene.traverse( ( object ) => {
+				root.traverse( ( object ) => {
 
-					if ( object.isLight ) object.visible = false;
 					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
 
 				} );
 
-				scene.add( gltf.scene );
+				scene.add( root );
 
-				bounds = new THREE.Box3().setFromObject( gltf.scene ).getBoundingSphere( new THREE.Sphere() );
+				bounds = new THREE.Box3().setFromObject( root ).getBoundingSphere( new THREE.Sphere() );
 
 				const shadowCamera = sun.shadow.camera;
 
@@ -213,7 +218,7 @@
 
 				status.textContent = 'Building the BVH...';
 
-				setupSurfels( createBVH( gltf.scene ) );
+				setupSurfels( createBVH( root ) );
 
 				// GUI
 
@@ -240,8 +245,18 @@
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
 
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
-				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+				if ( lightingRoom ) {
+
+					gui.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
+					gui.add( root.getObjectByName( 'Point Light' ), 'visible' ).name( 'Point Light' );
+					gui.add( root.getObjectByName( 'Spot Light' ), 'visible' ).name( 'Spot Light' );
+
+				} else {
+
+					gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+					gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				}
 
 				setView();
 
@@ -251,48 +266,78 @@
 
 			}
 
-			// The scene as world space triangles with the normal and the albedo of each vertex. The albedo is
-			// the color of the material times its map at the vertex.
-			// ponytail: a 32 pixel copy of the map and no alpha test, sample the textures in the hit shader for more
+			function createLightingRoom() {
+
+				const room = new THREE.Group();
+
+				function box( width, height, depth, x, y, z, material ) {
+
+					const mesh = new THREE.Mesh( new THREE.BoxGeometry( width, height, depth ), new THREE.MeshStandardMaterial( material ) );
+					mesh.position.set( x, y, z );
+					room.add( mesh );
+
+				}
+
+				box( 9, 0.2, 8, 0, - 0.1, - 1, { color: 0xa5a5a5 } );
+				box( 9, 0.2, 8, 0, 5.1, - 1, { color: 0xb5b5b5 } );
+				box( 9, 5, 0.2, 0, 2.5, - 5.1, { color: 0xb5b5b5 } );
+				box( 0.2, 5, 8, - 4.6, 2.5, - 1, { color: 0xa5a5a5 } );
+				box( 0.2, 5, 8, 4.6, 2.5, - 1, { color: 0xa5a5a5 } );
+				box( 1.4, 2, 1.4, - 1.1, 1, - 2.7, { color: 0xb0b0b0 } );
+				box( 1.6, 0.85, 1.4, 1.75, 0.425, - 2.05, { color: 0xc4c4c4 } );
+				box( 1.6, 0.8, 0.1, - 2.75, 2.8, - 4.88, { color: 0x222222, emissive: 0x42ffd3, emissiveIntensity: 3 } );
+
+				const point = new THREE.PointLight( 0xff9955, 50, 9 );
+				point.name = 'Point Light';
+				point.position.set( - 2.5, 2.1, - 1.4 );
+				point.castShadow = true;
+
+				const spot = new THREE.SpotLight( 0x6273ff, 150, 10, Math.PI / 5, 0.4 );
+				spot.name = 'Spot Light';
+				spot.position.set( 2.9, 4.65, - 0.35 );
+				spot.target.position.set( 1.4, 0.6, - 3.8 );
+				spot.castShadow = true;
+
+				room.add( point, spot, spot.target );
+
+				return room;
+
+			}
+
+			// The scene as world space triangles with per-vertex normal, albedo and emission.
+			// Sample small CPU copies of the color and emissive maps at each vertex.
 
 			function createBVH( root ) {
 
-				const samplers = new Map();
-				const color = new THREE.Color();
+				const maps = new Map(), size = 32;
+				const coordinate = new THREE.Vector2(), texel = new THREE.Color();
+				const albedo = new THREE.Color(), emission = new THREE.Color();
 
-				const samplerOf = ( material ) => {
+				function sampleMap( map, geometry, vertex, color ) {
 
-					if ( samplers.has( material ) ) return samplers.get( material );
+					if ( ! map?.image ) return;
 
-					const size = 32;
+					const attribute = geometry.getAttribute( map.channel === 0 ? 'uv' : `uv${ map.channel }` );
 
-					let data = null;
+					if ( attribute === undefined ) return;
 
-					if ( material.map !== null && material.map.image ) {
+					if ( ! maps.has( map ) ) {
 
 						const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+						context.drawImage( map.image, 0, 0, size, size );
+						maps.set( map, context.getImageData( 0, 0, size, size ).data );
 
-						context.drawImage( material.map.image, 0, 0, size, size );
-						data = context.getImageData( 0, 0, size, size ).data;
+						if ( map.matrixAutoUpdate ) map.updateMatrix();
 
 					}
 
-					const sampler = ( u, v ) => {
+					const data = maps.get( map );
+					map.transformUv( coordinate.fromBufferAttribute( attribute, vertex ) );
+					const x = Math.min( Math.floor( coordinate.x * size ), size - 1 ), y = Math.min( Math.floor( coordinate.y * size ), size - 1 );
+					const index = ( y * size + x ) * 4;
+					color.multiply( texel.setRGB( data[ index ] / 255, data[ index + 1 ] / 255, data[ index + 2 ] / 255, map.colorSpace ) );
 
-						if ( data === null ) return color.copy( material.color );
-
-						const x = Math.floor( ( u - Math.floor( u ) ) * size ), y = Math.floor( ( v - Math.floor( v ) ) * size );
-						const texel = ( Math.min( y, size - 1 ) * size + Math.min( x, size - 1 ) ) * 4;
-
-						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, THREE.SRGBColorSpace ).multiply( material.color );
-
-					};
-
-					samplers.set( material, sampler );
-
-					return sampler;
-
-				};
+				}
 
 				const meshes = [];
 
@@ -311,6 +356,7 @@
 				} );
 
 				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), albedos = new Float32Array( count * 3 );
+				const emissions = new Float32Array( count * 4 );
 				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
 
 				let offset = 0;
@@ -318,8 +364,7 @@
 				for ( const mesh of meshes ) {
 
 					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
-					const uvs = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
-					const sampler = samplerOf( mesh.material );
+					const index = mesh.geometry.getIndex(), material = mesh.material;
 					const vertices = index !== null ? index.count : position.count;
 
 					normalMatrix.getNormalMatrix( mesh.matrixWorld );
@@ -333,11 +378,21 @@
 
 						// the bounces converge with an albedo below one
 
-						const albedo = uvs !== undefined ? sampler( uvs.getX( v ), uvs.getY( v ) ) : sampler( 0, 0 );
+						albedo.copy( material.color );
+						sampleMap( material.map, mesh.geometry, v, albedo );
 
 						albedos[ offset ] = Math.min( albedo.r, 0.9 );
 						albedos[ offset + 1 ] = Math.min( albedo.g, 0.9 );
 						albedos[ offset + 2 ] = Math.min( albedo.b, 0.9 );
+
+						if ( material.emissive ) {
+
+							emission.copy( material.emissive ).multiplyScalar( material.emissiveIntensity );
+							sampleMap( material.emissiveMap, mesh.geometry, v, emission );
+							emission.toArray( emissions, offset / 3 * 4 );
+							emissions[ offset / 3 * 4 + 3 ] = material.side;
+
+						}
 
 					}
 
@@ -347,9 +402,10 @@
 				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
 				geometry.setAttribute( 'normal', new THREE.BufferAttribute( normals, 3 ) );
 				geometry.setAttribute( 'albedo', new THREE.BufferAttribute( albedos, 3 ) );
+				geometry.setAttribute( 'emission', new THREE.BufferAttribute( emissions, 4 ) );
 				geometry.setIndex( new THREE.BufferAttribute( new Uint32Array( count ).map( ( value, i ) => i ), 1 ) );
 
-				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f' } } );
+				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f', emission: 'vec4f' } } );
 				bvh.update();
 
 				return bvh;
@@ -723,7 +779,7 @@
 				} )().compute( CAPACITY ).setName( 'Surfel Spawn Hits' );
 
 				// Trace: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
-				// by the sun, with a shadow ray, and by the surfels around it, which adds a bounce per frame.
+				// by visible lights and by the surfels around it, which adds a bounce per frame.
 				// A miss sees the sky. Where no surfels cover a hit, it may spawn one, so the light also bounces
 				// off what the camera has not seen
 
@@ -731,19 +787,19 @@
 
 				const visibility = wgslTagFn/* wgsl */`
 					// fn
-					fn surfelVisibility( origin: vec3f, direction: vec3f ) -> f32 {
+					fn surfelVisibility( origin: vec3f, direction: vec3f, maxDist: f32 ) -> f32 {
 
 						var ray: ${ rayStruct };
 						ray.origin = origin;
 						ray.direction = direction;
-						ray.maxDist = 0.0;
+						ray.maxDist = maxDist;
 
 						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
 
 					}
 				`;
 
-				// the barycentric coordinates of the hit, its triangle plus one and its distance, or zeros
+				// the barycentric coordinates, signed triangle plus one and hit distance, or zeros
 
 				const trace = wgslTagFn/* wgsl */`
 					// fn
@@ -763,23 +819,122 @@
 
 						}
 
-						return vec4f( hit.barycoord.yz, f32( hit.indices.x / 3u ) + 1.0, hit.dist );
+						return vec4f( hit.barycoord.yz, hit.side * ( f32( hit.indices.x / 3u ) + 1.0 ), hit.dist );
 
 					}
 				`;
 
 				const surface = ( name ) => wgslTagFn/* wgsl */`
 					// fn
-					fn surfel_${ name }( hit: vec3f ) -> vec3f {
+					fn surfel_${ name }( hit: vec3f ) -> vec4f {
 
-						let vertex = ( u32( hit.z ) - 1u ) * 3u;
+						let vertex = ( u32( abs( hit.z ) ) - 1u ) * 3u;
 
-						return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).${ name }.xyz;
+						return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).${ name };
 
 					}
 				`;
 
-				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' );
+				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' ), surfaceEmission = surface( 'emission' );
+
+				// Position or direction, color and intensity, spot direction, and falloff parameters.
+				// Keep light data in uniforms so the trace pass needs no extra storage binding.
+
+				const lights = [];
+
+				scene.traverse( ( object ) => {
+
+					if ( object.isDirectionalLight || object.isPointLight || object.isSpotLight ) lights.push( object );
+
+				} );
+
+				const lightData = Array.from( { length: lights.length * 4 }, () => new THREE.Vector4() );
+				const lightArray = uniformArray( lightData, 'vec4' );
+				const lightCount = uniform( 0, 'uint' );
+				const lightPosition = new THREE.Vector3(), lightDirection = new THREE.Vector3();
+
+				function updateLights() {
+
+					let count = 0;
+
+					for ( const light of lights ) {
+
+						if ( light.intensity <= 0 || ! light.layers.test( camera.layers ) ) continue;
+
+						let object = light;
+						while ( object !== null && object.visible ) object = object.parent;
+						if ( object !== null ) continue;
+
+						const type = light.isDirectionalLight ? 0 : light.isPointLight ? 1 : 2;
+
+						light.getWorldPosition( lightPosition );
+
+						if ( light.target ) {
+
+							light.target.getWorldPosition( lightDirection ).sub( lightPosition ).normalize();
+
+							if ( type === 0 ) lightPosition.copy( lightDirection ).negate();
+
+						}
+
+						const offset = count ++ * 4;
+						lightData[ offset ].set( lightPosition.x, lightPosition.y, lightPosition.z, type );
+						lightData[ offset + 1 ].set( light.color.r * light.intensity, light.color.g * light.intensity, light.color.b * light.intensity, light.distance ?? 0 );
+
+						if ( type !== 0 ) lightData[ offset + 2 ].set( lightDirection.x, lightDirection.y, lightDirection.z, light.decay );
+						if ( type === 2 ) lightData[ offset + 3 ].set( Math.cos( light.angle ), Math.cos( light.angle * ( 1 - light.penumbra ) ), 0, 0 );
+
+					}
+
+					lightCount.value = count;
+
+				}
+
+				const directIrradiance = Fn( ( [ point, normal ] ) => {
+
+					const irradiance = vec3( 0 ).toVar();
+
+					Loop( { start: uint( 0 ), end: lightCount, type: 'uint', condition: '<' }, ( { i } ) => {
+
+						const index = i.mul( 4 );
+						const location = lightArray.element( index ).toVar();
+						const color = lightArray.element( index.add( 1 ) ).toVar();
+						const direction = location.xyz.toVar();
+						const distance = float( 0 ).toVar();
+						const attenuation = float( 1 ).toVar();
+
+						If( location.w.notEqual( 0 ), () => {
+
+							const settings = lightArray.element( index.add( 2 ) ).toVar();
+							const offset = location.xyz.sub( point ).toVar();
+							const length = offset.length().max( 1e-5 ).toVar();
+							direction.assign( offset.div( length ) );
+							distance.assign( length.sub( 0.001 ).max( 1e-5 ) );
+							attenuation.assign( getDistanceAttenuation( { lightDistance: length, cutoffDistance: color.w, decayExponent: settings.w } ) );
+
+							If( location.w.equal( 2 ), () => {
+
+								const angles = lightArray.element( index.add( 3 ) ).toVar();
+								const cosine = dot( settings.xyz, direction.negate() );
+								attenuation.mulAssign( smoothstep( angles.x, angles.y.max( angles.x.add( 1e-6 ) ), cosine ) );
+
+							} );
+
+						} );
+
+						const cosine = dot( normal, direction ).toVar();
+
+						If( cosine.greaterThan( 0 ).and( attenuation.greaterThan( 0 ) ), () => {
+
+							irradiance.addAssign( color.rgb.mul( cosine, attenuation, visibility( point, direction, distance ) ) );
+
+						} );
+
+					} );
+
+					return irradiance;
+
+				} );
 
 				// picks a cell of the guide in proportion to its radiance: the cell, its probability times 16 and
 				// where the random number fell in it
@@ -852,7 +1007,6 @@
 
 				const gatherBounce = createGather( geometryRead, light );
 				const skyTexture = cubeCamera.renderTarget.texture;
-				const sunDirectionNode = uniform( sunDirection );
 				const luminance = ( color ) => dot( color, vec3( 0.299, 0.587, 0.114 ) );
 
 				const createTracePass = ( useGuide ) => Fn( () => {
@@ -976,7 +1130,7 @@
 
 						} ).Else( () => {
 
-							const shadingNormal = surfaceNormal( hit.xyz ).normalize().toVar();
+							const shadingNormal = surfaceNormal( hit.xyz ).xyz.normalize().toVar();
 							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
 							const point = origin.add( direction.mul( hit.w ) ).add( hitNormal.mul( 0.02 ) ).toVar();
 							const bounce = gatherBounce( point, hitNormal ).toVar();
@@ -996,15 +1150,12 @@
 								} );
 
 							} );
-							const cosine = dot( hitNormal, sunDirectionNode ).toVar();
+							incoming.addAssign( directIrradiance( point, hitNormal ) );
 
-							If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
-
-								incoming.addAssign( sunIrradiance.mul( cosine ).mul( visibility( point, sunDirectionNode ) ) );
-
-							} );
-
-							radiance.assign( surfaceAlbedo( hit.xyz ).mul( incoming ).div( Math.PI ) );
+							const emission = surfaceEmission( hit.xyz ).toVar();
+							const emits = emission.w.greaterThan( 1.5 ).or( emission.w.lessThan( 0.5 ).equal( hit.z.greaterThan( 0 ) ) );
+							const emitted = select( emits, emission.rgb.mul( emissiveBounce ), vec3( 0 ) );
+							radiance.assign( surfaceAlbedo( hit.xyz ).rgb.mul( incoming ).div( Math.PI ).add( emitted ) );
 
 						} );
 
@@ -1099,6 +1250,9 @@
 				let guideBank = GUIDE_BASE;
 
 				simulate = () => {
+
+					updateLights();
+					emissiveBounce.value = params.emissiveBounce ? 1 : 0;
 
 					const { width, height } = lowDepth.value.image;
 
@@ -1236,7 +1390,6 @@
 
 				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
 				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
-				sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );
 				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
 
 				sky.sunPosition.value.copy( sunDirection );

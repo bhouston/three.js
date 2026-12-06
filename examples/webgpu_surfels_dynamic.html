@@ -221,7 +221,7 @@
 				gui.add( params, 'guide' ).name( 'Ray Guiding' );
 				gui.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
 
-				// a new surfel asks for more rays and takes more of its sample from its neighbours for a number of
+				// a new surfel asks for more rays and takes a part of its sample from its neighbours for a number of
 				// frames, and takes the plain average of its samples until the estimator of the mean takes over
 
 				const newSurfels = gui.addFolder( 'New Surfels' );

@@ -30,3 +30,14 @@ The `--cases` option selects a comma-separated list from `surfels`, `surfels-no-
 ```
 
 The `--room` option takes a JSON file using the [default room format](../panel-gi/room.json). Run custom rooms with `--stage=quality` or `--stage=timing` to vary the geometry independently of the default recovery script.
+
+## Thin divider
+
+The [divider fixture](divider.json) places an emissive box on one side of a 3 cm opaque divider. The path-traced reference is black on the shadowed floor. Use that region's mean irradiance to quantify spill.
+
+```sh
+PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.js \
+  --stage=quality --room=test/benchmarks/gi-comparison/divider.json \
+  --cases=surfels-no-visibility,surfels-visibility --width=192 --height=108 \
+  --samples=128 --output=/tmp/three-gi-divider
+```

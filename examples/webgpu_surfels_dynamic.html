@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -917,10 +917,9 @@
 				const amount = upsampled.a.mul( 4 ).min( 1 ).mul( giAmount );
 
 				const beauty = pass( scene, camera );
-				beauty.contextNode = builtinIndirectContext( {
-					diffuse: [ () => vec4( upsampled.rgb.mul( occlusion ), amount ) ],
-					specular: [ () => vec4( upsampled.rgb.mul( occlusion ).div( Math.PI ), amount ) ]
-				} );
+				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );
+
+				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
 				const grid3 = Fn( () => {
 

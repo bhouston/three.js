@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, attribute, builtinIndirectContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, pass, positionView, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, pass, positionView, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -930,10 +930,9 @@
 				const amount = gather.a.greaterThan( 0 ).select( giAmount, 0 );
 
 				const beauty = pass( scene, camera );
-				beauty.contextNode = builtinIndirectContext( {
-					diffuse: [ () => vec4( gather.rgb.mul( occlusion ), amount ) ],
-					specular: [ () => vec4( gather.rgb.mul( occlusion ).div( Math.PI ), amount ) ]
-				} );
+				const indirect = gather.rgb.mul( occlusion ).mul( amount );
+
+				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
 				// the surface cache as the rays see it, and the panels in a color each with their texels as a checker
 

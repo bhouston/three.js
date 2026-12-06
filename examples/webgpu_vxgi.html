@@ -36,7 +36,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, output, normalView, velocity, roughness, specularColor, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, roughness, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
@@ -131,24 +131,15 @@
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
 				const specular = giPass.getSpecularNode().toInspector( 'VXGI.Specular' );
 
-				// scene pass: AO and indirect irradiance are injected into the materials' lighting
+				// scene pass: AO, indirect irradiance and glossy reflections are injected into the materials' lighting
 
 				const scenePass = pass( scene, camera ).toInspector( 'Color' );
-				const giContext = builtinAOContext( ao.sample( screenUV ).r, builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, 0 ) ) );
+				const giContext = builtinAOContext( ao.sample( screenUV ).r, builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, 0 ), builtinIndirectSpecularContext( vec4( specular.sample( screenUV ).rgb, 0 ) ) ) );
 				scenePass.contextNode = giContext;
-
-				// glossy reflections are added on top, weighted by the specular color of the surface
-
-				scenePass.setMRT( mrt( {
-					output: output,
-					specularColor: specularColor
-				} ) );
-
-				const combined = scenePass.getTextureNode().add( specular.rgb.mul( scenePass.getTextureNode( 'specularColor' ).rgb ) );
 
 				// traa ( resolves the temporal noise of the cone tracing )
 
-				const traaPass = traa( combined, prePassDepth, prePassVelocity, camera );
+				const traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
 				renderPipeline.outputNode = traaPass;
 
 				// Cornell Box inspired scene
@@ -320,7 +311,7 @@
 
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : combined;
+						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : scenePass;
 
 					}
 

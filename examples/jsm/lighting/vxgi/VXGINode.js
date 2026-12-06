@@ -1,5 +1,5 @@
 import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat } from 'three/webgpu';
-import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, reflect, select, sample, texture, passTexture, property, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth, screenUV } from 'three/tsl';
+import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, reflect, select, sample, texture, passTexture, property, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, exp2, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
 
 import { jointBilateralUpsample } from '../../tsl/display/JointBilateralUpsample.js';
 import { VXGIVolume } from './VXGIVolume.js';
@@ -426,18 +426,6 @@ class VXGINode extends Node {
 	getGINode() {
 
 		return this._giNode;
-
-	}
-
-	/**
-	 * Returns the GI as an indirect diffuse source for `builtinIndirectContext()`.
-	 * It adds to the sources behind it.
-	 *
-	 * @return {Node<vec4>} The irradiance, with a coverage of zero.
-	 */
-	getDiffuseSource() {
-
-		return vec4( this._giNode.sample( screenUV ).rgb, 0 );
 
 	}
 

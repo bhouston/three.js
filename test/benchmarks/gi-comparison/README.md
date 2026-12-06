@@ -15,7 +15,7 @@ The recovery stage gives each case a fresh page and warm cache before each chang
 
 - `reveal` rotates the camera about its original eye. The report also scores pixels that lay outside the initial view.
 - `light` switches on a warm point light with geometry held fixed. The CPU reference includes the light's contribution after the first surface bounce, matching the benchmark's indirect-only output for punctual lights.
-- `move` translates the right emissive box and compares against the new geometry. VXGI marks this object dynamic. Panels use their standard geometry invalidation. The surfel demo's BVH stays at its original geometry, so this measures the limitation of that path.
+- `move` translates the right emissive box and compares against the new geometry. VXGI marks this object dynamic. Panels use their standard geometry invalidation. Surfels refit the scene BVH for rigid transforms and recycle surfels near the old and new bounds.
 
 The `--stage=quality`, `--stage=timing`, and `--stage=recovery` options run those stages independently. `--width`, `--height`, `--frames`, `--rounds` and `--seconds` set the workload. The minimum timing window is five seconds. With `--max-ms`, the report marks configurations meeting that median whole-frame budget.
 
@@ -48,7 +48,7 @@ The surfel, panel and Sponza VXGI examples share the same scene menu. Sponza sta
 
 The [glTF fixtures](../../../examples/models/gltf/GI/) include their own geometry, materials, lights and named cameras. They can be loaded in other viewers. Run `node utils/generateGIScenes.js` from the repository root to regenerate them. The emissive room and thin divider use the same geometry and materials as their CPU references.
 
-Use `--stage=timing --scene=<id>` to benchmark the example's beauty view with its regular glTF loading path and initial camera pose. This mode records throughput and skips the CPU reference. For example:
+Use `--stage=timing --scene=<id>` to benchmark the example's beauty view with its regular glTF loading path and initial camera pose. This mode records throughput, draw calls and rendered triangles, and skips the CPU reference. Warehouse uses spatial batches of GPU instances for its crates, shelves and rack posts so the renderer can cull sections independently. For example:
 
 ```sh
 PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.js \

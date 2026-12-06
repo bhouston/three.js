@@ -225,7 +225,7 @@ async function run() {
 					result.adapter ??= adapter;
 					result.parameters ??= parameters;
 					result.recovery[ scenario ] = {
-						geometry: scenario === 'move' && method === 'surfels' ? 'Static scene BVH' : undefined,
+						geometry: scenario === 'move' && method === 'surfels' ? 'Rigid transform BVH refit' : undefined,
 						before: baseline ? scoreReference( baseline, references.static, room.boxes ) : undefined,
 						checkpoints: checkpoints.map( ( { rgb, ...metrics } ) => ( {
 							...metrics,
@@ -380,6 +380,7 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 
 	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters, preset } = window.giComparison;
 	if ( scene !== undefined && scene !== preset ) throw new Error( 'Unknown example scene: ' + scene );
+	renderer.info.autoReset = false;
 	const device = renderer.backend.device;
 	const { vendor, architecture, description, isFallbackAdapter } = device?.adapterInfo ?? {};
 	if ( ! vendor || isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|software/i.test( `${ vendor } ${ architecture } ${ description }` ) ) throw new Error( 'Hardware WebGPU is required.' );
@@ -507,6 +508,8 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 			}
 
 			result.stats = stats?.();
+			result.drawCalls = renderer.info.render.drawCalls;
+			result.triangles = renderer.info.render.triangles;
 
 		}
 

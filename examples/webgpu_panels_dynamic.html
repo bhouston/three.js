@@ -19,7 +19,7 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Panel Global Illumination</span>
 			</div>
 
-			<small>Real-time multi-bounce diffuse GI from a surface cache of panels, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
+			<small>Real-time multi-bounce diffuse GI from a surface cache of panels, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><a href="?scene=room">Lighting Room</a> · <a href="?">Sponza</a><br/><span id="status"></span></small>
 		</div>
 
 		<script type="importmap">
@@ -37,12 +37,13 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Break, Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, bool, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, rtt, screenUV, select, sin, storage, texture, textureLoad, textureSize, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+			import { Break, Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, bool, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, sin, storage, texture, textureLoad, textureSize, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { createLightingRoom, frameLightingRoom } from 'three/addons/lighting/GILightingRoom.js';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -60,6 +61,8 @@
 
 			}
 
+			const lightingRoom = new URLSearchParams( location.search ).get( 'scene' ) === 'room';
+
 			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
 
 			// A panel is a rectangle along one of the six axis directions that the triangles facing it are
@@ -69,10 +72,10 @@
 
 			const ATLAS = 1024, TEXEL = 0.2;
 
-			// A texel is lit on one frame in this many, with a few rays, and averages them over at most this many updates,
-			// or over a few while the light changes and during the first frames, when the bounces build up
+			// Each texel learns how long it can retain its irradiance history from the stability of its samples.
 
-			const INTERVAL = 4, RAYS = 4, MAX_UPDATES = 256, CHANGE_UPDATES = 8, WARM_UP = 96;
+			const INTERVAL = 4, RAYS = 4, MAX_UPDATES = 256, RESPONSIVE_UPDATES = 4;
+			const SHORT_BLEND = 1 / RESPONSIVE_UPDATES;
 
 			// The part of its sample that a texel takes from the texels beside it
 
@@ -82,18 +85,18 @@
 			// many rays over its hemisphere, squared, and a pixel blends the probes around it over this many frames,
 			// or over a few while the light changes
 
-			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20, HISTORY = 20, CHANGE_HISTORY = 3;
+			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20, HISTORY = 20;
 			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
 			const SURFACE_STRIDE = 4;
 
-			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
+			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
 
 			const params = { view: 'Beauty', downsample: 1, finalGather: true, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, panelRoot, emitter, disposePanels;
 			const capturedMeshes = new Map();
-			let simulate, frameCount = 0, changed = 0;
+			let simulate, frameCount = 0;
 
 			const sunDirection = new THREE.Vector3();
 			const environmentSunDirection = new THREE.Vector3();
@@ -102,7 +105,7 @@
 
 			const viewIndex = uniform( 0, 'uint' );
 			const giAmount = uniform( 1 );
-			const sunIrradiance = uniform( new THREE.Color() );
+			const sunIrradiance = uniform( new THREE.Color() ), lightRevision = uniform( 0 );
 
 			init();
 
@@ -115,7 +118,7 @@
 				scene = new THREE.Scene();
 
 				renderer = new THREE.WebGPURenderer();
-				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setPixelRatio( lightingRoom ? 1 : window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
 				renderer.inspector = new Inspector();
@@ -129,6 +132,7 @@
 				controls.movementSpeed = 2;
 				controls.lookSpeed = 0.2;
 				controls.lookAt( 0, 4, 0 );
+				if ( lightingRoom ) frameLightingRoom( camera, controls );
 
 				status = document.getElementById( 'status' );
 
@@ -141,10 +145,12 @@
 				sky.cloudSpeed.value = 0;
 				sky.showSunDisc.value = false;
 				sky.layers.set( 1 );
+				sky.visible = ! lightingRoom;
 				scene.add( sky );
 
 				sun = new THREE.DirectionalLight();
 				sun.castShadow = true;
+				sun.visible = ! lightingRoom;
 				sun.shadow.mapSize.setScalar( 2048 );
 				scene.add( sun, sun.target );
 
@@ -154,30 +160,33 @@
 
 				// Scene
 
-				status.textContent = 'Loading Sponza...';
+				status.textContent = lightingRoom ? 'Building the lighting room...' : 'Loading Sponza...';
 
-				const gltf = await new GLTFLoader().loadAsync( SPONZA_URL );
+				panelRoot = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;
 
-				gltf.scene.traverse( ( object ) => {
+				panelRoot.traverse( ( object ) => {
 
-					if ( object.isLight ) object.visible = false;
+					if ( ! lightingRoom && object.isLight ) object.visible = false;
 					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
 
 				} );
 
-				panelRoot = gltf.scene;
 				scene.add( panelRoot );
 
-				emitter = new THREE.Mesh( new THREE.SphereGeometry( 0.55, 16, 12 ), new THREE.MeshStandardMaterial( {
-					color: 0x252525,
-					emissive: 0xff690a,
-					emissiveIntensity: 8
-				} ) );
-				emitter.position.set( - 7, 5, params.emitterOffset );
-				emitter.visible = params.emitter;
-				panelRoot.add( emitter );
+				if ( ! lightingRoom ) {
 
-				bounds = new THREE.Box3().setFromObject( gltf.scene ).getBoundingSphere( new THREE.Sphere() );
+					emitter = new THREE.Mesh( new THREE.SphereGeometry( 0.55, 16, 12 ), new THREE.MeshStandardMaterial( {
+						color: 0x252525,
+						emissive: 0xff690a,
+						emissiveIntensity: 8
+					} ) );
+					emitter.position.set( - 7, 5, params.emitterOffset );
+					emitter.visible = params.emitter;
+					panelRoot.add( emitter );
+
+				}
+
+				bounds = new THREE.Box3().setFromObject( panelRoot ).getBoundingSphere( new THREE.Sphere() );
 
 				const shadowCamera = sun.shadow.camera;
 
@@ -201,11 +210,25 @@
 				gui.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
 				gui.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
 				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
-				gui.add( params, 'emitter' ).name( 'Emissive Demo' );
-				gui.add( params, 'emitterOffset', { Left: - 1.9, Center: 0, Right: 1.9 } ).name( 'Emitter Position' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
-				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				if ( lightingRoom ) {
+
+					for ( const name of [ 'Point Light', 'Spot Light' ] ) {
+
+						gui.add( panelRoot.getObjectByName( name ), 'visible' ).name( name ).onChange( () => lightRevision.value ++ );
+
+					}
+
+				} else {
+
+					gui.add( params, 'emitter' ).name( 'Emissive Demo' );
+					gui.add( params, 'emitterOffset', { Left: - 1.9, Center: 0, Right: 1.9 } ).name( 'Emitter Position' );
+					gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+					gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				}
+
 				gui.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
 
 				setView();
@@ -700,7 +723,8 @@
 				const UPDATE_COUNT = Math.ceil( TEXELS / INTERVAL );
 
 				const surfaceAttribute = new THREE.StorageBufferAttribute( texels, 4 );
-				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
+				// Keep the long mean and effective sample count beside the short mean and its residual variance.
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 8 ), 4 );
 				const initialRadiance = new Float32Array( TEXELS * 4 );
 
 				for ( let i = 0; i < TEXELS; i ++ ) {
@@ -714,7 +738,7 @@
 
 				const radianceAttribute = new THREE.StorageBufferAttribute( initialRadiance, 4 );
 
-				const stagedAttribute = new THREE.StorageBufferAttribute( new Float32Array( UPDATE_COUNT * 8 ), 4 );
+				const stagedAttribute = new THREE.StorageBufferAttribute( new Float32Array( UPDATE_COUNT * 12 ), 4 );
 
 				const surface = storage( surfaceAttribute, 'vec4' ).toReadOnly();
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
@@ -722,7 +746,7 @@
 
 				const staged = storage( stagedAttribute, 'vec4' ), stagedRead = storage( stagedAttribute, 'vec4' ).toReadOnly();
 
-				const frame = uniform( 0 ), reset = uniform( false, 'bool' );
+				const frame = uniform( 0 );
 
 				const texelOf = ( place ) => uint( place.y ).mul( ATLAS ).add( uint( place.x ) );
 
@@ -732,12 +756,12 @@
 
 				const visibility = wgslTagFn/* wgsl */`
 					// fn
-					fn panelVisibility( origin: vec3f, direction: vec3f ) -> f32 {
+					fn panelVisibility( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
 
 						var ray: ${ rayStruct };
 						ray.origin = origin;
 						ray.direction = direction;
-						ray.maxDist = 0.0;
+						ray.maxDist = distance;
 
 						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
 
@@ -778,6 +802,23 @@
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
 
+				const roomLights = lightingRoom ? [ 'Point Light', 'Spot Light' ].map( ( name ) => {
+
+					const light = panelRoot.getObjectByName( name );
+					return {
+						location: uniform( light.position ),
+						color: reference( 'color', 'color', light ),
+						intensity: reference( 'intensity', 'float', light ),
+						visible: reference( 'visible', 'bool', light ),
+						distance: light.distance,
+						decay: light.decay,
+						angles: light.isSpotLight ? [ Math.cos( light.angle ), Math.cos( light.angle * ( 1 - light.penumbra ) ) ] : null,
+						target: light.isSpotLight ? uniform( light.target.position ) : null
+					};
+
+				} ) : [];
+
+
 				const updateTexel = () => instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) );
 
 				const integrate = Fn( () => {
@@ -801,9 +842,38 @@
 
 					If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
 
-						direct.assign( sunIrradiance.mul( cosine ).mul( visibility( origin, sunDirectionNode ) ) );
+						direct.assign( sunIrradiance.mul( cosine ).mul( visibility( origin, sunDirectionNode, float( 0 ) ) ) );
 
 					} );
+
+					for ( const light of roomLights ) {
+
+						If( light.visible, () => {
+
+							const offset = light.location.sub( position.xyz ).toVar();
+							const distance = offset.length().max( 1e-5 ).toVar();
+							const direction = offset.div( distance ).toVar();
+							const weight = dot( direction, normal ).max( 0 ).mul( getDistanceAttenuation( {
+								lightDistance: distance, cutoffDistance: light.distance, decayExponent: light.decay
+							} ) ).toVar();
+
+							if ( light.target !== null ) {
+
+								const axis = light.location.sub( light.target ).normalize();
+								weight.mulAssign( dot( axis, direction ).smoothstep( ...light.angles ) );
+
+							}
+
+							If( weight.greaterThan( 0 ), () => {
+
+								const ray = light.location.sub( origin ).toVar();
+								direct.addAssign( light.color.mul( light.intensity, weight, visibility( origin, ray.normalize(), ray.length().sub( 0.001 ).max( 1e-5 ) ) ) );
+
+							} );
+
+						} );
+
+					}
 
 					const sum = vec3( 0, 0, 0 ).toVar();
 
@@ -847,7 +917,7 @@
 							const id = other.min( uint( TEXELS - 1 ) ).toVar();
 							const otherPosition = surface.element( id.mul( SURFACE_STRIDE ) ).toVar();
 							const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
-							const otherLight = lightRead.element( id ).toVar();
+							const otherLight = lightRead.element( id.mul( 2 ) ).toVar();
 
 							If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
 
@@ -865,16 +935,34 @@
 
 					} );
 
-					// the mean of the samples, of the last few while the light changes
+					// A persistent difference between the short and long means signals a change only
+					// when it exceeds the noise of the short mean. Stable texels accumulate from their first sample.
 
-					const mean = lightRead.element( texel ).toVar();
-					const count = select( reset, mean.w.min( CHANGE_UPDATES ), mean.w ).toVar();
-					const irradiance = mix( mean.rgb, sample, count.add( 1 ).reciprocal() ).toVar();
+					const history = texel.mul( 2 );
+					const mean = lightRead.element( history ).toVar();
+					const short = lightRead.element( history.add( 1 ) ).toVar();
+					const revised = radianceRead.element( texel ).w.notEqual( lightRevision ).toVar();
+					const count = select( revised, mean.w.min( RESPONSIVE_UPDATES - 1 ), mean.w ).toVar();
+					const shortBlend = count.add( 1 ).reciprocal().max( SHORT_BLEND ).toVar();
+					const delta = sample.sub( short.rgb ).toVar();
+					const shortMean = short.rgb.add( delta.mul( shortBlend ) ).toVar();
+					const residual = dot( delta, sample.sub( shortMean ) ).max( 0 );
+					const variance = mix( short.w, residual, shortBlend ).toVar();
 
-					const update = instanceIndex.mul( 2 );
+					// The variance of an exponential mean is the sample variance times a / ( 2 - a ).
+					// Maintain a small relative tolerance for low-noise texels near the end of convergence.
+					const noise = short.w.max( 0 ).mul( SHORT_BLEND / ( 2 - SHORT_BLEND ) ).sqrt();
+					const tolerance = noise.max( mean.rgb.length().max( short.rgb.length() ).mul( 0.025 ) ).max( 1e-4 );
+					const change = short.rgb.sub( mean.rgb ).length().div( tolerance ).smoothstep( 1.5, 3 ).toVar();
+					const limit = mix( float( 1 / MAX_UPDATES ), float( 1 / RESPONSIVE_UPDATES ), change ).reciprocal();
+					const historyLength = count.add( 1 ).min( limit ).toVar();
+					const irradiance = mix( mean.rgb, sample, historyLength.reciprocal() ).toVar();
 
-					staged.element( update ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
-					staged.element( update.add( 1 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ).add( surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), 1 ) );
+					const update = instanceIndex.mul( 3 );
+
+					staged.element( update ).assign( vec4( irradiance, historyLength ) );
+					staged.element( update.add( 1 ) ).assign( vec4( shortMean, variance ) );
+					staged.element( update.add( 2 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ).add( surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
 
 				} )().compute( UPDATE_COUNT ).setName( 'Panel light' );
 
@@ -887,10 +975,12 @@
 					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
 					If( surface.element( texel.mul( SURFACE_STRIDE ) ).w.equal( 0 ), () => Return() );
 
-					const update = instanceIndex.mul( 2 );
+					const update = instanceIndex.mul( 3 );
+					const history = texel.mul( 2 );
 
-					light.element( texel ).assign( stagedRead.element( update ) );
-					radiance.element( texel ).assign( stagedRead.element( update.add( 1 ) ) );
+					light.element( history ).assign( stagedRead.element( update ) );
+					light.element( history.add( 1 ) ).assign( stagedRead.element( update.add( 1 ) ) );
+					radiance.element( texel ).assign( stagedRead.element( update.add( 2 ) ) );
 
 				} )().compute( UPDATE_COUNT ).setName( 'Publish panel light' );
 
@@ -1184,7 +1274,7 @@
 						for ( let i = 0; i < 4; i ++ ) {
 
 							const x = i & 1, y = i >> 1;
-							const irradiance = lightRead.element( texelOf( corner.add( vec2( x, y ) ).max( 0 ) ) ).toVar();
+							const irradiance = lightRead.element( texelOf( corner.add( vec2( x, y ) ).max( 0 ) ).mul( 2 ) ).toVar();
 							const weight = ( x === 1 ? fraction.x : fraction.x.oneMinus() ).mul( y === 1 ? fraction.y : fraction.y.oneMinus() ).add( 1e-3 ).mul( irradiance.w.min( 1 ) );
 
 							cache.addAssign( vec4( irradiance.rgb.mul( weight ), weight ) );
@@ -1337,12 +1427,26 @@
 				const accumulated = temporalReproject( gathered, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
 				accumulated.clampIntensity.value = 0;
 
-				let previousGather = params.finalGather, previousBudget = params.probeRayBudget;
+				const resetHistory = uniform( false, 'bool' );
+				accumulated.maxFrames = Fn( () => {
+
+					const place = lookupTexture.sample( uv() ).toVar();
+					const frames = float( HISTORY ).toVar();
+
+					If( validPlace( place ), () => {
+
+						const historyLength = lightRead.element( texelOf( place.xy ).mul( 2 ) ).w;
+						frames.assign( historyLength.mul( 2 ).clamp( 3, HISTORY ) );
+
+					} );
+
+					return select( resetHistory, 1, frames );
+
+				} )();
+
+				let previousGather = params.finalGather, previousBudget = params.probeRayBudget, previousLightRevision = lightRevision.value;
 
 				simulate = () => {
-
-					reset.value = frameCount < WARM_UP || changed > 0;
-					changed = Math.max( changed - 1, 0 );
 
 					frame.value = frameCount ++;
 
@@ -1352,7 +1456,8 @@
 					previousBudget = params.probeRayBudget;
 					adaptive.value = params.adaptiveProbes;
 					useScreenTraces.value = params.screenTraces;
-					accumulated.maxFrames.value = gatherChanged ? 1 : reset.value ? CHANGE_HISTORY : HISTORY;
+					resetHistory.value = gatherChanged || downsample.level !== params.downsample || previousLightRevision !== lightRevision.value;
+					previousLightRevision = lightRevision.value;
 					downsample.level = params.downsample;
 
 					renderPipeline.render();
@@ -1385,7 +1490,9 @@
 				const checker = place.x.floor().add( place.y.floor() ).mod( 2 ).mul( 0.25 ).add( 0.75 );
 				const tint = select( covered, vec3( hash( id ), hash( id.add( 7919 ) ), hash( id.add( 104729 ) ) ).mul( checker ), vec3( 0 ) );
 
-				const outputs = [ vec4( gather.rgb.div( Math.PI ), 1 ), vec4( cache, 1 ), vec4( tint, 1 ) ];
+				const history = lightRead.element( texelOf( place.xy ).mul( 2 ) ).w.add( 1 ).log2().div( Math.log2( MAX_UPDATES + 1 ) );
+				const historyView = select( covered, mix( vec3( 1, 0.18, 0.05 ), vec3( 0.08, 0.7, 1 ), history ), vec3( 0 ) );
+				const outputs = [ vec4( gather.rgb.div( Math.PI ), 1 ), vec4( cache, 1 ), vec4( tint, 1 ), vec4( historyView, 1 ) ];
 
 				const pipeline = renderPipeline = new THREE.RenderPipeline( renderer );
 				pipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
@@ -1404,7 +1511,7 @@
 
 				viewIndex.value = views.indexOf( params.view );
 				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
-				renderer.toneMapping = params.view === 'Panels' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+				renderer.toneMapping = params.view === 'Panels' || params.view === 'Cache History' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
 			}
 
@@ -1420,12 +1527,12 @@
 
 				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
 				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
-				sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );
+				sunIrradiance.value.copy( sun.color ).multiplyScalar( lightingRoom ? 0 : sun.intensity );
 				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
 
-				// every texel has to see the new light
+				// Each interleaved texel sees the new sun revision on its next update.
 
-				if ( sky.sunPosition.value.equals( sunDirection ) === false ) changed = INTERVAL * 2;
+				if ( sky.sunPosition.value.equals( sunDirection ) === false ) lightRevision.value ++;
 
 				sky.sunPosition.value.copy( sunDirection );
 
@@ -1458,8 +1565,13 @@
 
 				renderer.toneMappingExposure = params.exposure;
 
-				emitter.visible = params.emitter;
-				emitter.position.z = params.emitterOffset;
+				if ( emitter !== undefined ) {
+
+					emitter.visible = params.emitter;
+					emitter.position.z = params.emitterOffset;
+
+				}
+
 				updatePanels();
 				simulate();
 

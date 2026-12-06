@@ -78,15 +78,15 @@
 
 			const SHARE = 0.75;
 
-			// Final gather, at half the resolution: a probe on every tile of this many pixels traces this many rays
-			// over its hemisphere, squared, and a pixel blends the probes around it over this many frames, or
-			// over a few while the light changes
+			// Final gather, at a reduced resolution: a probe on every tile of this many pixels of the screen traces this
+			// many rays over its hemisphere, squared, and a pixel blends the probes around it over this many frames,
+			// or over a few while the light changes
 
-			const PROBE_TILE = 8, PROBE_RAYS = 8, MAX_PROBES = 65536, HISTORY = 20, CHANGE_HISTORY = 3;
+			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBES = 65536, HISTORY = 20, CHANGE_HISTORY = 3;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', finalGather: true, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds;
@@ -189,6 +189,7 @@
 
 				const gui = renderer.inspector.createParameters( 'Panel GI' );
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
+				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
@@ -706,7 +707,7 @@
 
 				const prePassLookup = prePass.getTextureNode(), prePassDepth = prePass.getTextureNode( 'depth' );
 
-				// the probes and the gather work at half the resolution, and read the lookup as it is when they are updated
+				// the probes and the gather work at a reduced resolution, and read the lookup as it is when they are updated
 
 				const downsample = depthAwareDownsample( prePassDepth, { lookup: prePassLookup, normal: prePass.getTextureNode( 'normal' ), velocity: prePass.getTextureNode( 'velocity' ) } );
 				const downsampleDepth = downsample.getTextureNode( 'depth' ), downsampleLookup = downsample.getTextureNode( 'lookup' );
@@ -714,6 +715,10 @@
 				const lookupTexture = texture( downsampleLookup.value );
 
 				const screenSize = uniform( new THREE.Vector2( 1, 1 ) ), probeJitter = uniform( new THREE.Vector2() );
+
+				// the size of a tile of the probes in pixels of the gather
+
+				const probeTile = uniform( PROBE_TILE / 2 );
 				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
 				const cameraPosition = uniform( camera.position );
 
@@ -727,7 +732,7 @@
 				const probeAttribute = new THREE.StorageBufferAttribute( new Float32Array( MAX_PROBES * 20 ), 4 );
 				const probes = storage( probeAttribute, 'vec4' ), probesRead = storage( probeAttribute, 'vec4' ).toReadOnly();
 
-				const probeGrid = () => ivec2( screenSize.add( PROBE_TILE - 1 ).div( PROBE_TILE ) );
+				const probeGrid = () => ivec2( screenSize.add( probeTile ).sub( 1 ).div( probeTile ) );
 
 				const traceProbes = Fn( () => {
 
@@ -737,7 +742,7 @@
 					If( tile.y.greaterThanEqual( grid.y ), () => Return() );
 
 					const id = instanceIndex.mul( 5 ).toVar();
-					const pixel = tile.mul( PROBE_TILE ).add( ivec2( probeJitter ) ).min( ivec2( screenSize ).sub( 1 ) ).toVar();
+					const pixel = tile.mul( int( probeTile ) ).add( ivec2( probeJitter ) ).min( ivec2( screenSize ).sub( 1 ) ).toVar();
 					const place = textureLoad( lookupTexture, pixel ).toVar();
 
 					probes.element( id ).assign( vec4( 0 ) );
@@ -844,7 +849,7 @@
 						If( finalGather, () => {
 
 							const grid = probeGrid().toVar();
-							const cell = uv().mul( screenSize ).sub( 0.5 ).sub( probeJitter ).div( PROBE_TILE ).toVar();
+							const cell = uv().mul( screenSize ).sub( 0.5 ).sub( probeJitter ).div( probeTile ).toVar();
 							const tolerance = place.w.mul( 0.02 ).add( 0.02 );
 							const sum = vec4( 0 ).toVar( 'sum' );
 
@@ -944,10 +949,15 @@
 					finalGather.value = params.finalGather;
 					accumulated.maxFrames.value = reset.value ? CHANGE_HISTORY : HISTORY;
 
+					// the tiles of the probes keep their size on the screen
+
+					downsample.level = params.downsample;
+					probeTile.value = Math.max( 1, PROBE_TILE >> params.downsample );
+
 					// another pixel of the tiles every frame
 
 					jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
-					probeJitter.value.set( ( jitter >>> 8 ) % PROBE_TILE, ( jitter >>> 16 ) % PROBE_TILE );
+					probeJitter.value.set( ( jitter >>> 8 ) % probeTile.value, ( jitter >>> 16 ) % probeTile.value );
 
 					renderPipeline.render();
 

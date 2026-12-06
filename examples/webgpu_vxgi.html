@@ -111,7 +111,7 @@
 				const roughnessTexture = prePass.getTexture( 'roughness' );
 				roughnessTexture.type = THREE.UnsignedByteType;
 
-				// the cones are traced at half the resolution, from downsampled inputs
+				// the cones are traced at a reduced resolution, from downsampled inputs
 
 				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity, roughness: prePass.getTextureNode( 'roughness' ) } );
 				const downsampleDepth = downsample.getTextureNode( 'depth' );
@@ -279,6 +279,7 @@
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
 				gui.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
+				gui.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
 				gui.add( giPass.debugLevel, 'value', 0, 2, 1 ).name( 'voxel view level' );
 
 				const levelsHelper = new VXGIVolumeHelper( giPass.volume );

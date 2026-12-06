@@ -189,7 +189,7 @@
 				const normalTexture = prePass.getTexture( 'output' );
 				normalTexture.type = THREE.UnsignedByteType;
 
-				// the cones are traced at half the resolution, from downsampled inputs
+				// the cones are traced at a reduced resolution, from downsampled inputs
 
 				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity } );
 				const downsampleDepth = downsample.getTextureNode( 'depth' );
@@ -292,6 +292,7 @@
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
+				effectFolder.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
 				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
 
 				const levelsHelper = new VXGIVolumeHelper( giPass.volume );

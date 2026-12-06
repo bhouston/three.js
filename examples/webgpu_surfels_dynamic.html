@@ -74,7 +74,7 @@
 			// A tile of 16 by 16 pixels spawns at most one surfel per frame, where the coverage is below the
 			// threshold. Surfels above the upper coverage are thinned out
 
-			const TILE = 4, MAX_TILES = 65536;
+			const TILE = 16, MAX_TILES = 65536;
 			const SPAWN_COVERAGE = 1, SPAWN_CHANCE = 0.25, MAX_COVERAGE = 6;
 
 			// A ray that hits a surface with less coverage than this may spawn a surfel there, of the largest size
@@ -105,7 +105,7 @@
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', rays: 32768, surfelSize: 0.04, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -206,6 +206,7 @@
 
 				const gui = renderer.inspector.createParameters( 'Surfel GI' );
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
+				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
 				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
@@ -473,7 +474,7 @@
 
 				const gather = createGather( geometryRead, lightRead );
 
-				// G-buffer: depth and world normal, downsampled to a quarter of the resolution
+				// G-buffer: depth and world normal, downsampled to the resolution of the gather
 
 				const prePass = pass( scene, camera, { samples: 0 } );
 				prePass.name = 'G-Buffer';
@@ -487,14 +488,13 @@
 				const prePassDepth = prePass.getTextureNode( 'depth' );
 
 				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode() } );
-				downsample.level = 2;
 
 				const lowDepth = downsample.getTextureNode( 'depth' ), lowNormal = downsample.getTextureNode( 'normal' );
 
 				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
 				const worldPosition = ( coordinate, depth ) => cameraWorld.mul( vec4( getViewPosition( coordinate, depth, projectionInverse ), 1 ) ).xyz;
 
-				// The gather of each pixel at quarter resolution
+				// The gather of each pixel at the reduced resolution
 
 				const gathered = vec4().toVar();
 
@@ -519,7 +519,7 @@
 
 				const gatherTexture = rtt( outputStruct( shown, gathered ), null, null, { count: 2 } );
 
-				gatherTexture.setResolutionScale( 1 / TILE );
+				gatherTexture.setResolutionScale( 1 / 2 );
 
 				const upsampled = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) ).sample( screenUV );
 
@@ -531,6 +531,10 @@
 				const previousView = uniform( new THREE.Matrix4() ), previousProjection = uniform( new THREE.Matrix4() );
 				const previousWorld = uniform( new THREE.Matrix4() ), previousProjectionInverse = uniform( new THREE.Matrix4() );
 				const lowSize = uniform( new THREE.Vector2( 1, 1 ) );
+
+				// the size of a tile in pixels of the gather
+
+				const tileSize = uniform( TILE / 2, 'int' );
 
 				const random = ( salt ) => hash( instanceIndex.add( uint( frame ).mul( 7919 ) ).add( salt * 104729 ) );
 
@@ -616,16 +620,16 @@
 
 				const spawn = Fn( () => {
 
-					const tiles = ivec2( lowSize.add( TILE - 1 ).div( TILE ) ).toVar();
+					const tiles = ivec2( lowSize ).add( tileSize ).sub( 1 ).div( tileSize ).toVar();
 					const tile = ivec2( int( instanceIndex ).mod( tiles.x ), int( instanceIndex ).div( tiles.x ) ).toVar();
 
 					If( tile.y.greaterThanEqual( tiles.y ), () => Return() );
 
 					const best = ivec2( 0 ).toVar(), coverage = float( SPAWN_COVERAGE ).toVar(), bestDepth = float( 1 ).toVar();
 
-					Loop( TILE * TILE, ( { i } ) => {
+					Loop( { start: int( 0 ), end: tileSize.mul( tileSize ), type: 'int', condition: '<' }, ( { i } ) => {
 
-						const texel = tile.mul( TILE ).add( ivec2( i.mod( TILE ), i.div( TILE ) ) ).toVar();
+						const texel = tile.mul( tileSize ).add( ivec2( i.mod( tileSize ), i.div( tileSize ) ) ).toVar();
 
 						If( texel.x.lessThan( int( lowSize.x ) ).and( texel.y.lessThan( int( lowSize.y ) ) ), () => {
 
@@ -862,7 +866,17 @@
 
 					}
 
-					if ( frameCount > 0 && width * height <= MAX_TILES * TILE * TILE ) {
+					// the tiles keep their size on the screen
+
+					if ( downsample.level !== params.downsample ) {
+
+						downsample.level = params.downsample;
+						tileSize.value = Math.max( 1, TILE >> params.downsample );
+						gatherTexture.setResolutionScale( 1 / ( 1 << params.downsample ) );
+
+					}
+
+					if ( frameCount > 0 && width * height <= MAX_TILES * tileSize.value * tileSize.value ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;

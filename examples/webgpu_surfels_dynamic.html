@@ -94,22 +94,23 @@
 
 			const MAX_RAYS = 16, OFFSCREEN_SHARE = 1 / 8;
 
-			// The part of its sample that a surfel takes from its neighbours, per unit of its relative noise
-
-			const SHARE = 2, MAX_SHARE = 0.9;
-
 			// The most frames a surfel can count
 
 			const MAX_FRAMES = 1024;
 
 			// The light of a surfel: mean irradiance and frame count, short mean and blend reduction,
-			// variance and inconsistency, and the sample of the frame with its rays
+			// variance and inconsistency, the rays of the frame, and the reservoir
 
-			const LIGHT = 4;
+			const LIGHT = 8;
+
+			// ReSTIR GI: a surfel keeps one of its rays in a reservoir, picked in proportion to the light it brings, with
+			// the weight of this many rays at most. Each frame it also tries this many reservoirs of the surfels around it
+
+			const RESERVOIR = 4, MAX_HISTORY = 4, NEIGHBOURS = 4, MAX_SHIFT = 4;
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, history: MAX_HISTORY, neighbours: NEIGHBOURS, boostFrames: 32, boostRays: 4, averageFrames: 256, maxFrames: MAX_FRAMES, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -213,14 +214,14 @@
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
 				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
+				gui.add( params, 'history', 1, 64, 1 ).name( 'Reservoir History' );
+				gui.add( params, 'neighbours', 0, 8, 1 ).name( 'Reservoir Neighbours' );
 
-				// a new surfel asks for more rays and takes more of its sample from its neighbours for a number of
-				// frames, and takes the plain average of its samples until the estimator of the mean takes over
+				// a new surfel asks for more rays for a number of frames, and takes the plain average of its samples until the estimator of the mean takes over
 
 				const newSurfels = gui.addFolder( 'New Surfels' );
 				newSurfels.add( params, 'boostFrames', 0, 256, 1 ).name( 'Boost Frames' );
 				newSurfels.add( params, 'boostRays', 1, 16, 0.25 ).name( 'Boost Rays' );
-				newSurfels.add( params, 'boostShare', 0, 1, 0.01 ).name( 'Boost Sharing' );
 				newSurfels.add( params, 'averageFrames', 1, MAX_FRAMES, 1 ).name( 'Average Frames' );
 
 				// the count of the frames of a surfel stops here. Below the frames of the plain average, the
@@ -366,7 +367,7 @@
 
 				const cellSize = uniform( 0.5 ), gridMin = uniform( new THREE.Vector3() );
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
-				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
+				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), history = uniform( MAX_HISTORY ), neighbours = uniform( NEIGHBOURS, 'uint' ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
 
 				const cellOf = ( position ) => ivec3( position.sub( gridMin ).div( cellSize ).floor() );
 				const cellIndex = ( cell ) => uint( cell.x.add( cell.y.mul( GRID ) ).add( cell.z.mul( GRID * GRID ) ) ).mul( 2 );
@@ -443,10 +444,19 @@
 				// weights, the coverage, in alpha. A surfel fades out towards its radius, away from its plane
 				// and with the angle between the normals
 
-				// The irradiance is normalized, and a surfel counts for less until it has averaged 32 frames. The
-				// samples of a frame are gathered the same way, by their rays
+				// The irradiance is normalized, and a surfel counts for less until it has averaged 32 frames
 
-				const createGather = ( geometry, light, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
+				const weightOf = ( offset, distance, normal, surfelNormal, radius ) => {
+
+					const falloff = distance.mul( distance ).oneMinus().pow2();
+					const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
+					const plane = dot( offset, surfelNormal ).abs().div( radius ).mul( 2 ).oneMinus().max( 0 );
+
+					return falloff.mul( facing ).mul( plane );
+
+				};
+
+				const createGather = ( geometry, light ) => Fn( ( [ position, normal, shown ] ) => {
 
 					const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
 					const cell = cellOf( position ).toVar();
@@ -467,13 +477,10 @@
 							If( distance.lessThan( 1 ), () => {
 
 								const surfelNormal = geometry.element( id.add( 1 ) ).xyz.toVar();
-								const falloff = distance.mul( distance ).oneMinus().pow2();
-								const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
-								const plane = dot( offset, surfelNormal ).abs().div( surfel.w ).mul( 2 ).oneMinus().max( 0 );
-								const weight = falloff.mul( facing ).mul( plane ).toVar();
+								const weight = weightOf( offset, distance, normal, surfelNormal, surfel.w ).toVar();
 
-								const irradiance = light.element( index.mul( LIGHT ).add( slot ) );
-								const confidence = weight.mul( confidenceOf( irradiance.w ) );
+								const irradiance = light.element( index.mul( LIGHT ) );
+								const confidence = weight.mul( irradiance.w.div( 32 ).clamp( 0.02, 1 ) );
 
 								result.addAssign( vec4( irradiance.rgb.mul( confidence ), confidence ) );
 								coverage.addAssign( weight );
@@ -624,8 +631,8 @@
 						geometry.element( id.add( 1 ) ).assign( vec4( normal, frame ) );
 						light.element( state ).assign( irradiance );
 						light.element( state.add( 1 ) ).assign( vec4( irradiance.rgb, 1 ) );
-						light.element( state.add( 2 ) ).assign( vec4( 0 ) );
-						light.element( state.add( 3 ) ).assign( vec4( 0 ) );
+
+						for ( let i = 2; i < LIGHT; i ++ ) light.element( state.add( i ) ).assign( vec4( 0 ) );
 
 					} ).Else( () => {
 
@@ -742,6 +749,12 @@
 				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' );
 
 				const gatherBounce = createGather( geometry, light );
+
+				// the direction from a surfel to the sample of a reservoir, and how much of its light arrives: its
+				// luminance by the cosine at the surfel
+
+				const directionOf = ( origin, point ) => select( point.w.equal( 2 ), point.xyz, point.xyz.sub( origin ).normalize() );
+				const targetOf = ( origin, normal, point, radiance ) => select( point.w.equal( 0 ), 0, luminance( radiance ).mul( dot( normal, directionOf( origin, point ) ).max( 0 ) ) );
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
 				const luminance = ( color ) => dot( color, vec3( 0.299, 0.587, 0.114 ) );
@@ -778,7 +791,13 @@
 					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
 					const bitangent = cross( normal, tangent ).toVar();
 					const origin = surfel.xyz.add( normal.mul( 0.02 ) ).toVar();
-					const sum = vec3( 0 ).toVar();
+
+					// the reservoir: the point of the ray or its direction to the sky with which of the two, the normal
+					// there with the weight of the reservoir, and the radiance with the rays it stands for
+
+					const kept = light.element( state.add( RESERVOIR ) ).toVar(), sampleNormal = light.element( state.add( RESERVOIR + 1 ) ).toVar(), sampleRadiance = light.element( state.add( RESERVOIR + 2 ) ).toVar();
+					const seen = sampleRadiance.w.min( history ).toVar();
+					const weights = targetOf( origin, normal, kept, sampleRadiance.rgb ).mul( sampleNormal.w ).mul( seen ).toVar();
 
 					Loop( { start: uint( 0 ), end: rays, type: 'uint', condition: '<' }, ( { i } ) => {
 
@@ -786,16 +805,21 @@
 						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
 						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
 						const hit = trace( origin, direction ).toVar();
+						const radiance = vec3( 0 ).toVar(), candidate = vec4( direction, 2 ).toVar(), candidateNormal = vec3( 0 ).toVar();
 
 						If( hit.z.equal( 0 ), () => {
 
-							sum.addAssign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+							radiance.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
 
 						} ).Else( () => {
 
 							const shadingNormal = surfaceNormal( hit.xyz ).normalize().toVar();
 							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
 							const point = origin.add( direction.mul( hit.w ) ).add( hitNormal.mul( 0.02 ) ).toVar();
+
+							candidate.assign( vec4( point, 1 ) );
+							candidateNormal.assign( hitNormal );
+
 							const bounce = gatherBounce( point, hitNormal ).toVar();
 							const incoming = bounce.rgb.toVar();
 
@@ -812,23 +836,41 @@
 
 							} );
 
-							sum.addAssign( surfaceAlbedo( hit.xyz ).mul( incoming ).div( Math.PI ) );
+							radiance.assign( surfaceAlbedo( hit.xyz ).mul( incoming ).div( Math.PI ) );
+
+						} );
+
+						// the ray replaces the one in the reservoir in proportion to its light over its probability
+
+						const weight = luminance( radiance ).mul( Math.PI ).toVar();
+
+						weights.addAssign( weight );
+						seen.addAssign( 1 );
+
+						If( hash( seed.bitXor( uint( 0x68E31DA4 ) ) ).mul( weights ).lessThan( weight ), () => {
+
+							kept.assign( candidate );
+							sampleNormal.xyz.assign( candidateNormal );
+							sampleRadiance.rgb.assign( radiance );
 
 						} );
 
 					} );
 
-					light.element( state.add( 3 ) ).assign( vec4( sum.mul( Math.PI ).div( float( rays ) ), rays ) );
+					sampleNormal.w.assign( weights.div( seen.mul( targetOf( origin, normal, kept, sampleRadiance.rgb ) ).max( 1e-6 ) ) );
+
+					light.element( state.add( RESERVOIR ) ).assign( kept );
+					light.element( state.add( RESERVOIR + 1 ) ).assign( sampleNormal );
+					light.element( state.add( RESERVOIR + 2 ) ).assign( vec4( sampleRadiance.rgb, seen ) );
+					light.element( state.add( 3 ) ).assign( vec4( 0, 0, 0, rays ) );
 
 				} )().compute( CAPACITY ).setName( 'Surfel Trace' );
 
-				// Accumulate: first irradiance sharing, as in GIBS. The noisier a surfel is, the more its sample
-				// takes of the samples of the surfels around it, with the weights of the gather. Then the
-				// multi-scale mean estimator: the mean follows the samples slowly, and slower the noisier they
-				// are, unless the short mean leaves it by more than the noise for a while. Bright outliers are
-				// clamped. For its first frames a surfel takes their plain average
-
-				const gatherSamples = createGather( geometryRead, light, 3, ( rays ) => rays );
+				// Accumulate: first the reuse of ReSTIR GI. A surfel resamples its reservoir with those of surfels around
+				// it, as if their rays had left from its own place, which the Jacobian of the reconnection accounts for.
+				// What is picked gives the sample of the frame. Then the multi-scale mean estimator: the mean follows
+				// the samples slowly, and slower the noisier they are, unless the short mean leaves it by more than
+				// the noise for a while. Bright outliers are clamped. For its first frames a surfel takes their plain average
 
 				const accumulate = Fn( () => {
 
@@ -840,9 +882,70 @@
 
 					const mean = light.element( state ).toVar(), short = light.element( state.add( 1 ) ).toVar(), spread = light.element( state.add( 2 ) ).toVar();
 					const count = mean.w, warmUp = select( count.lessThan( averageFrames ), count.add( 1 ).reciprocal(), 0 ).toVar();
-					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) );
-					const shared = gatherSamples( surfel.xyz, geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz );
-					const sample = mix( own.rgb, shared.rgb, select( count.lessThan( boostFrames ), boostShare, noise.mul( SHARE ).min( MAX_SHARE ) ) ).toVar();
+					const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
+					const origin = surfel.xyz.add( normal.mul( 0.02 ) ).toVar();
+
+					const point = light.element( state.add( RESERVOIR ) ).toVar(), picked = light.element( state.add( RESERVOIR + 2 ) ).toVar();
+					const seen = picked.w.toVar();
+					const weights = targetOf( origin, normal, point, picked.rgb ).mul( light.element( state.add( RESERVOIR + 1 ) ).w ).mul( seen ).toVar();
+
+					const cell = cellOf( surfel.xyz ).toVar();
+
+					If( inGrid( cell ), () => {
+
+						const index = cellIndex( cell ).toVar();
+						const length = gridRead.element( index.add( 1 ) ).min( uint( LIST ).sub( gridRead.element( index ) ) ).toVar();
+
+						Loop( { start: uint( 0 ), end: select( length.greaterThan( 0 ), neighbours, uint( 0 ) ), type: 'uint', condition: '<' }, ( { i } ) => {
+
+							const seed = instanceIndex.mul( 8 ).add( i ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+							const other = gridRead.element( gridRead.element( index ).add( uint( hash( seed ).mul( float( length ) ) ).min( length.sub( 1 ) ) ).add( LIST_BASE ) ).toVar();
+							const neighbour = geometryRead.element( other.mul( 2 ) ).toVar(), neighbourNormal = geometryRead.element( other.mul( 2 ).add( 1 ) ).xyz.toVar();
+							const offset = surfel.xyz.sub( neighbour.xyz ).toVar();
+							const distance = offset.length().div( neighbour.w ).toVar();
+							const their = light.element( other.mul( LIGHT ).add( RESERVOIR ) ).toVar();
+
+							If( other.notEqual( instanceIndex ).and( distance.lessThan( 1 ) ).and( their.w.greaterThan( 0 ) ).and( weightOf( offset, distance, normal, neighbourNormal, neighbour.w ).greaterThan( 0 ) ), () => {
+
+								const theirNormal = light.element( other.mul( LIGHT ).add( RESERVOIR + 1 ) ).toVar(), theirRadiance = light.element( other.mul( LIGHT ).add( RESERVOIR + 2 ) ).toVar();
+								const there = neighbour.xyz.add( neighbourNormal.mul( 0.02 ) ).toVar();
+								const jacobian = float( 1 ).toVar();
+
+								// a point on a surface subtends another solid angle from here than from there
+
+								If( their.w.equal( 1 ), () => {
+
+									const toHere = origin.sub( their.xyz ).toVar(), toThere = there.sub( their.xyz ).toVar();
+									const cosineHere = dot( theirNormal.xyz, toHere.normalize() ).max( 0 ), cosineThere = dot( theirNormal.xyz, toThere.normalize() ).max( 1e-3 );
+
+									jacobian.assign( cosineHere.div( cosineThere ).mul( dot( toThere, toThere ).div( dot( toHere, toHere ).max( 1e-6 ) ) ) );
+
+								} );
+
+								// its weight there, by how much more of its light arrives here, within a bound
+
+								const targetThere = targetOf( there, neighbourNormal, their, theirRadiance.rgb ).toVar();
+								const shift = targetOf( origin, normal, their, theirRadiance.rgb ).mul( jacobian ).div( targetThere.max( 1e-6 ) ).min( MAX_SHIFT );
+								const weight = shift.mul( targetThere ).mul( theirNormal.w ).mul( theirRadiance.w ).toVar();
+
+								weights.addAssign( weight );
+								seen.addAssign( theirRadiance.w );
+
+								If( hash( seed.bitXor( uint( 0x68E31DA4 ) ) ).mul( weights ).lessThan( weight ), () => {
+
+									picked.rgb.assign( theirRadiance.rgb );
+
+								} );
+
+							} );
+
+						} );
+
+					} );
+
+					// the light of what is picked, with the weight of the reservoir
+
+					const sample = picked.rgb.div( luminance( picked.rgb ).max( 1e-6 ) ).mul( weights.div( seen.max( 1 ) ) ).toVar();
 
 					If( count.greaterThanEqual( 16 ), () => {
 
@@ -881,7 +984,8 @@
 
 					boostFrames.value = params.boostFrames;
 					boostRays.value = params.boostRays;
-					boostShare.value = params.boostShare;
+					history.value = params.history;
+					neighbours.value = params.neighbours;
 					averageFrames.value = params.averageFrames;
 					maxFrames.value = params.maxFrames;
 

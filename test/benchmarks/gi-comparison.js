@@ -1,0 +1,531 @@
+// See gi-comparison/README.md for hardware, reference, and recovery settings.
+import puppeteer from 'puppeteer';
+import { PNG } from 'pngjs';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { createServer } from '../../utils/server.js';
+import { traceReference } from './panel-gi/reference.js';
+import { replaceSource, roomImport, roomModule, scoreReference, revealMask } from './gi-comparison/fixture.js';
+
+const { values: options } = parseArgs( { options: {
+	stage: { type: 'string', default: 'all' },
+	cases: { type: 'string', default: 'surfels,panels,vxgi,vxgi-directional' },
+	scenarios: { type: 'string', default: 'reveal,light,move' },
+	output: { type: 'string', default: '/tmp/three-gi-comparison' },
+	width: { type: 'string', default: '320' },
+	height: { type: 'string', default: '180' },
+	frames: { type: 'string', default: '850' },
+	samples: { type: 'string', default: '64' },
+	seconds: { type: 'string', default: '5' },
+	rounds: { type: 'string', default: '2' },
+	settings: { type: 'string' },
+	room: { type: 'string' },
+	'max-ms': { type: 'string' }
+} } );
+
+const methods = {
+	surfels: 'webgpu_surfels_dynamic.html',
+	panels: 'webgpu_panels_dynamic.html',
+	vxgi: 'webgpu_vxgi_sponza.html'
+};
+const variants = {
+	surfels: { method: 'surfels', params: {} },
+	'surfels-no-visibility': { method: 'surfels', params: { visibility: false } },
+	'surfels-visibility': { method: 'surfels', params: { visibility: true } },
+	panels: { method: 'panels', params: { probeRayBudget: 16384 } },
+	'panels-interleaved': { method: 'panels', params: { probeRayBudget: 16384, atlasUpdateBudget: 0 } },
+	'panels-atlas': { method: 'panels', params: { finalGather: false } },
+	vxgi: { method: 'vxgi', params: { directionalRadiance: false } },
+	'vxgi-directional': { method: 'vxgi', params: { directionalRadiance: true } }
+};
+const cases = options.cases.split( ',' );
+const scenarios = options.scenarios.split( ',' );
+const stage = options.stage;
+const output = resolve( options.output );
+const width = Number( options.width ), height = Number( options.height );
+const frames = Number( options.frames ), samples = Number( options.samples );
+const seconds = Number( options.seconds ), rounds = Number( options.rounds );
+const maxMs = options[ 'max-ms' ] === undefined ? null : Number( options[ 'max-ms' ] );
+if ( maxMs !== null && ( ! Number.isFinite( maxMs ) || maxMs <= 0 ) ) throw new Error( 'Use a positive frame budget.' );
+const settings = options.settings ? JSON.parse( await readFile( options.settings, 'utf8' ) ) : {};
+if ( ! [ 'reference', 'quality', 'timing', 'recovery', 'all' ].includes( stage ) ) throw new Error( 'Unknown stage: ' + stage );
+if ( cases.some( name => ! Object.hasOwn( variants, name ) ) || new Set( cases ).size !== cases.length ) throw new Error( 'Unknown or duplicate case.' );
+if ( scenarios.some( name => ! [ 'reveal', 'light', 'move' ].includes( name ) ) || new Set( scenarios ).size !== scenarios.length ) throw new Error( 'Unknown or duplicate recovery scenario.' );
+if ( [ width, height, frames, samples, rounds ].some( value => ! Number.isInteger( value ) || value < 1 ) || ! Number.isFinite( seconds ) || seconds < 5 ) {
+
+	throw new Error( 'Use positive integer dimensions and counts, and allow at least five seconds per timing window.' );
+
+}
+
+const room = JSON.parse( await readFile( options.room ?? new URL( './panel-gi/room.json', import.meta.url ), 'utf8' ) );
+const referenceSource = await readFile( new URL( './panel-gi/reference.js', import.meta.url ) );
+const revealCamera = { ...room.camera, target: [ room.camera.target[ 0 ] - 3, room.camera.target[ 1 ], room.camera.target[ 2 ] ] };
+const revealed = revealMask( room.camera, revealCamera, width, height );
+const pointLight = { name: 'Step light', color: [ 1, 0.55, 0.22 ], position: [ - 2.75, 2.4, - 2.85 ], intensity: 12, cutoff: 8 };
+const addedLight = { ...room, pointLights: [ pointLight ] };
+const initialLight = { ...room, pointLights: [ { ...pointLight, intensity: 0 } ] };
+const emitterName = 'Right emitter';
+const emitterOffset = [ 0, 0, 3 ];
+const movedRoom = { ...room, boxes: room.boxes.map( box => {
+
+	if ( box.name !== emitterName ) return box;
+	return { ...box, min: box.min.map( ( value, i ) => value + emitterOffset[ i ] ), max: box.max.map( ( value, i ) => value + emitterOffset[ i ] ) };
+
+} ) };
+const captureFrames = [ 1, 4, 16, 60, 120, 300 ];
+const references = {};
+
+await mkdir( output, { recursive: true } );
+
+if ( stage !== 'timing' ) {
+
+	references.static = await getReference( room );
+	await saveImage( 'reference', references.static.rgb );
+
+	const recovery = [ 'reference', 'recovery', 'all' ].includes( stage );
+	if ( recovery && scenarios.includes( 'light' ) ) {
+
+		references.light = await getReference( addedLight );
+		await saveImage( 'reference-light', references.light.rgb );
+
+	}
+
+	if ( recovery && scenarios.includes( 'move' ) ) {
+
+		if ( ! room.boxes.some( box => box.name === emitterName ) ) throw new Error( 'The move scenario requires a box named ' + emitterName );
+
+		references.move = await getReference( movedRoom );
+		await saveImage( 'reference-move', references.move.rgb );
+
+	}
+
+}
+
+if ( stage !== 'reference' ) await run();
+
+async function getReference( fixture ) {
+
+	const hash = createHash( 'sha256' ).update( referenceSource ).update( JSON.stringify( { fixture, width, height, samples } ) ).digest( 'hex' );
+	const file = resolve( output, `reference-${ hash.slice( 0, 16 ) }.json` );
+
+	try {
+
+		return JSON.parse( await readFile( file, 'utf8' ) );
+
+	} catch ( error ) {
+
+		if ( error.code !== 'ENOENT' ) throw error;
+
+	}
+
+	console.log( 'Tracing', file );
+	const reference = traceReference( fixture, width, height, samples );
+	await writeFile( file, JSON.stringify( reference ) );
+	return reference;
+
+}
+
+async function saveImage( name, rgb ) {
+
+	// Same exposure and sRGB transfer for each reference and GPU capture.
+	const exposure = 2;
+	const png = new PNG( { width, height } );
+	for ( let i = 0; i < width * height; i ++ ) {
+
+		for ( let c = 0; c < 3; c ++ ) {
+
+			const linear = Math.min( 1, Math.max( 0, rgb[ i * 3 + c ] * exposure ) );
+			const srgb = linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** ( 1 / 2.4 ) - 0.055;
+			png.data[ i * 4 + c ] = Math.round( 255 * srgb );
+
+		}
+
+		png.data[ i * 4 + 3 ] = 255;
+
+	}
+
+	await writeFile( resolve( output, name + '.png' ), PNG.sync.write( png ) );
+
+}
+
+async function run() {
+
+	const root = fileURLToPath( new URL( '../../', import.meta.url ) );
+	const server = createServer( { root } );
+	await new Promise( resolve => server.listen( 0, '127.0.0.1', resolve ) );
+	const origin = `http://127.0.0.1:${ server.address().port }`;
+	const report = { width, height, frames, samples, seconds, rounds, maxMs, results: {} };
+	let browser;
+
+	try {
+
+		browser = await puppeteer.launch( {
+			headless: false,
+			args: [ '--disable-gpu-vsync', '--disable-frame-rate-limit', '--disable-software-rasterizer', '--disable-background-timer-throttling', '--disable-renderer-backgrounding' ]
+		} );
+
+		for ( const name of cases ) {
+
+			const { method, params } = variants[ name ];
+			const overrides = { ...params, ...settings[ name ] };
+			validateBudget( method, overrides );
+			const filename = methods[ method ];
+			const source = await readFile( resolve( root, 'examples', filename ), 'utf8' );
+			const html = patch( source, method, overrides, room );
+			const url = `${ origin }/examples/${ filename }?scene=room`;
+			const result = report.results[ name ] = { params: overrides };
+
+			if ( stage !== 'recovery' ) {
+
+				console.log( 'Running', name, stage );
+				const measurement = await runPage( url, html, 'static' );
+				const { rgb, ...metrics } = measurement;
+				Object.assign( result, metrics );
+				if ( result.windows ) {
+
+					const values = result.windows.map( entry => entry.impliedMs ).sort( ( a, b ) => a - b );
+					const upper = Math.floor( values.length / 2 );
+					result.medianMs = ( values[ upper ] + values[ Math.floor( ( values.length - 1 ) / 2 ) ] ) / 2;
+					if ( maxMs !== null ) result.meetsBudget = result.medianMs <= maxMs;
+
+				}
+
+				if ( rgb ) {
+
+					if ( references.static ) result.quality = scoreReference( rgb, references.static, room.boxes );
+					await writeFile( resolve( output, name + '-linear.json' ), JSON.stringify( { width, height, rgb } ) );
+					await saveImage( name, rgb );
+
+				}
+
+			}
+
+			if ( stage === 'recovery' || stage === 'all' ) {
+
+				result.recovery = {};
+				for ( const scenario of scenarios ) {
+
+					console.log( 'Running', name, scenario );
+					const scenarioHTML = scenario === 'light' ? patch( source, method, overrides, initialLight ) : html;
+					const { adapter, parameters, baseline, checkpoints } = await runPage( url, scenarioHTML, scenario );
+					const reference = references[ scenario ] ?? references.static;
+					const boxes = scenario === 'move' ? movedRoom.boxes : room.boxes;
+					result.adapter ??= adapter;
+					result.parameters ??= parameters;
+					result.recovery[ scenario ] = {
+						geometry: scenario === 'move' && method === 'surfels' ? 'Static scene BVH' : undefined,
+						before: baseline ? scoreReference( baseline, references.static, room.boxes ) : undefined,
+						checkpoints: checkpoints.map( ( { rgb, ...metrics } ) => ( {
+							...metrics,
+							quality: scoreReference( rgb, reference, boxes ),
+							revealed: scenario === 'reveal' ? scoreReference( rgb, reference, boxes, revealed ) : undefined
+						} ) )
+					};
+
+					const last = checkpoints.at( - 1 );
+					await saveImage( name + '-' + scenario + '-first', checkpoints[ 0 ].rgb );
+					await saveImage( name + '-' + scenario + '-last', last.rgb );
+					await writeFile( resolve( output, name + '-' + scenario + '-linear.json' ), JSON.stringify( { width, height, checkpoints } ) );
+
+				}
+
+			}
+
+			await writeFile( resolve( output, 'results.json' ), JSON.stringify( report, null, 2 ) + '\n' );
+			console.log( JSON.stringify( { name, windows: result.windows, interior: result.quality?.Interior, edges: result.quality?.Edges } ) );
+
+		}
+
+	} finally {
+
+		await browser?.close();
+		server.close();
+
+	}
+
+	async function runPage( url, html, scenario ) {
+
+		const page = await browser.newPage();
+		const errors = [];
+
+		try {
+
+			page.on( 'pageerror', error => errors.push( error.message ) );
+			page.on( 'console', message => {
+
+				if ( /GPUValidationError|GPUInternalError|device.*lost|THREE\.TSL:.*Error/i.test( message.text() ) ) errors.push( message.text() );
+
+			} );
+			await page.setViewport( { width, height, deviceScaleFactor: 1 } );
+			await page.setRequestInterception( true );
+			page.on( 'request', request => request.url() === url ? request.respond( { contentType: 'text/html', body: html } ) : request.continue() );
+			await page.goto( url, { waitUntil: 'domcontentloaded' } );
+			await page.waitForFunction( 'window.giComparison !== undefined', { timeout: 30000 } );
+			const result = await page.evaluate( measure, { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight } );
+			if ( errors.length ) throw new Error( errors.join( '\n' ) );
+			return result;
+
+		} catch ( error ) {
+
+			if ( errors.length ) throw new Error( errors.join( '\n' ), { cause: error } );
+			throw error;
+
+		} finally {
+
+			await page.close();
+
+		}
+
+	}
+
+}
+
+function patch( source, method, settings, fixture ) {
+
+	const replacements = [
+		[ roomImport, roomModule( fixture ) ],
+	];
+	let expose = 'window.giComparison = { renderer, animate, THREE, setCamera: pose => frameLightingRoom( camera, controls, pose )';
+	if ( method === 'vxgi' ) {
+
+		replacements.push(
+			[ 'renderer.setAnimationLoop( animate );', '' ],
+			[ 'giPass.continuous = true;', `giPass.continuous = true;
+				${ vxgiSettings( settings ) }` ],
+			[ 'for ( const name of [ \'Point Light\', \'Spot Light\' ] )', 'for ( const name of [] )' ],
+			[ 'window.addEventListener( \'resize\', onWindowResize );', `params.output = 2;
+				updatePostprocessing();
+				renderPipeline.outputColorTransform = false;
+				${ expose }, object: name => model.getObjectByName( name ), lightChanged: () => invalidateDirectLight(), prepareMove: object => giPass.volume.setDynamic( object ), stats: () => giPass.volume.stats,
+				parameters: { directionalRadiance: giPass.volume.directionalRadiance, resolution: giPass.volume.resolution, voxelSize: giPass.volume.voxelSize, levelCount: giPass.volume.levelCount, coneCount: giPass.coneCount.value, coneAngle: giPass.coneAngle.value } };` ]
+		);
+
+	} else {
+
+		const exposesRoom = method === 'surfels' ? 'root' : 'panelRoot';
+		if ( method === 'surfels' ) {
+
+			for ( const name of [ 'Point Light', 'Spot Light' ] ) {
+
+				replacements.push( [ `gui.add( root.getObjectByName( '${ name }' ), 'visible' ).name( '${ name }' );`, '' ] );
+
+			}
+
+		} else {
+
+			replacements.push(
+				[ 'for ( const name of [ \'Point Light\', \'Spot Light\' ] )', 'for ( const name of [] )' ],
+				[ 'lightingRoom ? [ \'Point Light\', \'Spot Light\' ].map', 'lightingRoom ? ( room.pointLights ?? [] ).map( light => light.name ).map' ]
+			);
+
+		}
+
+		expose += `, parameters: { ...params }, object: name => ${ exposesRoom }.getObjectByName( name )`;
+		if ( method === 'panels' ) expose += ', lightChanged: () => lightRevision.value ++, stats: () => typeof atlasStats === "undefined" ? null : atlasStats';
+
+		replacements.push(
+			[ 'renderPipeline = new THREE.RenderPipeline( renderer );', 'renderPipeline = new THREE.RenderPipeline( renderer ); renderPipeline.outputColorTransform = false;' ],
+			[ 'renderer.setAnimationLoop( animate );', `
+				for ( const [ key, value ] of Object.entries( ${ JSON.stringify( settings ) } ) ) {
+
+					if ( ! ( key in params ) ) throw new Error( 'Unknown ${ method } setting: ' + key );
+					params[ key ] = value;
+
+				}
+				params.view = 'Irradiance';
+				setView();
+				${ expose } };
+			` ]
+		);
+
+	}
+
+	const html = source.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' ).replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' );
+	return replaceSource( html, replacements );
+
+}
+
+function validateBudget( method, settings ) {
+
+	const positive = value => Number.isInteger( value ) && value > 0;
+	if ( method === 'surfels' && settings.rays !== undefined && ! positive( settings.rays ) ) throw new Error( 'The surfel ray budget must be a positive integer.' );
+	if ( method === 'panels' ) {
+
+		const { atlasUpdateBudget, probeRayBudget } = settings;
+		if ( atlasUpdateBudget !== undefined && atlasUpdateBudget !== 0 && ! positive( atlasUpdateBudget ) ) throw new Error( 'The atlas update budget must be a non-negative integer.' );
+		if ( probeRayBudget !== undefined && ( ! Number.isInteger( probeRayBudget ) || probeRayBudget < 128 || probeRayBudget > ( 1 << 20 ) ) ) throw new Error( 'The panel probe ray budget must be in [128, 1048576].' );
+
+	}
+
+}
+
+function vxgiSettings( settings ) {
+
+	const defaults = {
+		directionalRadiance: value => typeof value === 'boolean',
+		coneCount: value => Number.isInteger( value ) && value >= 1 && value <= 16,
+		coneAngle: value => Number.isFinite( value ) && value > 0 && value < 180,
+		resolution: value => Number.isInteger( value ) && value >= 16 && value <= 128 && value % 4 === 0,
+		levelCount: value => Number.isInteger( value ) && value >= 1 && value <= 8,
+		voxelSize: value => Number.isFinite( value ) && value > 0
+	};
+
+	return Object.entries( settings ).map( ( [ key, value ] ) => {
+
+		if ( ! Object.hasOwn( defaults, key ) || ! defaults[ key ]( value ) ) throw new Error( 'Invalid VXGI setting: ' + key );
+		const target = key === 'coneCount' || key === 'coneAngle' ? `giPass.${ key }.value` : `giPass.volume.${ key }`;
+		return `${ target } = ${ JSON.stringify( value ) };`;
+
+	} ).join( '\n' );
+
+}
+
+async function measure( { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight } ) {
+
+	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters } = window.giComparison;
+	const device = renderer.backend.device;
+	const { vendor, architecture, description, isFallbackAdapter } = device?.adapterInfo ?? {};
+	if ( ! vendor || isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|software/i.test( `${ vendor } ${ architecture } ${ description }` ) ) throw new Error( 'Hardware WebGPU is required.' );
+	device.pushErrorScope( 'validation' );
+	const errors = [];
+	device.addEventListener( 'uncapturederror', event => errors.push( event.error.message ) );
+
+	const result = { adapter: { vendor, architecture, description }, parameters };
+	const target = new THREE.RenderTarget( width, height, { type: THREE.HalfFloatType, depthBuffer: false } );
+	let frame = 0;
+	const batchSize = 4;
+
+	function render() {
+
+		renderer.info.reset();
+		renderer._nodes.nodeFrame.update();
+		renderer.info.frame = renderer._nodes.nodeFrame.frameId;
+		animate( frame ++ * ( 1000 / 60 ) );
+
+	}
+
+	async function batch( count ) {
+
+		for ( let i = 0; i < count; i ++ ) render();
+		await device.queue.onSubmittedWorkDone();
+
+	}
+
+	async function advance( to ) {
+
+		while ( frame < to ) await batch( Math.min( batchSize, to - frame ) );
+
+	}
+
+	async function read() {
+
+		const pixels = await renderer.readRenderTargetPixelsAsync( target, 0, 0, width, height );
+		const rgb = [];
+		for ( let i = 0; i < pixels.length; i += 4 ) {
+
+			for ( let c = 0; c < 3; c ++ ) rgb.push( THREE.DataUtils.fromHalfFloat( pixels[ i + c ] ) );
+
+		}
+
+		return rgb;
+
+	}
+
+	try {
+
+		renderer.setRenderTarget( target );
+		await device.queue.onSubmittedWorkDone();
+		if ( scenario === 'reveal' ) setCamera( revealCamera );
+		const moved = scenario === 'move' ? object( emitterName ) : null;
+		const point = scenario === 'light' ? object( pointLight.name ) : null;
+		if ( moved ) prepareMove?.( moved );
+
+		if ( scenario !== 'static' ) {
+
+			await advance( frames );
+			if ( moved || point ) result.baseline = await read();
+
+			let elapsed = 0;
+			const start = performance.now();
+			if ( scenario === 'reveal' ) setCamera();
+			if ( moved ) moved.position.add( new THREE.Vector3( ...emitterOffset ) );
+			if ( point ) {
+
+				point.intensity = pointLight.intensity;
+				lightChanged?.();
+
+			}
+
+			elapsed += performance.now() - start;
+			result.checkpoints = [];
+			for ( const offset of captureFrames ) {
+
+				const checkpoint = performance.now();
+				await advance( frames + offset );
+				elapsed += performance.now() - checkpoint;
+				const rgb = await read();
+				result.checkpoints.push( { frames: offset, elapsed, rgb } );
+
+			}
+
+		} else {
+
+			if ( stage !== 'timing' ) {
+
+				await advance( frames );
+				result.rgb = await read();
+
+			}
+
+			if ( stage === 'timing' || stage === 'all' ) {
+
+				await batch( batchSize );
+				const warmupEnd = performance.now() + 4000;
+				do {
+
+					await batch( batchSize );
+
+				} while ( performance.now() < warmupEnd );
+
+				result.warmFrames = frame;
+				result.windows = [];
+				for ( let round = 0; round < rounds; round ++ ) {
+
+					let completed = 0;
+					const start = performance.now();
+					do {
+
+						await batch( batchSize );
+						completed += batchSize;
+
+					} while ( performance.now() - start < seconds * 1000 );
+
+					const elapsed = performance.now() - start;
+					result.windows.push( { completed, seconds: elapsed / 1000, fps: 1000 * completed / elapsed, impliedMs: elapsed / completed } );
+
+				}
+
+				if ( stage === 'timing' ) result.rgb = await read();
+
+			}
+
+			result.stats = stats?.();
+
+		}
+
+	} finally {
+
+		renderer.setRenderTarget( null );
+		target.dispose();
+
+	}
+
+	const error = await device.popErrorScope();
+	if ( error ) errors.push( error.message );
+	if ( errors.length ) throw new Error( errors.join( '\n' ) );
+	return result;
+
+}

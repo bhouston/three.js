@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../../utils/server.js';
 import { traceReference } from './panel-gi/reference.js';
+import { replaceSource, roomImport, roomModule, scoreReference } from './gi-comparison/fixture.js';
 
 const option = ( name, fallback ) => process.argv.find( value => value.startsWith( `--${ name }=` ) )?.slice( name.length + 3 ) ?? fallback;
 const stage = option( 'stage', 'all' );
@@ -25,7 +26,7 @@ if ( ! ( Number.isInteger( frames ) && frames > 0 && seconds > 0 && Number.isInt
 const atlas = { label: 'atlas', params: { finalGather: false } };
 const uniform = budget => ( { label: `uniform-${ budget / 1024 }k`, params: { adaptiveProbes: false, probeRayBudget: budget, screenTraces: false } } );
 const adaptive = ( budget, screen = false ) => ( { label: `${ screen ? 'screen' : 'adaptive' }-${ budget / 1024 }k`, params: { adaptiveProbes: true, probeRayBudget: budget, screenTraces: screen } } );
-const noHistory = [ 'accumulated.maxFrames.value = gatherChanged ? 1 : reset.value ? CHANGE_HISTORY : HISTORY;', 'accumulated.maxFrames.value = 1;' ];
+const noHistory = [ 'return select( resetHistory, 1, frames );', 'return select( resetHistory, 1, 1 );' ];
 const qualityCases = [
 	atlas,
 	{ ...atlas, label: 'atlas-no-sharing', edits: [[ 'const SHARE = 0.75;', 'const SHARE = 0;' ]] },
@@ -103,20 +104,21 @@ async function run() {
 				await page.setViewport( { width, height, deviceScaleFactor: 1 } );
 				await page.setRequestInterception( true );
 				const html = patch( source, quality, settings );
+				const url = origin + demo + ( quality ? '?scene=room' : '' );
 				page.on( 'request', request => {
 
-					if ( request.url() === origin + demo ) request.respond( { contentType: 'text/html', body: html } );
+					if ( request.url() === url ) request.respond( { contentType: 'text/html', body: html } );
 					else request.continue();
 
 				} );
-				await page.goto( origin + demo, { waitUntil: 'domcontentloaded' } );
+				await page.goto( url, { waitUntil: 'domcontentloaded' } );
 				await page.waitForFunction( 'window.panelStudy !== undefined', { timeout: 60000 } );
 				const result = await page.evaluate( measure, { quality, frames, seconds, rounds, width, height } );
 				if ( errors.length > 0 ) throw new Error( errors.join( '\n' ) );
 
 				if ( quality ) {
 
-					result.error = score( result.rgb, reference );
+					result.error = scoreReference( result.rgb, reference, room.boxes );
 					await writeFile( resolve( output, `${ settings.label }-linear.json` ), JSON.stringify( { width, height, rgb: result.rgb } ) );
 					delete result.rgb;
 
@@ -145,7 +147,7 @@ async function run() {
 
 function patch( source, quality, { params, edits = [] } ) {
 
-	const load = 'const gltf = await new GLTFLoader().loadAsync( SPONZA_URL );';
+	const load = 'panelRoot = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;';
 	const replacements = [
 		[ 'renderer.setAnimationLoop( animate );', 'window.panelStudy = { renderer, animate, THREE };' ],
 		[ 'const detailCounter = new THREE.StorageBufferAttribute', `window.readStudyProbes = async () => {
@@ -167,44 +169,20 @@ function patch( source, quality, { params, edits = [] } ) {
 	if ( quality ) {
 
 		replacements.push(
-			[ 'camera.position.set( - 10.25, 5, 0.4 );', `camera.position.set( ${ room.camera.eye.join( ',' ) } );` ],
-			[ 'controls.lookAt( 0, 4, 0 );', `controls.lookAt( ${ room.camera.target.join( ',' ) } );` ],
-			[ 'new THREE.PerspectiveCamera( 50,', `new THREE.PerspectiveCamera( ${ room.camera.fov },` ],
-			[ load, `
-				const gltf = { scene: new THREE.Group() };
-				for ( const box of ${ JSON.stringify( room.boxes ) } ) {
-					const size = box.max.map( ( value, i ) => value - box.min[ i ] );
-					const material = new THREE.MeshStandardMaterial( {
-						color: new THREE.Color().setRGB( ...box.albedo ),
-						emissive: new THREE.Color().setRGB( ... ( box.emission ?? [ 0, 0, 0 ] ) ),
-						roughness: 1
-					} );
-					const mesh = new THREE.Mesh( new THREE.BoxGeometry( ...size ), material );
-					mesh.position.set( ...box.max.map( ( value, i ) => ( value + box.min[ i ] ) / 2 ) );
-					gltf.scene.add( mesh );
-				}
-				sky.visible = false;
-				Object.assign( params, ${ JSON.stringify( { ...params, view: 'Irradiance' } ) } );
-			` ],
-			[ 'sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );', 'sun.intensity = 0; sunIrradiance.value.setRGB( 0, 0, 0 );' ],
+			[ roomImport, roomModule( room ) ],
+			[ 'for ( const name of [ \'Point Light\', \'Spot Light\' ] )', 'for ( const name of [] )' ],
+			[ 'lightingRoom ? [ \'Point Light\', \'Spot Light\' ].map', 'lightingRoom ? [].map' ],
 			[ 'pipeline = renderPipeline = new THREE.RenderPipeline( renderer );', 'pipeline = renderPipeline = new THREE.RenderPipeline( renderer ); pipeline.outputColorTransform = false;' ],
 		);
 
-	} else {
-
-		replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( params ) } ); ${ load }` ] );
-
 	}
 
-	let html = source.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' ).replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' );
-	for ( const [ marker, replacement ] of replacements ) {
+	const settings = { atlasUpdateBudget: 0, ...params };
+	if ( quality ) settings.view = 'Irradiance';
+	replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( settings ) } ); ${ load }` ] );
 
-		if ( ! html.includes( marker ) ) throw new Error( 'Panel example entry point changed: ' + marker );
-		html = html.replace( marker, replacement );
-
-	}
-
-	return html;
+	const html = source.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' ).replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' );
+	return replaceSource( html, replacements );
 
 }
 
@@ -291,38 +269,5 @@ async function measure( { quality, frames, seconds, rounds, width, height } ) {
 	if ( error ) errors.push( error.message );
 	if ( errors.length ) throw new Error( errors.join( '\n' ) );
 	return result;
-
-}
-
-function score( pixels, { width, height, rgb, surfaces } ) {
-
-	if ( pixels.length !== rgb.length || pixels.some( value => ! Number.isFinite( value ) ) ) throw new Error( 'Invalid linear readback.' );
-	const results = {};
-	for ( const region of [ 'Interior', 'Edges', ...room.boxes.map( box => box.name ) ] ) {
-
-		let error = 0, signal = 0, count = 0;
-		for ( let i = width; i < width * ( height - 1 ); i ++ ) {
-
-			if ( i % width === 0 || i % width === width - 1 ) continue;
-			const surface = surfaces[ i ];
-			if ( surface < 0 || room.boxes[ surface ].emission ) continue;
-			const edge = [ i - 1, i + 1, i - width, i + width ].some( j => surfaces[ j ] !== surface );
-			if ( region === 'Edges' ? ! edge : edge || ( region !== 'Interior' && room.boxes[ surface ].name !== region ) ) continue;
-			for ( let c = 0; c < 3; c ++ ) {
-
-				error += Math.abs( pixels[ i * 3 + c ] - rgb[ i * 3 + c ] );
-				signal += rgb[ i * 3 + c ];
-
-			}
-
-			count ++;
-
-		}
-
-		if ( count > 0 && signal > 0 ) results[ region ] = { pixels: count, normalizedMAE: error / signal };
-
-	}
-
-	return results;
 
 }

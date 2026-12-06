@@ -1,6 +1,6 @@
 // Independent cosine-weighted diffuse reference for the box room.
 // Output is irradiance divided by pi before the primary surface's albedo.
-export function traceReference( { boxes, camera }, width, height, samples ) {
+export function traceReference( { boxes, camera, pointLights = [] }, width, height, samples ) {
 
 	const minX = boxes.map( b => b.min[ 0 ] ), minY = boxes.map( b => b.min[ 1 ] ), minZ = boxes.map( b => b.min[ 2 ] );
 	const maxX = boxes.map( b => b.max[ 0 ] ), maxY = boxes.map( b => b.max[ 1 ] ), maxZ = boxes.map( b => b.max[ 2 ] );
@@ -129,6 +129,28 @@ export function traceReference( { boxes, camera }, width, height, samples ) {
 						r += wR * light.emission[ 0 ] * weight;
 						g += wG * light.emission[ 1 ] * weight;
 						b += wB * light.emission[ 2 ] * weight;
+
+					}
+
+
+					if ( bounce > 0 ) {
+
+						// A punctual source contributes only after a surface bounce.
+						for ( const light of pointLights ) {
+
+							const vx = light.position[ 0 ] - x, vy = light.position[ 1 ] - y, vz = light.position[ 2 ] - z;
+							const distance = Math.hypot( vx, vy, vz );
+							const cosine = ( vx * nX + vy * nY + vz * nZ ) / distance;
+							if ( cosine <= 0 || ( light.cutoff > 0 && distance >= light.cutoff ) ) continue;
+							intersect( x + nX * 1e-5, y + nY * 1e-5, z + nZ * 1e-5, vx / distance, vy / distance, vz / distance );
+							if ( hitT < distance - 2e-5 ) continue;
+							const cutoff = light.cutoff > 0 ? ( 1 - ( distance / light.cutoff ) ** 4 ) ** 2 : 1;
+							const weight = light.intensity * cutoff * cosine / ( Math.PI * Math.max( distance * distance, 0.01 ) );
+							r += wR * light.color[ 0 ] * weight;
+							g += wG * light.color[ 1 ] * weight;
+							b += wB * light.color[ 2 ] * weight;
+
+						}
 
 					}
 

@@ -1337,7 +1337,8 @@
 				// rough, where they cover the pixel. Ambient occlusion adds the detail that is below their size
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
-				const amount = upsampled.a.mul( 4 ).min( 1 ).mul( giAmount );
+				// Sponza uses the surfel result even where coverage is still building.
+				const amount = lightingRoom ? upsampled.a.mul( 4 ).min( 1 ).mul( giAmount ) : giAmount;
 
 				const beauty = pass( scene, camera );
 				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );

@@ -36,8 +36,12 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
@@ -51,7 +55,7 @@
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
 			let camera, scene, renderer, renderPipeline, controls, timer;
-			let dirLight = null, sky = null;
+			let dirLight = null, sky = null, animateLight = null;
 
 			const sun = new THREE.Vector3();
 
@@ -155,10 +159,10 @@
 				dirLight.shadow.camera.far = modelSize.y * 4.0;
 				scene.add( dirLight );
 
-				// A subtle ambient light fills areas that end up too dark.
-				// The respective irradiance is modulated by the AO of the GI pass.
+				// The sky lights the shaded areas, so the ambient light is off by default.
+				// Its irradiance is modulated by the AO of the GI pass.
 
-				const ambientLight = new THREE.AmbientLight( 0xffffff, 0.5 );
+				const ambientLight = new THREE.AmbientLight( 0xffffff, 0 );
 				scene.add( ambientLight );
 
 
@@ -177,12 +181,6 @@
 					velocity: velocity
 				} ) );
 
-				const prePassNormal = sample( ( uv ) => {
-
-					return unpackRGBToNormal( prePass.getTextureNode().sample( uv ) );
-
-				} );
-
 				const prePassDepth = prePass.getTextureNode( 'depth' ).toInspector( 'Depth', () => prePass.getLinearDepthNode() );
 				const prePassVelocity = prePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
@@ -191,18 +189,56 @@
 				const normalTexture = prePass.getTexture( 'output' );
 				normalTexture.type = THREE.UnsignedByteType;
 
+				// the cones are traced at a reduced resolution, from downsampled inputs
+
+				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity } );
+				const downsampleDepth = downsample.getTextureNode( 'depth' );
+				const downsampleNormal = sample( ( uv ) => {
+
+					return unpackRGBToNormal( downsample.getTextureNode( 'normal' ).sample( uv ) );
+
+				} );
+
+				const upsample = ( node ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
+
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera );
+				giPass.continuous = true;
+
+				// the sky lights the scene through the cones that leave the volume, the sun disc is left to the light
+
+				const skyScene = new THREE.Scene();
+				const skyDome = new THREE.Mesh( sky.geometry, sky.material );
+				skyDome.scale.copy( sky.scale );
+				skyScene.add( skyDome );
+
+				const skyTarget = new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } );
+				const skyCamera = new THREE.CubeCamera( 1, 1000000, skyTarget );
+
+				giPass.volume.environment = skyTarget.texture;
 				giPass.giIntensity.value = 1.5;
 
-				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
-				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
+				// the GI in rgb and the AO in alpha, accumulated over time and upsampled along the depth
+
+				const accumulate = ( node ) => {
+
+					const temporalReprojectNode = temporalReproject( node, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
+					temporalReprojectNode.maxFrames.value = 10;
+
+					return temporalReprojectNode.getTextureNode();
+
+				};
+
+				const upsampled = upsample( accumulate( giPass.getGINode() ) );
+
+				const ao = upsampled.a.toInspector( 'VXGI.AO' );
+				const gi = upsampled.rgb.toInspector( 'VXGI.GI' );
 
 				// scene pass: AO and indirect irradiance are injected into the materials' lighting
 
 				const scenePass = pass( scene, camera ).toInspector( 'Color' );
-				const giContext = builtinAOContext( ao.sample( screenUV ).r, builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, 0 ) ) );
+				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 0 ) ) );
 				scenePass.contextNode = giContext;
 
 				// traa ( resolves the temporal noise of the cone tracing )
@@ -215,9 +251,16 @@
 				const params = {
 					output: 0,
 					debug: 0,
-					lightAzimuth: 135,
-					lightElevation: 55,
+					lightAzimuth: - 81,
+					lightElevation: 72,
+					sampleEnvmap: true,
+					animate: true,
 					lightIntensity: 100.0
+				};
+				const invalidateDirectLight = () => {
+
+					giPass.lightingNeedsUpdate = true;
+
 				};
 
 				function updateLightPosition() {
@@ -228,9 +271,14 @@
 					sun.setFromSphericalCoords( 1, Math.PI / 2 - elevation, azimuth );
 					sky.sunPosition.value.copy( sun );
 
+					sky.showSunDisc.value = 0;
+					skyCamera.update( renderer, skyScene );
+					sky.showSunDisc.value = 1;
+
 					dirLight.target.position.set( modelCenter.x, targetY, modelCenter.z );
 					dirLight.position.copy( dirLight.target.position ).addScaledVector( sun, lightBaseDistance );
 					dirLight.target.updateMatrixWorld();
+					invalidateDirectLight();
 
 				}
 
@@ -244,26 +292,61 @@
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				effectFolder.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
+				effectFolder.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
+				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
+
+				const levelsHelper = new VXGIVolumeHelper( giPass.volume );
+				levelsHelper.visible = false;
+				scene.add( levelsHelper );
+
+				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' );
+
+				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
+
+				effectFolder.add( { freeze: false }, 'freeze' ).name( 'freeze levels' ).onChange( ( value ) => {
+
+					giPass.volume.center = value ? camera.position.clone() : null;
+
+				} );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
-				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
+				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
+				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
 				effectFolder.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				effectFolder.add( giPass.aoDistance, 'value', 0.1, 10 ).name( 'AO distance' );
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
+				effectFolder.add( giPass, 'continuous' ).name( 'continuous' );
+				effectFolder.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
+				effectFolder.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
+				effectFolder.add( params, 'sampleEnvmap' ).name( 'sample envmap' ).onChange( ( value ) => {
+
+					giPass.volume.environment = value ? skyTarget.texture : null;
+
+				} );
+				effectFolder.add( giPass.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky lighting' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
 				lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
-				lightingFolder.add( params, 'lightElevation', 5, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition );
+				lightingFolder.add( params, 'lightElevation', 0, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition ).listen();
+				lightingFolder.add( params, 'animate' ).name( 'animate light' );
+
+				animateLight = ( time ) => {
+
+					if ( params.animate === false ) return;
+
+					params.lightElevation = 42.5 + Math.sin( time * 0.0005 ) * 42.5;
+					updateLightPosition();
+
+				};
+
 				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
 
 					dirLight.intensity = value;
+					invalidateDirectLight();
 
 				} );
 				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
@@ -274,7 +357,7 @@
 
 					if ( params.debug !== 0 ) {
 
-						renderPipeline.outputNode = vec4( gi.rgb, 1 );
+						renderPipeline.outputNode = vec4( gi, 1 );
 
 					} else if ( params.output === 1 ) {
 
@@ -282,7 +365,7 @@
 
 					} else if ( params.output === 2 ) {
 
-						renderPipeline.outputNode = vec4( gi.rgb, 1 );
+						renderPipeline.outputNode = vec4( gi, 1 );
 
 					} else if ( params.output === 3 ) {
 
@@ -346,6 +429,8 @@
 
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
+
+				if ( animateLight !== null ) animateLight( timestamp );
 
 				if ( renderPipeline ) renderPipeline.render();
 

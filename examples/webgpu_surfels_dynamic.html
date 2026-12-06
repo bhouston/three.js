@@ -94,10 +94,6 @@
 
 			const MAX_RAYS = 16, OFFSCREEN_SHARE = 1 / 8;
 
-			// The part of its sample that a surfel takes from its neighbours, per unit of its relative noise
-
-			const SHARE = 2, MAX_SHARE = 0.9;
-
 			// The most frames a surfel can count
 
 			const MAX_FRAMES = 1024;
@@ -896,8 +892,8 @@
 
 				} )().compute( CAPACITY ).setName( 'Surfel Trace' );
 
-				// Accumulate: first irradiance sharing, as in GIBS. The noisier a surfel is, the more its sample
-				// takes of the samples of the surfels around it, with the weights of the gather. Then the
+				// Accumulate: first irradiance sharing, as in GIBS. While a surfel is new, its sample takes a part
+				// of the samples of the surfels around it, with the weights of the gather. Then the
 				// multi-scale mean estimator: the mean follows the samples slowly, and slower the noisier they
 				// are, unless the short mean leaves it by more than the noise for a while. Bright outliers are
 				// clamped. For its first frames a surfel takes their plain average
@@ -914,10 +910,14 @@
 
 					const mean = light.element( state ).toVar(), short = light.element( state.add( 1 ) ).toVar(), spread = light.element( state.add( 2 ) ).toVar();
 					const count = mean.w, warmUp = select( count.lessThan( averageFrames ), count.add( 1 ).reciprocal(), 0 ).toVar();
-					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) );
 					const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
-					const shared = gatherSamples( surfel.xyz, normal );
-					const sample = mix( own.rgb, shared.rgb, select( count.lessThan( boostFrames ), boostShare, noise.mul( SHARE ).min( MAX_SHARE ) ) ).toVar();
+					const sample = own.rgb.toVar();
+
+					If( count.lessThan( boostFrames ), () => {
+
+						sample.assign( mix( sample, gatherSamples( surfel.xyz, normal ).rgb, boostShare ) );
+
+					} );
 
 					If( count.greaterThanEqual( 16 ), () => {
 

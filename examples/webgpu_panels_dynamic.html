@@ -19,7 +19,12 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Panel Global Illumination</span>
 			</div>
 
-			<small>Real-time multi-bounce diffuse GI from a surface cache of panels, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><a href="?scene=room">Lighting Room</a> · <a href="?">Sponza</a><br/><span id="status"></span></small>
+			<small>
+				Real-time multi-bounce diffuse GI from a surface cache of panels, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
+				<span class="gi-scene-controls"><label for="gi-scene">Scene</label> <select id="gi-scene"></select> <button id="gi-reveal" type="button" hidden>Reveal view</button></span><br/>
+				<span id="gi-description"></span><br/>
+				<span id="status"></span>
+			</small>
 		</div>
 
 		<script type="importmap">
@@ -44,8 +49,7 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { createLightingRoom, frameLightingRoom } from 'three/addons/lighting/GILightingRoom.js';
-			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
@@ -62,9 +66,8 @@
 
 			}
 
-			const lightingRoom = new URLSearchParams( location.search ).get( 'scene' ) === 'room';
-
-			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
+			const preset = selectGIScene();
+			const fixtureScene = preset.id !== 'sponza';
 
 			// A panel is a rectangle along one of the six axis directions that the triangles facing it are
 			// projected onto. Triangles that face the same direction and share a corner are of one panel
@@ -95,7 +98,7 @@
 			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
-			let sky, sun, cubeCamera, bounds, panelRoot, emitter, panelCache;
+			let sky, sun, cubeCamera, bounds, panelRoot, emitter, panelCache, fixtureLights;
 			let capturedMeshes = new Map();
 			const atlasStats = { packed: 0, occupied: 0, preserved: 0, updated: 0, dirty: 0, visible: 0 };
 			let simulate, frameCount = 0;
@@ -120,7 +123,7 @@
 				scene = new THREE.Scene();
 
 				renderer = new THREE.WebGPURenderer();
-				renderer.setPixelRatio( lightingRoom ? 1 : window.devicePixelRatio );
+				renderer.setPixelRatio( fixtureScene ? 1 : window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
 				renderer.inspector = new Inspector();
@@ -138,7 +141,6 @@
 				controls.movementSpeed = 2;
 				controls.lookSpeed = 0.2;
 				controls.lookAt( 0, 4, 0 );
-				if ( lightingRoom ) frameLightingRoom( camera, controls );
 
 				status = document.getElementById( 'status' );
 
@@ -151,12 +153,12 @@
 				sky.cloudSpeed.value = 0;
 				sky.showSunDisc.value = false;
 				sky.layers.set( 1 );
-				sky.visible = ! lightingRoom;
+				sky.visible = ! fixtureScene;
 				scene.add( sky );
 
 				sun = new THREE.DirectionalLight();
 				sun.castShadow = true;
-				sun.visible = ! lightingRoom;
+				sun.visible = ! fixtureScene;
 				sun.shadow.mapSize.setScalar( 2048 );
 				scene.add( sun, sun.target );
 
@@ -166,20 +168,22 @@
 
 				// Scene
 
-				status.textContent = lightingRoom ? 'Building the lighting room...' : 'Loading Sponza...';
+				status.textContent = `Loading ${ preset.name }…`;
 
-				panelRoot = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;
+				panelRoot = await loadGIScene( preset );
+				fixtureLights = fixtureScene ? setupGILights( panelRoot ) : [];
+				setupGIViews( panelRoot, camera, controls );
 
 				panelRoot.traverse( ( object ) => {
 
-					if ( ! lightingRoom && object.isLight ) object.visible = false;
+					if ( ! fixtureScene && object.isLight ) object.visible = false;
 					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
 
 				} );
 
 				scene.add( panelRoot );
 
-				if ( ! lightingRoom ) {
+				if ( ! fixtureScene ) {
 
 					emitter = new THREE.Mesh( new THREE.SphereGeometry( 0.55, 16, 12 ), new THREE.MeshStandardMaterial( {
 						color: 0x252525,
@@ -219,11 +223,11 @@
 				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 
-				if ( lightingRoom ) {
+				if ( fixtureScene ) {
 
-					for ( const name of [ 'Point Light', 'Spot Light' ] ) {
+					for ( const light of fixtureLights ) {
 
-						gui.add( panelRoot.getObjectByName( name ), 'visible' ).name( name ).onChange( () => lightRevision.value ++ );
+						gui.add( light, 'visible' ).name( light.name ).onChange( () => lightRevision.value ++ );
 
 					}
 
@@ -1040,21 +1044,20 @@
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
 
-				const roomLights = lightingRoom ? [ 'Point Light', 'Spot Light' ].map( ( name ) => {
+				const roomLights = fixtureLights.map( ( light ) => {
 
-					const light = panelRoot.getObjectByName( name );
 					return {
-						location: uniform( light.position ),
+						location: uniform( light.getWorldPosition( new THREE.Vector3() ) ),
 						color: reference( 'color', 'color', light ),
 						intensity: reference( 'intensity', 'float', light ),
 						visible: reference( 'visible', 'bool', light ),
 						distance: light.distance,
 						decay: light.decay,
 						angles: light.isSpotLight ? [ Math.cos( light.angle ), Math.cos( light.angle * ( 1 - light.penumbra ) ) ] : null,
-						target: light.isSpotLight ? uniform( light.target.position ) : null
+						target: light.isSpotLight ? uniform( light.target.getWorldPosition( new THREE.Vector3() ) ) : null
 					};
 
-				} ) : [];
+				} );
 
 
 				const updateTexel = () => select( legacyAtlas,
@@ -1775,7 +1778,7 @@
 
 				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
 				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
-				sunIrradiance.value.copy( sun.color ).multiplyScalar( lightingRoom ? 0 : sun.intensity );
+				sunIrradiance.value.copy( sun.color ).multiplyScalar( fixtureScene ? 0 : sun.intensity );
 				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
 
 				// Each interleaved texel sees the new sun revision on its next update.

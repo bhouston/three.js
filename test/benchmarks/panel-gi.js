@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../../utils/server.js';
 import { traceReference } from './panel-gi/reference.js';
-import { replaceSource, roomImport, roomModule, scoreReference } from './gi-comparison/fixture.js';
+import { replaceSource, sceneSelection, roomModule, scoreReference } from './gi-comparison/fixture.js';
 
 const option = ( name, fallback ) => process.argv.find( value => value.startsWith( `--${ name }=` ) )?.slice( name.length + 3 ) ?? fallback;
 const stage = option( 'stage', 'all' );
@@ -147,7 +147,7 @@ async function run() {
 
 function patch( source, quality, { params, edits = [] } ) {
 
-	const load = 'panelRoot = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;';
+	const load = 'panelRoot = await loadGIScene( preset );';
 	const replacements = [
 		[ 'renderer.setAnimationLoop( animate );', 'window.panelStudy = { renderer, animate, THREE };' ],
 		[ 'const detailCounter = new THREE.StorageBufferAttribute', `window.readStudyProbes = async () => {
@@ -169,9 +169,7 @@ function patch( source, quality, { params, edits = [] } ) {
 	if ( quality ) {
 
 		replacements.push(
-			[ roomImport, roomModule( room ) ],
-			[ 'for ( const name of [ \'Point Light\', \'Spot Light\' ] )', 'for ( const name of [] )' ],
-			[ 'lightingRoom ? [ \'Point Light\', \'Spot Light\' ].map', 'lightingRoom ? [].map' ],
+			[ sceneSelection, sceneSelection + roomModule( room ) ],
 			[ 'pipeline = renderPipeline = new THREE.RenderPipeline( renderer );', 'pipeline = renderPipeline = new THREE.RenderPipeline( renderer ); pipeline.outputColorTransform = false;' ],
 		);
 
@@ -179,7 +177,7 @@ function patch( source, quality, { params, edits = [] } ) {
 
 	const settings = { atlasUpdateBudget: 0, ...params };
 	if ( quality ) settings.view = 'Irradiance';
-	replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( settings ) } ); ${ load }` ] );
+	replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( settings ) } ); ${ quality ? 'panelRoot = createLightingRoom();' : load }` ] );
 
 	const html = source.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' ).replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' );
 	return replaceSource( html, replacements );

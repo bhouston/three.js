@@ -19,7 +19,12 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Surfel Global Illumination</span>
 			</div>
 
-			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><a href="?scene=room">Lighting Room</a> · <a href="?">Sponza</a><br/><span id="status"></span></small>
+			<small>
+				Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
+				<span class="gi-scene-controls"><label for="gi-scene">Scene</label> <select id="gi-scene"></select> <button id="gi-reveal" type="button" hidden>Reveal view</button></span><br/>
+				<span id="gi-description"></span><br/>
+				<span id="status"></span>
+			</small>
 		</div>
 
 		<script type="importmap">
@@ -44,8 +49,7 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { createLightingRoom, frameLightingRoom } from 'three/addons/lighting/GILightingRoom.js';
-			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -61,9 +65,8 @@
 
 			}
 
-			const lightingRoom = new URLSearchParams( location.search ).get( 'scene' ) === 'room';
-
-			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
+			const preset = selectGIScene();
+			const fixtureScene = preset.id !== 'sponza';
 
 			// The pool is fixed: nothing is allocated at run time
 
@@ -153,7 +156,7 @@
 				scene = new THREE.Scene();
 
 				renderer = new THREE.WebGPURenderer();
-				renderer.setPixelRatio( lightingRoom ? 1 : window.devicePixelRatio );
+				renderer.setPixelRatio( fixtureScene ? 1 : window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
 				renderer.inspector = new Inspector();
@@ -171,7 +174,6 @@
 				controls.movementSpeed = 2;
 				controls.lookSpeed = 0.2;
 				controls.lookAt( 0, 4, 0 );
-				if ( lightingRoom ) frameLightingRoom( camera, controls );
 
 				status = document.getElementById( 'status' );
 
@@ -184,12 +186,12 @@
 				sky.cloudSpeed.value = 0;
 				sky.showSunDisc.value = false;
 				sky.layers.set( 1 );
-				sky.visible = ! lightingRoom;
+				sky.visible = ! fixtureScene;
 				scene.add( sky );
 
 				sun = new THREE.DirectionalLight();
 				sun.castShadow = true;
-				sun.visible = ! lightingRoom;
+				sun.visible = ! fixtureScene;
 				sun.shadow.mapSize.setScalar( 2048 );
 				scene.add( sun, sun.target );
 
@@ -199,9 +201,11 @@
 
 				// Scene
 
-				status.textContent = lightingRoom ? 'Building the lighting room...' : 'Loading Sponza...';
+				status.textContent = `Loading ${ preset.name }…`;
 
-				const root = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;
+				const root = await loadGIScene( preset );
+				const fixtureLights = fixtureScene ? setupGILights( root ) : [];
+				setupGIViews( root, camera, controls );
 
 				root.traverse( ( object ) => {
 
@@ -254,11 +258,10 @@
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
 
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				if ( lightingRoom ) {
+				if ( fixtureScene ) {
 
 					gui.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
-					gui.add( root.getObjectByName( 'Point Light' ), 'visible' ).name( 'Point Light' );
-					gui.add( root.getObjectByName( 'Spot Light' ), 'visible' ).name( 'Spot Light' );
+					for ( const light of fixtureLights ) gui.add( light, 'visible' ).name( light.name );
 
 				} else {
 
@@ -1417,7 +1420,7 @@
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
 				// Sponza uses the surfel result even where coverage is still building.
-				const amount = lightingRoom ? upsampled.a.mul( 4 ).min( 1 ).mul( giAmount ) : giAmount;
+				const amount = fixtureScene ? upsampled.a.mul( 4 ).min( 1 ).mul( giAmount ) : giAmount;
 
 				const beauty = pass( scene, camera );
 				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );

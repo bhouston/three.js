@@ -1,0 +1,505 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "three.js generateGIScenes.js"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"nodes": [
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10,
+				11,
+				12
+			],
+			"extras": {
+				"camera": {
+					"eye": [
+						-2.65,
+						1.65,
+						2.9
+					],
+					"target": [
+						-2.65,
+						1.55,
+						-3
+					],
+					"fov": 57
+				},
+				"reveal": {
+					"eye": [
+						-1.2,
+						1.65,
+						-3
+					],
+					"target": [
+						3.9,
+						1.55,
+						-3.4
+					],
+					"fov": 57
+				}
+			}
+		}
+	],
+	"nodes": [
+		{
+			"name": "Floor",
+			"mesh": 0,
+			"translation": [
+				0.5,
+				-0.1,
+				-0.5
+			],
+			"scale": [
+				10,
+				0.2,
+				9
+			]
+		},
+		{
+			"name": "Ceiling",
+			"mesh": 0,
+			"translation": [
+				0.5,
+				3.4,
+				-0.5
+			],
+			"scale": [
+				10,
+				0.20000000000000018,
+				9
+			]
+		},
+		{
+			"name": "Far wall",
+			"mesh": 0,
+			"translation": [
+				0.5,
+				1.65,
+				-5.1
+			],
+			"scale": [
+				10,
+				3.3,
+				0.20000000000000018
+			]
+		},
+		{
+			"name": "Entry wall",
+			"mesh": 0,
+			"translation": [
+				0.5,
+				1.65,
+				4.1
+			],
+			"scale": [
+				10,
+				3.3,
+				0.20000000000000018
+			]
+		},
+		{
+			"name": "Left wall",
+			"mesh": 0,
+			"translation": [
+				-4.6,
+				1.65,
+				-0.5
+			],
+			"scale": [
+				0.20000000000000018,
+				3.3,
+				9
+			]
+		},
+		{
+			"name": "Right wall",
+			"mesh": 1,
+			"translation": [
+				5.6,
+				1.65,
+				-0.5
+			],
+			"scale": [
+				0.20000000000000018,
+				3.3,
+				9
+			]
+		},
+		{
+			"name": "Corner wall",
+			"mesh": 2,
+			"translation": [
+				-0.5249999999999999,
+				1.65,
+				1.1
+			],
+			"scale": [
+				0.35,
+				3.3,
+				5.8
+			]
+		},
+		{
+			"name": "Entry ceiling emitter",
+			"mesh": 3,
+			"translation": [
+				-2.7,
+				3.205,
+				1.3
+			],
+			"scale": [
+				1.1999999999999997,
+				0.08999999999999986,
+				1.6
+			]
+		},
+		{
+			"name": "Hidden ceiling emitter",
+			"mesh": 4,
+			"translation": [
+				3.175,
+				3.2,
+				-3.225
+			],
+			"scale": [
+				2.15,
+				0.10000000000000009,
+				1.5499999999999998
+			]
+		},
+		{
+			"name": "Low plinth",
+			"mesh": 5,
+			"translation": [
+				2.8,
+				0.45,
+				-3.3
+			],
+			"scale": [
+				1.1999999999999997,
+				0.9,
+				1.1999999999999997
+			]
+		},
+		{
+			"name": "High plinth",
+			"mesh": 0,
+			"translation": [
+				4.25,
+				0.825,
+				-1.175
+			],
+			"scale": [
+				1.0999999999999996,
+				1.65,
+				1.0499999999999998
+			]
+		},
+		{
+			"name": "Start view",
+			"camera": 0,
+			"translation": [
+				-2.65,
+				1.65,
+				2.9
+			],
+			"rotation": [
+				-0.008473663494220551,
+				0,
+				0,
+				0.9999640978690117
+			]
+		},
+		{
+			"name": "Reveal view",
+			"camera": 1,
+			"translation": [
+				-1.2,
+				1.65,
+				-3
+			],
+			"rotation": [
+				-0.007175279533508139,
+				-0.6788669679060183,
+				-0.006634547970544157,
+				0.7341962530706158
+			]
+		}
+	],
+	"meshes": [
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 1
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 2
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 3
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 4
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 5
+				}
+			]
+		}
+	],
+	"materials": [
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.66,
+					0.66,
+					0.66,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.15,
+					0.48,
+					0.41,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.54,
+					0.62,
+					0.67,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0,
+					0,
+					0,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			},
+			"emissiveFactor": [
+				1,
+				0.631578947368421,
+				0.3815789473684211
+			],
+			"extensions": {
+				"KHR_materials_emissive_strength": {
+					"emissiveStrength": 3.8
+				}
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0,
+					0,
+					0,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			},
+			"emissiveFactor": [
+				0.2222222222222222,
+				0.7619047619047619,
+				1
+			],
+			"extensions": {
+				"KHR_materials_emissive_strength": {
+					"emissiveStrength": 6.3
+				}
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.72,
+					0.39,
+					0.14,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		}
+	],
+	"cameras": [
+		{
+			"name": "Start view",
+			"type": "perspective",
+			"perspective": {
+				"yfov": 0.9948376736367678,
+				"znear": 0.1,
+				"zfar": 500
+			}
+		},
+		{
+			"name": "Reveal view",
+			"type": "perspective",
+			"perspective": {
+				"yfov": 0.9948376736367678,
+				"znear": 0.1,
+				"zfar": 500
+			}
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 840,
+			"uri": "data:application/octet-stream;base64,AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAPwAAAL8AAAA/AAAAPwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAvwAAAL8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUA"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteOffset": 0,
+			"byteLength": 288,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 288,
+			"byteLength": 288,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 576,
+			"byteLength": 192,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 768,
+			"byteLength": 72,
+			"target": 34963
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3",
+			"min": [
+				-0.5,
+				-0.5,
+				-0.5
+			],
+			"max": [
+				0.5,
+				0.5,
+				0.5
+			]
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 36,
+			"type": "SCALAR"
+		}
+	],
+	"extensionsUsed": [
+		"KHR_materials_emissive_strength"
+	]
+}

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createServer } from '../../utils/server.js';
 import { traceReference } from './panel-gi/reference.js';
-import { replaceSource, roomImport, roomModule, scoreReference, revealMask } from './gi-comparison/fixture.js';
+import { replaceSource, sceneSelection, roomModule, scoreReference, revealMask } from './gi-comparison/fixture.js';
 
 const { values: options } = parseArgs( { options: {
 	stage: { type: 'string', default: 'all' },
@@ -23,6 +23,7 @@ const { values: options } = parseArgs( { options: {
 	rounds: { type: 'string', default: '2' },
 	settings: { type: 'string' },
 	room: { type: 'string' },
+	scene: { type: 'string' },
 	'max-ms': { type: 'string' }
 } } );
 
@@ -44,6 +45,13 @@ const variants = {
 const cases = options.cases.split( ',' );
 const scenarios = options.scenarios.split( ',' );
 const stage = options.stage;
+const scene = options.scene;
+if ( scene !== undefined && ( stage !== 'timing' || options.room !== undefined ) ) {
+
+	throw new Error( 'Use --scene with --stage=timing and without --room.' );
+
+}
+
 const output = resolve( options.output );
 const width = Number( options.width ), height = Number( options.height );
 const frames = Number( options.frames ), samples = Number( options.samples );
@@ -157,7 +165,7 @@ async function run() {
 	const server = createServer( { root } );
 	await new Promise( resolve => server.listen( 0, '127.0.0.1', resolve ) );
 	const origin = `http://127.0.0.1:${ server.address().port }`;
-	const report = { width, height, frames, samples, seconds, rounds, maxMs, results: {} };
+	const report = { width, height, frames, samples, seconds, rounds, maxMs, scene, results: {} };
 	let browser;
 
 	try {
@@ -170,12 +178,13 @@ async function run() {
 		for ( const name of cases ) {
 
 			const { method, params } = variants[ name ];
-			const overrides = { ...params, ...settings[ name ] };
+			const defaults = scene !== undefined && name === 'panels' ? {} : params;
+			const overrides = { ...defaults, ...settings[ name ] };
 			validateBudget( method, overrides );
 			const filename = methods[ method ];
 			const source = await readFile( resolve( root, 'examples', filename ), 'utf8' );
-			const html = patch( source, method, overrides, room );
-			const url = `${ origin }/examples/${ filename }?scene=room`;
+			const html = patch( source, method, overrides, scene === undefined ? room : null );
+			const url = `${ origin }/examples/${ filename }?scene=${ encodeURIComponent( scene ?? 'room' ) }`;
 			const result = report.results[ name ] = { params: overrides };
 
 			if ( stage !== 'recovery' ) {
@@ -264,7 +273,7 @@ async function run() {
 			page.on( 'request', request => request.url() === url ? request.respond( { contentType: 'text/html', body: html } ) : request.continue() );
 			await page.goto( url, { waitUntil: 'domcontentloaded' } );
 			await page.waitForFunction( 'window.giComparison !== undefined', { timeout: 30000 } );
-			const result = await page.evaluate( measure, { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight } );
+			const result = await page.evaluate( measure, { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene } );
 			if ( errors.length ) throw new Error( errors.join( '\n' ) );
 			return result;
 
@@ -285,20 +294,20 @@ async function run() {
 
 function patch( source, method, settings, fixture ) {
 
-	const replacements = [
-		[ roomImport, roomModule( fixture ) ],
-	];
-	let expose = 'window.giComparison = { renderer, animate, THREE, setCamera: pose => frameLightingRoom( camera, controls, pose )';
+	const replacements = fixture ? [
+		[ sceneSelection, sceneSelection + roomModule( fixture ) ],
+		[ 'await loadGIScene( preset )', 'createLightingRoom()' ],
+	] : [];
+	let expose = 'window.giComparison = { renderer, animate, THREE, preset: preset.id';
+	if ( fixture ) expose += ', setCamera: pose => frameLightingRoom( camera, controls, pose )';
 	if ( method === 'vxgi' ) {
 
 		replacements.push(
 			[ 'renderer.setAnimationLoop( animate );', '' ],
 			[ 'giPass.continuous = true;', `giPass.continuous = true;
 				${ vxgiSettings( settings ) }` ],
-			[ 'for ( const name of [ \'Point Light\', \'Spot Light\' ] )', 'for ( const name of [] )' ],
-			[ 'window.addEventListener( \'resize\', onWindowResize );', `params.output = 2;
-				updatePostprocessing();
-				renderPipeline.outputColorTransform = false;
+			[ 'window.addEventListener( \'resize\', onWindowResize );', `params.animate = false;
+				${ fixture ? 'params.output = 2; updatePostprocessing(); renderPipeline.outputColorTransform = false;' : '' }
 				${ expose }, object: name => model.getObjectByName( name ), lightChanged: () => invalidateDirectLight(), prepareMove: object => giPass.volume.setDynamic( object ), stats: () => giPass.volume.stats,
 				parameters: { directionalRadiance: giPass.volume.directionalRadiance, resolution: giPass.volume.resolution, voxelSize: giPass.volume.voxelSize, levelCount: giPass.volume.levelCount, coneCount: giPass.coneCount.value, coneAngle: giPass.coneAngle.value } };` ]
 		);
@@ -306,28 +315,13 @@ function patch( source, method, settings, fixture ) {
 	} else {
 
 		const exposesRoom = method === 'surfels' ? 'root' : 'panelRoot';
-		if ( method === 'surfels' ) {
-
-			for ( const name of [ 'Point Light', 'Spot Light' ] ) {
-
-				replacements.push( [ `gui.add( root.getObjectByName( '${ name }' ), 'visible' ).name( '${ name }' );`, '' ] );
-
-			}
-
-		} else {
-
-			replacements.push(
-				[ 'for ( const name of [ \'Point Light\', \'Spot Light\' ] )', 'for ( const name of [] )' ],
-				[ 'lightingRoom ? [ \'Point Light\', \'Spot Light\' ].map', 'lightingRoom ? ( room.pointLights ?? [] ).map( light => light.name ).map' ]
-			);
-
-		}
-
 		expose += `, parameters: { ...params }, object: name => ${ exposesRoom }.getObjectByName( name )`;
 		if ( method === 'panels' ) expose += ', lightChanged: () => lightRevision.value ++, stats: () => typeof atlasStats === "undefined" ? null : atlasStats';
 
+		if ( fixture ) replacements.push(
+			[ 'renderPipeline = new THREE.RenderPipeline( renderer );', 'renderPipeline = new THREE.RenderPipeline( renderer ); renderPipeline.outputColorTransform = false;' ]
+		);
 		replacements.push(
-			[ 'renderPipeline = new THREE.RenderPipeline( renderer );', 'renderPipeline = new THREE.RenderPipeline( renderer ); renderPipeline.outputColorTransform = false;' ],
 			[ 'renderer.setAnimationLoop( animate );', `
 				for ( const [ key, value ] of Object.entries( ${ JSON.stringify( settings ) } ) ) {
 
@@ -335,8 +329,7 @@ function patch( source, method, settings, fixture ) {
 					params[ key ] = value;
 
 				}
-				params.view = 'Irradiance';
-				setView();
+				${ fixture ? 'params.view = \'Irradiance\'; setView();' : '' }
 				${ expose } };
 			` ]
 		);
@@ -383,9 +376,10 @@ function vxgiSettings( settings ) {
 
 }
 
-async function measure( { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight } ) {
+async function measure( { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene } ) {
 
-	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters } = window.giComparison;
+	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters, preset } = window.giComparison;
+	if ( scene !== undefined && scene !== preset ) throw new Error( 'Unknown example scene: ' + scene );
 	const device = renderer.backend.device;
 	const { vendor, architecture, description, isFallbackAdapter } = device?.adapterInfo ?? {};
 	if ( ! vendor || isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|software/i.test( `${ vendor } ${ architecture } ${ description }` ) ) throw new Error( 'Hardware WebGPU is required.' );
@@ -508,7 +502,7 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 
 				}
 
-				if ( stage === 'timing' ) result.rgb = await read();
+				if ( stage === 'timing' && scene === undefined ) result.rgb = await read();
 
 			}
 

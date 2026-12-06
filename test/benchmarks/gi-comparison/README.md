@@ -41,3 +41,17 @@ PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.j
   --cases=surfels-no-visibility,surfels-visibility --width=192 --height=108 \
   --samples=128 --output=/tmp/three-gi-divider
 ```
+
+## Example scene presets
+
+The surfel, panel and Sponza VXGI examples share the same scene menu. Sponza stays the default, and the local presets are also available at `?scene=room`, `?scene=cornell`, `?scene=emissive`, `?scene=divider`, `?scene=window`, `?scene=reveal` and `?scene=warehouse`. The last two have a **Reveal view** button that moves the camera without clearing the GI cache.
+
+The [glTF fixtures](../../../examples/models/gltf/GI/) include their own geometry, materials, lights and named cameras. They can be loaded in other viewers. Run `node utils/generateGIScenes.js` from the repository root to regenerate them. The emissive room and thin divider use the same geometry and materials as their CPU references.
+
+Use `--stage=timing --scene=<id>` to benchmark the example's beauty view with its regular glTF loading path and initial camera pose. This mode records throughput and skips the CPU reference. For example:
+
+```sh
+PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.js \
+  --stage=timing --scene=warehouse --width=1280 --height=720 \
+  --cases=surfels,panels,vxgi --output=/tmp/three-gi-warehouse
+```

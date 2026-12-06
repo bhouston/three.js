@@ -16,6 +16,7 @@ export function roomModule( room ) {
 		function createLightingRoom() {
 
 			const group = new THREE.Group();
+			group.userData.camera = room.camera;
 
 			for ( const box of room.boxes ) {
 
@@ -103,7 +104,7 @@ export function scoreReference( pixels, { width, height, rgb, surfaces }, boxes,
 
 }
 
-export const roomImport = 'import { createLightingRoom, frameLightingRoom } from \'three/addons/lighting/GILightingRoom.js\';';
+export const sceneSelection = 'const preset = selectGIScene();';
 
 // Rotation around a fixed eye makes the previous view's frustum an exact
 // classification of which rays enter the new view.

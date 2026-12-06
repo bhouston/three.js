@@ -36,8 +36,9 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
+			import { pass, mrt, output, normalView, velocity, roughness, specularColor, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -53,6 +54,7 @@
 			}
 
 			let camera, scene, renderer, renderPipeline, controls;
+			let animateLight = null, ball = null;
 
 			init();
 
@@ -91,7 +93,8 @@
 
 				prePass.setMRT( mrt( {
 					output: packNormalToRGB( normalView ),
-					velocity: velocity
+					velocity: velocity,
+					roughness: roughness
 				} ) );
 
 				const prePassNormal = sample( ( uv ) => {
@@ -108,12 +111,25 @@
 				const normalTexture = prePass.getTexture( 'output' );
 				normalTexture.type = THREE.UnsignedByteType;
 
+				const roughnessTexture = prePass.getTexture( 'roughness' );
+				roughnessTexture.type = THREE.UnsignedByteType;
+
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 80 );
+				giPass.continuous = true;
+				giPass.roughnessNode = prePass.getTextureNode( 'roughness' );
+				giPass.velocityNode = prePassVelocity;
+
+				// the box is small and seen from outside, so the clipmap stays centered on it
+
+				giPass.volume.voxelSize = 0.33;
+				giPass.volume.levelCount = 3;
+				giPass.volume.center = new THREE.Vector3( 0, 7.5, 0 );
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
+				const specular = giPass.getSpecularNode().toInspector( 'VXGI.Specular' );
 
 				// scene pass: AO and indirect irradiance are injected into the materials' lighting
 
@@ -121,9 +137,18 @@
 				const giContext = builtinAOContext( ao.sample( screenUV ).r, builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, 0 ) ) );
 				scenePass.contextNode = giContext;
 
+				// glossy reflections are added on top, weighted by the specular color of the surface
+
+				scenePass.setMRT( mrt( {
+					output: output,
+					specularColor: specularColor
+				} ) );
+
+				const combined = scenePass.getTextureNode().add( specular.rgb.mul( scenePass.getTextureNode( 'specularColor' ).rgb ) );
+
 				// traa ( resolves the temporal noise of the cone tracing )
 
-				const traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
+				const traaPass = traa( combined, prePassDepth, prePassVelocity, camera );
 				renderPipeline.outputNode = traaPass;
 
 				// Cornell Box inspired scene
@@ -177,7 +202,7 @@
 
 				// Boxes
 				const tallBoxGeometry = new THREE.BoxGeometry( 5, 7, 5 );
-				const tallBox = new THREE.Mesh( tallBoxGeometry, whiteMaterial );
+				const tallBox = new THREE.Mesh( tallBoxGeometry, new THREE.MeshPhysicalMaterial( { color: '#fff', roughness: 0.15, metalness: 1 } ) );
 				tallBox.rotation.y = Math.PI * 0.25;
 				tallBox.position.set( - 3, 3.5, - 2 );
 				tallBox.castShadow = true;
@@ -191,6 +216,15 @@
 				shortBox.castShadow = true;
 				shortBox.receiveShadow = true;
 				scene.add( shortBox );
+
+				// the ball moves, so it is voxelized every frame in a layer of its own
+
+				ball = new THREE.Mesh( new THREE.SphereGeometry( 1.5, 32, 16 ), new THREE.MeshStandardMaterial( { color: 0x2060ff } ) );
+				ball.castShadow = true;
+				ball.receiveShadow = true;
+				scene.add( ball );
+
+				giPass.volume.setDynamic( ball );
 
 				// Light source geometry (unlit materials are injected as emitters)
 				const lightSourceGeometry = new THREE.CylinderGeometry( 2.5, 2.5, 1, 64 );
@@ -219,8 +253,12 @@
 				const params = {
 					output: 0,
 					debug: 0,
-					lightX: 0,
-					lightZ: 0
+					animate: true
+				};
+				const invalidateDirectLight = () => {
+
+					giPass.lightingNeedsUpdate = true;
+
 				};
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
@@ -229,16 +267,36 @@
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
 				gui.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				gui.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
+				gui.add( giPass.debugLevel, 'value', 0, 2, 1 ).name( 'voxel view level' );
+
+				const levelsHelper = new VXGIVolumeHelper( giPass.volume );
+				levelsHelper.visible = false;
+				scene.add( levelsHelper );
+
+				gui.add( levelsHelper, 'visible' ).name( 'show levels' );
 				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
-				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
+				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
+				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
+				gui.add( giPass, 'continuous' ).name( 'continuous' );
+				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
+				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight ).listen();
+				gui.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' ).onChange( invalidateDirectLight );
+				gui.add( params, 'animate' ).name( 'animate light' );
+
+				animateLight = ( time ) => {
+
+					if ( params.animate === false ) return;
+
+					pointLight.position.x = Math.sin( time * 0.001 ) * 6;
+					invalidateDirectLight();
+
+				};
 
 				function updatePostprocessing() {
 
@@ -262,7 +320,7 @@
 
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : scenePass;
+						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : combined;
 
 					}
 
@@ -289,9 +347,13 @@
 
 			}
 
-			function animate() {
+			function animate( time ) {
 
 				controls.update();
+
+				if ( animateLight !== null ) animateLight( time );
+
+				if ( ball !== null ) ball.position.set( Math.sin( time * 0.0008 ) * 5, 10 + Math.sin( time * 0.002 ), Math.cos( time * 0.0008 ) * 5 );
 
 				renderPipeline.render();
 

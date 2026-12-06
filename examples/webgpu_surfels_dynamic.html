@@ -98,7 +98,7 @@
 
 			const SHARE = 2, MAX_SHARE = 0.9;
 
-			// The most frames a surfel counts
+			// The most frames a surfel can count
 
 			const MAX_FRAMES = 1024;
 
@@ -109,7 +109,7 @@
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -222,6 +222,11 @@
 				newSurfels.add( params, 'boostRays', 1, 16, 0.25 ).name( 'Boost Rays' );
 				newSurfels.add( params, 'boostShare', 0, 1, 0.01 ).name( 'Boost Sharing' );
 				newSurfels.add( params, 'averageFrames', 1, MAX_FRAMES, 1 ).name( 'Average Frames' );
+
+				// the count of the frames of a surfel stops here. Below the frames of the plain average, the
+				// surfel keeps to the average of this many frames and the estimator of the mean never takes over
+
+				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
 
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
@@ -361,7 +366,7 @@
 
 				const cellSize = uniform( 0.5 ), gridMin = uniform( new THREE.Vector3() );
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
-				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 );
+				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
 
 				const cellOf = ( position ) => ivec3( position.sub( gridMin ).div( cellSize ).floor() );
 				const cellIndex = ( cell ) => uint( cell.x.add( cell.y.mul( GRID ) ).add( cell.z.mul( GRID * GRID ) ) ).mul( 2 );
@@ -854,7 +859,7 @@
 					const reduction = luminance( shortMean.div( deviation ) ).mul( 0.5 ).clamp( 1 / 32, 1 );
 					const catchUp = difference.mul( inconsistency.sub( 0.2 ).max( 0.02 ) ).smoothstep( 0, 1 ).clamp( 1 / 256, 1 ).mul( short.w );
 
-					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).saturate() ), count.add( 1 ).min( MAX_FRAMES ) ) );
+					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).saturate() ), count.add( 1 ).min( maxFrames ) ) );
 					light.element( state.add( 1 ) ).assign( vec4( shortMean, mix( short.w, reduction, 0.1 ) ) );
 					light.element( state.add( 2 ) ).assign( vec4( variance, inconsistency ) );
 
@@ -878,6 +883,7 @@
 					boostRays.value = params.boostRays;
 					boostShare.value = params.boostShare;
 					averageFrames.value = params.averageFrames;
+					maxFrames.value = params.maxFrames;
 
 					if ( surfelSize.value !== params.surfelSize ) {
 

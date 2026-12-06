@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, pass, positionView, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, max, mix, NodeUpdateType, pass, passTexture, positionView, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -686,8 +686,18 @@
 				const lookupScene = new THREE.Scene();
 				lookupScene.add( new THREE.Mesh( geometry, lookupMaterial ) );
 
-				const lookupTarget = new THREE.RenderTarget( 1, 1, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture() } );
-				const lookupTexture = texture( lookupTarget.texture ), lookupDepth = texture( lookupTarget.depthTexture );
+				const prePass = pass( lookupScene, camera, { samples: 0 } );
+				prePass.name = 'Panel Lookup';
+
+				const lookupMap = prePass.getTexture( 'output' );
+				lookupMap.type = THREE.FloatType;
+				lookupMap.minFilter = lookupMap.magFilter = THREE.NearestFilter;
+
+				const prePassLookup = prePass.getTextureNode(), prePassDepth = prePass.getTextureNode( 'depth' );
+
+				// the probes and the gather read the pre-pass as it is when they are updated
+
+				const lookupTexture = texture( lookupMap );
 
 				const screenSize = uniform( new THREE.Vector2( 1, 1 ) ), probeJitter = uniform( new THREE.Vector2() );
 				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
@@ -786,7 +796,7 @@
 				const previousViewProjection = uniform( new THREE.Matrix4() ), previousCameraPosition = uniform( new THREE.Vector3() );
 
 				const gatherTargets = [ 0, 1 ].map( () => new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType } ) );
-				const history = texture( gatherTargets[ 0 ].texture ), gathered = texture( gatherTargets[ 1 ].texture );
+				const history = texture( gatherTargets[ 0 ].texture );
 
 				const gatherMaterial = new THREE.NodeMaterial();
 
@@ -866,9 +876,62 @@
 				} )();
 
 				const gatherMesh = new THREE.QuadMesh( gatherMaterial );
-				const size = new THREE.Vector2();
 
 				let rendererState, jitter = 1;
+
+				// The probes and the gather are updated once per frame, after the pre-pass and before the nodes that read them
+
+				class PanelGatherNode extends THREE.Node {
+
+					constructor() {
+
+						super( 'vec4' );
+
+						this.updateBeforeType = NodeUpdateType.FRAME;
+						this.textureNode = passTexture( this, gatherTargets[ 1 ].texture );
+
+					}
+
+					updateBefore( { renderer } ) {
+
+						const { width, height } = lookupMap.image;
+
+						screenSize.value.set( width, height );
+						gatherTargets.forEach( ( target ) => target.setSize( width, height ) );
+
+						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
+
+						renderer.compute( [ integrate, traceProbes ] );
+
+						// the frame before is read while this one is written
+
+						gatherTargets.reverse();
+						history.value = gatherTargets[ 0 ].texture;
+						this.textureNode.value = gatherTargets[ 1 ].texture;
+
+						renderer.setRenderTarget( gatherTargets[ 1 ] );
+						gatherMesh.render( renderer );
+
+						THREE.RendererUtils.restoreRendererState( renderer, rendererState );
+
+						previousViewProjection.value.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
+						previousCameraPosition.value.copy( camera.position );
+
+					}
+
+					setup( builder ) {
+
+						// the pre-pass must be updated before this node
+
+						builder.getNodeProperties( this ).lookupNode = prePassLookup;
+
+						return this.textureNode;
+
+					}
+
+				}
+
+				const gathered = new PanelGatherNode().textureNode;
 
 				simulate = () => {
 
@@ -885,35 +948,7 @@
 					jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
 					probeJitter.value.set( ( jitter >>> 8 ) % PROBE_TILE, ( jitter >>> 16 ) % PROBE_TILE );
 
-					renderer.getDrawingBufferSize( size );
-					screenSize.value.copy( size );
-
-					lookupTarget.setSize( size.x, size.y );
-					gatherTargets.forEach( ( target ) => target.setSize( size.x, size.y ) );
-
-					rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
-
-					renderer.setClearColor( 0x000000, 0 );
-					renderer.setRenderTarget( lookupTarget );
-					renderer.render( lookupScene, camera );
-
-					renderer.compute( [ integrate, traceProbes ] );
-
-					// the frame before is read while this one is written
-
-					gatherTargets.reverse();
-					history.value = gatherTargets[ 0 ].texture;
-					gathered.value = gatherTargets[ 1 ].texture;
-
-					renderer.setRenderTarget( gatherTargets[ 1 ] );
-					gatherMesh.render( renderer );
-
-					THREE.RendererUtils.restoreRendererState( renderer, rendererState );
-
 					renderPipeline.render();
-
-					previousViewProjection.value.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
-					previousCameraPosition.value.copy( camera.position );
 
 				};
 
@@ -922,11 +957,11 @@
 				// The panels replace the diffuse light of the environment, and its reflections as if they were
 				// rough. Ambient occlusion adds the detail that is below the size of a tile of the probes
 
-				const place = lookupTexture.sample( screenUV );
+				const place = prePassLookup.sample( screenUV );
 				const covered = place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
 				const gather = gathered.sample( screenUV );
 
-				const occlusion = ao( lookupDepth, null, camera ).getTextureNode().sample( screenUV ).r;
+				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
 				const amount = gather.a.greaterThan( 0 ).select( giAmount, 0 );
 
 				const beauty = pass( scene, camera );

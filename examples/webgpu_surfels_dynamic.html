@@ -42,7 +42,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, array, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, smoothstep, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Break, Fn, If, Loop, Return, all, array, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, bool, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, smoothstep, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -263,6 +263,14 @@
 					gui.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
 					for ( const light of fixtureLights ) gui.add( light, 'visible' ).name( light.name );
 
+					if ( preset.id === 'emissive' ) {
+
+						const emitter = root.getObjectByName( 'Right_emitter' );
+						const start = emitter.position.z;
+						gui.add( emitter.position, 'z', start, start + 3, 0.01 ).name( 'Emitter Position' );
+
+					}
+
 				} else {
 
 					gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
@@ -278,8 +286,8 @@
 
 			}
 
-			// The scene as world space triangles with per-vertex normal, albedo and emission.
-			// Sample small CPU copies of the color and emissive maps at each vertex.
+			// Bake albedo and emission into local-space geometry. The TLAS tracks each mesh or instance
+			// transform so rigid motion can refit it without building or uploading the triangle trees again.
 
 			function createBVH( root ) {
 
@@ -313,80 +321,172 @@
 
 				}
 
-				const meshes = [];
+				const geometries = new Map();
 
-				let count = 0;
+				function bakeGeometry( geometry, material ) {
 
-				root.updateMatrixWorld( true );
-				root.traverse( ( object ) => {
+					const key = geometry.id + ':' + material.id;
+					if ( geometries.has( key ) ) return geometries.get( key );
 
-					if ( object.isMesh ) {
+					const baked = new THREE.BufferGeometry();
+					const position = geometry.getAttribute( 'position' );
+					const normal = geometry.getAttribute( 'normal' );
+					const index = geometry.getIndex();
+					const albedos = new Float32Array( position.count * 3 );
+					const emissions = new Float32Array( position.count * 4 );
 
-						meshes.push( object );
-						count += object.geometry.getIndex() !== null ? object.geometry.getIndex().count : object.geometry.getAttribute( 'position' ).count;
+					baked.setAttribute( 'position', position );
+					if ( index !== null ) baked.setIndex( index.clone() );
+					if ( normal !== undefined ) baked.setAttribute( 'normal', normal );
+					else baked.computeVertexNormals();
 
-					}
+					for ( let i = 0; i < position.count; i ++ ) {
 
-				} );
-
-				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), albedos = new Float32Array( count * 3 );
-				const emissions = new Float32Array( count * 4 );
-				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
-
-				let offset = 0;
-
-				for ( const mesh of meshes ) {
-
-					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
-					const index = mesh.geometry.getIndex(), material = mesh.material;
-					const vertices = index !== null ? index.count : position.count;
-
-					normalMatrix.getNormalMatrix( mesh.matrixWorld );
-
-					for ( let i = 0; i < vertices; i ++, offset += 3 ) {
-
-						const v = index !== null ? index.getX( i ) : i;
-
-						vertex.fromBufferAttribute( position, v ).applyMatrix4( mesh.matrixWorld ).toArray( positions, offset );
-						vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset );
-
-						// the bounces converge with an albedo below one
-
+						// Keep the albedo below one so the bounces converge.
 						albedo.copy( material.color );
-						sampleMap( material.map, mesh.geometry, v, albedo );
-
-						albedos[ offset ] = Math.min( albedo.r, 0.9 );
-						albedos[ offset + 1 ] = Math.min( albedo.g, 0.9 );
-						albedos[ offset + 2 ] = Math.min( albedo.b, 0.9 );
+						sampleMap( material.map, geometry, i, albedo );
+						albedos[ i * 3 ] = Math.min( albedo.r, 0.9 );
+						albedos[ i * 3 + 1 ] = Math.min( albedo.g, 0.9 );
+						albedos[ i * 3 + 2 ] = Math.min( albedo.b, 0.9 );
 
 						if ( material.emissive ) {
 
 							emission.copy( material.emissive ).multiplyScalar( material.emissiveIntensity );
-							sampleMap( material.emissiveMap, mesh.geometry, v, emission );
-							emission.toArray( emissions, offset / 3 * 4 );
-							emissions[ offset / 3 * 4 + 3 ] = material.side;
+							sampleMap( material.emissiveMap, geometry, i, emission );
+							emission.toArray( emissions, i * 4 );
+							emissions[ i * 4 + 3 ] = material.side;
 
 						}
 
 					}
 
+					baked.setAttribute( 'albedo', new THREE.BufferAttribute( albedos, 3 ) );
+					baked.setAttribute( 'emission', new THREE.BufferAttribute( emissions, 4 ) );
+					baked.computeBoundingBox();
+
+					geometries.set( key, baked );
+
+					return baked;
+
 				}
 
-				const geometry = new THREE.BufferGeometry();
-				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
-				geometry.setAttribute( 'normal', new THREE.BufferAttribute( normals, 3 ) );
-				geometry.setAttribute( 'albedo', new THREE.BufferAttribute( albedos, 3 ) );
-				geometry.setAttribute( 'emission', new THREE.BufferAttribute( emissions, 4 ) );
-				geometry.setIndex( new THREE.BufferAttribute( new Uint32Array( count ).map( ( value, i ) => i ), 1 ) );
+				// The proxies use the same transforms as the render meshes but own the baked attributes and
+				// index buffers. The BVH builder can reorder those indices without changing the render meshes.
 
-				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f', emission: 'vec4f' } } );
+				const meshes = [], records = [];
+				const isVisible = ( object ) => {
+
+					while ( object !== null && object.visible ) object = object.parent;
+					return object === null;
+
+				};
+
+				function setWorldBounds( mesh, bounds ) {
+
+					if ( mesh.isInstancedMesh ) {
+
+						mesh.computeBoundingBox();
+						bounds.copy( mesh.boundingBox );
+
+					} else {
+
+						bounds.copy( mesh.geometry.boundingBox );
+
+					}
+
+					bounds.applyMatrix4( mesh.matrixWorld );
+
+				}
+
+				root.updateWorldMatrix( true, true );
+				root.traverse( ( object ) => {
+
+					if ( ! object.isMesh ) return;
+
+					const geometry = bakeGeometry( object.geometry, object.material );
+					const mesh = object.isInstancedMesh ? new THREE.InstancedMesh( geometry, object.material, object.count ) : new THREE.Mesh( geometry, object.material );
+					mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
+					mesh.matrixWorld.copy( object.matrixWorld );
+					mesh.visible = isVisible( object );
+					if ( mesh.isInstancedMesh ) mesh.instanceMatrix = object.instanceMatrix;
+
+					const bounds = new THREE.Box3();
+					setWorldBounds( mesh, bounds );
+					meshes.push( mesh );
+					records.push( { object, mesh, bounds, instanceVersion: object.instanceMatrix?.version } );
+
+				} );
+
+				const bvh = new BVHComputeData( meshes, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f', emission: 'vec4f' } } );
 				bvh.update();
 
-				return bvh;
+				// Send both the old and the new bounds to the cache. Keeping the regions separate
+				// avoids recycling unrelated surfels in the gap when an object teleports.
+
+				const regions = new THREE.StorageBufferAttribute( new Float32Array( Math.max( records.length, 1 ) * 16 ), 4 );
+				const regionCount = uniform( 0, 'uint' );
+
+				function writeRegion( bounds, index ) {
+
+					if ( bounds.isEmpty() ) return index;
+					bounds.min.toArray( regions.array, index * 8 );
+					bounds.max.toArray( regions.array, index * 8 + 4 );
+					return index + 1;
+
+				}
+
+				function updateTransforms() {
+
+					root.updateWorldMatrix( true, true );
+
+					let changed = false, count = 0;
+
+					for ( const record of records ) {
+
+						const { object, mesh, bounds } = record;
+						const visible = isVisible( object );
+						const instanceVersion = object.instanceMatrix?.version;
+						const moved = ! mesh.matrixWorld.equals( object.matrixWorld ) || mesh.instanceMatrix !== object.instanceMatrix || instanceVersion !== record.instanceVersion;
+
+						if ( ! moved && visible === mesh.visible ) continue;
+
+						if ( mesh.visible ) count = writeRegion( bounds, count );
+
+						mesh.matrixWorld.copy( object.matrixWorld );
+						mesh.visible = visible;
+						if ( mesh.isInstancedMesh ) mesh.instanceMatrix = object.instanceMatrix;
+						record.instanceVersion = instanceVersion;
+						if ( moved ) setWorldBounds( mesh, bounds );
+						if ( visible ) count = writeRegion( bounds, count );
+
+						changed = true;
+
+					}
+
+					regionCount.value = count;
+
+					if ( changed ) {
+
+						bvh.updateTransforms();
+
+						if ( count > 0 ) {
+
+							regions.addUpdateRange( 0, count * 8 );
+							regions.needsUpdate = true;
+
+						}
+
+					}
+
+					return count > 0;
+
+				}
+
+				return { bvh, regions, regionCount, updateTransforms };
 
 			}
 
-			function setupSurfels( bvh ) {
+			function setupSurfels( { bvh, regions, regionCount, updateTransforms } ) {
 
 				// Pool: per surfel the position and radius, then the normal and the frame it was last seen in.
 				// A radius of zero marks a free surfel
@@ -655,11 +755,34 @@
 
 				const tileSize = uniform( TILE / 2, 'int' );
 
+				const movedBounds = storage( regions, 'vec4' ).toReadOnly();
+				const inMovedRegion = Fn( ( [ point, radius ] ) => {
+
+					const hit = bool( false ).toVar();
+
+					Loop( { start: uint( 0 ), end: regionCount, type: 'uint', condition: '<' }, ( { i } ) => {
+
+						const low = movedBounds.element( i.mul( 2 ) ).xyz.sub( radius );
+						const high = movedBounds.element( i.mul( 2 ).add( 1 ) ).xyz.add( radius );
+
+						If( all( point.greaterThanEqual( low ) ).and( all( point.lessThanEqual( high ) ) ), () => {
+
+							hit.assign( true );
+							Break();
+
+						} );
+
+					} );
+
+					return hit;
+
+				} );
+
 				const random = ( salt ) => hash( instanceIndex.add( uint( frame ).mul( 7919 ) ).add( salt * 104729 ) );
 
-				// Recycle: freeing a surfel throws its light away, so it is only freed outside the grid, where the
-				// surfels are too dense, the young ones first, and when the pool is nearly full, those not seen
-				// for a while. A surfel on screen follows the radius that fits its distance
+				// Recycle surfels near moved objects, outside the grid, or where the cache is too dense.
+				// When the pool is nearly full, also reclaim surfels that have been off screen for a while.
+				// A surfel on screen follows the radius that fits its distance.
 
 				const recycle = Fn( () => {
 
@@ -694,7 +817,7 @@
 
 					chance.addAssign( select( frame.sub( lastSeen ).greaterThan( 120 ), used.smoothstep( 0.75, 1 ).mul( 0.02 ), 0 ) );
 
-					If( inGrid( cellOf( surfel.xyz ) ).not().or( random( 1 ).lessThan( chance ) ), () => {
+					If( inMovedRegion( surfel.xyz, surfel.w ).or( inGrid( cellOf( surfel.xyz ) ).not() ).or( random( 1 ).lessThan( chance ) ), () => {
 
 						geometry.element( instanceIndex.mul( 2 ) ).assign( vec4( 0 ) );
 						atomicStore( pool.element( atomicAdd( freeTop, int( 1 ) ) ), int( instanceIndex ) );
@@ -789,7 +912,8 @@
 					const coordinate = vec2( best ).add( 0.5 ).div( lowSize );
 					const position = previousWorld.mul( vec4( getViewPosition( coordinate, bestDepth, previousProjectionInverse ), 1 ) ).xyz.toVar();
 
-					If( inGrid( cellOf( position ) ).not(), () => Return() );
+					// The previous frame's G-buffer can still contain a moved surface.
+					If( inGrid( cellOf( position ) ).not().or( inMovedRegion( position, float( 0 ) ) ), () => Return() );
 
 					const normal = unpackRGBToNormal( textureLoad( lowNormalTexture, best ).rgb ).normalize();
 					const gathered = textureLoad( coverageTexture, best ).toVar();
@@ -831,11 +955,10 @@
 					}
 				`;
 
-				// the barycentric coordinates, signed triangle plus one and hit distance, or zeros
-
+				// Return the sampled material and world normal together, so we traverse once per ray.
 				const trace = wgslTagFn/* wgsl */`
 					// fn
-					fn surfelTrace( origin: vec3f, direction: vec3f ) -> vec4f {
+					fn surfelTrace( origin: vec3f, direction: vec3f ) -> mat4x4f {
 
 						var ray: ${ rayStruct };
 						ray.origin = origin;
@@ -843,31 +966,19 @@
 						ray.maxDist = 0.0;
 
 						var hit: ${ rayIntersectionResultStruct };
-						${ raycastFirstHit }( ray, &hit );
+						if ( ! ${ raycastFirstHit }( ray, &hit ) ) {
 
-						if ( ! hit.didHit ) {
-
-							return vec4f( 0.0 );
+							return mat4x4f();
 
 						}
 
-						return vec4f( hit.barycoord.yz, hit.side * ( f32( hit.indices.x / 3u ) + 1.0 ), hit.dist );
+						let surface = ${ sampleTrianglePoint }( hit.barycoord, hit.indices.xyz );
+						let inverseMatrix = ${ bvh.storage.transforms }[ hit.objectIndex ].inverseMatrixWorld;
+						let normal = normalize( ( transpose( inverseMatrix ) * vec4f( surface.normal.xyz, 0.0 ) ).xyz );
+						return mat4x4f( vec4f( normal, hit.dist ), vec4f( surface.albedo.rgb, hit.side ), surface.emission, vec4f( 0.0 ) );
 
 					}
 				`;
-
-				const surface = ( name ) => wgslTagFn/* wgsl */`
-					// fn
-					fn surfel_${ name }( hit: vec3f ) -> vec4f {
-
-						let vertex = ( u32( abs( hit.z ) ) - 1u ) * 3u;
-
-						return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).${ name };
-
-					}
-				`;
-
-				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' ), surfaceEmission = surface( 'emission' );
 
 				// Position or direction, color and intensity, spot direction, and falloff parameters.
 				// Keep light data in uniforms so the trace pass needs no extra storage binding.
@@ -1185,25 +1296,29 @@
 						const u = ring.add( pick.z ).div( 4 ).toVar(), angle = sector.add( hash( seed.bitXor( uint( 0xA511E9B3 ) ) ) ).mul( Math.PI / 2 ).toVar();
 						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
 						const hit = trace( origin, direction ).toVar();
+						const normalAndDistance = hit.element( uint( 0 ) );
+						const albedoAndSide = hit.element( uint( 1 ) );
+						const distance = normalAndDistance.w;
+						const didHit = albedoAndSide.w.notEqual( 0 );
 						const radiance = vec3( 0 ).toVar();
 
 						If( useVisibility, () => {
 
-							const distance = select( hit.z.equal( 0 ), 1, hit.w.div( cellSize ).clamp( 0.01, 1 ) );
+							const relativeDistance = select( didHit, distance.div( cellSize ).clamp( 0.01, 1 ), 1 );
 							const row = depth.element( uint( ring ) );
-							row.assign( updateDepth( row, uint( sector ), distance ) );
+							row.assign( updateDepth( row, uint( sector ), relativeDistance ) );
 
 						} );
 
-						If( hit.z.equal( 0 ), () => {
+						If( didHit.not(), () => {
 
 							radiance.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
 
 						} ).Else( () => {
 
-							const shadingNormal = surfaceNormal( hit.xyz ).xyz.normalize().toVar();
+							const shadingNormal = normalAndDistance.xyz;
 							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
-							const point = origin.add( direction.mul( hit.w ) ).add( hitNormal.mul( 0.02 ) ).toVar();
+							const point = origin.add( direction.mul( distance ) ).add( hitNormal.mul( 0.02 ) ).toVar();
 							const bounce = gatherBounce( point, hitNormal ).toVar();
 							const incoming = bounce.rgb.toVar();
 
@@ -1223,10 +1338,10 @@
 							} );
 							incoming.addAssign( directIrradiance( point, hitNormal ) );
 
-							const emission = surfaceEmission( hit.xyz ).toVar();
-							const emits = emission.w.greaterThan( 1.5 ).or( emission.w.lessThan( 0.5 ).equal( hit.z.greaterThan( 0 ) ) );
+							const emission = hit.element( uint( 2 ) );
+							const emits = emission.w.greaterThan( 1.5 ).or( emission.w.lessThan( 0.5 ).equal( albedoAndSide.w.greaterThan( 0 ) ) );
 							const emitted = select( emits, emission.rgb.mul( emissiveBounce ), vec3( 0 ) );
-							radiance.assign( surfaceAlbedo( hit.xyz ).rgb.mul( incoming ).div( Math.PI ).add( emitted ) );
+							radiance.assign( albedoAndSide.rgb.mul( incoming ).div( Math.PI ).add( emitted ) );
 
 						} );
 
@@ -1271,6 +1386,8 @@
 
 				const gatherSamples = createGather( geometryRead, light, depthTarget, 3, ( rays ) => rays );
 
+				const motionRecovery = uniform( false, 'bool' );
+
 				const accumulate = Fn( () => {
 
 					const state = instanceIndex.mul( LIGHT ).toVar();
@@ -1290,7 +1407,7 @@
 
 					} );
 
-					If( count.greaterThanEqual( 16 ), () => {
+					If( count.greaterThanEqual( 16 ).and( motionRecovery.not() ), () => {
 
 						sample.assign( sample.min( short.rgb.add( spread.rgb.max( 1e-5 ).sqrt().mul( 8 ) ).add( 0.1 ) ) );
 
@@ -1305,7 +1422,7 @@
 					const reduction = luminance( shortMean.div( deviation ) ).mul( 0.5 ).clamp( 1 / 32, 1 );
 					const catchUp = difference.mul( inconsistency.sub( 0.2 ).max( 0.02 ) ).smoothstep( 0, 1 ).clamp( 1 / 256, 1 ).mul( short.w );
 
-					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).saturate() ), count.add( 1 ).min( maxFrames ) ) );
+					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).max( select( motionRecovery, 1 / 16, 0 ) ).saturate() ), count.add( 1 ).min( maxFrames ) ) );
 					light.element( state.add( 1 ) ).assign( vec4( shortMean, mix( short.w, reduction, 0.1 ) ) );
 					light.element( state.add( 2 ) ).assign( vec4( variance, inconsistency ) );
 
@@ -1324,7 +1441,7 @@
 				const prepare = [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid ];
 				const cosinePasses = [ ...prepare, traceCosine, accumulate, spawnHits ];
 				const guidedPasses = [ ...prepare, traceGuided, accumulate, spawnHits ];
-				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE;
+				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
 
 				simulate = () => {
 
@@ -1363,6 +1480,10 @@
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;
+
+						// Retain the unaffected cache, but briefly let its irradiance adapt faster.
+						if ( updateTransforms() ) motionUntil = frameCount + 24;
+						motionRecovery.value = frameCount < motionUntil;
 
 						// the grid follows the camera in steps of a cell
 

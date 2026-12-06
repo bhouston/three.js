@@ -19,7 +19,7 @@
 				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Surfel Global Illumination</span>
 			</div>
 
-			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><span id="status"></span></small>
+			<small>Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/><a href="?scene=room">Lighting Room</a> · <a href="?">Sponza</a><br/><span id="status"></span></small>
 		</div>
 
 		<script type="importmap">
@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicExchange, atomicLoad, atomicStore, atomicSub, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, screenUV, select, sin, smoothstep, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -58,6 +58,8 @@
 				throw new Error( 'No WebGPU support' );
 
 			}
+
+			const lightingRoom = new URLSearchParams( location.search ).get( 'scene' ) === 'room';
 
 			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
 
@@ -94,22 +96,31 @@
 
 			const MAX_RAYS = 16, OFFSCREEN_SHARE = 1 / 8;
 
-			// The part of its sample that a surfel takes from its neighbours, per unit of its relative noise
-
-			const SHARE = 2, MAX_SHARE = 0.9;
-
 			// The most frames a surfel can count
 
 			const MAX_FRAMES = 1024;
 
-			// The light of a surfel: mean irradiance and frame count, short mean and blend reduction,
-			// variance and inconsistency, and the sample of the frame with its rays
+			// Light storage holds irradiance history, two sets of guides, and a queue of ray-hit candidates.
+			// Keeping them together fits the storage binding limit of the trace pass.
 
-			const LIGHT = 4;
+			const LIGHT = 4, GUIDE = 4;
+			const GUIDE_BASE = CAPACITY * LIGHT, GUIDE_SIZE = CAPACITY * GUIDE;
+			const HIT_BASE = GUIDE_BASE + 2 * GUIDE_SIZE;
+
+			// Ray guiding, as in GIBS: a surfel keeps the radiance its rays saw in 16 cells of its hemisphere, 4 rings
+			// by 4 sectors of equal cosine-weighted measure, and sends its rays in proportion, but for this part
+
+			const GUIDE_UNIFORM = 0.25, GUIDE_BLEND = 0.2, GUIDE_FRAMES = 16;
+
+			// The part of its guide that a surfel takes per frame from one surfel around it
+
+			const GUIDE_SHARE = 0.25;
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
+
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, sampling: 'Guided', guideShare: GUIDE_SHARE, exposure: 0.6, azimuth: 206, altitude: 72, emissiveBounce: true };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds, surfelMesh;
@@ -122,7 +133,7 @@
 
 			const viewIndex = uniform( 0, 'uint' );
 			const giAmount = uniform( 1 );
-			const sunIrradiance = uniform( new THREE.Color() );
+			const emissiveBounce = uniform( 1 );
 			const rayScale = uniform( 1 );
 
 			init();
@@ -131,6 +142,7 @@
 
 				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
 				camera.position.set( - 10.25, 5, 0.4 );
+				if ( lightingRoom ) camera.position.set( 0, 2.65, 7.25 );
 				camera.layers.enable( 1 );
 				camera.layers.enable( 2 );
 
@@ -151,6 +163,7 @@
 				controls.movementSpeed = 2;
 				controls.lookSpeed = 0.2;
 				controls.lookAt( 0, 4, 0 );
+				if ( lightingRoom ) controls.lookAt( 0, 2.1, - 2 );
 
 				status = document.getElementById( 'status' );
 
@@ -163,10 +176,12 @@
 				sky.cloudSpeed.value = 0;
 				sky.showSunDisc.value = false;
 				sky.layers.set( 1 );
+				sky.visible = ! lightingRoom;
 				scene.add( sky );
 
 				sun = new THREE.DirectionalLight();
 				sun.castShadow = true;
+				sun.visible = ! lightingRoom;
 				sun.shadow.mapSize.setScalar( 2048 );
 				scene.add( sun, sun.target );
 
@@ -176,20 +191,19 @@
 
 				// Scene
 
-				status.textContent = 'Loading Sponza...';
+				status.textContent = lightingRoom ? 'Building the lighting room...' : 'Loading Sponza...';
 
-				const gltf = await new GLTFLoader().loadAsync( SPONZA_URL );
+				const root = lightingRoom ? createLightingRoom() : ( await new GLTFLoader().loadAsync( SPONZA_URL ) ).scene;
 
-				gltf.scene.traverse( ( object ) => {
+				root.traverse( ( object ) => {
 
-					if ( object.isLight ) object.visible = false;
 					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
 
 				} );
 
-				scene.add( gltf.scene );
+				scene.add( root );
 
-				bounds = new THREE.Box3().setFromObject( gltf.scene ).getBoundingSphere( new THREE.Sphere() );
+				bounds = new THREE.Box3().setFromObject( root ).getBoundingSphere( new THREE.Sphere() );
 
 				const shadowCamera = sun.shadow.camera;
 
@@ -204,7 +218,7 @@
 
 				status.textContent = 'Building the BVH...';
 
-				setupSurfels( createBVH( gltf.scene ) );
+				setupSurfels( createBVH( root ) );
 
 				// GUI
 
@@ -213,8 +227,10 @@
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
 				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
+				gui.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
+				gui.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
 
-				// a new surfel asks for more rays and takes more of its sample from its neighbours for a number of
+				// a new surfel asks for more rays and takes a part of its sample from its neighbours for a number of
 				// frames, and takes the plain average of its samples until the estimator of the mean takes over
 
 				const newSurfels = gui.addFolder( 'New Surfels' );
@@ -229,8 +245,18 @@
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
 
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
-				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+				if ( lightingRoom ) {
+
+					gui.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
+					gui.add( root.getObjectByName( 'Point Light' ), 'visible' ).name( 'Point Light' );
+					gui.add( root.getObjectByName( 'Spot Light' ), 'visible' ).name( 'Spot Light' );
+
+				} else {
+
+					gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+					gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				}
 
 				setView();
 
@@ -240,48 +266,78 @@
 
 			}
 
-			// The scene as world space triangles with the normal and the albedo of each vertex. The albedo is
-			// the color of the material times its map at the vertex.
-			// ponytail: a 32 pixel copy of the map and no alpha test, sample the textures in the hit shader for more
+			function createLightingRoom() {
+
+				const room = new THREE.Group();
+
+				function box( width, height, depth, x, y, z, material ) {
+
+					const mesh = new THREE.Mesh( new THREE.BoxGeometry( width, height, depth ), new THREE.MeshStandardMaterial( material ) );
+					mesh.position.set( x, y, z );
+					room.add( mesh );
+
+				}
+
+				box( 9, 0.2, 8, 0, - 0.1, - 1, { color: 0xa5a5a5 } );
+				box( 9, 0.2, 8, 0, 5.1, - 1, { color: 0xb5b5b5 } );
+				box( 9, 5, 0.2, 0, 2.5, - 5.1, { color: 0xb5b5b5 } );
+				box( 0.2, 5, 8, - 4.6, 2.5, - 1, { color: 0xa5a5a5 } );
+				box( 0.2, 5, 8, 4.6, 2.5, - 1, { color: 0xa5a5a5 } );
+				box( 1.4, 2, 1.4, - 1.1, 1, - 2.7, { color: 0xb0b0b0 } );
+				box( 1.6, 0.85, 1.4, 1.75, 0.425, - 2.05, { color: 0xc4c4c4 } );
+				box( 1.6, 0.8, 0.1, - 2.75, 2.8, - 4.88, { color: 0x222222, emissive: 0x42ffd3, emissiveIntensity: 3 } );
+
+				const point = new THREE.PointLight( 0xff9955, 50, 9 );
+				point.name = 'Point Light';
+				point.position.set( - 2.5, 2.1, - 1.4 );
+				point.castShadow = true;
+
+				const spot = new THREE.SpotLight( 0x6273ff, 150, 10, Math.PI / 5, 0.4 );
+				spot.name = 'Spot Light';
+				spot.position.set( 2.9, 4.65, - 0.35 );
+				spot.target.position.set( 1.4, 0.6, - 3.8 );
+				spot.castShadow = true;
+
+				room.add( point, spot, spot.target );
+
+				return room;
+
+			}
+
+			// The scene as world space triangles with per-vertex normal, albedo and emission.
+			// Sample small CPU copies of the color and emissive maps at each vertex.
 
 			function createBVH( root ) {
 
-				const samplers = new Map();
-				const color = new THREE.Color();
+				const maps = new Map(), size = 32;
+				const coordinate = new THREE.Vector2(), texel = new THREE.Color();
+				const albedo = new THREE.Color(), emission = new THREE.Color();
 
-				const samplerOf = ( material ) => {
+				function sampleMap( map, geometry, vertex, color ) {
 
-					if ( samplers.has( material ) ) return samplers.get( material );
+					if ( ! map?.image ) return;
 
-					const size = 32;
+					const attribute = geometry.getAttribute( map.channel === 0 ? 'uv' : `uv${ map.channel }` );
 
-					let data = null;
+					if ( attribute === undefined ) return;
 
-					if ( material.map !== null && material.map.image ) {
+					if ( ! maps.has( map ) ) {
 
 						const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+						context.drawImage( map.image, 0, 0, size, size );
+						maps.set( map, context.getImageData( 0, 0, size, size ).data );
 
-						context.drawImage( material.map.image, 0, 0, size, size );
-						data = context.getImageData( 0, 0, size, size ).data;
+						if ( map.matrixAutoUpdate ) map.updateMatrix();
 
 					}
 
-					const sampler = ( u, v ) => {
+					const data = maps.get( map );
+					map.transformUv( coordinate.fromBufferAttribute( attribute, vertex ) );
+					const x = Math.min( Math.floor( coordinate.x * size ), size - 1 ), y = Math.min( Math.floor( coordinate.y * size ), size - 1 );
+					const index = ( y * size + x ) * 4;
+					color.multiply( texel.setRGB( data[ index ] / 255, data[ index + 1 ] / 255, data[ index + 2 ] / 255, map.colorSpace ) );
 
-						if ( data === null ) return color.copy( material.color );
-
-						const x = Math.floor( ( u - Math.floor( u ) ) * size ), y = Math.floor( ( v - Math.floor( v ) ) * size );
-						const texel = ( Math.min( y, size - 1 ) * size + Math.min( x, size - 1 ) ) * 4;
-
-						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, THREE.SRGBColorSpace ).multiply( material.color );
-
-					};
-
-					samplers.set( material, sampler );
-
-					return sampler;
-
-				};
+				}
 
 				const meshes = [];
 
@@ -300,6 +356,7 @@
 				} );
 
 				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), albedos = new Float32Array( count * 3 );
+				const emissions = new Float32Array( count * 4 );
 				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3();
 
 				let offset = 0;
@@ -307,8 +364,7 @@
 				for ( const mesh of meshes ) {
 
 					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
-					const uvs = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
-					const sampler = samplerOf( mesh.material );
+					const index = mesh.geometry.getIndex(), material = mesh.material;
 					const vertices = index !== null ? index.count : position.count;
 
 					normalMatrix.getNormalMatrix( mesh.matrixWorld );
@@ -322,11 +378,21 @@
 
 						// the bounces converge with an albedo below one
 
-						const albedo = uvs !== undefined ? sampler( uvs.getX( v ), uvs.getY( v ) ) : sampler( 0, 0 );
+						albedo.copy( material.color );
+						sampleMap( material.map, mesh.geometry, v, albedo );
 
 						albedos[ offset ] = Math.min( albedo.r, 0.9 );
 						albedos[ offset + 1 ] = Math.min( albedo.g, 0.9 );
 						albedos[ offset + 2 ] = Math.min( albedo.b, 0.9 );
+
+						if ( material.emissive ) {
+
+							emission.copy( material.emissive ).multiplyScalar( material.emissiveIntensity );
+							sampleMap( material.emissiveMap, mesh.geometry, v, emission );
+							emission.toArray( emissions, offset / 3 * 4 );
+							emissions[ offset / 3 * 4 + 3 ] = material.side;
+
+						}
 
 					}
 
@@ -336,9 +402,10 @@
 				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
 				geometry.setAttribute( 'normal', new THREE.BufferAttribute( normals, 3 ) );
 				geometry.setAttribute( 'albedo', new THREE.BufferAttribute( albedos, 3 ) );
+				geometry.setAttribute( 'emission', new THREE.BufferAttribute( emissions, 4 ) );
 				geometry.setIndex( new THREE.BufferAttribute( new Uint32Array( count ).map( ( value, i ) => i ), 1 ) );
 
-				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f' } } );
+				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f', emission: 'vec4f' } } );
 				bvh.update();
 
 				return bvh;
@@ -351,22 +418,22 @@
 				// A radius of zero marks a free surfel
 
 				const geometryAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * 8 ), 4 );
-				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * LIGHT * 4 ), 4 );
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( ( HIT_BASE + CAPACITY * 2 ) * 4 ), 4 );
 				const gridAttribute = new THREE.StorageBufferAttribute( new Uint32Array( CURSOR + 1 ), 1 );
 
-				// the stack of the free IDs, then its top and the rays that the surfels asked for: one buffer, WebGPU allows 8 storage buffers
-				// per stage by default and the BVH takes four
+				// The stack of free IDs, its top, the requested ray count, and the staged hit count.
 
-				poolAttribute = new THREE.StorageBufferAttribute( new Int32Array( CAPACITY + 2 ).map( ( value, i ) => i <= CAPACITY ? i : 0 ), 1 );
+				poolAttribute = new THREE.StorageBufferAttribute( new Int32Array( CAPACITY + 3 ).map( ( value, i ) => i <= CAPACITY ? i : 0 ), 1 );
 
 				const geometry = storage( geometryAttribute, 'vec4' ), geometryRead = storage( geometryAttribute, 'vec4' ).toReadOnly();
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
-				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY );
+				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY ), hitCount = pool.element( CAPACITY + 2 );
 				const grid = storage( gridAttribute, 'uint' ).toAtomic(), gridRead = storage( gridAttribute, 'uint' ).toReadOnly();
 
 				const cellSize = uniform( 0.5 ), gridMin = uniform( new THREE.Vector3() );
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
 				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
+				const guideSource = uniform( GUIDE_BASE, 'uint' ), guideTarget = uniform( GUIDE_BASE, 'uint' ), guideShare = uniform( GUIDE_SHARE );
 
 				const cellOf = ( position ) => ivec3( position.sub( gridMin ).div( cellSize ).floor() );
 				const cellIndex = ( cell ) => uint( cell.x.add( cell.y.mul( GRID ) ).add( cell.z.mul( GRID * GRID ) ) ).mul( 2 );
@@ -400,6 +467,7 @@
 					If( instanceIndex.equal( uint( 0 ) ), () => {
 
 						atomicStore( grid.element( uint( CURSOR ) ), uint( 0 ) );
+						atomicStore( hitCount, int( 0 ) );
 
 					} );
 
@@ -446,6 +514,16 @@
 				// The irradiance is normalized, and a surfel counts for less until it has averaged 32 frames. The
 				// samples of a frame are gathered the same way, by their rays
 
+				const weightOf = ( offset, distance, normal, surfelNormal, radius ) => {
+
+					const falloff = distance.mul( distance ).oneMinus().pow2();
+					const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
+					const plane = dot( offset, surfelNormal ).abs().div( radius ).mul( 2 ).oneMinus().max( 0 );
+
+					return falloff.mul( facing ).mul( plane );
+
+				};
+
 				const createGather = ( geometry, light, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
 
 					const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
@@ -467,10 +545,7 @@
 							If( distance.lessThan( 1 ), () => {
 
 								const surfelNormal = geometry.element( id.add( 1 ) ).xyz.toVar();
-								const falloff = distance.mul( distance ).oneMinus().pow2();
-								const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
-								const plane = dot( offset, surfelNormal ).abs().div( surfel.w ).mul( 2 ).oneMinus().max( 0 );
-								const weight = falloff.mul( facing ).mul( plane ).toVar();
+								const weight = weightOf( offset, distance, normal, surfelNormal, surfel.w ).toVar();
 
 								const irradiance = light.element( index.mul( LIGHT ).add( slot ) );
 								const confidence = weight.mul( confidenceOf( irradiance.w ) );
@@ -624,8 +699,17 @@
 						geometry.element( id.add( 1 ) ).assign( vec4( normal, frame ) );
 						light.element( state ).assign( irradiance );
 						light.element( state.add( 1 ) ).assign( vec4( irradiance.rgb, 1 ) );
-						light.element( state.add( 2 ) ).assign( vec4( 0 ) );
-						light.element( state.add( 3 ) ).assign( vec4( 0 ) );
+
+						for ( let i = 2; i < LIGHT; i ++ ) light.element( state.add( i ) ).assign( vec4( 0 ) );
+
+						const guide = index.mul( GUIDE ).add( GUIDE_BASE ).toVar();
+
+						for ( let i = 0; i < GUIDE; i ++ ) {
+
+							light.element( guide.add( i ) ).assign( vec4( 0 ) );
+							light.element( guide.add( GUIDE_SIZE + i ) ).assign( vec4( 0 ) );
+
+						}
 
 					} ).Else( () => {
 
@@ -682,8 +766,20 @@
 
 				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
 
+				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
+
+				const spawnHits = Fn( () => {
+
+					If( instanceIndex.greaterThanEqual( uint( atomicLoad( hitCount ) ) ), () => Return() );
+
+					const hit = instanceIndex.mul( 2 ).add( HIT_BASE ).toVar();
+
+					allocate( light.element( hit ).xyz, light.element( hit.add( 1 ) ).xyz, cellSize, vec4( 0 ) );
+
+				} )().compute( CAPACITY ).setName( 'Surfel Spawn Hits' );
+
 				// Trace: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
-				// by the sun, with a shadow ray, and by the surfels around it, which adds a bounce per frame.
+				// by visible lights and by the surfels around it, which adds a bounce per frame.
 				// A miss sees the sky. Where no surfels cover a hit, it may spawn one, so the light also bounces
 				// off what the camera has not seen
 
@@ -691,19 +787,19 @@
 
 				const visibility = wgslTagFn/* wgsl */`
 					// fn
-					fn surfelVisibility( origin: vec3f, direction: vec3f ) -> f32 {
+					fn surfelVisibility( origin: vec3f, direction: vec3f, maxDist: f32 ) -> f32 {
 
 						var ray: ${ rayStruct };
 						ray.origin = origin;
 						ray.direction = direction;
-						ray.maxDist = 0.0;
+						ray.maxDist = maxDist;
 
 						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
 
 					}
 				`;
 
-				// the barycentric coordinates of the hit, its triangle plus one and its distance, or zeros
+				// the barycentric coordinates, signed triangle plus one and hit distance, or zeros
 
 				const trace = wgslTagFn/* wgsl */`
 					// fn
@@ -723,33 +819,200 @@
 
 						}
 
-						return vec4f( hit.barycoord.yz, f32( hit.indices.x / 3u ) + 1.0, hit.dist );
+						return vec4f( hit.barycoord.yz, hit.side * ( f32( hit.indices.x / 3u ) + 1.0 ), hit.dist );
 
 					}
 				`;
 
 				const surface = ( name ) => wgslTagFn/* wgsl */`
 					// fn
-					fn surfel_${ name }( hit: vec3f ) -> vec3f {
+					fn surfel_${ name }( hit: vec3f ) -> vec4f {
 
-						let vertex = ( u32( hit.z ) - 1u ) * 3u;
+						let vertex = ( u32( abs( hit.z ) ) - 1u ) * 3u;
 
-						return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).${ name }.xyz;
+						return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).${ name };
 
 					}
 				`;
 
-				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' );
+				const surfaceNormal = surface( 'normal' ), surfaceAlbedo = surface( 'albedo' ), surfaceEmission = surface( 'emission' );
 
-				const gatherBounce = createGather( geometry, light );
+				// Position or direction, color and intensity, spot direction, and falloff parameters.
+				// Keep light data in uniforms so the trace pass needs no extra storage binding.
+
+				const lights = [];
+
+				scene.traverse( ( object ) => {
+
+					if ( object.isDirectionalLight || object.isPointLight || object.isSpotLight ) lights.push( object );
+
+				} );
+
+				const lightData = Array.from( { length: lights.length * 4 }, () => new THREE.Vector4() );
+				const lightArray = uniformArray( lightData, 'vec4' );
+				const lightCount = uniform( 0, 'uint' );
+				const lightPosition = new THREE.Vector3(), lightDirection = new THREE.Vector3();
+
+				function updateLights() {
+
+					let count = 0;
+
+					for ( const light of lights ) {
+
+						if ( light.intensity <= 0 || ! light.layers.test( camera.layers ) ) continue;
+
+						let object = light;
+						while ( object !== null && object.visible ) object = object.parent;
+						if ( object !== null ) continue;
+
+						const type = light.isDirectionalLight ? 0 : light.isPointLight ? 1 : 2;
+
+						light.getWorldPosition( lightPosition );
+
+						if ( light.target ) {
+
+							light.target.getWorldPosition( lightDirection ).sub( lightPosition ).normalize();
+
+							if ( type === 0 ) lightPosition.copy( lightDirection ).negate();
+
+						}
+
+						const offset = count ++ * 4;
+						lightData[ offset ].set( lightPosition.x, lightPosition.y, lightPosition.z, type );
+						lightData[ offset + 1 ].set( light.color.r * light.intensity, light.color.g * light.intensity, light.color.b * light.intensity, light.distance ?? 0 );
+
+						if ( type !== 0 ) lightData[ offset + 2 ].set( lightDirection.x, lightDirection.y, lightDirection.z, light.decay );
+						if ( type === 2 ) lightData[ offset + 3 ].set( Math.cos( light.angle ), Math.cos( light.angle * ( 1 - light.penumbra ) ), 0, 0 );
+
+					}
+
+					lightCount.value = count;
+
+				}
+
+				const directIrradiance = Fn( ( [ point, normal ] ) => {
+
+					const irradiance = vec3( 0 ).toVar();
+
+					Loop( { start: uint( 0 ), end: lightCount, type: 'uint', condition: '<' }, ( { i } ) => {
+
+						const index = i.mul( 4 );
+						const location = lightArray.element( index ).toVar();
+						const color = lightArray.element( index.add( 1 ) ).toVar();
+						const direction = location.xyz.toVar();
+						const distance = float( 0 ).toVar();
+						const attenuation = float( 1 ).toVar();
+
+						If( location.w.notEqual( 0 ), () => {
+
+							const settings = lightArray.element( index.add( 2 ) ).toVar();
+							const offset = location.xyz.sub( point ).toVar();
+							const length = offset.length().max( 1e-5 ).toVar();
+							direction.assign( offset.div( length ) );
+							distance.assign( length.sub( 0.001 ).max( 1e-5 ) );
+							attenuation.assign( getDistanceAttenuation( { lightDistance: length, cutoffDistance: color.w, decayExponent: settings.w } ) );
+
+							If( location.w.equal( 2 ), () => {
+
+								const angles = lightArray.element( index.add( 3 ) ).toVar();
+								const cosine = dot( settings.xyz, direction.negate() );
+								attenuation.mulAssign( smoothstep( angles.x, angles.y.max( angles.x.add( 1e-6 ) ), cosine ) );
+
+							} );
+
+						} );
+
+						const cosine = dot( normal, direction ).toVar();
+
+						If( cosine.greaterThan( 0 ).and( attenuation.greaterThan( 0 ) ), () => {
+
+							irradiance.addAssign( color.rgb.mul( cosine, attenuation, visibility( point, direction, distance ) ) );
+
+						} );
+
+					} );
+
+					return irradiance;
+
+				} );
+
+				// picks a cell of the guide in proportion to its radiance: the cell, its probability times 16 and
+				// where the random number fell in it
+
+				const guideSample = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelGuideSample( g0: vec4f, g1: vec4f, g2: vec4f, g3: vec4f, amount: f32, xi: f32 ) -> vec3f {
+
+						var guide = array<vec4f, 4>( g0, g1, g2, g3 );
+
+						let total = dot( g0 + g1 + g2 + g3, vec4f( 1.0 ) );
+						let guided = select( 0.0, amount, total > 0.0 );
+
+						var cell = 0u;
+						var probability = 0.0;
+						var cumulative = 0.0;
+
+						for ( var i = 0u; i < 16u; i ++ ) {
+
+							cell = i;
+							probability = guide[ i >> 2u ][ i & 3u ] * guided / max( total, 1e-20 ) + ( 1.0 - guided ) / 16.0;
+
+							if ( xi < cumulative + probability ) { break; }
+
+							cumulative += probability;
+
+						}
+
+						return vec3f( f32( cell ), probability * 16.0, clamp( ( xi - cumulative ) / probability, 0.0, 0.999999 ) );
+
+					}
+				`;
+
+				const tangentOf = ( normal ) => cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize();
+
+				// Look up each receiving bin's center in the neighbor's frame. Bins below the neighbor's
+				// horizon keep their local values, and nearby aligned surfels can use the bins directly.
+
+				const reorientGuide = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelReorientGuide( row: u32, local: vec4f, g0: vec4f, g1: vec4f, g2: vec4f, g3: vec4f, basis: mat3x3f, neighborBasis: mat3x3f ) -> vec4f {
+
+						let guide = array<vec4f, 4>( g0, g1, g2, g3 );
+						let rotation = transpose( neighborBasis ) * basis;
+						let radial = ( f32( row ) + 0.5 ) * 0.25;
+						let lateral = sqrt( radial * 0.5 );
+						let height = sqrt( 1.0 - radial );
+						var result = local;
+
+						for ( var col = 0u; col < 4u; col ++ ) {
+
+							let x = select( -lateral, lateral, col == 0u || col == 3u );
+							let y = select( -lateral, lateral, col < 2u );
+							let direction = rotation * vec3f( x, y, height );
+
+							if ( direction.z > 0.0 ) {
+
+								let ring = u32( clamp( 4.0 * ( 1.0 - direction.z * direction.z ), 0.0, 3.0 ) );
+								let sector = select( select( 2u, 3u, direction.x >= 0.0 ), select( 1u, 0u, direction.x >= 0.0 ), direction.y >= 0.0 );
+								result[ col ] = guide[ ring ][ sector ];
+
+							}
+
+						}
+
+						return result;
+
+					}
+				`;
+
+				const gatherBounce = createGather( geometryRead, light );
 				const skyTexture = cubeCamera.renderTarget.texture;
-				const sunDirectionNode = uniform( sunDirection );
 				const luminance = ( color ) => dot( color, vec3( 0.299, 0.587, 0.114 ) );
 
-				const tracePass = Fn( () => {
+				const createTracePass = ( useGuide ) => Fn( () => {
 
 					const id = instanceIndex.mul( 2 ).toVar();
-					const surfel = geometry.element( id ).toVar();
+					const surfel = geometryRead.element( id ).toVar();
 
 					If( surfel.w.lessThanEqual( 0 ), () => Return() );
 
@@ -760,40 +1023,114 @@
 					// the rays it asks for, in sixteenths, and its share of the budget, rounded at random
 
 					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) ).toVar();
-					const onScreen = frame.sub( geometry.element( id.add( 1 ) ).w ).lessThanEqual( 2 );
+					const onScreen = frame.sub( geometryRead.element( id.add( 1 ) ).w ).lessThanEqual( 2 );
 					const request = select( count.lessThan( boostFrames ), boostRays, noise.mul( 2 ).clamp( 0.25, 4 ) ).mul( select( onScreen, 1, OFFSCREEN_SHARE ) ).toVar();
 
 					atomicAdd( pool.element( CAPACITY + 1 ), int( request.mul( 16 ) ) );
 
 					const rays = uint( request.mul( rayScale ).add( hash( instanceIndex.add( uint( frame ).mul( 0x2545F491 ) ) ) ) ).min( MAX_RAYS ).toVar();
 
+					const guideIn = useGuide ? instanceIndex.mul( GUIDE ).add( guideSource ).toVar() : null;
+					const guideOut = useGuide ? instanceIndex.mul( GUIDE ).add( guideTarget ).toVar() : null;
+
 					If( rays.equal( 0 ), () => {
+
+						if ( useGuide ) {
+
+							If( guideSource.notEqual( guideTarget ), () => {
+
+								for ( let i = 0; i < GUIDE; i ++ ) light.element( guideOut.add( i ) ).assign( light.element( guideIn.add( i ) ) );
+
+							} );
+
+						}
 
 						light.element( state.add( 3 ) ).assign( vec4( 0 ) );
 						Return();
 
 					} );
 
-					const normal = geometry.element( id.add( 1 ) ).xyz.toVar();
-					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const normal = geometryRead.element( id.add( 1 ) ).xyz.toVar();
+					const tangent = tangentOf( normal ).toVar();
 					const bitangent = cross( normal, tangent ).toVar();
 					const origin = surfel.xyz.add( normal.mul( 0.02 ) ).toVar();
 					const sum = vec3( 0 ).toVar();
 
+					const guide = useGuide ? [ 0, 1, 2, 3 ].map( ( i ) => light.element( guideIn.add( i ) ).toVar() ) : null;
+					const proposal = useGuide ? guide.map( ( row ) => vec4( row ).toVar() ) : null;
+					const guided = useGuide ? count.div( GUIDE_FRAMES ).min( 1 ).mul( 1 - GUIDE_UNIFORM ).toVar() : null;
+
+					if ( useGuide ) {
+
+						// Sharing changes the sampling proposal. The local guide keeps its own observations.
+						// While sharing, every invocation reads the old guide bank and writes the other one.
+
+						If( guideShare.greaterThan( 0 ), () => {
+
+							const index = cellIndex( cellOf( surfel.xyz ) ).toVar();
+							const start = gridRead.element( index ).toVar();
+							const length = gridRead.element( index.add( 1 ) ).min( uint( LIST ).sub( start.min( uint( LIST ) ) ) ).toVar();
+
+							If( length.greaterThan( 0 ), () => {
+
+								const other = gridRead.element( start.add( uint( random( 3 ).mul( float( length ) ) ).min( length.sub( 1 ) ) ).add( LIST_BASE ) ).toVar();
+								const neighbor = geometryRead.element( other.mul( 2 ) ).toVar();
+								const offset = surfel.xyz.sub( neighbor.xyz ).toVar();
+								const distance = offset.length().div( neighbor.w ).toVar();
+
+								If( other.notEqual( instanceIndex ).and( distance.lessThan( 1 ) ), () => {
+
+									const neighborNormal = geometryRead.element( other.mul( 2 ).add( 1 ) ).xyz.toVar();
+									const weight = weightOf( offset, distance, normal, neighborNormal, neighbor.w ).toVar();
+
+									If( weight.greaterThan( 0 ), () => {
+
+										const neighborGuide = [ 0, 1, 2, 3 ].map( ( i ) => light.element( other.mul( GUIDE ).add( guideSource ).add( i ) ).toVar() );
+										const neighborTangent = tangentOf( neighborNormal ).toVar();
+										const share = guideShare.mul( weight ).toVar();
+										const aligned = dot( tangent, neighborTangent ).min( dot( normal, neighborNormal ) ).greaterThan( 0.9999 );
+
+										If( aligned, () => {
+
+											proposal.forEach( ( row, i ) => row.assign( mix( guide[ i ], neighborGuide[ i ], share ) ) );
+
+										} ).Else( () => {
+
+											const basis = mat3( tangent, bitangent, normal ).toVar();
+											const neighborBasis = mat3( neighborTangent, cross( neighborNormal, neighborTangent ), neighborNormal ).toVar();
+
+											proposal.forEach( ( row, i ) => row.assign( mix( guide[ i ], reorientGuide( uint( i ), guide[ i ], ...neighborGuide, basis, neighborBasis ), share ) ) );
+
+										} );
+
+									} );
+
+								} );
+
+							} );
+
+						} );
+
+					}
+
 					Loop( { start: uint( 0 ), end: rays, type: 'uint', condition: '<' }, ( { i } ) => {
 
 						const seed = instanceIndex.mul( MAX_RAYS ).add( i ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
-						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
+						const xi = hash( seed ).toVar();
+						const pick = useGuide ? guideSample( ...proposal, guided, xi ).toVar() : vec3( xi.mul( 16 ).floor(), 1, xi.mul( 16 ).fract() ).toVar();
+						const ring = float( uint( pick.x ).shiftRight( 2 ) ), sector = float( uint( pick.x ).bitAnd( 3 ) ).toVar();
+						const u = ring.add( pick.z ).div( 4 ).toVar(), angle = sector.add( hash( seed.bitXor( uint( 0xA511E9B3 ) ) ) ).mul( Math.PI / 2 ).toVar();
 						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
 						const hit = trace( origin, direction ).toVar();
+						const radiance = vec3( 0 ).toVar();
 
 						If( hit.z.equal( 0 ), () => {
 
-							sum.addAssign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+							radiance.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
 
 						} ).Else( () => {
 
-							const shadingNormal = surfaceNormal( hit.xyz ).normalize().toVar();
+							const shadingNormal = surfaceNormal( hit.xyz ).xyz.normalize().toVar();
 							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
 							const point = origin.add( direction.mul( hit.w ) ).add( hitNormal.mul( 0.02 ) ).toVar();
 							const bounce = gatherBounce( point, hitNormal ).toVar();
@@ -801,29 +1138,56 @@
 
 							If( bounce.a.lessThan( HIT_COVERAGE ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inGrid( cellOf( point ) ) ), () => {
 
-								allocate( point, hitNormal, cellSize, vec4( 0 ) );
+								const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
+
+								If( candidate.lessThan( uint( CAPACITY ) ), () => {
+
+									const hit = candidate.mul( 2 ).add( HIT_BASE ).toVar();
+
+									light.element( hit ).assign( vec4( point, 0 ) );
+									light.element( hit.add( 1 ) ).assign( vec4( hitNormal, 0 ) );
+
+								} );
 
 							} );
-							const cosine = dot( hitNormal, sunDirectionNode ).toVar();
+							incoming.addAssign( directIrradiance( point, hitNormal ) );
 
-							If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
-
-								incoming.addAssign( sunIrradiance.mul( cosine ).mul( visibility( point, sunDirectionNode ) ) );
-
-							} );
-
-							sum.addAssign( surfaceAlbedo( hit.xyz ).mul( incoming ).div( Math.PI ) );
+							const emission = surfaceEmission( hit.xyz ).toVar();
+							const emits = emission.w.greaterThan( 1.5 ).or( emission.w.lessThan( 0.5 ).equal( hit.z.greaterThan( 0 ) ) );
+							const emitted = select( emits, emission.rgb.mul( emissiveBounce ), vec3( 0 ) );
+							radiance.assign( surfaceAlbedo( hit.xyz ).rgb.mul( incoming ).div( Math.PI ).add( emitted ) );
 
 						} );
 
+						sum.addAssign( radiance.div( pick.y ) );
+
+						if ( useGuide ) {
+
+							// The cell follows the raw radiance of its rays, and takes that of its first one.
+
+							const column = vec4( 0, 1, 2, 3 ).sub( sector ).abs().oneMinus().max( 0 ).toVar();
+
+							guide.forEach( ( cells, row ) => {
+
+								const blend = column.mul( select( ring.equal( row ), 1, 0 ) ).mul( select( cells.greaterThan( 0 ), vec4( GUIDE_BLEND ), vec4( 1 ) ) );
+								cells.assign( mix( cells, vec4( luminance( radiance ) ), blend ) );
+
+							} );
+
+						}
+
 					} );
+
+					if ( useGuide ) guide.forEach( ( cells, i ) => light.element( guideOut.add( i ) ).assign( cells ) );
 
 					light.element( state.add( 3 ) ).assign( vec4( sum.mul( Math.PI ).div( float( rays ) ), rays ) );
 
-				} )().compute( CAPACITY ).setName( 'Surfel Trace' );
+				} )().compute( CAPACITY ).setName( useGuide ? 'Surfel Trace Guided' : 'Surfel Trace Cosine' );
 
-				// Accumulate: first irradiance sharing, as in GIBS. The noisier a surfel is, the more its sample
-				// takes of the samples of the surfels around it, with the weights of the gather. Then the
+				const traceCosine = createTracePass( false ), traceGuided = createTracePass( true );
+
+				// Accumulate: first irradiance sharing, as in GIBS. While a surfel is new, its sample takes a part
+				// of the samples of the surfels around it, with the weights of the gather. Then the
 				// multi-scale mean estimator: the mean follows the samples slowly, and slower the noisier they
 				// are, unless the short mean leaves it by more than the noise for a while. Bright outliers are
 				// clamped. For its first frames a surfel takes their plain average
@@ -840,9 +1204,14 @@
 
 					const mean = light.element( state ).toVar(), short = light.element( state.add( 1 ) ).toVar(), spread = light.element( state.add( 2 ) ).toVar();
 					const count = mean.w, warmUp = select( count.lessThan( averageFrames ), count.add( 1 ).reciprocal(), 0 ).toVar();
-					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) );
-					const shared = gatherSamples( surfel.xyz, geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz );
-					const sample = mix( own.rgb, shared.rgb, select( count.lessThan( boostFrames ), boostShare, noise.mul( SHARE ).min( MAX_SHARE ) ) ).toVar();
+					const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
+					const sample = own.rgb.toVar();
+
+					If( count.lessThan( boostFrames ), () => {
+
+						sample.assign( mix( sample, gatherSamples( surfel.xyz, normal ).rgb, boostShare ) );
+
+					} );
 
 					If( count.greaterThanEqual( 16 ), () => {
 
@@ -875,7 +1244,15 @@
 
 				} )().compute( CAPACITY ).setName( 'Surfel Reset' );
 
+				const prepare = [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid ];
+				const cosinePasses = [ ...prepare, traceCosine, accumulate, spawnHits ];
+				const guidedPasses = [ ...prepare, traceGuided, accumulate, spawnHits ];
+				let guideBank = GUIDE_BASE;
+
 				simulate = () => {
+
+					updateLights();
+					emissiveBounce.value = params.emissiveBounce ? 1 : 0;
 
 					const { width, height } = lowDepth.value.image;
 
@@ -884,6 +1261,8 @@
 					boostShare.value = params.boostShare;
 					averageFrames.value = params.averageFrames;
 					maxFrames.value = params.maxFrames;
+					const guided = params.sampling !== 'Cosine';
+					guideShare.value = params.sampling === 'Guided + Sharing' ? params.guideShare : 0;
 
 					if ( surfelSize.value !== params.surfelSize ) {
 
@@ -911,7 +1290,11 @@
 
 						gridMin.value.copy( camera.position ).divideScalar( cellSize.value ).floor().subScalar( GRID / 2 ).multiplyScalar( cellSize.value );
 
-						renderer.compute( [ recycle, spawn, clearGrid, countGrid, allocateGrid, scatterGrid, tracePass, accumulate ] );
+						guideSource.value = guideBank;
+						if ( guideShare.value > 0 ) guideBank = guideBank === GUIDE_BASE ? GUIDE_BASE + GUIDE_SIZE : GUIDE_BASE;
+						guideTarget.value = guideBank;
+
+						renderer.compute( guided ? guidedPasses : cosinePasses );
 
 					}
 
@@ -1007,7 +1390,6 @@
 
 				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
 				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
-				sunIrradiance.value.copy( sun.color ).multiplyScalar( sun.intensity );
 				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
 
 				sky.sunPosition.value.copy( sunDirection );

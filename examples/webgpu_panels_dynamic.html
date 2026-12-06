@@ -82,11 +82,12 @@
 			// many rays over its hemisphere, squared, and a pixel blends the probes around it over this many frames,
 			// or over a few while the light changes
 
-			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBES = 65536, HISTORY = 20, CHANGE_HISTORY = 3;
+			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20, HISTORY = 20, CHANGE_HISTORY = 3;
+			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, finalGather: true, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, probeRayBudget: 1 << 18, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let sky, sun, cubeCamera, bounds;
@@ -191,6 +192,7 @@
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView );
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
+				gui.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
 				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
@@ -205,8 +207,7 @@
 
 			// Places the panels and captures the surface into their texels: the scene as world space triangles
 			// with the place of each vertex in the atlas, and per texel the position, the normal and the albedo.
-			// ponytail: panels are axis aligned and surfaces of a panel that overlap along its axis share texels, fit
-			// oriented panels to clusters of the surface for more
+			// Split connected surfaces where their projections would compete for the same atlas texels.
 
 			function createPanels( root ) {
 
@@ -341,36 +342,122 @@
 
 				}
 
-				const panels = new Map(), panelOf = new Int32Array( count / 3 ).fill( - 1 );
+				const components = new Map(), panelOf = new Int32Array( count / 3 ).fill( - 1 );
 
 				for ( let t = 0; t < count / 3; t ++ ) {
 
 					if ( facing[ t ] === - 1 ) continue;
 
-					const key = find( t ), axis = facing[ t ] >> 1, u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
+					const key = find( t );
 
-					if ( ! panels.has( key ) ) panels.set( key, { id: panels.size, u, v, minU: Infinity, minV: Infinity, maxU: - Infinity, maxV: - Infinity, x: 0, y: 0, width: 0, height: 0 } );
+					if ( ! components.has( key ) ) components.set( key, [] );
 
-					const panel = panels.get( key );
+					components.get( key ).push( t );
+
+				}
+
+				// Two projected triangles can share an edge. They can share a chart if an edge separates their interiors.
+
+				const separates = ( t, other, u, v, winding ) => {
 
 					for ( let k = 0; k < 3; k ++ ) {
 
-						const pu = positions[ ( t * 3 + k ) * 3 + u ], pv = positions[ ( t * 3 + k ) * 3 + v ];
+						const i = t * 9 + k * 3, j = t * 9 + ( ( k + 1 ) % 3 ) * 3;
+						const x = positions[ i + u ], y = positions[ i + v ];
+						const dx = positions[ j + u ] - x, dy = positions[ j + v ] - y;
 
-						panel.minU = Math.min( panel.minU, pu );
-						panel.maxU = Math.max( panel.maxU, pu );
-						panel.minV = Math.min( panel.minV, pv );
-						panel.maxV = Math.max( panel.maxV, pv );
+						let inside = false;
+
+						for ( let l = 0; l < 3; l ++ ) {
+
+							const offset = other * 9 + l * 3;
+							const side = dx * ( positions[ offset + v ] - y ) - dy * ( positions[ offset + u ] - x );
+
+							if ( side * winding > 0 ) {
+
+								inside = true;
+								break;
+
+							}
+
+						}
+
+						if ( ! inside ) return true;
 
 					}
 
-					panelOf[ t ] = panel.id;
+					return false;
+
+				};
+
+				const list = [];
+				const binSize = TEXEL * 4;
+
+				for ( const triangles of components.values() ) {
+
+					const direction = facing[ triangles[ 0 ] ], axis = direction >> 1, u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
+					const winding = direction % 2 === 1 ? 1 : - 1;
+					const charts = [], bins = new Map(), visited = new Set(), blocked = new Set();
+
+					for ( const t of triangles ) {
+
+						const i = t * 9;
+						const minU = Math.min( positions[ i + u ], positions[ i + 3 + u ], positions[ i + 6 + u ] );
+						const maxU = Math.max( positions[ i + u ], positions[ i + 3 + u ], positions[ i + 6 + u ] );
+						const minV = Math.min( positions[ i + v ], positions[ i + 3 + v ], positions[ i + 6 + v ] );
+						const maxV = Math.max( positions[ i + v ], positions[ i + 3 + v ], positions[ i + 6 + v ] );
+
+						visited.clear();
+						blocked.clear();
+
+						for ( let y = Math.floor( minV / binSize ); y <= Math.floor( maxV / binSize ); y ++ ) {
+
+							for ( let x = Math.floor( minU / binSize ); x <= Math.floor( maxU / binSize ); x ++ ) {
+
+								const key = `${ x },${ y }`;
+
+								if ( ! bins.has( key ) ) bins.set( key, [] );
+
+								const candidates = bins.get( key );
+
+								for ( const other of candidates ) {
+
+									const chart = panelOf[ other ];
+									if ( blocked.has( chart ) || visited.has( other ) ) continue;
+
+									visited.add( other );
+
+									if ( ! separates( t, other, u, v, winding ) && ! separates( other, t, u, v, winding ) ) blocked.add( chart );
+
+								}
+
+								candidates.push( t );
+
+							}
+
+						}
+
+						let panel = charts.find( ( chart ) => ! blocked.has( chart.id ) );
+
+						if ( panel === undefined ) {
+
+							panel = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0 };
+							list.push( panel );
+							charts.push( panel );
+
+						}
+
+						panel.minU = Math.min( panel.minU, minU );
+						panel.maxU = Math.max( panel.maxU, maxU );
+						panel.minV = Math.min( panel.minV, minV );
+						panel.maxV = Math.max( panel.maxV, maxV );
+						panelOf[ t ] = panel.id;
+
+					}
 
 				}
 
 				// Atlas: the panels on shelves, the tallest first, with an empty texel between them
-
-				const list = [ ...panels.values() ];
 
 				for ( const panel of list ) {
 
@@ -521,14 +608,19 @@
 				// irradiance with its count of updates, then the radiance that leaves the texel
 
 				const TEXELS = ATLAS * height;
+				const UPDATE_COUNT = Math.ceil( TEXELS / INTERVAL );
 
 				const surfaceAttribute = new THREE.StorageBufferAttribute( texels, 4 );
 				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
 				const radianceAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
 
+				const stagedAttribute = new THREE.StorageBufferAttribute( new Float32Array( UPDATE_COUNT * 8 ), 4 );
+
 				const surface = storage( surfaceAttribute, 'vec4' ).toReadOnly();
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
 				const radiance = storage( radianceAttribute, 'vec4' ), radianceRead = storage( radianceAttribute, 'vec4' ).toReadOnly();
+
+				const staged = storage( stagedAttribute, 'vec4' ), stagedRead = storage( stagedAttribute, 'vec4' ).toReadOnly();
 
 				const frame = uniform( 0 ), reset = uniform( false, 'bool' );
 
@@ -586,9 +678,11 @@
 				const skyTexture = cubeCamera.renderTarget.texture;
 				const sunDirectionNode = uniform( sunDirection );
 
+				const updateTexel = () => instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) );
+
 				const integrate = Fn( () => {
 
-					const texel = instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) ).toVar();
+					const texel = updateTexel().toVar();
 
 					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
 
@@ -632,7 +726,7 @@
 
 							If( dot( surface.element( hitTexel.mul( 3 ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
 
-								sum.addAssign( radiance.element( hitTexel ).rgb );
+								sum.addAssign( radianceRead.element( hitTexel ).rgb );
 
 							} );
 
@@ -653,7 +747,7 @@
 							const id = other.min( uint( TEXELS - 1 ) ).toVar();
 							const otherPosition = surface.element( id.mul( 3 ) ).toVar();
 							const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( 3 ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
-							const otherLight = light.element( id ).toVar();
+							const otherLight = lightRead.element( id ).toVar();
 
 							If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
 
@@ -673,14 +767,34 @@
 
 					// the mean of the samples, of the last few while the light changes
 
-					const mean = light.element( texel ).toVar();
+					const mean = lightRead.element( texel ).toVar();
 					const count = select( reset, mean.w.min( CHANGE_UPDATES ), mean.w ).toVar();
 					const irradiance = mix( mean.rgb, sample, count.add( 1 ).reciprocal() ).toVar();
 
-					light.element( texel ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
-					radiance.element( texel ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ), 1 ) );
+					const update = instanceIndex.mul( 2 );
 
-				} )().compute( Math.ceil( TEXELS / INTERVAL ) ).setName( 'Panel Light' );
+					staged.element( update ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
+					staged.element( update.add( 1 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ), 1 ) );
+
+				} )().compute( UPDATE_COUNT ).setName( 'Panel light' );
+
+				// Complete all cache reads before publishing the updates from this phase.
+
+				const publish = Fn( () => {
+
+					const texel = updateTexel().toVar();
+
+					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
+					If( surface.element( texel.mul( 3 ) ).w.equal( 0 ), () => Return() );
+
+					const update = instanceIndex.mul( 2 );
+
+					light.element( texel ).assign( stagedRead.element( update ) );
+					radiance.element( texel ).assign( stagedRead.element( update.add( 1 ) ) );
+
+				} )().compute( UPDATE_COUNT ).setName( 'Publish panel light' );
+
+				const updatePanels = [ integrate, publish ];
 
 				// Screen: the triangles are drawn with their place in the atlas, their panel and their distance to the
 				// camera, which finds the texels and the position of each pixel
@@ -762,11 +876,11 @@
 
 					const red = vec4( 0 ).toVar( 'red' ), green = vec4( 0 ).toVar( 'green' ), blue = vec4( 0 ).toVar( 'blue' );
 
-					Loop( PROBE_RAYS * PROBE_RAYS, ( { i } ) => {
+					Loop( RAYS_PER_PROBE, ( { i } ) => {
 
 						// a ray in each cell of the square that maps to the hemisphere, evenly
 
-						const seed = instanceIndex.mul( PROBE_RAYS * PROBE_RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+						const seed = instanceIndex.mul( RAYS_PER_PROBE ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
 						const u = hash( seed ).add( i.mod( PROBE_RAYS ) ).div( PROBE_RAYS ).toVar();
 						const angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).add( i.div( PROBE_RAYS ) ).mul( Math.PI * 2 / PROBE_RAYS ).toVar();
 						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.mul( u ).oneMinus().sqrt() ).add( normal.mul( u ) ).normalize().toVar();
@@ -797,7 +911,7 @@
 
 					} );
 
-					const scale = Math.PI * 2 / ( PROBE_RAYS * PROBE_RAYS );
+					const scale = Math.PI * 2 / ( RAYS_PER_PROBE );
 
 					probes.element( id ).assign( vec4( position, 1 ) );
 					probes.element( id.add( 1 ) ).assign( vec4( normal, 0 ) );
@@ -805,7 +919,7 @@
 					probes.element( id.add( 3 ) ).assign( green.mul( scale ) );
 					probes.element( id.add( 4 ) ).assign( blue.mul( scale ) );
 
-				} )().compute( MAX_PROBES ).setName( 'Panel Probes' );
+				} )().computeKernel().setName( 'Panel Probes' );
 
 				// Gather: a pixel takes the irradiance of the four probes around it that are of its plane, for
 				// its own normal. Where it has no probes it takes the irradiance of the four texels around it.
@@ -910,7 +1024,28 @@
 
 						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
 
-						renderer.compute( [ integrate, traceProbes ] );
+						renderer.compute( updatePanels );
+
+						if ( finalGather.value ) {
+
+							const limit = Math.floor( params.probeRayBudget / RAYS_PER_PROBE );
+							let tile = Math.max( 1, PROBE_TILE >> downsample.level, Math.ceil( Math.sqrt( width * height / limit ) ) );
+							let count = Math.ceil( width / tile ) * Math.ceil( height / tile );
+
+							while ( count > limit ) {
+
+								tile ++;
+								count = Math.ceil( width / tile ) * Math.ceil( height / tile );
+
+							}
+
+							probeTile.value = tile;
+							jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
+							probeJitter.value.set( ( jitter >>> 8 ) % tile, ( jitter >>> 16 ) % tile );
+
+							renderer.compute( traceProbes, count );
+
+						}
 
 						renderer.setRenderTarget( gatherTarget );
 						gatherMesh.render( renderer );
@@ -939,6 +1074,8 @@
 				const accumulated = temporalReproject( gathered, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
 				accumulated.clampIntensity.value = 0;
 
+				let previousGather = params.finalGather, previousBudget = params.probeRayBudget;
+
 				simulate = () => {
 
 					reset.value = frameCount < WARM_UP || changed > 0;
@@ -946,18 +1083,12 @@
 
 					frame.value = frameCount ++;
 
-					finalGather.value = params.finalGather;
-					accumulated.maxFrames.value = reset.value ? CHANGE_HISTORY : HISTORY;
+					const gatherChanged = previousGather !== params.finalGather || previousBudget !== params.probeRayBudget;
 
-					// the tiles of the probes keep their size on the screen
-
+					previousGather = finalGather.value = params.finalGather;
+					previousBudget = params.probeRayBudget;
+					accumulated.maxFrames.value = gatherChanged ? 1 : reset.value ? CHANGE_HISTORY : HISTORY;
 					downsample.level = params.downsample;
-					probeTile.value = Math.max( 1, PROBE_TILE >> params.downsample );
-
-					// another pixel of the tiles every frame
-
-					jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
-					probeJitter.value.set( ( jitter >>> 8 ) % probeTile.value, ( jitter >>> 16 ) % probeTile.value );
 
 					renderPipeline.render();
 

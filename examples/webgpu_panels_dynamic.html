@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, attribute, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, rtt, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+			import { Break, Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, bool, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, rtt, screenUV, select, sin, storage, texture, textureLoad, textureSize, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -84,13 +84,15 @@
 
 			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20, HISTORY = 20, CHANGE_HISTORY = 3;
 			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
+			const SURFACE_STRIDE = 4;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, finalGather: true, probeRayBudget: 1 << 18, exposure: 0.6, azimuth: 206, altitude: 72 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
-			let sky, sun, cubeCamera, bounds;
+			let sky, sun, cubeCamera, bounds, panelRoot, emitter, disposePanels;
+			const capturedMeshes = new Map();
 			let simulate, frameCount = 0, changed = 0;
 
 			const sunDirection = new THREE.Vector3();
@@ -163,7 +165,17 @@
 
 				} );
 
-				scene.add( gltf.scene );
+				panelRoot = gltf.scene;
+				scene.add( panelRoot );
+
+				emitter = new THREE.Mesh( new THREE.SphereGeometry( 0.55, 16, 12 ), new THREE.MeshStandardMaterial( {
+					color: 0x252525,
+					emissive: 0xff690a,
+					emissiveIntensity: 8
+				} ) );
+				emitter.position.set( - 7, 5, params.emitterOffset );
+				emitter.visible = params.emitter;
+				panelRoot.add( emitter );
 
 				bounds = new THREE.Box3().setFromObject( gltf.scene ).getBoundingSphere( new THREE.Sphere() );
 
@@ -178,13 +190,7 @@
 				sun.shadow.normalBias = bounds.radius * 0.004;
 				sun.target.position.copy( bounds.center );
 
-				status.textContent = 'Placing the panels...';
-
-				const panels = createPanels( gltf.scene );
-
-				setupPanels( panels );
-
-				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.used.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
+				updatePanels();
 
 				// GUI
 
@@ -193,15 +199,69 @@
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
 				gui.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
+				gui.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
+				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
+				gui.add( params, 'emitter' ).name( 'Emissive Demo' );
+				gui.add( params, 'emitterOffset', { Left: - 1.9, Center: 0, Right: 1.9 } ).name( 'Emitter Position' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
 				gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+				gui.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
 
 				setView();
 
 				window.addEventListener( 'resize', onWindowResize );
 
 				renderer.setAnimationLoop( animate );
+
+			}
+
+			const attributeVersion = ( attribute ) => attribute?.isInterleavedBufferAttribute ? attribute.data.version : attribute?.version;
+
+			// World-space geometry, atlas coordinates, and the BVH must be refreshed together.
+			// Changing the geometry also invalidates the accumulated light and screen history.
+
+			function updatePanels() {
+
+				panelRoot.updateWorldMatrix( true, true );
+
+				let dirty = false, count = 0;
+
+				panelRoot.traverseVisible( ( mesh ) => {
+
+					if ( ! mesh.isMesh ) return;
+
+					count ++;
+
+					const geometry = mesh.geometry;
+					const position = geometry.getAttribute( 'position' );
+					const normal = geometry.getAttribute( 'normal' );
+					const uv = geometry.getAttribute( 'uv' );
+					const index = geometry.getIndex();
+					const previous = capturedMeshes.get( mesh );
+
+					if ( previous === undefined || previous.geometry !== geometry || previous.material !== mesh.material ||
+						! previous.matrix.equals( mesh.matrixWorld ) ||
+						previous.position !== position || previous.positionVersion !== attributeVersion( position ) ||
+						previous.normal !== normal || previous.normalVersion !== attributeVersion( normal ) ||
+						previous.uv !== uv || previous.uvVersion !== attributeVersion( uv ) ||
+						previous.index !== index || previous.indexVersion !== attributeVersion( index ) ) {
+
+						dirty = true;
+
+					}
+
+				} );
+
+				if ( ! dirty && count === capturedMeshes.size ) return;
+
+				const panels = createPanels( panelRoot );
+
+				disposePanels?.();
+				disposePanels = setupPanels( panels );
+				frameCount = 0;
+
+				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.used.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
 
 			}
 
@@ -212,35 +272,58 @@
 			function createPanels( root ) {
 
 				const samplers = new Map();
-				const color = new THREE.Color();
+				const albedo = new THREE.Color(), emission = new THREE.Color();
 
-				// ponytail: a 32 pixel copy of the map and no alpha test
+				// The atlas samples small CPU copies of the base color and emissive maps.
+
+				const size = 32;
+				const coordinate = new THREE.Vector2();
+
+				const sampleMap = ( map ) => {
+
+					if ( ! map?.image ) return null;
+
+					const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+					context.drawImage( map.image, 0, 0, size, size );
+					const data = context.getImageData( 0, 0, size, size ).data;
+
+					if ( map.matrixAutoUpdate ) map.updateMatrix();
+
+					return ( u, v, color ) => {
+
+						coordinate.set( u, v );
+						map.transformUv( coordinate );
+						const x = Math.min( size - 1, Math.floor( coordinate.x * size ) );
+						const y = Math.min( size - 1, Math.floor( coordinate.y * size ) );
+						const texel = ( y * size + x ) * 4;
+						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, map.colorSpace );
+
+					};
+
+				};
 
 				const samplerOf = ( material ) => {
 
 					if ( samplers.has( material ) ) return samplers.get( material );
 
-					const size = 32;
-
-					let data = null;
-
-					if ( material.map !== null && material.map.image ) {
-
-						const context = new OffscreenCanvas( size, size ).getContext( '2d' );
-
-						context.drawImage( material.map.image, 0, 0, size, size );
-						data = context.getImageData( 0, 0, size, size ).data;
-
-					}
+					const baseMap = sampleMap( material.map );
+					const emissiveMap = sampleMap( material.emissiveMap );
 
 					const sampler = ( u, v ) => {
 
-						if ( data === null ) return color.copy( material.color );
+						if ( baseMap !== null ) baseMap( u, v, albedo ).multiply( material.color );
+						else albedo.copy( material.color );
 
-						const x = Math.floor( ( u - Math.floor( u ) ) * size ), y = Math.floor( ( v - Math.floor( v ) ) * size );
-						const texel = ( Math.min( y, size - 1 ) * size + Math.min( x, size - 1 ) ) * 4;
+						emission.setRGB( 0, 0, 0 );
 
-						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, THREE.SRGBColorSpace ).multiply( material.color );
+						if ( material.emissive !== undefined ) {
+
+							if ( emissiveMap !== null ) emissiveMap( u, v, emission ).multiply( material.emissive );
+							else emission.copy( material.emissive );
+
+							emission.multiplyScalar( material.emissiveIntensity );
+
+						}
 
 					};
 
@@ -256,8 +339,8 @@
 
 				let count = 0;
 
-				root.updateMatrixWorld( true );
-				root.traverse( ( object ) => {
+				capturedMeshes.clear();
+				root.traverseVisible( ( object ) => {
 
 					if ( object.isMesh ) {
 
@@ -278,6 +361,12 @@
 
 					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
 					const uv = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
+					capturedMeshes.set( mesh, {
+						geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld.clone(),
+						position, positionVersion: attributeVersion( position ), normal, normalVersion: attributeVersion( normal ),
+						uv, uvVersion: attributeVersion( uv ), index, indexVersion: attributeVersion( index )
+					} );
+
 					const sampler = samplerOf( mesh.material );
 					const vertices = index !== null ? index.count : position.count;
 
@@ -505,7 +594,7 @@
 				// Capture: the triangles are rasterized into the atlas. A texel that a triangle only touches takes the
 				// closest point of it, so the texels along the borders of a panel are filled as well
 
-				const texels = new Float32Array( ATLAS * height * 12 ), inside = new Uint8Array( ATLAS * height );
+				const texels = new Float32Array( ATLAS * height * SURFACE_STRIDE * 4 ), inside = new Uint8Array( ATLAS * height );
 				const weights = [ 0, 0, 0 ];
 
 				let used = 0;
@@ -536,7 +625,7 @@
 							weights[ 0 ] = 1 - weights[ 1 ] - weights[ 2 ];
 
 							const covered = weights[ 0 ] >= 0 && weights[ 1 ] >= 0 && weights[ 2 ] >= 0;
-							const texel = py * ATLAS + px;
+							const texel = py * ATLAS + px, surfaceOffset = texel * SURFACE_STRIDE * 4;
 
 							if ( covered === false ) {
 
@@ -554,7 +643,7 @@
 
 							}
 
-							if ( texels[ texel * 12 + 3 ] === 0 ) used ++;
+							if ( texels[ surfaceOffset + 3 ] === 0 ) used ++;
 
 							inside[ texel ] = covered ? 1 : 0;
 
@@ -572,17 +661,18 @@
 
 							}
 
-							const albedo = materials[ t ]( u, v );
+							materials[ t ]( u, v );
 
-							a.toArray( texels, texel * 12 );
-							b.normalize().toArray( texels, texel * 12 + 4 );
+							a.toArray( texels, surfaceOffset );
+							b.normalize().toArray( texels, surfaceOffset + 4 );
 
 							// the bounces converge with an albedo below one
 
-							texels[ texel * 12 + 3 ] = 1;
-							texels[ texel * 12 + 8 ] = Math.min( albedo.r, 0.9 );
-							texels[ texel * 12 + 9 ] = Math.min( albedo.g, 0.9 );
-							texels[ texel * 12 + 10 ] = Math.min( albedo.b, 0.9 );
+							texels[ surfaceOffset + 3 ] = 1;
+							texels[ surfaceOffset + 8 ] = Math.min( albedo.r, 0.9 );
+							texels[ surfaceOffset + 9 ] = Math.min( albedo.g, 0.9 );
+							texels[ surfaceOffset + 10 ] = Math.min( albedo.b, 0.9 );
+							emission.toArray( texels, surfaceOffset + 12 );
 
 						}
 
@@ -604,15 +694,25 @@
 
 			function setupPanels( { geometry, bvh, texels, height } ) {
 
-				// Surface cache: per texel the position, the normal and the albedo, then the mean of the indirect
-				// irradiance with its count of updates, then the radiance that leaves the texel
+				// Each texel stores its surface properties, accumulated indirect irradiance, and outgoing radiance.
 
 				const TEXELS = ATLAS * height;
 				const UPDATE_COUNT = Math.ceil( TEXELS / INTERVAL );
 
 				const surfaceAttribute = new THREE.StorageBufferAttribute( texels, 4 );
 				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
-				const radianceAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 4 ), 4 );
+				const initialRadiance = new Float32Array( TEXELS * 4 );
+
+				for ( let i = 0; i < TEXELS; i ++ ) {
+
+					const start = i * SURFACE_STRIDE * 4 + 12;
+					initialRadiance[ i * 4 ] = texels[ start ];
+					initialRadiance[ i * 4 + 1 ] = texels[ start + 1 ];
+					initialRadiance[ i * 4 + 2 ] = texels[ start + 2 ];
+
+				}
+
+				const radianceAttribute = new THREE.StorageBufferAttribute( initialRadiance, 4 );
 
 				const stagedAttribute = new THREE.StorageBufferAttribute( new Float32Array( UPDATE_COUNT * 8 ), 4 );
 
@@ -686,12 +786,12 @@
 
 					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
 
-					const position = surface.element( texel.mul( 3 ) ).toVar();
+					const position = surface.element( texel.mul( SURFACE_STRIDE ) ).toVar();
 
 					If( position.w.equal( 0 ), () => Return() );
 
-					const normal = surface.element( texel.mul( 3 ).add( 1 ) ).xyz.toVar();
-					const albedo = surface.element( texel.mul( 3 ).add( 2 ) ).rgb;
+					const normal = surface.element( texel.mul( SURFACE_STRIDE ).add( 1 ) ).xyz.toVar();
+					const albedo = surface.element( texel.mul( SURFACE_STRIDE ).add( 2 ) ).rgb;
 					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
 					const bitangent = cross( normal, tangent ).toVar();
 					const origin = position.xyz.add( normal.mul( 0.02 ) ).toVar();
@@ -724,7 +824,7 @@
 
 							const hitTexel = texelOf( hit.xy ).toVar();
 
-							If( dot( surface.element( hitTexel.mul( 3 ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
+							If( dot( surface.element( hitTexel.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
 
 								sum.addAssign( radianceRead.element( hitTexel ).rgb );
 
@@ -745,8 +845,8 @@
 						for ( const other of [ texel.add( step ), texel.sub( step ) ] ) {
 
 							const id = other.min( uint( TEXELS - 1 ) ).toVar();
-							const otherPosition = surface.element( id.mul( 3 ) ).toVar();
-							const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( 3 ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
+							const otherPosition = surface.element( id.mul( SURFACE_STRIDE ) ).toVar();
+							const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
 							const otherLight = lightRead.element( id ).toVar();
 
 							If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
@@ -774,7 +874,7 @@
 					const update = instanceIndex.mul( 2 );
 
 					staged.element( update ).assign( vec4( irradiance, count.add( 1 ).min( MAX_UPDATES ) ) );
-					staged.element( update.add( 1 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ), 1 ) );
+					staged.element( update.add( 1 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ).add( surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), 1 ) );
 
 				} )().compute( UPDATE_COUNT ).setName( 'Panel light' );
 
@@ -785,7 +885,7 @@
 					const texel = updateTexel().toVar();
 
 					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
-					If( surface.element( texel.mul( 3 ) ).w.equal( 0 ), () => Return() );
+					If( surface.element( texel.mul( SURFACE_STRIDE ) ).w.equal( 0 ), () => Return() );
 
 					const update = instanceIndex.mul( 2 );
 
@@ -800,7 +900,8 @@
 				// camera, which finds the texels and the position of each pixel
 
 				const lookupScene = new THREE.Scene();
-				lookupScene.add( new THREE.Mesh( geometry, new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } ) ) );
+				const lookupMaterial = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } );
+				lookupScene.add( new THREE.Mesh( geometry, lookupMaterial ) );
 
 				const prePass = pass( lookupScene, camera, { samples: 0 } );
 				prePass.name = 'Panel Lookup';
@@ -826,7 +927,7 @@
 				const downsample = depthAwareDownsample( prePassDepth, { lookup: prePassLookup, normal: prePass.getTextureNode( 'normal' ), velocity: prePass.getTextureNode( 'velocity' ) } );
 				const downsampleDepth = downsample.getTextureNode( 'depth' ), downsampleLookup = downsample.getTextureNode( 'lookup' );
 
-				const lookupTexture = texture( downsampleLookup.value );
+				const lookupTexture = texture( downsampleLookup.value ), screenLookupTexture = texture( prePassLookup.value );
 
 				const screenSize = uniform( new THREE.Vector2( 1, 1 ) ), probeJitter = uniform( new THREE.Vector2() );
 
@@ -835,37 +936,158 @@
 				const probeTile = uniform( PROBE_TILE / 2 );
 				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
 				const cameraPosition = uniform( camera.position );
+				const cameraView = uniform( camera.matrixWorldInverse ), projection = uniform( camera.projectionMatrix );
+				const adaptive = uniform( params.adaptiveProbes, 'bool' ), useScreenTraces = uniform( params.screenTraces, 'bool' );
 
 				// the world position of a pixel from its distance to the camera
 
 				const worldPosition = ( coordinate, distance ) => cameraPosition.add( cameraWorld.mul( vec4( getViewPosition( coordinate, 0.5, projectionInverse ).normalize(), 0 ) ).xyz.mul( distance ) );
 
-				// Probes: one pixel of each tile, another every frame, traces rays over its hemisphere and keeps
-				// what they see as spherical harmonics of two bands, per channel, behind its position and normal
+				const surfaceNormal = ( place ) => surface.element( texelOf( place.xy ).mul( SURFACE_STRIDE ).add( 1 ) ).xyz;
+				const validPlace = ( place ) => place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
 
-				const probeAttribute = new THREE.StorageBufferAttribute( new Float32Array( MAX_PROBES * 20 ), 4 );
+				// Check short, front-to-back depth crossings first. An off-screen, back-facing, or
+				// poorly aligned crossing falls through to the full scene BVH.
+
+				const traceScreen = Fn( ( [ origin, direction ] ) => {
+
+					const dimensions = textureSize( screenLookupTexture ).toVar();
+					const hit = vec3( 0 ).toVar();
+					const inFront = bool( false ).toVar();
+
+					Loop( 9, ( { i } ) => {
+
+						const distance = float( i.add( 1 ) ).pow2().mul( 0.025 ).toVar();
+						const point = origin.add( direction.mul( distance ) ).toVar();
+						const clip = projection.mul( cameraView.mul( vec4( point, 1 ) ) ).toVar();
+
+						If( clip.w.lessThanEqual( 0 ), () => Break() );
+
+						const coordinate = clip.xy.div( clip.w ).mul( vec2( 0.5, - 0.5 ) ).add( 0.5 ).toVar();
+
+						If( coordinate.x.lessThan( 0 ).or( coordinate.y.lessThan( 0 ) ).or( coordinate.x.greaterThanEqual( 1 ) ).or( coordinate.y.greaterThanEqual( 1 ) ), () => Break() );
+
+						const pixel = ivec2( coordinate.mul( vec2( dimensions ) ) ).toVar();
+						const place = textureLoad( screenLookupTexture, pixel ).toVar();
+
+						If( validPlace( place ), () => {
+
+							const depthDelta = point.distance( cameraPosition ).sub( place.w ).toVar();
+
+							If( inFront.and( depthDelta.greaterThanEqual( 0 ) ), () => {
+
+								const surfacePoint = worldPosition( vec2( pixel ).add( 0.5 ).div( vec2( dimensions ) ), place.w ).toVar();
+								const offset = surfacePoint.sub( origin ).toVar();
+								const along = dot( offset, direction ).toVar();
+								const tolerance = place.w.mul( 0.001 ).add( 0.02 ).toVar();
+
+								If( depthDelta.lessThan( tolerance.add( 0.05 ) ).and( along.greaterThan( 0.05 ) )
+									.and( offset.sub( direction.mul( along ) ).length().lessThan( tolerance ) )
+									.and( dot( surfaceNormal( place ), direction ).lessThan( - 0.1 ) ), () => {
+
+									hit.assign( vec3( place.xy, along ) );
+
+								} );
+
+								Break();
+
+							} );
+
+							inFront.assign( depthDelta.lessThan( 0 ) );
+
+						} ).Else( () => {
+
+							inFront.assign( false );
+
+						} );
+
+					} );
+
+					return hit;
+
+				} );
+
+				// Every tile retains a primary probe. When a tile crosses a depth or normal
+				// discontinuity, a second probe can use the remaining global budget.
+
+				const probeAttribute = new THREE.StorageBufferAttribute( new Float32Array( MAX_PROBES * 2 * 20 ), 4 );
 				const probes = storage( probeAttribute, 'vec4' ), probesRead = storage( probeAttribute, 'vec4' ).toReadOnly();
+				const detailCounter = new THREE.StorageBufferAttribute( new Uint32Array( 1 ), 1 );
+				const probeCounters = storage( detailCounter, 'uint' ).toAtomic();
+				const detailCount = probeCounters.element( 0 );
+				const detailLimit = uniform( 0, 'uint' );
+				const clearDetailCount = Fn( () => {
+
+					atomicStore( detailCount, uint( 0 ) );
+
+				} )().compute( 1 ).setName( 'Clear Detail Probe Count' );
 
 				const probeGrid = () => ivec2( screenSize.add( probeTile ).sub( 1 ).div( probeTile ) );
 
 				const traceProbes = Fn( () => {
 
-					const grid = probeGrid().toVar();
-					const tile = ivec2( int( instanceIndex ).mod( grid.x ), int( instanceIndex ).div( grid.x ) ).toVar();
+					const grid = probeGrid().toVar(), count = uint( grid.x.mul( grid.y ) ).toVar();
+					const tileIndex = instanceIndex.mod( count ).toVar(), detail = instanceIndex.greaterThanEqual( count ).toVar();
+					const tile = ivec2( int( tileIndex ).mod( grid.x ), int( tileIndex ).div( grid.x ) ).toVar();
+					const firstPixel = tile.mul( int( probeTile ) ).toVar();
+					const lastPixel = ivec2( screenSize ).sub( 1 ).toVar();
 
-					If( tile.y.greaterThanEqual( grid.y ), () => Return() );
+					If( instanceIndex.greaterThanEqual( count.mul( select( adaptive, 2, 1 ) ) ), () => Return() );
 
 					const id = instanceIndex.mul( 5 ).toVar();
-					const pixel = tile.mul( int( probeTile ) ).add( ivec2( probeJitter ) ).min( ivec2( screenSize ).sub( 1 ) ).toVar();
+					const pixel = firstPixel.add( ivec2( probeJitter ) ).min( lastPixel ).toVar();
 					const place = textureLoad( lookupTexture, pixel ).toVar();
 
 					probes.element( id ).assign( vec4( 0 ) );
 
-					If( place.w.equal( 0 ).or( place.x.lessThan( 0 ) ), () => Return() );
+					If( detail, () => {
 
-					const normal = surface.element( texelOf( place.xy ).mul( 3 ).add( 1 ) ).xyz.toVar();
+						const primary = place.toVar();
+						const primaryPosition = worldPosition( vec2( pixel ).add( 0.5 ).div( screenSize ), primary.w ).toVar();
+						const primaryNormal = vec3( 0 ).toVar();
 
-					// a texel that no triangle was captured into has no normal
+						If( validPlace( primary ), () => {
+
+							primaryNormal.assign( surfaceNormal( primary ) );
+
+						} );
+						const best = float( 1 ).toVar();
+
+						for ( const corner of [[ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ]] ) {
+
+							const tap = firstPixel.add( ivec2( vec2( ...corner ).mul( probeTile.sub( 1 ) ) ) ).min( lastPixel ).toVar();
+							const candidate = textureLoad( lookupTexture, tap ).toVar();
+
+							If( validPlace( candidate ), () => {
+
+								const candidateNormal = surfaceNormal( candidate ).toVar();
+								const position = worldPosition( vec2( tap ).add( 0.5 ).div( screenSize ), candidate.w );
+								const plane = dot( position.sub( primaryPosition ), primaryNormal ).abs().div( primary.w.mul( 0.025 ).max( 0.08 ) );
+								const angle = dot( primaryNormal, candidateNormal ).oneMinus().mul( 4 );
+								const score = select( validPlace( primary ), plane.max( angle ), 2 ).toVar();
+
+								If( score.greaterThan( best ).and( dot( candidateNormal, candidateNormal ).greaterThan( 0.5 ) ), () => {
+
+									best.assign( score );
+									pixel.assign( tap );
+									place.assign( candidate );
+
+								} );
+
+							} );
+
+						}
+
+						If( best.lessThanEqual( 1 ), () => Return() );
+
+						const slot = atomicAdd( detailCount, uint( 1 ) ).toVar();
+						If( slot.greaterThanEqual( detailLimit ), () => Return() );
+
+					} );
+
+					If( validPlace( place ).not(), () => Return() );
+
+					const normal = surfaceNormal( place ).toVar();
 
 					If( dot( normal, normal ).lessThan( 0.5 ), () => Return() );
 
@@ -884,7 +1106,20 @@
 						const u = hash( seed ).add( i.mod( PROBE_RAYS ) ).div( PROBE_RAYS ).toVar();
 						const angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).add( i.div( PROBE_RAYS ) ).mul( Math.PI * 2 / PROBE_RAYS ).toVar();
 						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.mul( u ).oneMinus().sqrt() ).add( normal.mul( u ) ).normalize().toVar();
-						const hit = trace( origin, direction ).toVar();
+						const hit = vec3( 0 ).toVar();
+
+						If( useScreenTraces, () => {
+
+							hit.assign( traceScreen( origin, direction ) );
+
+						} );
+
+						If( hit.z.equal( 0 ), () => {
+
+							hit.assign( trace( origin, direction ) );
+
+						} );
+
 						const seen = vec3( 0, 0, 0 ).toVar( 'seen' );
 
 						If( hit.z.equal( 0 ), () => {
@@ -895,7 +1130,7 @@
 
 							const hitTexel = texelOf( hit.xy ).toVar();
 
-							If( dot( surface.element( hitTexel.mul( 3 ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
+							If( dot( surface.element( hitTexel.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
 
 								seen.assign( radianceRead.element( hitTexel ).rgb );
 
@@ -939,7 +1174,7 @@
 					If( place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) ), () => {
 
 						const position = worldPosition( uv(), place.w ).toVar();
-						const normal = surface.element( texelOf( place.xy ).mul( 3 ).add( 1 ) ).xyz.toVar();
+						const normal = surface.element( texelOf( place.xy ).mul( SURFACE_STRIDE ).add( 1 ) ).xyz.toVar();
 
 						// the texels
 
@@ -971,18 +1206,38 @@
 
 								const x = i & 1, y = i >> 1;
 								const tile = ivec2( cell.floor() ).add( ivec2( x, y ) ).clamp( ivec2( 0 ), grid.sub( 1 ) ).toVar();
-								const id = uint( tile.y.mul( grid.x ).add( tile.x ) ).mul( 5 ).toVar();
-								const probe = probesRead.element( id ).toVar();
-								const plane = dot( probe.xyz.sub( position ), normal ).div( tolerance );
-								const facing = dot( probesRead.element( id.add( 1 ) ).xyz, normal ).max( 0 ).pow2().pow2();
-								const weight = ( x === 1 ? cell.x.fract() : cell.x.fract().oneMinus() ).mul( y === 1 ? cell.y.fract() : cell.y.fract().oneMinus() ).add( 1e-3 ).mul( probe.w ).mul( facing ).mul( plane.mul( plane ).negate().exp() ).toVar();
+								const primaryId = uint( tile.y.mul( grid.x ).add( tile.x ) ).mul( 5 ).toVar();
+								const blend = ( x === 1 ? cell.x.fract() : cell.x.fract().oneMinus() ).mul( y === 1 ? cell.y.fract() : cell.y.fract().oneMinus() ).add( 1e-3 ).toVar();
+								const gatherProbe = ( id ) => {
 
-								// the irradiance of the bands for the normal of the pixel
+									const probe = probesRead.element( id ).toVar();
+									const plane = dot( probe.xyz.sub( position ), normal ).div( tolerance );
+									const facing = dot( probesRead.element( id.add( 1 ) ).xyz, normal ).max( 0 ).pow2().pow2();
+									const weight = blend.mul( probe.w ).mul( facing ).mul( plane.mul( plane ).negate().exp() ).toVar();
 
-								const band = vec4( Math.PI * 0.282095, normal.mul( Math.PI * 2 / 3 * 0.488603 ) ).toVar();
-								const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 );
+									// Evaluate the two irradiance bands for the receiving normal.
 
-								sum.addAssign( vec4( light.mul( weight ), weight ) );
+									const band = vec4( Math.PI * 0.282095, normal.mul( Math.PI * 2 / 3 * 0.488603 ) ).toVar();
+									const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 );
+
+									return vec4( light.mul( weight ), weight );
+
+								};
+
+								const contribution = gatherProbe( primaryId ).toVar();
+
+								If( adaptive, () => {
+
+									const detail = gatherProbe( primaryId.add( uint( grid.x.mul( grid.y ) ).mul( 5 ) ) ).toVar();
+									If( detail.w.greaterThan( contribution.w ), () => {
+
+										contribution.assign( detail );
+
+									} );
+
+								} );
+
+								sum.addAssign( contribution );
 
 							}
 
@@ -1029,10 +1284,11 @@
 						if ( finalGather.value ) {
 
 							const limit = Math.floor( params.probeRayBudget / RAYS_PER_PROBE );
-							let tile = Math.max( 1, PROBE_TILE >> downsample.level, Math.ceil( Math.sqrt( width * height / limit ) ) );
+							const primaryLimit = adaptive.value ? Math.floor( limit * 0.75 ) : limit;
+							let tile = Math.max( 1, PROBE_TILE >> downsample.level, Math.ceil( Math.sqrt( width * height / primaryLimit ) ) );
 							let count = Math.ceil( width / tile ) * Math.ceil( height / tile );
 
-							while ( count > limit ) {
+							while ( count > primaryLimit ) {
 
 								tile ++;
 								count = Math.ceil( width / tile ) * Math.ceil( height / tile );
@@ -1043,7 +1299,14 @@
 							jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
 							probeJitter.value.set( ( jitter >>> 8 ) % tile, ( jitter >>> 16 ) % tile );
 
-							renderer.compute( traceProbes, count );
+							if ( adaptive.value ) {
+
+								detailLimit.value = limit - count;
+								renderer.compute( clearDetailCount );
+
+							}
+
+							renderer.compute( traceProbes, adaptive.value ? count * 2 : count );
 
 						}
 
@@ -1083,10 +1346,12 @@
 
 					frame.value = frameCount ++;
 
-					const gatherChanged = previousGather !== params.finalGather || previousBudget !== params.probeRayBudget;
+					const gatherChanged = previousGather !== params.finalGather || previousBudget !== params.probeRayBudget || adaptive.value !== params.adaptiveProbes || useScreenTraces.value !== params.screenTraces;
 
 					previousGather = finalGather.value = params.finalGather;
 					previousBudget = params.probeRayBudget;
+					adaptive.value = params.adaptiveProbes;
+					useScreenTraces.value = params.screenTraces;
 					accumulated.maxFrames.value = gatherChanged ? 1 : reset.value ? CHANGE_HISTORY : HISTORY;
 					downsample.level = params.downsample;
 
@@ -1101,9 +1366,11 @@
 
 				const place = prePassLookup.sample( screenUV );
 				const covered = place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
-				const gather = rtt( jointBilateralUpsample( accumulated.getTextureNode(), downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
+				const upsample = rtt( jointBilateralUpsample( accumulated.getTextureNode(), downsampleDepth, prePassDepth, camera ).sample( screenUV ) );
+				const gather = upsample.sample( screenUV );
 
-				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
+				const aoNode = ao( prePassDepth, null, camera );
+				const occlusion = aoNode.getTextureNode().sample( screenUV ).r;
 				const amount = gather.a.mul( giAmount );
 
 				const beauty = pass( scene, camera );
@@ -1120,8 +1387,16 @@
 
 				const outputs = [ vec4( gather.rgb.div( Math.PI ), 1 ), vec4( cache, 1 ), vec4( tint, 1 ) ];
 
-				renderPipeline = new THREE.RenderPipeline( renderer );
-				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
+				const pipeline = renderPipeline = new THREE.RenderPipeline( renderer );
+				pipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
+
+				return () => {
+
+					for ( const resource of [ pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
+						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updatePanels, traceProbes,
+						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter ] ) resource.dispose();
+
+				};
 
 			}
 
@@ -1183,6 +1458,9 @@
 
 				renderer.toneMappingExposure = params.exposure;
 
+				emitter.visible = params.emitter;
+				emitter.position.z = params.emitterOffset;
+				updatePanels();
 				simulate();
 
 			}

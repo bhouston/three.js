@@ -36,11 +36,12 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, rtt, textureSize, vec2, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
@@ -198,12 +199,11 @@
 
 				} );
 
-				const upsample = ( node, size ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera, { size } ).sample( screenUV ) ).sample( screenUV );
+				const upsample = ( node ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
 
 				// gi
 
 				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera );
-				giPass.velocityNode = downsample.getTextureNode( 'velocity' );
 				giPass.continuous = true;
 
 				// the sky lights the scene through the cones that leave the volume, the sun disc is left to the light
@@ -219,10 +219,18 @@
 				giPass.volume.environment = skyTarget.texture;
 				giPass.giIntensity.value = 1.5;
 
-				// the GI in rgb and the AO in alpha, upsampled along the depth
+				// the GI in rgb and the AO in alpha, accumulated over time and upsampled along the depth
 
-				const traced = sample( ( uv ) => vec4( giPass.getGINode().sample( uv ).rgb, giPass.getAONode().sample( uv ).r ) );
-				const upsampled = upsample( traced, vec2( textureSize( giPass.getGINode() ) ) );
+				const accumulate = ( node ) => {
+
+					const temporalReprojectNode = temporalReproject( node, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
+					temporalReprojectNode.maxFrames.value = 10;
+
+					return temporalReprojectNode.getTextureNode();
+
+				};
+
+				const upsampled = upsample( accumulate( giPass.getGINode() ) );
 
 				const ao = upsampled.a.toInspector( 'VXGI.AO' );
 				const gi = upsampled.rgb.toInspector( 'VXGI.GI' );

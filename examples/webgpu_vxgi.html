@@ -36,11 +36,12 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, roughness, rtt, textureSize, vec2, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, roughness, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -120,14 +121,13 @@
 
 				} );
 
-				const upsample = ( node, size ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera, { size } ).sample( screenUV ) ).sample( screenUV );
+				const upsample = ( node ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
 
 				// gi
 
 				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera, 80 );
 				giPass.continuous = true;
 				giPass.roughnessNode = downsample.getTextureNode( 'roughness' );
-				giPass.velocityNode = downsample.getTextureNode( 'velocity' );
 
 				// the box is small and seen from outside, so the clipmap stays centered on it
 
@@ -135,14 +135,22 @@
 				giPass.volume.levelCount = 3;
 				giPass.volume.center = new THREE.Vector3( 0, 7.5, 0 );
 
-				// the GI in rgb and the AO in alpha, upsampled along the depth
+				// the GI in rgb and the AO in alpha, accumulated over time and upsampled along the depth
 
-				const traced = sample( ( uv ) => vec4( giPass.getGINode().sample( uv ).rgb, giPass.getAONode().sample( uv ).r ) );
-				const upsampled = upsample( traced, vec2( textureSize( giPass.getGINode() ) ) );
+				const accumulate = ( node ) => {
+
+					const temporalReprojectNode = temporalReproject( node, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
+					temporalReprojectNode.maxFrames.value = 10;
+
+					return temporalReprojectNode.getTextureNode();
+
+				};
+
+				const upsampled = upsample( accumulate( giPass.getGINode() ) );
 
 				const ao = upsampled.a.toInspector( 'VXGI.AO' );
 				const gi = upsampled.rgb.toInspector( 'VXGI.GI' );
-				const specular = upsample( giPass.getSpecularNode() ).rgb.toInspector( 'VXGI.Specular' );
+				const specular = upsample( accumulate( giPass.getSpecularNode() ) ).rgb.toInspector( 'VXGI.Specular' );
 
 				// scene pass: AO, indirect irradiance and glossy reflections are injected into the materials' lighting
 

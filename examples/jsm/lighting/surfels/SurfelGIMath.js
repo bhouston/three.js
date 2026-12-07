@@ -1,4 +1,4 @@
-import { cross, dot, float, ivec3, max, min, select, uint, vec3, wgslFn } from 'three/tsl';
+import { cross, dot, float, int, ivec3, max, min, select, uint, vec3, wgslFn } from 'three/tsl';
 
 export function createSurfelGrid( size, cellSize, center, cascades ) {
 
@@ -14,7 +14,9 @@ export function createSurfelGrid( size, cellSize, center, cascades ) {
 	const cellOf = ( position, level ) => ivec3( position.sub( center ).div( widthAt( level ) ).floor() ).add( size / 2 );
 	const inGrid = ( cell ) => min( cell.x, min( cell.y, cell.z ) ).greaterThanEqual( 0 ).and( maxAxis( cell ).lessThan( size ) );
 
-	return { maxAxis, widthAt, levelOf, cellOf, inGrid };
+	const cellIndex = ( cell, level ) => uint( cell.x.add( cell.y.mul( size ), cell.z.mul( size * size ), int( level ).mul( size ** 3 ) ) ).mul( 2 );
+
+	return { maxAxis, widthAt, levelOf, cellOf, inGrid, cellIndex };
 
 }
 
@@ -49,6 +51,8 @@ export const spotAttenuation = wgslFn( /* wgsl */ `
 
 	}
 ` );
+
+export const luminance = ( color ) => dot( color, vec3( 0.299, 0.587, 0.114 ) );
 
 export const weightOf = ( offset, distance, normal, surfelNormal, radius ) => {
 

@@ -50,7 +50,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Break, Fn, If, Loop, Return, all, array, atomicAdd, atomicExchange, atomicLoad, atomicMax, atomicStore, atomicSub, bool, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, sin, smoothstep, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, atomicAdd, atomicLoad, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, storage, texture, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -63,6 +63,13 @@
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+
+			import { createSurfelGrid, getSurfelSpawnCount, sampleHitMap, spotAttenuation } from './jsm/lighting/surfels/SurfelGIMath.js';
+
+			import { createSurfelDispatchArgs, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn, createSurfelHitSpawn } from './jsm/lighting/surfels/SurfelGIPool.js';
+			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelGICache.js';
+
+			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelGITrace.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -90,25 +97,12 @@
 			// A tile of 16 by 16 pixels spawns at most one surfel per frame, where the coverage is below the
 			// threshold. Surfels above the upper coverage are thinned out
 
-			const TILE = 16, MAX_TILES = 65536;
+			const TILE = 16;
 			const SPAWN_COVERAGE = 1, SPAWN_CHANCE = 0.25, MAX_COVERAGE = 6;
 
 			// A ray that hits a surface with less coverage than this may spawn a surfel there, of the largest size
 
 			const HIT_COVERAGE = 0.1, HIT_CHANCE = 0.02;
-
-			// The radius of a surfel is in proportion to its distance, between that of this distance and the size of a cell
-
-			const MIN_DISTANCE = 5;
-
-			// A surfel fades into the image between these frames of its life
-
-			const FADE_START = 4, FADE_END = 32;
-
-			// A surfel asks for rays by its noise, more while it is new and fewer while it is off screen, and
-			// gets its share of the rays of a frame, at most this many
-
-			const MAX_RAYS = 16, OFFSCREEN_SHARE = 1 / 8;
 
 			// The most frames a surfel can count
 
@@ -117,17 +111,10 @@
 			// Light storage holds irradiance history, guides, ray-hit candidates and the depth moments.
 			// Keeping them together fits the storage binding limit of the trace pass.
 
-			const LIGHT = 5, GUIDE_ROWS = 16, GUIDE = GUIDE_ROWS / 2;
 			const GUIDE_BASE = CAPACITY * LIGHT, GUIDE_SIZE = CAPACITY * GUIDE;
 			const HIT_BASE = GUIDE_BASE + 2 * GUIDE_SIZE;
-			const DEPTH_BINS = 4, DEPTH_ROWS = DEPTH_BINS * 2, DEPTH_BANK_SIZE = CAPACITY * DEPTH_ROWS;
+			const DEPTH_BANK_SIZE = CAPACITY * DEPTH_ROWS;
 			const DEPTH_BASE = HIT_BASE + CAPACITY * 2;
-			const RAY_BIAS = 0.02;
-
-			// The guide partitions the hemisphere into equal cosine-weighted bins.
-			// Keep a cosine component so the estimator continues to explore all directions.
-
-			const GUIDE_UNIFORM = 0.25, GUIDE_BLEND = 0.2, GUIDE_FRAMES = 16;
 
 			// The part of its guide that a surfel takes per frame from one surfel around it
 
@@ -612,318 +599,23 @@
 				const dispatchArgs = new THREE.IndirectStorageBufferAttribute( new Uint32Array( [ 0, 1, 1 ] ), 3 );
 				const hitDispatchArgs = new THREE.IndirectStorageBufferAttribute( new Uint32Array( [ 0, 1, 1 ] ), 3 );
 				const highWater = storage( new THREE.StorageBufferAttribute( new Uint32Array( 1 ), 1 ), 'uint' ).toAtomic().element( 0 );
-				const makeDispatchArgs = ( attribute, count ) => {
-
-					const args = storage( attribute, 'uint' );
-					return Fn( () => args.element( 0 ).assign( count().add( 63 ).div( 64 ) ) )().compute( 1 ).setName( 'Surfel Dispatch Size' );
-
-				};
-
-				const dispatchSurfels = makeDispatchArgs( dispatchArgs, () => atomicLoad( highWater ) );
-				const dispatchHits = makeDispatchArgs( hitDispatchArgs, () => uint( atomicLoad( hitCount ) ).min( CAPACITY ) );
+				const dispatchSurfels = createSurfelDispatchArgs( dispatchArgs, () => atomicLoad( highWater ) );
+				const dispatchHits = createSurfelDispatchArgs( hitDispatchArgs, () => uint( atomicLoad( hitCount ) ).min( CAPACITY ) );
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
 				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
+				const { allocate, release, reset } = createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity: CAPACITY,
+					frame, guideRows: GUIDE, guideBase: GUIDE_BASE, guideSize: GUIDE_SIZE, depthBase: DEPTH_BASE, depthBankSize: DEPTH_BANK_SIZE } );
 				const guideSource = uniform( GUIDE_BASE, 'uint' ), guideTarget = uniform( GUIDE_BASE, 'uint' ), guideShare = uniform( GUIDE_SHARE );
 				const depthSource = uniform( DEPTH_BASE, 'uint' ), depthTarget = uniform( DEPTH_BASE, 'uint' );
 				const useVisibility = uniform( params.visibility, 'bool' );
 
-				const maxAxis = ( value ) => max( value.x, max( value.y, value.z ) );
-				const widthAt = ( level ) => cellSize.mul( float( level ).exp2() );
-				const levelOf = ( position ) => {
-
-					const distance = maxAxis( position.sub( gridCenter ).abs() );
-					return select( cascades, uint( distance.greaterThanEqual( 8 ) ).add( uint( distance.greaterThanEqual( 16 ) ), uint( distance.greaterThanEqual( 32 ) ) ), uint( 2 ) );
-
-				};
-
-				const cellOf = ( position, level ) => ivec3( position.sub( gridCenter ).div( widthAt( level ) ).floor() ).add( GRID / 2 );
-				const cellIndex = ( cell, level ) => uint( cell.x.add( cell.y.mul( GRID ), cell.z.mul( GRID * GRID ), int( level ).mul( LEVEL_CELLS ) ) ).mul( 2 );
-				const inGrid = ( cell ) => min( cell.x, min( cell.y, cell.z ) ).greaterThanEqual( 0 ).and( maxAxis( cell ).lessThan( GRID ) );
+				const coordinates = createSurfelGrid( GRID, cellSize, gridCenter, cascades );
+				const { widthAt, levelOf, cellOf, inGrid, cellIndex } = coordinates;
 				const inCache = ( position ) => inGrid( cellOf( position, levelOf( position ) ) );
-				const radiusAt = ( position, distance ) => distance.max( MIN_DISTANCE ).mul( surfelSize ).min( widthAt( levelOf( position ) ) );
 
-				// Rebuild cell lists from the surfels whose spheres meet each cascade's shell.
-				// The inner cascade spans eight units on each side. Adjacent lists overlap
-				// wherever a surfel straddles a boundary, so either lookup can find it.
+				const { clearGrid, countGrid, allocateGrid, scatterGrid } = createSurfelGridPasses( { grid, gridCenter, cascades, tightGrid, geometryRead, hitCount, coordinates, size: GRID, levels: LEVELS, listSize: LIST } );
 
-				const eachCell = ( callback ) => {
-
-					const surfel = geometryRead.element( instanceIndex.mul( 2 ) ).toVar();
-
-					If( surfel.w.greaterThan( 0 ), () => {
-
-						const relative = surfel.xyz.sub( gridCenter ).abs().toVar();
-						const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz;
-						const near = maxAxis( relative.sub( surfel.w ) ), far = maxAxis( relative.add( surfel.w ) );
-						Loop( { start: uint( 0 ), end: uint( LEVELS ), type: 'uint', name: 'level', condition: '<' }, ( { level } ) => {
-
-							const width = widthAt( level );
-							const extent = width.mul( GRID / 2 );
-							// With cascades disabled the middle grid provides uniform coverage.
-							If( select( cascades, near.lessThanEqual( extent ).and( level.equal( 0 ).or( far.greaterThanEqual( extent.mul( 0.5 ) ) ) ), level.equal( 2 ) ), () => {
-
-								const low = cellOf( surfel.xyz.sub( surfel.w ), level ).max( ivec3( 0 ) ).toVar();
-								const high = cellOf( surfel.xyz.add( surfel.w ), level ).min( ivec3( GRID - 1 ) ).toVar();
-
-								Loop( { start: low.z, end: high.z, type: 'int', condition: '<=' }, { start: low.y, end: high.y, type: 'int', condition: '<=' }, { start: low.x, end: high.x, type: 'int', condition: '<=' }, ( { i, j, k } ) => {
-
-									const cell = ivec3( k, j, i ).toVar();
-									const center = vec3( cell ).sub( GRID / 2 - 0.5 ).mul( width ).add( gridCenter );
-									const fromCenter = surfel.xyz.sub( center );
-									const outside = fromCenter.sub( fromCenter.clamp( width.mul( - 0.5 ), width.mul( 0.5 ) ) ).toVar();
-									const radius = surfel.w;
-									// Reject by sphere distance or by separation from the gather's normal slab.
-									const halfSpan = dot( normal.abs(), vec3( width.mul( 0.5 ) ) );
-									const overlap = dot( outside, outside ).lessThanEqual( radius.mul( radius ) )
-										.and( dot( fromCenter, normal ).abs().lessThanEqual( halfSpan.add( radius.mul( 0.5 ) ) ) );
-
-									If( tightGrid.not().or( overlap ), () => callback( cellIndex( cell, level ).toVar() ) );
-
-								} );
-
-							} );
-
-						} );
-
-					} );
-
-				};
-
-				const clearGrid = Fn( () => {
-
-					atomicStore( grid.element( instanceIndex.mul( 2 ).add( 1 ) ), uint( 0 ) );
-
-					If( instanceIndex.equal( uint( 0 ) ), () => {
-
-						atomicStore( grid.element( uint( CURSOR ) ), uint( 0 ) );
-						atomicStore( hitCount, int( 0 ) );
-
-					} );
-
-				} )().compute( CELLS ).setName( 'Surfel Grid Clear' );
-
-				const countGrid = Fn( () => {
-
-					eachCell( ( cell ) => atomicAdd( grid.element( cell.add( 1 ) ), uint( 1 ) ) );
-
-				} )().computeKernel().setName( 'Surfel Grid Count' );
-
-				// The lists are handed out in any order, which needs no prefix sum. The count is zeroed and
-				// counted up again as the cursor of the scatter
-
-				const allocateGrid = Fn( () => {
-
-					const cell = instanceIndex.mul( 2 );
-					const count = atomicExchange( grid.element( cell.add( 1 ) ), uint( 0 ) );
-
-					atomicStore( grid.element( cell ), atomicAdd( grid.element( uint( CURSOR ) ), count ) );
-
-				} )().compute( CELLS ).setName( 'Surfel Grid Allocate' );
-
-				const scatterGrid = Fn( () => {
-
-					eachCell( ( cell ) => {
-
-						const slot = atomicLoad( grid.element( cell ) ).add( atomicAdd( grid.element( cell.add( 1 ) ), uint( 1 ) ) ).toVar();
-
-						If( slot.lessThan( uint( LIST ) ), () => {
-
-							atomicStore( grid.element( slot.add( LIST_BASE ) ), instanceIndex );
-
-						} );
-
-					} );
-
-				} )().computeKernel().setName( 'Surfel Grid Scatter' );
-
-				// Gather: the weighted mean of the light of the surfels of the cell of a point, with the sum of the
-				// weights, the coverage, in alpha. A surfel fades out towards its radius, away from its plane
-				// and with the angle between the normals
-
-				// The irradiance is normalized, and a surfel counts for less until it has averaged 32 frames. The
-				// samples of a frame are gathered the same way, by their rays
-
-				const weightOf = ( offset, distance, normal, surfelNormal, radius ) => {
-
-					const falloff = distance.mul( distance ).oneMinus().pow2();
-					const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
-					const plane = dot( offset, surfelNormal ).abs().div( radius ).mul( 2 ).oneMinus().max( 0 );
-
-					return falloff.mul( facing ).mul( plane );
-
-				};
-
-				const tangentOf = ( normal ) => cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize();
-
-				// Depth keeps a separate 4×4 hemisphere map in world units. A zero
-				// first moment marks an unobserved direction.
-
-				const depthCoordinates = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelDepthCoordinates( direction: vec3f, normal: vec3f, tangent: vec3f ) -> vec2f {
-
-						let height = clamp( dot( direction, normal ), 0.0, 1.0 );
-						let x = dot( direction, tangent );
-						let y = dot( direction, cross( normal, tangent ) );
-						let angle = fract( atan2( y, x ) / 6.283185307179586 + 1.0 );
-						return vec2f( min( 4.0 * ( 1.0 - height * height ), 3.99999 ), angle * 4.0 );
-
-					}
-				`;
-
-				const momentVisibility = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelMomentVisibility( moments: vec4f, distance: f32, fallback: f32 ) -> f32 {
-
-						// Hamburger moment shadow mapping (Peters and Klein, 2015).
-						// Normalize by RMS depth before factoring the moment matrix.
-						let scale = max( sqrt( moments.y ), 0.001 );
-						let powers = vec4f( scale, scale * scale, pow( scale, 3.0 ), pow( scale, 4.0 ) );
-						let m = moments / powers;
-						let z = distance / scale;
-						let variance = m.y - m.x * m.x;
-						if ( variance < 0.001 || m.w <= 0.0 ) { return fallback; }
-
-						let crossTerm = m.z - m.x * m.y;
-						let residual = m.w - m.y * m.y - crossTerm * crossTerm / variance;
-						if ( residual < 0.001 ) { return fallback; }
-
-						// LDLᵀ solve for the quadratic with the two remaining support points.
-						let l = crossTerm / variance;
-						let c2 = ( z * z - m.y - l * ( z - m.x ) ) / residual;
-						let c1 = ( z - m.x ) / variance - l * c2;
-						let c0 = 1.0 - m.x * c1 - m.y * c2;
-						let discriminant = c1 * c1 - 4.0 * c2 * c0;
-						if ( abs( c2 ) < 1e-5 || discriminant <= 0.0 ) { return fallback; }
-
-						let center = -c1 / ( 2.0 * c2 );
-						let radius = sqrt( discriminant ) / abs( 2.0 * c2 );
-						let a = center - radius;
-						let b = center + radius;
-						if ( z <= a ) { return 1.0; }
-						if ( z <= b ) {
-
-							let bound = ( z * b - m.x * ( z + b ) + m.y ) / max( 1e-5, ( b - a ) * ( z - a ) );
-							return 1.0 - clamp( bound, 0.0, 1.0 );
-
-						}
-
-						let bound = ( a * b - m.x * ( a + b ) + m.y ) / max( 1e-5, ( z - a ) * ( z - b ) );
-						return clamp( bound, 0.0, 1.0 );
-
-					}
-				`;
-
-				const depthWeight = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelDepthWeight( rows: array<vec4f, 4>, higher: array<vec4f, 4>, coordinate: vec2f, distance: f32, filtered: bool, useHigher: bool ) -> f32 {
-
-						let point = vec2u( coordinate );
-						var moments = vec4f( unpack2x16float( bitcast<u32>( rows[ point.x ][ point.y ] ) ), 0.0, 0.0 );
-						if ( useHigher ) { moments = vec4f( moments.xy, unpack2x16float( bitcast<u32>( higher[ point.x ][ point.y ] ) ) ); }
-
-						if ( filtered ) {
-
-							let cell = coordinate - 0.5;
-							let base = vec2i( floor( cell ) );
-							let f = fract( cell );
-							var sum = vec4f( 0.0 );
-							var coverage = 0.0;
-
-							for ( var x = 0; x < 2; x++ ) {
-								for ( var y = 0; y < 2; y++ ) {
-
-									let row = clamp( base.x + x, 0, 3 );
-									let col = ( base.y + y + 4 ) % 4;
-									var value = vec4f( unpack2x16float( bitcast<u32>( rows[ row ][ col ] ) ), 0.0, 0.0 );
-									if ( useHigher ) { value = vec4f( value.xy, unpack2x16float( bitcast<u32>( higher[ row ][ col ] ) ) ); }
-									let weight = select( 1.0 - f.x, f.x, x == 1 ) * select( 1.0 - f.y, f.y, y == 1 );
-
-									if ( value.x > 0.0 ) {
-
-										sum += weight * value;
-										coverage += weight;
-
-									}
-
-								}
-							}
-
-							moments = sum / max( coverage, 1e-6 );
-
-						}
-
-						if ( moments.x == 0.0 ) { return 1.0; }
-
-						let excess = max( 0.0, distance - moments.x );
-						let variance = max( moments.y - moments.x * moments.x, 0.00005 );
-						var visible = variance / ( variance + excess * excess );
-						if ( useHigher ) { visible = ${ momentVisibility }( moments, distance, visible ); }
-						return smoothstep( 0.2, 1.0, visible );
-
-					}
-				`;
-
-				const createGather = ( geometry, light, depthBank, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
-
-					const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
-					const level = levelOf( position ).toVar(), cell = cellOf( position, level ).toVar();
-
-					If( inGrid( cell ), () => {
-
-						const index = cellIndex( cell, level ).toVar();
-						const start = gridRead.element( index ).toVar();
-						const end = start.add( gridRead.element( index.add( 1 ) ) ).min( uint( LIST ) );
-
-						Loop( { start, end, type: 'uint', condition: '<' }, ( { i } ) => {
-
-							const index = gridRead.element( i.add( LIST_BASE ) ).toVar(), id = index.mul( 2 ).toVar();
-							const surfel = geometry.element( id ).toVar();
-							const offset = position.sub( surfel.xyz ).toVar();
-							const distance = offset.length().div( surfel.w ).toVar();
-
-							If( distance.lessThan( 1 ), () => {
-
-								const surfelNormal = geometry.element( id.add( 1 ) ).xyz.toVar();
-								const weight = weightOf( offset, distance, normal, surfelNormal, surfel.w ).toVar();
-
-								If( useVisibility.and( weight.greaterThan( 0 ) ), () => {
-
-									const fromOrigin = offset.sub( surfelNormal.mul( RAY_BIAS ) ).toVar();
-									const range = fromOrigin.length().max( 1e-5 ).toVar();
-									const coordinate = depthCoordinates( fromOrigin.div( range ), surfelNormal, tangentOf( surfelNormal ) ).toVar();
-									const start = index.mul( DEPTH_ROWS ).add( depthBank ).toVar();
-									const rows = array( Array.from( { length: DEPTH_BINS }, ( _, row ) => light.element( start.add( row ) ) ) );
-									const higher = array( 'vec4', DEPTH_BINS ).toVar();
-									If( fourMoments, () => {
-
-										for ( let i = 0; i < DEPTH_BINS; i ++ ) higher.element( uint( i ) ).assign( light.element( start.add( DEPTH_BINS + i ) ) );
-
-									} );
-									weight.mulAssign( depthWeight( rows, higher, coordinate, range.sub( 0.01 ), filterDepth, fourMoments ) );
-
-								} );
-
-								const irradiance = light.element( index.mul( LIGHT ).add( slot ) );
-								const confidence = weight.mul( confidenceOf( irradiance.w ) );
-
-								result.addAssign( vec4( irradiance.rgb.mul( confidence ), confidence ) );
-								coverage.addAssign( weight );
-
-								// what is shown fades a surfel in over its first frames, the simulation does not
-
-								if ( shown !== undefined ) shown.addAssign( vec4( irradiance.rgb, 1 ).mul( weight.mul( irradiance.w.smoothstep( FADE_START, FADE_END ) ) ) );
-
-							} );
-
-						} );
-
-					} );
-
-					return vec4( result.rgb.div( result.a.max( 1e-4 ) ), coverage );
-
-				} );
-
+				const createGather = createSurfelGather( { gridRead, coordinates, listSize: LIST, listBase: LIST_BASE, useVisibility, filterDepth, fourMoments } );
 				const gather = createGather( geometryRead, lightRead, depthTarget );
 
 				// G-buffer: depth and world normal, downsampled to the resolution of the gather
@@ -989,27 +681,7 @@
 				const tileSize = uniform( TILE / 2, 'int' );
 
 				const movedBounds = storage( regions, 'vec4' ).toReadOnly();
-				const inMovedRegion = Fn( ( [ point, radius ] ) => {
-
-					const hit = bool( false ).toVar();
-
-					Loop( { start: uint( 0 ), end: regionCount, type: 'uint', condition: '<' }, ( { i } ) => {
-
-						const low = movedBounds.element( i.mul( 2 ) ).xyz.sub( radius );
-						const high = movedBounds.element( i.mul( 2 ).add( 1 ) ).xyz.add( radius );
-
-						If( all( point.greaterThanEqual( low ) ).and( all( point.lessThanEqual( high ) ) ), () => {
-
-							hit.assign( true );
-							Break();
-
-						} );
-
-					} );
-
-					return hit;
-
-				} );
+				const inMovedRegion = createSurfelRegionTest( movedBounds, regionCount );
 
 				const random = ( salt ) => hash( instanceIndex.add( uint( frame ).mul( 7919 ) ).add( salt * 104729 ) );
 
@@ -1017,159 +689,20 @@
 				// When the pool is nearly full, also reclaim surfels that have been off screen for a while.
 				// A surfel on screen follows the radius that fits its distance.
 
-				const recycle = Fn( () => {
-
-					const surfel = geometry.element( instanceIndex.mul( 2 ) ).toVar();
-
-					If( surfel.w.lessThanEqual( 0 ), () => Return() );
-
-					const lastSeen = geometry.element( instanceIndex.mul( 2 ).add( 1 ) ).w.toVar();
-					const view = previousView.mul( vec4( surfel.xyz, 1 ) ).toVar();
-					const clip = previousProjection.mul( view ).toVar();
-					const coordinate = vec2( clip.x, clip.y.negate() ).div( clip.w ).mul( 0.5 ).add( 0.5 ).toVar();
-					const chance = float( 0 ).toVar();
-
-					If( clip.w.greaterThan( 0 ).and( max( coordinate.x.sub( 0.5 ).abs(), coordinate.y.sub( 0.5 ).abs() ).lessThan( 0.5 ) ), () => {
-
-						const texel = ivec2( coordinate.mul( lowSize ) ).toVar();
-						const sceneZ = getViewPosition( coordinate, textureLoad( lowDepthTexture, texel ).r, previousProjectionInverse ).z;
-
-						If( sceneZ.sub( view.z ).abs().lessThan( surfel.w.add( view.z.abs().mul( 0.02 ) ) ), () => {
-
-							const young = lightRead.element( instanceIndex.mul( LIGHT ) ).w.lessThan( 64 );
-
-							lastSeen.assign( frame );
-							surfel.w.assign( mix( surfel.w, radiusAt( surfel.xyz, view.z.negate() ), 0.05 ) );
-							chance.assign( select( textureLoad( coverageTexture, texel ).a.greaterThan( MAX_COVERAGE ), select( young, 0.1, 0.005 ), 0 ) );
-
-						} );
-
-					} );
-
-					const used = float( atomicLoad( freeTop ) ).div( CAPACITY ).oneMinus();
-
-					chance.addAssign( select( frame.sub( lastSeen ).greaterThan( 120 ), used.smoothstep( 0.75, 1 ).mul( 0.02 ), 0 ) );
-
-					If( inMovedRegion( surfel.xyz, surfel.w ).or( inCache( surfel.xyz ).not() ).or( random( 1 ).lessThan( chance ) ), () => {
-
-						geometry.element( instanceIndex.mul( 2 ) ).assign( vec4( 0 ) );
-						atomicStore( pool.element( atomicAdd( freeTop, int( 1 ) ) ), int( instanceIndex ) );
-
-					} ).Else( () => {
-
-						geometry.element( instanceIndex.mul( 2 ) ).w.assign( surfel.w );
-						geometry.element( instanceIndex.mul( 2 ).add( 1 ) ).w.assign( lastSeen );
-
-					} );
-
-				} )().computeKernel().setName( 'Surfel Recycle' );
-
-				// Takes a free surfel off the stack, if there is one, and writes it
-
-				const allocate = ( position, normal, radius, irradiance ) => {
-
-					const top = atomicSub( freeTop, int( 1 ) ).toVar();
-
-					If( top.greaterThan( 0 ), () => {
-
-						const index = uint( atomicLoad( pool.element( top.sub( 1 ) ) ) ).toVar();
-						const id = index.mul( 2 ).toVar(), state = index.mul( LIGHT ).toVar();
-						atomicMax( highWater, index.add( 1 ) );
-
-						geometry.element( id ).assign( vec4( position, radius ) );
-						geometry.element( id.add( 1 ) ).assign( vec4( normal, frame ) );
-						light.element( state ).assign( irradiance );
-						light.element( state.add( 1 ) ).assign( vec4( irradiance.rgb, 1 ) );
-
-						light.element( state.add( 2 ) ).assign( vec4( 0 ) );
-						light.element( state.add( 3 ) ).assign( vec4( 0 ) );
-						light.element( state.add( 4 ) ).assign( vec4( irradiance.w, 0, 0, 0 ) );
-
-						const guide = index.mul( GUIDE ).add( GUIDE_BASE ).toVar();
-
-						for ( let i = 0; i < GUIDE; i ++ ) {
-
-							light.element( guide.add( i ) ).assign( vec4( 0 ) );
-							light.element( guide.add( GUIDE_SIZE + i ) ).assign( vec4( 0 ) );
-
-						}
-
-						for ( let i = 0; i < DEPTH_ROWS; i ++ ) {
-
-							const row = index.mul( DEPTH_ROWS ).add( DEPTH_BASE + i );
-							light.element( row ).assign( vec4( 0 ) );
-							light.element( row.add( DEPTH_BANK_SIZE ) ).assign( vec4( 0 ) );
-
-						}
-
-					} ).Else( () => {
-
-						atomicAdd( freeTop, int( 1 ) );
-
-					} );
-
-				};
+				const recycle = createSurfelRecycle( { geometry, lightRead, freeTop, capacity: CAPACITY, release,
+					frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
+					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE } );
 
 				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
 				// a radius in proportion to its distance. It starts with the light that is gathered there
 
-				const spawn = Fn( () => {
-
-					const tiles = ivec2( lowSize ).add( tileSize ).sub( 1 ).div( tileSize ).toVar();
-					const tile = ivec2( int( instanceIndex ).mod( tiles.x ), int( instanceIndex ).div( tiles.x ) ).toVar();
-
-					If( tile.y.greaterThanEqual( tiles.y ), () => Return() );
-
-					const best = ivec2( 0 ).toVar(), coverage = float( SPAWN_COVERAGE ).toVar(), bestDepth = float( 1 ).toVar();
-
-					Loop( { start: int( 0 ), end: tileSize.mul( tileSize ), type: 'int', condition: '<' }, ( { i } ) => {
-
-						const texel = tile.mul( tileSize ).add( ivec2( i.mod( tileSize ), i.div( tileSize ) ) ).toVar();
-
-						If( texel.x.lessThan( int( lowSize.x ) ).and( texel.y.lessThan( int( lowSize.y ) ) ), () => {
-
-							const depth = textureLoad( lowDepthTexture, texel ).r.toVar();
-							const texelCoverage = textureLoad( coverageTexture, texel ).a.toVar();
-
-							If( depth.lessThan( 1 ).and( texelCoverage.lessThan( coverage ) ), () => {
-
-								best.assign( texel );
-								coverage.assign( texelCoverage );
-								bestDepth.assign( depth );
-
-							} );
-
-						} );
-
-					} );
-
-					If( bestDepth.greaterThanEqual( 1 ).or( random( 2 ).greaterThan( SPAWN_CHANCE ) ), () => Return() );
-
-					const coordinate = vec2( best ).add( 0.5 ).div( lowSize );
-					const position = previousWorld.mul( vec4( getViewPosition( coordinate, bestDepth, previousProjectionInverse ), 1 ) ).xyz.toVar();
-
-					// The previous frame's G-buffer can still contain a moved surface.
-					If( inCache( position ).not().or( inMovedRegion( position, float( 0 ) ) ), () => Return() );
-
-					const normal = unpackRGBToNormal( textureLoad( lowNormalTexture, best ).rgb ).normalize();
-					const gathered = textureLoad( coverageTexture, best ).toVar();
-
-					allocate( position, normal, radiusAt( position, position.distance( cameraPosition ) ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
-
-				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
+				const spawn = createSurfelScreenSpawn( { tileSize, lowSize, lowDepthTexture, lowNormalTexture, coverageTexture, previousWorld,
+					previousProjectionInverse, inCache, inMovedRegion, random, allocate, cameraPosition, surfelSize, widthAt, levelOf,
+					spawnCoverage: SPAWN_COVERAGE, spawnChance: SPAWN_CHANCE } );
 
 				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
 
-				const spawnHits = Fn( () => {
-
-					If( instanceIndex.greaterThanEqual( uint( atomicLoad( hitCount ) ) ), () => Return() );
-
-					const hit = instanceIndex.mul( 2 ).add( HIT_BASE ).toVar();
-
-					const position = light.element( hit ).xyz.toVar();
-					allocate( position, light.element( hit.add( 1 ) ).xyz, widthAt( levelOf( position ) ), vec4( 0 ) );
-
-				} )().computeKernel().setName( 'Surfel Spawn Hits' );
+				const spawnHits = createSurfelHitSpawn( { hitCount, hitBase: HIT_BASE, light, allocate, widthAt, levelOf } );
 
 				// Trace: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
 				// by visible lights and by the surfels around it, which adds a bounce per frame.
@@ -1192,7 +725,6 @@
 					}
 				`;
 
-				// Return the sampled material and world normal together, so we traverse once per ray.
 				const traceDepth = wgslTagFn/* wgsl */`
 					// fn
 					fn surfelTraceDepth( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
@@ -1208,35 +740,7 @@
 					}
 				`;
 
-				const wrapHitUV = wgslTagFn/* wgsl */`
-					// fn
-					fn wrapSurfelHitUV( value: f32, mode: u32 ) -> f32 {
-
-						if ( mode == 1u ) { return fract( value ); }
-						if ( mode == 2u ) { return 1.0 - abs( 2.0 * fract( value * 0.5 ) - 1.0 ); }
-						return clamp( value, 0.0, 1.0 );
-
-					}
-				`;
-
-				const sampleHitMap = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelHitMap( maps: texture_2d_array<f32>, mapSampler: sampler, coordinate: vec2f, info: f32 ) -> vec3f {
-
-						let packed = u32( round( info ) );
-						let layer = packed / 18u;
-						if ( layer == 0u ) { return vec3f( 1.0 ); }
-
-						let mode = packed % 18u;
-						let x = ${ wrapHitUV }( coordinate.x, mode % 3u );
-						let y = ${ wrapHitUV }( coordinate.y, mode / 3u % 3u );
-						let dimensions = vec2f( textureDimensions( maps ) );
-						let uv = ( vec2f( x, select( y, 1.0 - y, mode >= 9u ) ) * ( dimensions - 2.0 ) + 1.0 ) / dimensions;
-						return textureSampleLevel( maps, mapSampler, uv, i32( layer ), 0.0 ).rgb;
-
-					}
-				`;
-
+				// Return the sampled material and world normal together, so we traverse once per ray.
 				const trace = wgslTagFn/* wgsl */`
 					// fn
 					fn surfelTrace( origin: vec3f, direction: vec3f, maps: texture_2d_array<f32>, mapSampler: sampler, useMaps: bool ) -> mat4x4f {
@@ -1351,7 +855,7 @@
 
 								const angles = lightArray.element( index.add( 3 ) ).toVar();
 								const cosine = dot( settings.xyz, direction.negate() );
-								attenuation.mulAssign( smoothstep( angles.x, angles.y.max( angles.x.add( 1e-6 ) ), cosine ) );
+								attenuation.mulAssign( spotAttenuation( angles.x, angles.y, cosine ) );
 
 							} );
 
@@ -1371,413 +875,38 @@
 
 				} );
 
-				// Each vec4 holds four consecutive sectors. Sample the mixture of
-				// learned and cosine weights and return its density relative to cosine.
-
-				const unpackGuide = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelUnpackGuide( pair: vec4f, odd: bool ) -> vec4f {
-
-						let packed = select( pair.xy, pair.zw, odd );
-						return vec4f( unpack2x16float( bitcast<u32>( packed.x ) ), unpack2x16float( bitcast<u32>( packed.y ) ) );
-
-					}
-				`;
-
-				const packGuide = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelPackGuide( even: vec4f, odd: vec4f ) -> vec4f {
-
-						let a = min( even, vec4f( 65504.0 ) );
-						let b = min( odd, vec4f( 65504.0 ) );
-						return bitcast<vec4f>( vec4u( pack2x16float( a.xy ), pack2x16float( a.zw ), pack2x16float( b.xy ), pack2x16float( b.zw ) ) );
-
-					}
-				`;
-
-				const readGuide = ( light, offset ) => {
-
-					const rows = array( 'vec4', GUIDE_ROWS ).toVar();
-					Loop( { start: uint( 0 ), end: guideResolution.mul( guideResolution ).div( 8 ), type: 'uint', condition: '<', name: 'guidePair' }, ( { guidePair } ) => {
-
-						const packed = light.element( offset.add( guidePair ) ).toVar();
-						rows.element( guidePair.mul( 2 ) ).assign( unpackGuide( packed, bool( false ) ) );
-						rows.element( guidePair.mul( 2 ).add( 1 ) ).assign( unpackGuide( packed, bool( true ) ) );
-
-					} );
-					return rows;
-
-				};
-
-				const guideSample = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelGuideSample( guide: array<vec4f, 16>, resolution: u32, amount: f32, xi: f32 ) -> vec3f {
-
-						let count = resolution * resolution;
-						let rows = count / 4u;
-						let size = f32( count );
-						var weights: array<f32, 16>;
-						var total = 0.0;
-
-						for ( var row = 0u; row < rows; row++ ) {
-
-							weights[ row ] = dot( guide[ row ], vec4f( 1.0 ) );
-							total += weights[ row ];
-
-						}
-
-						let guided = select( 0.0, amount, total > 0.0 );
-						let uniformWeight = ( 1.0 - guided ) / size;
-						let scale = guided / max( total, 1e-20 );
-						var remaining = xi;
-						var row = 0u;
-
-						for ( ; row + 1u < rows; row++ ) {
-
-							let mass = weights[ row ] * scale + 4.0 * uniformWeight;
-							if ( remaining < mass ) { break; }
-							remaining -= mass;
-
-						}
-
-						var column = 0u;
-						var probability = 0.0;
-
-						for ( ; column < 4u; column++ ) {
-
-							probability = guide[ row ][ column ] * scale + uniformWeight;
-							if ( remaining < probability || column == 3u ) { break; }
-							remaining -= probability;
-
-						}
-
-						return vec3f( f32( row * 4u + column ), probability * size, clamp( remaining / probability, 0.0, 0.999999 ) );
-
-					}
-				`;
-
-				// Project each receiving bin center into the neighbor's frame.
-
-				const reorientGuide = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelReorientGuide( row: u32, local: vec4f, guide: array<vec4f, 16>, resolution: u32, rotation: mat3x3f ) -> vec4f {
-
-						let first = row * 4u;
-						let radial = ( f32( first / resolution ) + 0.5 ) / f32( resolution );
-						var result = local;
-
-						for ( var col = 0u; col < 4u; col++ ) {
-
-							let angle = ( f32( ( first + col ) % resolution ) + 0.5 ) * 6.283185307179586 / f32( resolution );
-							let direction = rotation * vec3f( vec2f( cos( angle ), sin( angle ) ) * sqrt( radial ), sqrt( 1.0 - radial ) );
-
-							if ( direction.z > 0.0 ) {
-
-								let ring = min( u32( f32( resolution ) * ( 1.0 - direction.z * direction.z ) ), resolution - 1u );
-								let azimuth = fract( atan2( direction.y, direction.x ) / 6.283185307179586 + 1.0 );
-								let sector = min( u32( azimuth * f32( resolution ) ), resolution - 1u );
-								let bin = ring * resolution + sector;
-								result[ col ] = guide[ bin >> 2u ][ bin & 3u ];
-
-							}
-
-						}
-
-						return result;
-
-					}
-				`;
-
-				const updateDepth = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelUpdateDepth( row: vec4f, sector: u32, sample: vec2f, blend: f32 ) -> vec4f {
-
-						let previous = unpack2x16float( bitcast<u32>( row[ sector ] ) );
-						var updated = row;
-						updated[ sector ] = bitcast<f32>( pack2x16float( mix( previous, sample, blend ) ) );
-
-						return updated;
-
-					}
-				`;
-
-				const hasDepth = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelHasDepth( row: vec4f, sector: u32 ) -> bool {
-
-						return unpack2x16float( bitcast<u32>( row[ sector ] ) ).x > 0.0;
-
-					}
-				`;
-
-				const learnDepth = ( depth, ring, sector, distance ) => {
-
-					const row = depth.element( ring );
-					const sample = vec2( distance, distance.mul( distance ) ).toVar();
-					const blend = select( hasDepth( row, sector ), 0.15, 1 ).toVar();
-					row.assign( updateDepth( row, sector, sample, blend ) );
-
-					If( fourMoments, () => {
-
-						const higher = depth.element( ring.add( DEPTH_BINS ) );
-						higher.assign( updateDepth( higher, sector, sample.mul( sample.y ), blend ) );
-
-					} );
-
-				};
-
 				const gatherBounce = createGather( geometryRead, light, depthSource );
 				const skyTexture = cubeCamera.renderTarget.texture;
-				const luminance = ( color ) => dot( color, vec3( 0.299, 0.587, 0.114 ) );
+				const { traceCosine, traceGuided } = createSurfelTracePasses( {
+					geometryRead, light, gridRead, rayRequest: pool.element( CAPACITY + 1 ), coordinates, listSize: LIST, listBase: LIST_BASE,
+					settings: {
+						frame, boostFrames, boostRays, rayScale, guideSource, guideTarget, guideShare, guideResolution,
+						depthSource, depthTarget, useVisibility, depthProbes, fourMoments, emissiveBounce
+					},
+					trace: ( origin, direction ) => trace( origin, direction, hitMapNode, sampler( hitMapNode ), useHitTextures ),
+					traceDepth,
+					sampleEnvironment: ( direction ) => cubeTexture( skyTexture, direction ).level( 0 ).rgb,
+					gatherBounce,
+					directIrradiance,
+					stageHit: ( seed, coverage, point, hitNormal ) => {
 
-				const createTracePass = ( useGuide ) => Fn( () => {
+						If( coverage.lessThan( HIT_COVERAGE ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
 
-					const id = instanceIndex.mul( 2 ).toVar();
-					const surfel = geometryRead.element( id ).toVar();
+							const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
 
-					If( surfel.w.lessThanEqual( 0 ), () => Return() );
+							If( candidate.lessThan( uint( CAPACITY ) ), () => {
 
-					const state = instanceIndex.mul( LIGHT ).toVar();
-					const mean = light.element( state ).toVar(), short = light.element( state.add( 1 ) ).toVar(), spread = light.element( state.add( 2 ) ).toVar();
-					const count = mean.w;
+								const hit = candidate.mul( 2 ).add( HIT_BASE ).toVar();
 
-					// the rays it asks for, in sixteenths, and its share of the budget, rounded at random
-
-					const noise = luminance( spread.rgb.max( 1e-5 ).sqrt() ).div( luminance( short.rgb ).add( 0.01 ) ).toVar();
-					const onScreen = frame.sub( geometryRead.element( id.add( 1 ) ).w ).lessThanEqual( 2 );
-					const request = select( count.lessThan( boostFrames ), boostRays, noise.mul( 2 ).clamp( 0.25, 4 ) ).mul( select( onScreen, 1, OFFSCREEN_SHARE ) ).toVar();
-
-					atomicAdd( pool.element( CAPACITY + 1 ), int( request.mul( 16 ) ) );
-
-					const rays = uint( request.mul( rayScale ).add( hash( instanceIndex.add( uint( frame ).mul( 0x2545F491 ) ) ) ) ).min( MAX_RAYS ).toVar();
-
-					const guideIn = useGuide ? instanceIndex.mul( GUIDE ).add( guideSource ).toVar() : null;
-					const guideOut = useGuide ? instanceIndex.mul( GUIDE ).add( guideTarget ).toVar() : null;
-					const depthIn = instanceIndex.mul( DEPTH_ROWS ).add( depthSource );
-					const depthOut = instanceIndex.mul( DEPTH_ROWS ).add( depthTarget );
-
-					const normal = geometryRead.element( id.add( 1 ) ).xyz.toVar();
-					const tangent = tangentOf( normal ).toVar();
-					const bitangent = cross( normal, tangent ).toVar();
-					const origin = surfel.xyz.add( normal.mul( RAY_BIAS ) ).toVar();
-					const sum = vec3( 0 ).toVar();
-					const depth = array( 'vec4', DEPTH_ROWS ).toVar();
-					const depthLimit = surfel.w.mul( 2 );
-					const writeDepth = () => {
-
-						for ( let i = 0; i < DEPTH_BINS; i ++ ) light.element( depthOut.add( i ) ).assign( depth.element( uint( i ) ) );
-						If( fourMoments, () => {
-
-							for ( let i = DEPTH_BINS; i < DEPTH_ROWS; i ++ ) light.element( depthOut.add( i ) ).assign( depth.element( uint( i ) ) );
-
-						} );
-
-					};
-
-					const probe = useVisibility.and( depthProbes ).and( rays.greaterThan( 0 ) ).and( instanceIndex.bitXor( uint( frame ) ).bitAnd( 3 ).equal( 0 ) );
-					const sampleRays = rays.sub( uint( probe ) ).toVar();
-
-					If( useVisibility, () => {
-
-						for ( let i = 0; i < DEPTH_BINS; i ++ ) depth.element( uint( i ) ).assign( light.element( depthIn.add( i ) ) );
-						If( fourMoments, () => {
-
-							for ( let i = DEPTH_BINS; i < DEPTH_ROWS; i ++ ) depth.element( uint( i ) ).assign( light.element( depthIn.add( i ) ) );
-
-						} );
-
-						// Advance on probe visits, so all 16 directions receive a sample.
-						If( probe, () => {
-
-							const bin = uint( frame ).div( 4 ).add( instanceIndex.mul( 13 ) ).bitAnd( 15 ).toVar();
-							const ring = bin.shiftRight( 2 ), sector = bin.bitAnd( 3 );
-							const u = float( ring ).add( random( 7 ) ).mul( 0.25 );
-							const angle = float( sector ).add( random( 8 ) ).mul( Math.PI / 2 );
-							const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) );
-							const distance = traceDepth( origin, direction, depthLimit );
-							learnDepth( depth, ring, sector, distance.max( 0.001 ) );
-
-						} );
-
-					} );
-
-					If( sampleRays.equal( 0 ), () => {
-
-						if ( useGuide ) {
-
-							If( guideSource.notEqual( guideTarget ), () => {
-
-								for ( let i = 0; i < GUIDE; i ++ ) light.element( guideOut.add( i ) ).assign( light.element( guideIn.add( i ) ) );
-
-							} );
-
-						}
-
-						If( useVisibility, () => {
-
-							writeDepth();
-
-						} );
-
-						light.element( state.add( 3 ) ).assign( vec4( 0 ) );
-						Return();
-
-					} );
-
-					const guide = useGuide ? readGuide( light, guideIn ) : null;
-					const proposal = useGuide ? array( Array.from( { length: GUIDE_ROWS }, ( _, i ) => guide.element( uint( i ) ) ) ).toVar() : null;
-					const guided = useGuide ? count.div( GUIDE_FRAMES ).min( 1 ).mul( 1 - GUIDE_UNIFORM ).toVar() : null;
-
-					if ( useGuide ) {
-
-						// Sharing changes the sampling proposal. The local guide keeps its own observations.
-						// While sharing, every invocation reads the old guide bank and writes the other one.
-
-						If( guideShare.greaterThan( 0 ), () => {
-
-							const level = levelOf( surfel.xyz ).toVar();
-							const index = cellIndex( cellOf( surfel.xyz, level ), level ).toVar();
-							const start = gridRead.element( index ).toVar();
-							const length = gridRead.element( index.add( 1 ) ).min( uint( LIST ).sub( start.min( uint( LIST ) ) ) ).toVar();
-
-							If( length.greaterThan( 0 ), () => {
-
-								const other = gridRead.element( start.add( uint( random( 3 ).mul( float( length ) ) ).min( length.sub( 1 ) ) ).add( LIST_BASE ) ).toVar();
-								const neighbor = geometryRead.element( other.mul( 2 ) ).toVar();
-								const offset = surfel.xyz.sub( neighbor.xyz ).toVar();
-								const distance = offset.length().div( neighbor.w ).toVar();
-
-								If( other.notEqual( instanceIndex ).and( distance.lessThan( 1 ) ), () => {
-
-									const neighborNormal = geometryRead.element( other.mul( 2 ).add( 1 ) ).xyz.toVar();
-									const weight = weightOf( offset, distance, normal, neighborNormal, neighbor.w ).toVar();
-
-									If( weight.greaterThan( 0 ), () => {
-
-										const neighborGuide = readGuide( light, other.mul( GUIDE ).add( guideSource ).toVar() );
-										const neighborTangent = tangentOf( neighborNormal ).toVar();
-										const share = guideShare.mul( weight ).toVar();
-										const aligned = dot( tangent, neighborTangent ).min( dot( normal, neighborNormal ) ).greaterThan( 0.9999 );
-										const basis = mat3( tangent, bitangent, normal );
-										const neighborBasis = mat3( neighborTangent, cross( neighborNormal, neighborTangent ), neighborNormal );
-										const rotation = neighborBasis.transpose().mul( basis ).toVar();
-
-										Loop( { start: uint( 0 ), end: guideResolution.mul( guideResolution ).div( 4 ), type: 'uint', condition: '<' }, ( { i } ) => {
-
-											const local = guide.element( i );
-											const sample = neighborGuide.element( i ).toVar();
-											If( aligned.not(), () => sample.assign( reorientGuide( i, local, neighborGuide, guideResolution, rotation ) ) );
-											proposal.element( i ).assign( mix( local, sample, share ) );
-
-										} );
-
-									} );
-
-								} );
+								light.element( hit ).assign( vec4( point, 0 ) );
+								light.element( hit.add( 1 ) ).assign( vec4( hitNormal, 0 ) );
 
 							} );
 
 						} );
 
 					}
-
-					Loop( { start: uint( 0 ), end: sampleRays, type: 'uint', condition: '<' }, ( { i } ) => {
-
-						const seed = instanceIndex.mul( MAX_RAYS ).add( i ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
-						const xi = hash( seed ).toVar();
-						const resolution = useGuide ? guideResolution : uint( 4 );
-						const pick = useGuide ? guideSample( proposal, resolution, guided, xi ).toVar() : vec3( xi.mul( 16 ).floor(), 1, xi.mul( 16 ).fract() ).toVar();
-						const bin = uint( pick.x ).toVar();
-						const ring = float( bin.div( resolution ) );
-						const sector = float( bin.mod( resolution ) );
-						const u = ring.add( pick.z ).div( float( resolution ) ).toVar();
-						const azimuth = sector.add( hash( seed.bitXor( uint( 0xA511E9B3 ) ) ) ).div( float( resolution ) ).toVar();
-						const angle = azimuth.mul( 2 * Math.PI );
-						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
-						const hit = trace( origin, direction, hitMapNode, sampler( hitMapNode ), useHitTextures ).toVar();
-						const normalAndDistance = hit.element( uint( 0 ) );
-						const albedoAndSide = hit.element( uint( 1 ) );
-						const distance = normalAndDistance.w;
-						const didHit = albedoAndSide.w.notEqual( 0 );
-						const radiance = vec3( 0 ).toVar();
-
-						If( useVisibility, () => {
-
-							const depthSample = select( didHit, distance.clamp( 0.001, depthLimit ), depthLimit );
-							learnDepth( depth, uint( u.mul( 4 ).min( 3 ) ), uint( azimuth.mul( 4 ).min( 3 ) ), depthSample );
-
-						} );
-
-						If( didHit.not(), () => {
-
-							radiance.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
-
-						} ).Else( () => {
-
-							const shadingNormal = normalAndDistance.xyz;
-							const hitNormal = select( dot( shadingNormal, direction ).greaterThan( 0 ), shadingNormal.negate(), shadingNormal ).toVar();
-							const point = origin.add( direction.mul( distance ) ).add( hitNormal.mul( 0.02 ) ).toVar();
-							const bounce = gatherBounce( point, hitNormal ).toVar();
-							const incoming = bounce.rgb.toVar();
-
-							If( bounce.a.lessThan( HIT_COVERAGE ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
-
-								const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
-
-								If( candidate.lessThan( uint( CAPACITY ) ), () => {
-
-									const hit = candidate.mul( 2 ).add( HIT_BASE ).toVar();
-
-									light.element( hit ).assign( vec4( point, 0 ) );
-									light.element( hit.add( 1 ) ).assign( vec4( hitNormal, 0 ) );
-
-								} );
-
-							} );
-							incoming.addAssign( directIrradiance( point, hitNormal ) );
-
-							const emission = hit.element( uint( 2 ) );
-							const emits = emission.w.greaterThan( 1.5 ).or( emission.w.lessThan( 0.5 ).equal( albedoAndSide.w.greaterThan( 0 ) ) );
-							const emitted = select( emits, emission.rgb.mul( emissiveBounce ), vec3( 0 ) );
-							radiance.assign( albedoAndSide.rgb.mul( incoming ).div( Math.PI ).add( emitted ) );
-
-						} );
-
-						sum.addAssign( radiance.div( pick.y ) );
-
-						if ( useGuide ) {
-
-							const cells = guide.element( bin.shiftRight( 2 ) );
-							const column = vec4( 0, 1, 2, 3 ).sub( float( bin.bitAnd( 3 ) ) ).abs().oneMinus().max( 0 );
-							const blend = column.mul( select( cells.greaterThan( 0 ), vec4( GUIDE_BLEND ), vec4( 1 ) ) );
-							cells.assign( mix( cells, vec4( luminance( radiance ) ), blend ) );
-
-						}
-
-					} );
-
-					if ( useGuide ) {
-
-						Loop( { start: uint( 0 ), end: guideResolution.mul( guideResolution ).div( 8 ), type: 'uint', condition: '<' }, ( { i } ) => {
-
-							const row = i.mul( 2 );
-							light.element( guideOut.add( i ) ).assign( packGuide( guide.element( row ), guide.element( row.add( 1 ) ) ) );
-
-						} );
-
-					}
-
-					If( useVisibility, () => {
-
-						writeDepth();
-
-					} );
-
-					light.element( state.add( 3 ) ).assign( vec4( sum.mul( Math.PI ).div( float( sampleRays ) ), sampleRays ) );
-
-				} )().computeKernel().setName( useGuide ? 'Surfel Trace Guided' : 'Surfel Trace Cosine' );
-
-				const traceCosine = createTracePass( false ), traceGuided = createTracePass( true );
+				} );
 
 				// Accumulate: first irradiance sharing, as in GIBS. While a surfel is new, its sample takes a part
 				// of the samples of the surfels around it, with the weights of the gather. Then the
@@ -1790,66 +919,7 @@
 				const motionRecovery = uniform( false, 'bool' );
 				const clampSamples = uniform( true, 'bool' );
 
-				const accumulate = Fn( () => {
-
-					const state = instanceIndex.mul( LIGHT ).toVar();
-					const own = light.element( state.add( 3 ) ).toVar();
-					const surfel = geometryRead.element( instanceIndex.mul( 2 ) ).toVar();
-
-					If( surfel.w.lessThanEqual( 0 ).or( own.w.lessThanEqual( 0 ) ), () => Return() );
-
-					const mean = light.element( state ).toVar(), short = light.element( state.add( 1 ) ).toVar(), spread = light.element( state.add( 2 ) ).toVar();
-					const count = mean.w;
-					const history = light.element( state.add( 4 ) ).toVar();
-					const historyRays = history.x.add( own.w ).toVar();
-					const warmBlend = select( rayWeightedHistory, own.w.div( historyRays ), count.add( 1 ).reciprocal() );
-					const warmUp = select( count.lessThan( averageFrames ), warmBlend, 0 ).toVar();
-					const shortBlend = select( rayWeightedHistory, own.w.div( - 12.5 ).exp().oneMinus().clamp( 0.01, 0.10 ), 0.08 );
-					light.element( state.add( 4 ) ).assign( vec4( historyRays.min( MAX_FRAMES * MAX_RAYS ), 0, 0, 0 ) );
-					const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
-					const sample = own.rgb.toVar();
-
-					If( count.lessThan( boostFrames ), () => {
-
-						sample.assign( mix( sample, gatherSamples( surfel.xyz, normal ).rgb, boostShare ) );
-
-					} );
-
-					If( clampSamples.and( count.greaterThanEqual( 16 ) ).and( motionRecovery.not() ), () => {
-
-						sample.assign( sample.min( short.rgb.add( spread.rgb.max( 1e-5 ).sqrt().mul( 8 ) ).add( 0.1 ) ) );
-
-					} );
-
-					const delta = sample.sub( short.rgb ).toVar();
-					const shortMean = mix( short.rgb, sample, warmUp.max( shortBlend ) ).toVar();
-					const variance = mix( spread.rgb, delta.mul( sample.sub( shortMean ) ), warmUp.max( shortBlend.mul( 0.5 ) ) ).toVar();
-					const deviation = variance.max( 1e-5 ).sqrt().toVar();
-					const difference = luminance( mean.rgb.sub( shortMean ).abs().div( deviation ) ).toVar();
-					const inconsistency = mix( spread.w, difference, 0.08 ).toVar();
-					const reduction = luminance( shortMean.div( deviation ) ).mul( 0.5 ).clamp( 1 / 32, 1 );
-					const catchUp = difference.mul( inconsistency.sub( 0.2 ).max( 0.02 ) ).smoothstep( 0, 1 ).clamp( 1 / 256, 1 ).mul( short.w );
-
-					light.element( state ).assign( vec4( mix( mean.rgb, sample, catchUp.max( warmUp ).max( select( motionRecovery, 1 / 16, 0 ) ).saturate() ), count.add( 1 ).min( maxFrames ) ) );
-					light.element( state.add( 1 ) ).assign( vec4( shortMean, mix( short.w, reduction, 0.1 ) ) );
-					light.element( state.add( 2 ) ).assign( vec4( variance, inconsistency ) );
-
-				} )().computeKernel().setName( 'Surfel Accumulate' );
-
-				// the surfels start over when their size changes
-
-				const reset = Fn( () => {
-
-					geometry.element( instanceIndex.mul( 2 ) ).assign( vec4( 0 ) );
-					atomicStore( pool.element( instanceIndex ), int( instanceIndex ) );
-					If( instanceIndex.equal( 0 ), () => {
-
-						atomicStore( freeTop, int( CAPACITY ) );
-						atomicStore( highWater, uint( 0 ) );
-
-					} );
-
-				} )().compute( CAPACITY ).setName( 'Surfel Reset' );
+				const accumulate = createSurfelAccumulation( { light, geometryRead, gatherSamples, boostFrames, boostShare, averageFrames, maxFrames, maxHistoryRays: MAX_FRAMES * MAX_RAYS, rayWeightedHistory, motionRecovery, clampSamples } );
 
 				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
 
@@ -1896,7 +966,9 @@
 
 					}
 
-					if ( frameCount > 0 && width * height <= MAX_TILES * tileSize.value * tileSize.value ) {
+					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
+
+					if ( frameCount > 0 && spawn.count > 0 ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;
@@ -2067,14 +1139,14 @@
 
 				if ( frameCount % 30 === 0 ) {
 
-					// and the rays the surfels asked for since, in sixteenths, which sets their share of the budget
+					// Convert the accumulated fixed-point ray requests into a budget scale.
 
 					renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
 
 						const counters = new Int32Array( buffer );
 
 						alive = CAPACITY - counters[ 0 ];
-						rayScale.value = THREE.MathUtils.clamp( params.rays * 30 * 16 / Math.max( ( counters[ 1 ] - requested ) | 0, 1 ), 0.05, 4 );
+						rayScale.value = THREE.MathUtils.clamp( params.rays * 30 * RAY_REQUEST_SCALE / Math.max( ( counters[ 1 ] - requested ) | 0, 1 ), 0.05, 4 );
 						requested = counters[ 1 ];
 
 					} );

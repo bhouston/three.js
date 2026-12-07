@@ -37,7 +37,7 @@ const noHistory = [ 'return select( resetHistory, 1, frames.max( stableHistory )
 const qualityCases = [
 	atlas,
 	atlasNoSharing,
-	{ ...atlas, label: 'atlas-fine', edits: [[ 'TEXEL = 0.2', 'TEXEL = 0.1' ]] },
+	{ ...atlas, label: 'atlas-fine', edits: [[ 'TEXEL = DEFAULT_TEXEL', 'TEXEL = 0.1' ]] },
 	uniform( 16384 ),
 	adaptive( 16384 ),
 	adaptive( 16384, true ),
@@ -54,8 +54,8 @@ const probeOnly = [
 	[ 'vec4( gather.rgb.div( Math.PI ), 1 )', 'vec4( gather.rgb.div( Math.PI ), gather.a )' ],
 ];
 const cosineProjection = [
-	[ 'vec4( 0.282095, direction.mul( 0.488603 ) )', 'vec4( u, 0, 0, 0 )' ],
-	[ 'vec4( Math.PI * 0.282095, normal.mul( Math.PI * 2 / 3 * 0.488603 ) )', 'vec4( 1, 0, 0, 0 )' ],
+	[ 'getPanelProbeBasis( direction )', 'vec4( dot( direction, normal ), 0, 0, 0 )' ],
+	[ 'getPanelIrradianceBasis( normal )', 'vec4( 1, 0, 0, 0 )' ],
 ];
 const defaultProbes = adaptive( 262144 );
 const singleBounceCases = [

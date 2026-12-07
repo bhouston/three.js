@@ -473,7 +473,7 @@ class VXGIVolume {
 
 		}
 
-		this.updateLevels( renderer, this.center !== null ? this.center : _position.setFromMatrixPosition( camera.matrixWorld ) );
+		this.updateLevels( renderer, this.center !== null ? this.center : camera.getWorldPosition( _position ) );
 
 		// moved objects also move their shadows, so direct light is injected again
 
@@ -631,7 +631,10 @@ class VXGIVolume {
 
 		if ( mesh.geometry.boundingBox === null ) mesh.geometry.computeBoundingBox();
 
-		record.matrix.copy( mesh.matrixWorld ).toArray( this._matrixAttribute.array, ( index + 1 ) * 16 );
+		const offset = ( index + 1 ) * 16;
+		record.matrix.copy( mesh.matrixWorld ).toArray( this._matrixAttribute.array, offset );
+		// Only the XYZ transform is used. Store handedness in the unused homogeneous component.
+		this._matrixAttribute.array[ offset + 15 ] = record.matrix.determinantAffine() < 0 ? - 1 : 1;
 		record.bounds.copy( mesh.geometry.boundingBox ).applyMatrix4( mesh.matrixWorld );
 
 		this._matrixAttribute.needsUpdate = true;
@@ -654,6 +657,7 @@ class VXGIVolume {
 		for ( let i = 0; i < records.length; i ++ ) {
 
 			const record = records[ i ];
+			record.mesh.updateWorldMatrix( true, false );
 
 			if ( record.matrix.equals( record.mesh.matrixWorld ) ) continue;
 
@@ -750,6 +754,20 @@ class VXGIVolume {
 
 			}
 
+			if ( this._levelValid[ level ] && this._levelValid[ level + 1 ] && ( dx !== 0 || dy !== 0 || dz !== 0 ) ) {
+
+				// Restore the native coarse opacity for cells whose fine children just left.
+				const size = 2 * Math.floor( resolution / 4 );
+				const ox = Math.ceil( ( x - dx ) / 2 ), oy = Math.ceil( ( y - dy ) / 2 ), oz = Math.ceil( ( z - dz ) / 2 );
+				const sx = Math.min( Math.abs( dx ) / 2, size ), sy = Math.min( Math.abs( dy ) / 2, size ), sz = Math.min( Math.abs( dz ) / 2, size );
+				const { resolve } = this._getKernels();
+
+				if ( sx > 0 ) renderer.compute( resolve, this._setRegion( level + 1, dx > 0 ? ox : ox + size - sx, oy, oz, sx, size, size ) );
+				if ( sy > 0 ) renderer.compute( resolve, this._setRegion( level + 1, ox, dy > 0 ? oy : oy + size - sy, oz, size, sy, size ) );
+				if ( sz > 0 ) renderer.compute( resolve, this._setRegion( level + 1, ox, oy, dz > 0 ? oz : oz + size - sz, size, size, sz ) );
+
+			}
+
 			this._levelValid[ level ] = true;
 
 		}
@@ -762,7 +780,7 @@ class VXGIVolume {
 
 		this._levelNode.value = level;
 
-		if ( level > 0 ) this._innerMinNode.value.copy( this._origins[ level - 1 ] ).multiplyScalar( 0.5 );
+		if ( level > 0 ) this._innerMinNode.value.copy( this._origins[ level - 1 ] ).multiplyScalar( 0.5 ).ceil();
 
 		this._regionMinNode.value.set( x, y, z );
 		this._regionSizeNode.value.set( sx, sy, sz );
@@ -789,9 +807,13 @@ class VXGIVolume {
 
 		if ( level + 1 < this._levelCount && this._levelValid[ level + 1 ] === true ) {
 
-			const x0 = Math.floor( x / 2 ), y0 = Math.floor( y / 2 ), z0 = Math.floor( z / 2 );
+			const origin = this._origins[ level + 1 ];
+			const resolution = this._resolution;
+			const x0 = Math.max( Math.floor( x / 2 ), origin.x ), x1 = Math.min( Math.ceil( ( x + sx ) / 2 ), origin.x + resolution );
+			const y0 = Math.max( Math.floor( y / 2 ), origin.y ), y1 = Math.min( Math.ceil( ( y + sy ) / 2 ), origin.y + resolution );
+			const z0 = Math.max( Math.floor( z / 2 ), origin.z ), z1 = Math.min( Math.ceil( ( z + sz ) / 2 ), origin.z + resolution );
 
-			renderer.compute( kernels.resolve, this._setRegion( level + 1, x0, y0, z0, Math.ceil( ( x + sx ) / 2 ) - x0, Math.ceil( ( y + sy ) / 2 ) - y0, Math.ceil( ( z + sz ) / 2 ) - z0 ) );
+			if ( x1 > x0 && y1 > y0 && z1 > z0 ) renderer.compute( kernels.resolve, this._setRegion( level + 1, x0, y0, z0, x1 - x0, y1 - y0, z1 - z0 ) );
 
 		}
 
@@ -923,6 +945,7 @@ class VXGIVolume {
 	_collectLights( renderer, scene ) {
 
 		const lights = this._lightsArray;
+		const capacity = lights.length;
 		let count = 0;
 		let key = renderer.shadowMap.enabled ? 'S' : 'N';
 
@@ -939,6 +962,14 @@ class VXGIVolume {
 			else if ( object.isSpotLight === true ) type = 2;
 			else if ( object.isPointLight === true ) type = 1;
 			else return;
+
+			if ( count * 4 === lights.length ) {
+
+				lights.push( new Vector4(), new Vector4(), new Vector4(), new Vector4() );
+				this._shadowMatrices.push( uniform( new Matrix4() ) );
+				this._shadowParams.push( uniform( new Vector4() ) );
+
+			}
 
 			const l0 = lights[ count * 4 ], l1 = lights[ count * 4 + 1 ], l2 = lights[ count * 4 + 2 ], l3 = lights[ count * 4 + 3 ];
 
@@ -1002,6 +1033,8 @@ class VXGIVolume {
 			count ++;
 
 		} );
+
+		if ( lights.length !== capacity ) this._lightsNode = uniformArray( lights, 'vec4' );
 
 		this._lightCountNode.value = count;
 
@@ -1222,8 +1255,8 @@ class VXGIVolume {
 		// whether the next finer level holds the voxel, which then is filtered from that level
 
 		const inner = world.sub( ivec3( this._innerMinNode ) ).toConst();
-		const half = this._resolution / 2;
-		const covered = this._levelNode.greaterThan( 0 ).and( min( inner.x, min( inner.y, inner.z ) ).greaterThanEqual( 0 ) ).and( max( inner.x, max( inner.y, inner.z ) ).lessThan( half ) ).toConst();
+		const overlap = 2 * Math.floor( this._resolution / 4 );
+		const covered = this._levelNode.greaterThan( 0 ).and( min( inner.x, min( inner.y, inner.z ) ).greaterThanEqual( 0 ) ).and( max( inner.x, max( inner.y, inner.z ) ).lessThan( overlap ) ).toConst();
 
 		return { world, covered, ...this._address( world ) };
 
@@ -1428,56 +1461,39 @@ class VXGIVolume {
 
 				const { world, covered, texel, index, coords } = this._voxel();
 
-				// per-axis coverage and occupancy from the 2x2x2 sub-voxel bits
-
-				const resolve = ( bits ) => {
-
-					const coverage = ( m0, m1, m2, m3 ) => {
-
-						return select( bits.bitAnd( uint( m0 ) ).notEqual( uint( 0 ) ), 0.25, 0 )
-							.add( select( bits.bitAnd( uint( m1 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) )
-							.add( select( bits.bitAnd( uint( m2 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) )
-							.add( select( bits.bitAnd( uint( m3 ) ).notEqual( uint( 0 ) ), 0.25, 0 ) );
-
-					};
-
-					return vec4( coverage( 0x03, 0x0C, 0x30, 0xC0 ), coverage( 0x05, 0x0A, 0x50, 0xA0 ), coverage( 0x11, 0x22, 0x44, 0x88 ), float( countOneBits( bits ) ).div( 8 ) );
-
-				};
-
+				// Collapse each projected pair into one bit and count the covered rays.
+				const coverage = ( bits, shift, mask ) => float( countOneBits( bits.bitOr( bits.shiftRight( uint( shift ) ) ).bitAnd( uint( mask ) ) ) );
+				const coverageX = bits => coverage( bits, 1, 0x55 );
+				const coverageY = bits => coverage( bits, 2, 0x33 );
+				const coverageZ = bits => coverage( bits, 4, 0x0F );
 				const result = vec4( 0 ).toVar();
 
 				If( covered, () => {
 
-					// ponytail: filtered from the finer level's own voxels rather than its filtered ones, chain the levels if coarse occlusion looks blocky
-
-					const children = this._children( world ).map( ( child ) => resolve( this._merge( occupancy, child.index, bitOr ).toConst() ).toConst() );
+					const children = this._children( world ).map( ( child ) => this._merge( occupancy, child.index, bitOr ).toConst() );
 					const child = ( x, y, z ) => children[ x + y * 2 + z * 4 ];
-					const combine = ( a, b ) => a.oneMinus().mul( b.oneMinus() ).oneMinus();
-
-					// along each axis the two children are combined, across the axis they are averaged
-
 					let opacityX = float( 0 ), opacityY = float( 0 ), opacityZ = float( 0 ), occupied = float( 0 );
 
 					for ( let a = 0; a < 2; a ++ ) {
 
 						for ( let b = 0; b < 2; b ++ ) {
 
-							opacityX = opacityX.add( combine( child( 0, a, b ).x, child( 1, a, b ).x ) );
-							opacityY = opacityY.add( combine( child( a, 0, b ).y, child( a, 1, b ).y ) );
-							opacityZ = opacityZ.add( combine( child( a, b, 0 ).z, child( a, b, 1 ).z ) );
+							opacityX = opacityX.add( coverageX( child( 0, a, b ).bitOr( child( 1, a, b ) ) ) );
+							opacityY = opacityY.add( coverageY( child( a, 0, b ).bitOr( child( a, 1, b ) ) ) );
+							opacityZ = opacityZ.add( coverageZ( child( a, b, 0 ).bitOr( child( a, b, 1 ) ) ) );
 
 						}
 
 					}
 
-					for ( let i = 0; i < 8; i ++ ) occupied = occupied.add( children[ i ].w );
+					for ( const bits of children ) occupied = occupied.add( float( countOneBits( bits ) ) );
 
-					result.assign( vec4( opacityX.mul( 0.25 ), opacityY.mul( 0.25 ), opacityZ.mul( 0.25 ), occupied.mul( 0.125 ) ) );
+					result.assign( vec4( opacityX.div( 16 ), opacityY.div( 16 ), opacityZ.div( 16 ), occupied.div( 64 ) ) );
 
 				} ).Else( () => {
 
-					result.assign( resolve( this._merge( occupancy, index, bitOr ).toConst() ) );
+					const bits = this._merge( occupancy, index, bitOr ).toConst();
+					result.assign( vec4( coverageX( bits ).div( 4 ), coverageY( bits ).div( 4 ), coverageZ( bits ).div( 4 ), float( countOneBits( bits ) ).div( 8 ) ) );
 
 				} );
 
@@ -1521,6 +1537,7 @@ class VXGIVolume {
 		const emissive = triangles.element( base.add( 4 ) ).xyz.toConst();
 
 		const normal = normalize( cross( b.sub( a ), c.sub( a ) ) ).toVar();
+		normal.mulAssign( matrix.element( int( 3 ) ).w ); // transform handedness
 		normal.assign( select( albedo.w.equal( 1 ), normal.negate(), normal ) ); // back side
 
 		return { normal, albedo: albedo.xyz, side: albedo.w, emissive };

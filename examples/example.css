@@ -60,6 +60,18 @@ a {
 	line-height: 20px;
 }
 
+#info .gi-scene-controls {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+#info .gi-scene-controls :is( label, select, button ) {
+	color-scheme: dark;
+	pointer-events: auto;
+}
+
 .title-wrapper > a {
 	font-weight: 600;
 }

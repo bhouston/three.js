@@ -46,6 +46,7 @@
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
 			if ( WebGPU.isAvailable() === false ) {
@@ -72,9 +73,12 @@
 				renderer = new THREE.WebGPURenderer();
 				// renderer.setPixelRatio( window.devicePixelRatio ); // probably too costly for most hardware
 				renderer.setSize( window.innerWidth, window.innerHeight );
-				renderer.setAnimationLoop( animate );
 				renderer.shadowMap.enabled = true;
 				renderer.inspector = new Inspector();
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
 				document.body.appendChild( renderer.domElement );
 
 				//
@@ -260,6 +264,8 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
+				renderer.setAnimationLoop( animate );
+
 				//
 
 				const params = {
@@ -294,6 +300,7 @@
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'continuous' ).name( 'continuous' );
 				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );

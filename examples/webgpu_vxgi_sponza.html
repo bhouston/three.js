@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<title>three.js webgpu - VXGI (Sponza)</title>
+		<title>three.js webgpu - voxel cone tracing GI</title>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-		<meta property="og:title" content="three.js webgpu - voxel GI (Sponza)">
+		<meta property="og:title" content="three.js webgpu - voxel cone tracing GI">
 		<meta property="og:type" content="website">
 		<meta property="og:url" content="https://threejs.org/examples/webgpu_vxgi_sponza.html">
 		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_vxgi_sponza.jpg">
@@ -16,10 +16,14 @@
 			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
 
 			<div class="title-wrapper">
-				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>VXGI (Sponza)</span>
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Voxel Cone Tracing GI</span>
 			</div>
 
-			<small>Diffuse global illumination using Voxel Cone Tracing. WASD to move, mouse to look.</small>
+			<small>
+				Diffuse global illumination using Voxel Cone Tracing. Drag to look, WASD to move.<br/>
+				<span class="gi-scene-controls"><label for="gi-scene">Scene</label> <select id="gi-scene"></select> <button id="gi-reveal" type="button" hidden>Reveal view</button></span><br/>
+				<span id="gi-description"></span>
+			</small>
 		</div>
 
 		<script type="importmap">
@@ -28,7 +32,15 @@
 					"three": "../build/three.webgpu.js",
 					"three/webgpu": "../build/three.webgpu.js",
 					"three/tsl": "../build/three.tsl.js",
-					"three/addons/": "./jsm/"
+					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
 				}
 			}
 		</script>
@@ -47,14 +59,15 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
-			const MODEL_INDEX_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/model-index.json';
-			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
+			const preset = selectGIScene();
+			const fixtureScene = preset.id !== 'sponza';
 
-			let camera, scene, renderer, renderPipeline, controls, timer;
+			let camera, scene, renderer, renderPipeline, controls, timer, giReference;
 			let dirLight = null, sky = null, animateLight = null;
 
 			const sun = new THREE.Vector3();
@@ -77,7 +90,7 @@
 
 				timer = new THREE.Timer();
 
-				camera = new THREE.PerspectiveCamera( 60, window.innerWidth / window.innerHeight, 0.1, 1000 );
+				camera = new THREE.PerspectiveCamera( fixtureScene ? 50 : 60, window.innerWidth / window.innerHeight, 0.1, fixtureScene ? 500 : 1000 );
 				camera.position.set( - 10.25, 4.99, 0.40 );
 				camera.rotation.set( 1.6505, - 1.5008, 1.6507 );
 
@@ -88,6 +101,7 @@
 				sky.rayleigh.value = 2;
 				sky.mieCoefficient.value = 0.025;
 				sky.mieDirectionalG.value = 0.8;
+				sky.visible = ! fixtureScene;
 				scene.add( sky );
 
 				renderer = new THREE.WebGPURenderer();
@@ -95,8 +109,8 @@
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.setAnimationLoop( animate );
 				renderer.shadowMap.enabled = true;
-				renderer.toneMapping = THREE.ACESFilmicToneMapping;
-				renderer.toneMappingExposure = 1.0;
+				renderer.toneMapping = fixtureScene ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
+				renderer.toneMappingExposure = fixtureScene ? 0.6 : 1;
 				renderer.inspector = new Inspector();
 
 				const loadingScreen = new LoadingScreen( renderer );
@@ -110,10 +124,9 @@
 				controls.movementSpeed = 2.0;
 				controls.lookSpeed = 0.2;
 
-				const loader = new GLTFLoader();
-				const modelURL = await getSponzaModelURL();
-				const gltf = await loader.loadAsync( modelURL );
-				const model = gltf.scene;
+				const model = await loadGIScene( preset );
+				const fixtureLights = fixtureScene ? setupGILights( model ) : [];
+				setupGIViews( model, camera, controls );
 				const embeddedLights = [];
 
 				model.traverse( ( child ) => {
@@ -123,7 +136,7 @@
 						child.castShadow = true;
 						child.receiveShadow = true;
 
-					} else if ( child.isLight ) {
+					} else if ( ! fixtureScene && child.isLight ) {
 
 						embeddedLights.push( child );
 
@@ -149,6 +162,7 @@
 				dirLight.target.position.set( modelCenter.x, targetY, modelCenter.z );
 				scene.add( dirLight.target );
 				dirLight.castShadow = true;
+				dirLight.visible = ! fixtureScene;
 				dirLight.shadow.mapSize.setScalar( 2048 );
 				const shadowExtent = Math.max( modelSize.x, modelSize.z ) * 0.7;
 				dirLight.shadow.camera.left = - shadowExtent;
@@ -216,8 +230,8 @@
 				const skyTarget = new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } );
 				const skyCamera = new THREE.CubeCamera( 1, 1000000, skyTarget );
 
-				giPass.volume.environment = skyTarget.texture;
-				giPass.giIntensity.value = 1.5;
+				if ( ! fixtureScene ) giPass.volume.environment = skyTarget.texture;
+				giPass.giIntensity.value = fixtureScene ? 1 : 1.5;
 
 				// the GI in rgb and the AO in alpha, accumulated over time and upsampled along the depth
 
@@ -253,7 +267,7 @@
 					debug: 0,
 					lightAzimuth: - 81,
 					lightElevation: 72,
-					sampleEnvmap: true,
+					sampleEnvmap: ! fixtureScene,
 					animate: true,
 					lightIntensity: 100.0
 				};
@@ -282,7 +296,7 @@
 
 				}
 
-				updateLightPosition();
+				if ( ! fixtureScene ) updateLightPosition();
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
@@ -290,8 +304,8 @@
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 
 				const effectFolder = gui.addFolder( 'Effect Settings' );
-				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
-				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
+				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing ).listen();
+				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing ).listen();
 				effectFolder.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
 				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
 
@@ -299,7 +313,7 @@
 				levelsHelper.visible = false;
 				scene.add( levelsHelper );
 
-				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' );
+				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' ).listen();
 
 				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
 
@@ -318,6 +332,7 @@
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				effectFolder.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'continuous' ).name( 'continuous' );
 				effectFolder.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
 				effectFolder.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
@@ -330,26 +345,39 @@
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
-				lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
-				lightingFolder.add( params, 'lightElevation', 0, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition ).listen();
-				lightingFolder.add( params, 'animate' ).name( 'animate light' );
 
-				animateLight = ( time ) => {
+				if ( fixtureScene ) {
 
-					if ( params.animate === false ) return;
+					for ( const light of fixtureLights ) {
 
-					params.lightElevation = 42.5 + Math.sin( time * 0.0005 ) * 42.5;
-					updateLightPosition();
+						lightingFolder.add( light, 'visible' ).name( light.name ).onChange( invalidateDirectLight );
 
-				};
+					}
 
-				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
+				} else {
 
-					dirLight.intensity = value;
-					invalidateDirectLight();
+					lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
+					lightingFolder.add( params, 'lightElevation', 0, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition ).listen();
+					lightingFolder.add( params, 'animate' ).name( 'animate light' );
 
-				} );
-				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
+					animateLight = ( time ) => {
+
+						if ( params.animate === false ) return;
+
+						params.lightElevation = 42.5 + Math.sin( time * 0.0005 ) * 42.5;
+						updateLightPosition();
+
+					};
+
+					lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
+
+						dirLight.intensity = value;
+						invalidateDirectLight();
+
+					} );
+					lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
+
+				}
 
 				function updatePostprocessing() {
 
@@ -365,7 +393,7 @@
 
 					} else if ( params.output === 2 ) {
 
-						renderPipeline.outputNode = vec4( gi, 1 );
+						renderPipeline.outputNode = vec4( fixtureScene ? gi.div( Math.PI ) : gi, 1 );
 
 					} else if ( params.output === 3 ) {
 
@@ -386,33 +414,22 @@
 
 				}
 
+				giReference = setupGIReference( {
+					renderer, camera, root: model, lights: [ dirLight ],
+					getEnvironment: () => fixtureScene ? null : skyTarget.texture,
+					isBeauty: () => params.output === types.Combined && params.debug === debugTypes.Off && ! levelsHelper.visible && ambientLight.intensity === 0,
+					onEnable: () => {
+
+						params.output = types.Combined;
+						params.debug = debugTypes.Off;
+						levelsHelper.visible = false;
+						ambientLight.intensity = 0;
+						updatePostprocessing();
+
+					}
+				} );
+
 				window.addEventListener( 'resize', onWindowResize );
-
-			}
-
-			async function getSponzaModelURL() {
-
-				const response = await fetch( MODEL_INDEX_URL );
-				const models = await response.json();
-				const sponzaInfo = models.find( ( model ) => model.name === 'Sponza' );
-
-				if ( ! sponzaInfo ) {
-
-					throw new Error( 'Sponza entry was not found in the glTF sample model index.' );
-
-				}
-
-				const variants = sponzaInfo.variants || {};
-				const variantName = variants[ 'glTF-Binary' ] || variants[ 'glTF' ] || variants[ 'glTF-Embedded' ] || Object.values( variants )[ 0 ];
-
-				if ( ! variantName ) {
-
-					throw new Error( 'Sponza has no supported glTF variant in the model index.' );
-
-				}
-
-				const variantFolder = variantName.endsWith( '.glb' ) ? 'glTF-Binary' : 'glTF';
-				return `${ SAMPLE_ASSETS_BASE_URL }${ sponzaInfo.name }/${ variantFolder }/${ variantName }`;
 
 			}
 
@@ -430,9 +447,10 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( animateLight !== null ) animateLight( timestamp );
+				if ( animateLight !== null && ! giReference?.active ) animateLight( timestamp );
 
 				if ( renderPipeline ) renderPipeline.render();
+				giReference?.update();
 
 			}
 

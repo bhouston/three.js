@@ -42,6 +42,15 @@ PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.j
   --samples=128 --output=/tmp/three-gi-divider
 ```
 
+For visibility ablations, compare `surfels-visibility` with these cases at the same ray target:
+
+- `surfels-visibility-no-probes` learns depth only from irradiance rays.
+- `surfels-visibility-full-res` gathers at full resolution.
+- `surfels-visibility-point` reads one direction bin per query.
+- `surfels-visibility-four-moments` estimates occlusion from four moments using the same probe schedule.
+
+The individual grid and sampling cases are `surfels-uniform-grid`, `surfels-box-overlap`, `surfels-fixed-dispatch`, `surfels-vertex-textures`, `surfels-coarse-guide` and `surfels-frame-history`. The last case uses one weight per frame in the warm-up estimate and the original fixed short-term blend. See [Webgiya](https://juretriglav.si/surfel-based-global-illumination-on-the-web/) for the cascaded-grid, visibility and material-sampling techniques.
+
 ## Example scene presets
 
 The surfel, panel and Sponza VXGI examples share the same scene menu. Sponza stays the default, and the local presets are also available at `?scene=room`, `?scene=cornell`, `?scene=emissive`, `?scene=divider`, `?scene=window`, `?scene=reveal` and `?scene=warehouse`. The last two have a **Reveal view** button that moves the camera without clearing the GI cache.

@@ -473,7 +473,7 @@ class VXGIVolume {
 
 		}
 
-		this.updateLevels( renderer, this.center !== null ? this.center : _position.setFromMatrixPosition( camera.matrixWorld ) );
+		this.updateLevels( renderer, this.center !== null ? this.center : camera.getWorldPosition( _position ) );
 
 		// moved objects also move their shadows, so direct light is injected again
 
@@ -631,7 +631,10 @@ class VXGIVolume {
 
 		if ( mesh.geometry.boundingBox === null ) mesh.geometry.computeBoundingBox();
 
-		record.matrix.copy( mesh.matrixWorld ).toArray( this._matrixAttribute.array, ( index + 1 ) * 16 );
+		const offset = ( index + 1 ) * 16;
+		record.matrix.copy( mesh.matrixWorld ).toArray( this._matrixAttribute.array, offset );
+		// Only the XYZ transform is used. Store handedness in the unused homogeneous component.
+		this._matrixAttribute.array[ offset + 15 ] = record.matrix.determinantAffine() < 0 ? - 1 : 1;
 		record.bounds.copy( mesh.geometry.boundingBox ).applyMatrix4( mesh.matrixWorld );
 
 		this._matrixAttribute.needsUpdate = true;
@@ -1534,6 +1537,7 @@ class VXGIVolume {
 		const emissive = triangles.element( base.add( 4 ) ).xyz.toConst();
 
 		const normal = normalize( cross( b.sub( a ), c.sub( a ) ) ).toVar();
+		normal.mulAssign( matrix.element( int( 3 ) ).w ); // transform handedness
 		normal.assign( select( albedo.w.equal( 1 ), normal.negate(), normal ) ); // back side
 
 		return { normal, albedo: albedo.xyz, side: albedo.w, emissive };

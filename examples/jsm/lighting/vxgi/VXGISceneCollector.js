@@ -295,6 +295,7 @@ export function collectSceneTriangles( scene, options ) {
 		const index = geometry.index;
 		const materials = Array.isArray( mesh.material ) ? mesh.material : [ mesh.material ];
 		const vertexCount = index !== null ? index.count : positionAttribute.count;
+		const flipWinding = matrixWorld.determinantAffine() < 0;
 
 		let groups = geometry.groups;
 
@@ -408,7 +409,7 @@ export function collectSceneTriangles( scene, options ) {
 
 				}
 
-				emit( _va, _vb, _vc, _albedo, _emissive, info.side, matrixIndex );
+				emit( _va, flipWinding ? _vc : _vb, flipWinding ? _vb : _vc, _albedo, _emissive, info.side, matrixIndex );
 
 			}
 

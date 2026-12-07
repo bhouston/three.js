@@ -1,4 +1,4 @@
-import { BufferGeometry, CanvasTexture, DataTexture, Float32BufferAttribute, Group, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, SRGBColorSpace } from 'three';
+import { BufferGeometry, CanvasTexture, DataTexture, Float32BufferAttribute, Group, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
 import { ATLAS, INTERVAL, SURFACE_STRIDE, collectPanelHistory, createPanelAtlasScheduler, createPanels, getPanelProbeTile, needsCapture } from '../../../../examples/jsm/lighting/PanelGIAtlas.js';
 
 const floatsPerTexel = SURFACE_STRIDE * 4;
@@ -431,6 +431,333 @@ export default QUnit.module( 'Addons', () => {
 					assert.ok( Math.ceil( width / tile ) * Math.ceil( height / tile ) <= limit );
 
 				}
+
+			} );
+
+			for ( const [ axis, sign ] of [[ 0, - 1 ], [ 0, 1 ], [ 1, - 1 ], [ 1, 1 ], [ 2, - 1 ], [ 2, 1 ]] ) {
+
+				QUnit.test( `Axis ${ axis } with sign ${ sign } preserves world orientation and projected coordinates`, assert => {
+
+					const a = [ - 3, 2, 5 ], b = a.slice(), c = a.slice();
+					const u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
+					b[ u ] += 1;
+					c[ v ] += 0.5;
+					const vertices = sign > 0 ? [ ...a, ...b, ...c ] : [ ...a, ...c, ...b ];
+					const mesh = new Mesh( triangle( vertices ), new MeshStandardMaterial() );
+					const panels = createPanels( mesh, new Map(), 0.25 );
+					const [ chart ] = panels.charts.values();
+					const atlas = panels.geometry.getAttribute( 'atlas' );
+					const expectedNormal = [ 0, 0, 0 ];
+					expectedNormal[ axis ] = sign;
+
+					assert.deepEqual( [ chart.width, chart.height ], [ 5, 3 ] );
+					assert.deepEqual( [ atlas.getX( 0 ), atlas.getY( 0 ) ], [ 0.5, 0.5 ] );
+					assert.deepEqual( [
+						[ atlas.getX( 1 ), atlas.getY( 1 ) ],
+						[ atlas.getX( 2 ), atlas.getY( 2 ) ]
+					], sign > 0 ? [[ 4.5, 0.5 ], [ 0.5, 2.5 ]] : [[ 0.5, 2.5 ], [ 4.5, 0.5 ]] );
+					closeVector( assert, stored( panels, 4 ), expectedNormal, 'Winding determines the oriented normal' );
+					closeVector( assert, chart.bounds.min.toArray(), a, 'World-space minimum of the triangle' );
+					closeVector( assert, chart.bounds.max.toArray(), a.map( ( value, i ) => Math.max( value, b[ i ], c[ i ] ) ), 'World-space maximum of the triangle' );
+
+				} );
+
+			}
+
+			QUnit.test( 'Indexed and expanded triangle streams capture identical surface samples', assert => {
+
+				const indexed = new PlaneGeometry( 2, 1, 2, 1 );
+				const material = new MeshStandardMaterial( { color: 0x456789 } );
+				const first = capture( new Mesh( indexed, material ) );
+				const second = capture( new Mesh( indexed.toNonIndexed(), material ) );
+
+				assert.deepEqual( first.occupied, second.occupied );
+				assert.deepEqual( first.texels, second.texels );
+				assert.deepEqual( first.geometry.getAttribute( 'atlas' ).array, second.geometry.getAttribute( 'atlas' ).array );
+
+			} );
+
+			QUnit.test( 'A shared corner can link triangles from two meshes without merging their materials', assert => {
+
+				const root = new Group();
+				root.add(
+					new Mesh( triangle( [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ] ), new MeshStandardMaterial( { color: 0xff0000 } ) ),
+					new Mesh( triangle( [ 0, 0, 0, - 1, 0, 0, 0, - 1, 0 ] ), new MeshStandardMaterial( { color: 0x0000ff } ) )
+				);
+				const panels = createPanels( root, new Map(), 0.25 );
+
+				assert.strictEqual( panels.count, 1 );
+				closeVector( assert, stored( panels, 8, 5 * ATLAS + 5 ), [ 0.9, 0, 0 ], 'Positive quadrant' );
+				closeVector( assert, stored( panels, 8, 3 * ATLAS + 3 ), [ 0, 0, 0.9 ], 'Negative quadrant' );
+
+			} );
+
+			QUnit.test( 'Parallel layers with the same projection have disjoint chart occupancy', assert => {
+
+				const root = new Group();
+				const material = new MeshStandardMaterial();
+				const near = new Mesh( new PlaneGeometry(), material );
+				const far = new Mesh( near.geometry, material );
+				far.position.z = 0.125;
+				root.add( near, far );
+				const panels = capture( root );
+				const [ first, second ] = panels.charts.values();
+
+				assert.strictEqual( panels.count, 2 );
+				assert.strictEqual( new Set( [ ...first.indices, ...second.indices ] ).size, 72 );
+				assert.true( first.indices.every( id => stored( panels, 0, id )[ 2 ] === 0 ) );
+				assert.true( second.indices.every( id => stored( panels, 0, id )[ 2 ] === 0.125 ) );
+
+			} );
+
+			QUnit.test( 'A full shelf leaves a blank row before the next chart', assert => {
+
+				const root = new Group();
+				const material = new MeshStandardMaterial();
+				const first = new Mesh( new PlaneGeometry( 160, 0.5 ), material );
+				const second = new Mesh( new PlaneGeometry( 160, 0.25 ), material );
+				second.position.z = 1;
+				root.add( first, second );
+				const panels = createPanels( root, new Map(), 0.25 );
+				const [ upper, lower ] = panels.charts.values();
+
+				assert.deepEqual( [ upper.x, upper.y, upper.width, upper.height ], [ 0, 0, 641, 3 ] );
+				assert.deepEqual( [ lower.x, lower.y, lower.width, lower.height ], [ 0, 4, 641, 2 ] );
+				assert.true( panels.occupied.every( id => Math.floor( id / ATLAS ) !== 3 ) );
+				assert.strictEqual( panels.height, 6 );
+
+			} );
+
+			QUnit.test( 'Padding shared by two triangles is awarded to the closest surface regardless of triangle order', assert => {
+
+				const farther = [ 0, 0, 0, 1, 0, 0, 1, 0.5, 0 ], closer = [ 0, 0, 0, 1, 1.25, 0, 0, 1, 0 ];
+				const point = [ 9 / 41, 11.25 / 41, 0 ]; // Projection of (0.25, 0.25) onto 5x - 4y = 0.
+				const material = new MeshStandardMaterial();
+
+				for ( const vertices of [[ ...closer, ...farther ], [ ...farther, ...closer ]] ) {
+
+					const panels = createPanels( new Mesh( triangle( vertices ), material ), new Map(), 0.25 );
+					assert.strictEqual( panels.count, 1, 'Only the padding overlaps' );
+					closeVector( assert, stored( panels, 0, ATLAS + 1 ), point, 'Nearest projected edge' );
+
+				}
+
+			} );
+
+			QUnit.test( 'A grouped material becoming invisible removes its triangle and leaves the other group', assert => {
+
+				const geometry = new PlaneGeometry();
+				geometry.addGroup( 0, 3, 0 );
+				geometry.addGroup( 3, 3, 1 );
+				const mesh = new Mesh( geometry, [ new MeshStandardMaterial(), new MeshStandardMaterial( { color: 0xff0000 } ) ] );
+				const previous = capture( mesh );
+				mesh.material[ 0 ].visible = false;
+				const panels = capture( mesh, previous.capturedMeshes );
+
+				assert.true( needsCapture( mesh, previous.capturedMeshes.get( mesh ) ) );
+				assert.strictEqual( panels.geometry.getIndex().count, 3 );
+				assert.strictEqual( panels.texels[ ( 4 * ATLAS + 1 ) * floatsPerTexel + 3 ], 0 );
+				closeVector( assert, stored( panels, 8, ATLAS + 4 ), [ 0.9, 0, 0 ], 'Visible material' );
+
+			} );
+
+			QUnit.test( 'In-place group reassignment uses the new material even when the array identity is stable', assert => {
+
+				const geometry = new PlaneGeometry();
+				geometry.addGroup( 0, 6, 0 );
+				const mesh = new Mesh( geometry, [ new MeshStandardMaterial( { color: 0xff0000 } ), new MeshStandardMaterial( { color: 0x00ff00 } ) ] );
+				const previous = capture( mesh );
+				geometry.groups[ 0 ].materialIndex = 1;
+
+				assert.true( needsCapture( mesh, previous.capturedMeshes.get( mesh ) ) );
+				closeVector( assert, stored( capture( mesh, previous.capturedMeshes ), 8 ), [ 0, 0.9, 0 ], 'Reassigned material' );
+
+			} );
+
+			QUnit.test( 'Base and emissive maps can select different UV attributes on the same triangle', assert => {
+
+				const geometry = new PlaneGeometry();
+				geometry.setAttribute( 'uv', new Float32BufferAttribute( [ 0.25, 0.5, 0.25, 0.5, 0.25, 0.5, 0.25, 0.5 ], 2 ) );
+				const secondary = new Float32BufferAttribute( [ 0.75, 0.5, 0.75, 0.5, 0.75, 0.5, 0.75, 0.5 ], 2 );
+				geometry.setAttribute( 'uv1', secondary );
+				const base = new DataTexture( new Uint8Array( [ 255, 0, 0, 255, 0, 0, 255, 255 ] ), 2, 1 );
+				base.channel = 1;
+				const emission = base.clone();
+				emission.channel = 0;
+				const mesh = new Mesh( geometry, new MeshStandardMaterial( { map: base, emissiveMap: emission, emissive: 0xffffff } ) );
+				const previous = capture( mesh );
+
+				closeVector( assert, stored( previous, 8 ), [ 0, 0, 0.9 ], 'Base map reads uv1' );
+				closeVector( assert, stored( previous, 12 ), [ 1, 0, 0 ], 'Emissive map reads uv' );
+
+				secondary.setX( 2, 0.25 );
+				secondary.needsUpdate = true;
+				assert.true( needsCapture( mesh, previous.capturedMeshes.get( mesh ) ) );
+				const next = capture( mesh, previous.capturedMeshes );
+				closeVector( assert, stored( next, 8 ), [ 0.9, 0, 0 ], 'Updated secondary coordinates' );
+
+			} );
+
+			QUnit.test( 'Repeat wrapping at an integral UV samples the repeated texel at zero', assert => {
+
+				const geometry = new PlaneGeometry();
+				geometry.setAttribute( 'uv', new Float32BufferAttribute( [ 1, 0.5, 1, 0.5, 1, 0.5, 1, 0.5 ], 2 ) );
+				const map = new DataTexture( new Uint8Array( [ 255, 0, 0, 255, 0, 0, 255, 255 ] ), 2, 1 );
+				map.wrapS = RepeatWrapping;
+
+				const panels = capture( new Mesh( geometry, new MeshStandardMaterial( { map } ) ) );
+				closeVector( assert, stored( panels, 8 ), [ 0.9, 0, 0 ], 'U = 1 wraps to U = 0 for a nearest-filtered repeating map' );
+
+			} );
+
+			QUnit.test( 'Vertical repeat applies before flipping the image at a seam', assert => {
+
+				const geometry = new PlaneGeometry();
+				geometry.setAttribute( 'uv', new Float32BufferAttribute( [ 0.5, 1, 0.5, 1, 0.5, 1, 0.5, 1 ], 2 ) );
+				const map = new DataTexture( new Uint8Array( [ 255, 0, 0, 255, 0, 255, 0, 255 ] ), 1, 2 );
+				map.wrapT = RepeatWrapping;
+				map.flipY = true;
+
+				const panels = capture( new Mesh( geometry, new MeshStandardMaterial( { map } ) ) );
+				closeVector( assert, stored( panels, 8 ), [ 0, 0.9, 0 ], 'V repeats to zero, then the flipped upload selects the last source row' );
+
+			} );
+
+			QUnit.test( 'Texture tint multiplication preserves linear component values', assert => {
+
+				const map = new DataTexture( new Uint8Array( [ 128, 0, 255, 255 ] ), 1, 1 );
+				const material = new MeshStandardMaterial( { map } );
+				material.color.setRGB( 0.5, 0.75, 0.25 );
+				const panels = capture( new Mesh( new PlaneGeometry(), material ) );
+
+				closeVector( assert, stored( panels, 8 ), [ 64 / 255, 0, 0.25 ], 'Linear per-channel product' );
+
+			} );
+
+			QUnit.test( 'An explicit texture matrix controls sampling and invalidation', assert => {
+
+				const map = new DataTexture( new Uint8Array( [ 255, 0, 0, 255, 0, 255, 0, 255 ] ), 2, 1 );
+				map.matrixAutoUpdate = false;
+				const mesh = new Mesh( new PlaneGeometry(), new MeshStandardMaterial( { map } ) );
+				const initial = capture( mesh );
+				map.offset.x = 0.75;
+				assert.false( needsCapture( mesh, initial.capturedMeshes.get( mesh ) ), 'Automatic parameters are ignored in manual mode' );
+				map.matrix.makeTranslation( 0.75, 0 );
+				assert.true( needsCapture( mesh, initial.capturedMeshes.get( mesh ) ) );
+				closeVector( assert, stored( capture( mesh, initial.capturedMeshes ), 8 ), [ 0, 0.9, 0 ], 'Explicit UV matrix' );
+
+			} );
+
+			QUnit.test( 'Byte data texture rows respect the vertical flip flag', assert => {
+
+				const map = new DataTexture( new Uint8Array( [ 255, 0, 0, 255, 0, 255, 0, 255 ] ), 1, 2 );
+				const mesh = new Mesh( new PlaneGeometry(), new MeshStandardMaterial( { map } ) );
+				const initial = capture( mesh );
+				closeVector( assert, stored( initial, 8 ), [ 0.9, 0, 0 ], 'Bottom-left sample with no flip' );
+				map.flipY = true;
+				assert.true( needsCapture( mesh, initial.capturedMeshes.get( mesh ) ) );
+				closeVector( assert, stored( capture( mesh, initial.capturedMeshes ), 8 ), [ 0, 0.9, 0 ], 'Flipped row' );
+
+			} );
+
+			QUnit.test( 'Updating an instance matrix versions the capture and refreshes world bounds', assert => {
+
+				const mesh = new InstancedMesh( new PlaneGeometry(), new MeshStandardMaterial(), 1 );
+				const initial = capture( mesh );
+				mesh.setMatrixAt( 0, new Matrix4().makeTranslation( 10, 2, - 4 ) );
+				mesh.instanceMatrix.needsUpdate = true;
+				assert.true( needsCapture( mesh, initial.capturedMeshes.get( mesh ) ) );
+				const next = capture( mesh, initial.capturedMeshes );
+				const [ chart ] = next.charts.values();
+
+				assert.true( chart.dirty );
+				assert.deepEqual( chart.bounds.min.toArray(), [ 9.5, 1.5, - 4 ] );
+
+			} );
+
+			QUnit.test( 'Unchanged chart history falls back to dirty when its previous source texel was empty', assert => {
+
+				const mesh = new Mesh( new PlaneGeometry(), new MeshStandardMaterial() );
+				const previous = capture( mesh );
+				const next = capture( mesh, previous.capturedMeshes );
+				const missing = previous.occupied[ 2 ];
+				previous.texels[ missing * floatsPerTexel + 3 ] = 0;
+				const { dirty, pairs } = collectPanelHistory( next.occupied, next.charts, previous );
+
+				assert.deepEqual( Array.from( dirty ), [ missing ] );
+				assert.deepEqual( Array.from( pairs ).filter( ( _, i ) => i % 2 === 0 ), Array.from( previous.occupied ).filter( id => id !== missing ) );
+				assert.strictEqual( dirty.length + pairs.length / 2, next.occupied.length );
+
+			} );
+
+			QUnit.test( 'Removing a mesh cannot transfer the old samples into newly compacted atlas positions', assert => {
+
+				const root = new Group();
+				const first = new Mesh( new PlaneGeometry(), new MeshStandardMaterial() );
+				const second = new Mesh( new PlaneGeometry(), new MeshStandardMaterial() );
+				second.position.x = 8;
+				root.add( first, second );
+				const previous = capture( root );
+				root.remove( first );
+				const next = capture( root, previous.capturedMeshes );
+				const { dirty, pairs } = collectPanelHistory( next.occupied, next.charts, previous );
+				const [ , oldChart ] = previous.charts.values();
+
+				assert.strictEqual( next.count, 1 );
+				assert.strictEqual( dirty.length, 0 );
+				assert.deepEqual( Array.from( pairs ).filter( ( _, i ) => i % 2 === 0 ), Array.from( oldChart.indices ) );
+				assert.deepEqual( Array.from( pairs ).filter( ( _, i ) => i % 2 === 1 ), Array.from( next.occupied ) );
+
+			} );
+
+			QUnit.test( 'One update per frame visits occupied texels in order even with duplicate priorities', assert => {
+
+				const { height, occupied, charts } = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
+				const schedule = new Float32Array( 1 ), stats = {};
+				const camera = new PerspectiveCamera();
+				const update = createPanelAtlasScheduler( height, occupied, charts, occupied, schedule, stats );
+
+				for ( let frame = 0; frame <= occupied.length; frame ++ ) {
+
+					assert.strictEqual( update( camera, 1, frame ), 1 );
+					assert.strictEqual( schedule[ 0 ], occupied[ frame % occupied.length ] );
+
+				}
+
+				assert.deepEqual( stats, { dirty: 0, visible: 0, updated: 1 } );
+
+			} );
+
+			QUnit.test( 'Legacy frames do not consume pending entries from the budgeted schedule', assert => {
+
+				const { height, occupied, charts } = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
+				const schedule = new Float32Array( 1 ), stats = {};
+				const camera = new PerspectiveCamera();
+				const update = createPanelAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
+
+				update( camera, 1, 0 );
+				assert.strictEqual( schedule[ 0 ], occupied[ 0 ] );
+				update( camera, 0, 1 );
+				assert.strictEqual( schedule[ 0 ], occupied[ 0 ], 'Legacy computes its phase without rewriting the packed schedule' );
+				update( camera, 1, 2 );
+				assert.strictEqual( schedule[ 0 ], occupied[ 1 ], 'Budgeted scanning resumes where it paused' );
+
+			} );
+
+			QUnit.test( 'An entirely invisible atlas still fills the budget with round-robin work', assert => {
+
+				const mesh = new Mesh( new PlaneGeometry(), new MeshStandardMaterial() );
+				mesh.position.set( 20, 0, - 2 );
+				const { height, occupied, charts } = capture( mesh );
+				const schedule = new Float32Array( 8 ), stats = {};
+				const camera = new PerspectiveCamera();
+				const update = createPanelAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
+
+				assert.strictEqual( update( camera, 8, 0 ), 8 );
+				assert.strictEqual( stats.visible, 0 );
+				assert.deepEqual( Array.from( schedule ), Array.from( occupied.subarray( 0, 8 ) ) );
+				assert.strictEqual( update( camera, 8, 1 ), 8 );
+				assert.deepEqual( Array.from( schedule ), Array.from( occupied.subarray( 8, 16 ) ) );
 
 			} );
 

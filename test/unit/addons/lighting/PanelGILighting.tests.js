@@ -1,5 +1,6 @@
-import { Fn, Loop, dot, float, instancedArray, uint, vec3, vec4 } from 'three/tsl';
-import { getPanelProbeDirection, getPanelProbeBasis, getPanelIrradianceBasis, getPanelAtlasNeighbor, getPanelSpotAttenuation, getPanelCosineDirection, getPanelOutgoingRadiance } from '../../../../examples/jsm/lighting/PanelGILighting.js';
+import { DataTexture, FloatType, PerspectiveCamera, RGBAFormat, Vector3, WebGPUCoordinateSystem } from 'three';
+import { Fn, Loop, bool, dot, float, instancedArray, texture, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { getPanelProbeDirection, getPanelProbeBasis, getPanelIrradianceBasis, getPanelAtlasNeighbor, getPanelSpotAttenuation, getPanelCosineDirection, getPanelOutgoingRadiance, createPanelScreenTrace, gatherPanelAtlas, getPanelWorldPosition, updatePanelHistory } from '../../../../examples/jsm/lighting/PanelGILighting.js';
 import { rawComputeTest } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 
 const strata = 8;
@@ -241,6 +242,146 @@ export default QUnit.module( 'Addons', () => {
 			}
 
 		} );
+
+		for ( const [ name, mean, short, sample, revised, expectedMean, expectedShort ] of [
+			[ 'first observation replaces an empty history', [ 0, 0, 0, 0 ], [ 0, 0, 0, 0 ], [ 2, 4, 6 ], false, [ 2, 4, 6, 1 ], [ 2, 4, 6, 0 ]],
+			[ 'early observations use an arithmetic mean and population variance', [ 1, 2, 3, 1 ], [ 1, 2, 3, 0 ], [ 3, 6, 9 ], false, [ 2, 4, 6, 2 ], [ 2, 4, 6, 14 ]],
+			[ 'stationary history stops growing at its configured limit', [ 2, 4, 6, 256 ], [ 2, 4, 6, 0 ], [ 2, 4, 6 ], false, [ 2, 4, 6, 256 ], [ 2, 4, 6, 0 ]],
+			[ 'a light revision restores a mature cache to responsive weighting', [ 2, 2, 2, 200 ], [ 2, 2, 2, 0 ], [ 6, 2, 2 ], true, [ 3, 2, 2, 4 ], [ 3, 2, 2, 3 ]],
+			[ 'a revision preserves the arithmetic weight of an immature cache', [ 2, 2, 2, 1 ], [ 2, 2, 2, 0 ], [ 6, 2, 2 ], true, [ 4, 2, 2, 2 ], [ 4, 2, 2, 4 ]],
+			[ 'sustained low-noise disagreement makes the long mean responsive', [ 1, 0, 0, 64 ], [ 3, 0, 0, 0 ], [ 3, 0, 0 ], false, [ 1.5, 0, 0, 4 ], [ 3, 0, 0, 0 ]],
+			[ 'high sample variance masks a comparable difference between means', [ 1, 0, 0, 63 ], [ 3, 0, 0, 64 ], [ 3, 0, 0 ], false, [ 1.03125, 0, 0, 64 ], [ 3, 0, 0, 48 ]]
+		] ) {
+
+			rawComputeTest( `atlas history: ${ name }`, {}, async ( { assert, renderer } ) => {
+
+				const output = instancedArray( 2, 'vec4' );
+				const data = await readCompute( renderer, output, () => {
+
+					const next = updatePanelHistory( vec4( ...mean ), vec4( ...short ), vec3( ...sample ), bool( revised ), 256, 4, 0.25 );
+					output.element( 0 ).assign( next.mean );
+					output.element( 1 ).assign( next.short );
+
+				} );
+
+				const expected = [ ...expectedMean, ...expectedShort ];
+				for ( let i = 0; i < expected.length; i ++ ) {
+
+					assert.ok( Math.abs( data[ i ] - expected[ i ] ) < 2e-6, `component ${ i }: ${ data[ i ] } instead of ${ expected[ i ] }` );
+
+				}
+
+			} );
+
+		}
+
+		for ( const [ name, uv, texels, expected ] of [
+			[ 'constant radiance survives interpolation across four taps', [ 1.24, 0.82 ], Array( 8 ).fill( [ 2, 4, 6, 1 ] ), [ 2, 4, 6 ]],
+			[ 'uninitialized texels contribute no irradiance even with stale RGB', [ 1, 1 ], [[ 100, 0, 0, 0 ], [ 0, 2, 0, 1 ]], [ 0, 2, 0 ]],
+			[ 'mature texels share equal weight independent of sample count', [ 1, 1 ], [[ 2, 0, 0, 8 ], [ 0, 4, 0, 200 ]], [ 1, 2, 0 ]],
+			[ 'a zero-confidence neighborhood gives finite black', [ 2, 1 ], [], [ 0, 0, 0 ]],
+			[ 'outer right-edge taps never wrap into the next row', [ 3.9, 0.5 ], [ null, null, null, [ 0, 4, 0, 1 ], [ 100, 0, 0, 1 ]], [ 0, 4, 0 ]]
+		] ) {
+
+			rawComputeTest( `atlas resolve: ${ name }`, {}, async ( { assert, renderer } ) => {
+
+				const packed = new Float32Array( 8 * 8 );
+				for ( const [ i, value ] of texels.entries() ) {
+
+					if ( value ) packed.set( value, i * 8 );
+
+				}
+
+				const light = instancedArray( packed, 'vec4' ).toReadOnly();
+				const output = instancedArray( 1, 'vec4' );
+
+				try {
+
+					const data = await readCompute( renderer, output, () => {
+
+						const gathered = gatherPanelAtlas( vec2( ...uv ), light, 4, 2 ).toVar();
+						output.element( 0 ).assign( vec4( gathered.rgb.div( gathered.a.max( 1e-6 ) ), gathered.a ) );
+
+					} );
+
+					for ( const [ i, value ] of expected.entries() ) {
+
+						assert.ok( Math.abs( data[ i ] - value ) < 2e-6, `channel ${ i }: ${ data[ i ] } instead of ${ value }` );
+
+					}
+
+				} finally {
+
+					light.value.dispose();
+
+				}
+
+			} );
+
+		}
+
+		for ( const [ name, xyz, depth, atlasX, facing, distance, translated ] of [
+			[ 'front crossing resolves atlas coordinates and world distance', [ 0, 0, - 1 ], 1.37, 7, 1, 0.37 ],
+			[ 'a translated, rotated camera preserves the same hit', [ 0, 0, - 1 ], 1.37, 7, 1, 0.37, true ],
+			[ 'already behind the depth surface leaves the ray to the BVH', [ 0, 0, - 1.5 ], 1.37, 7, 1, 0 ],
+			[ 'stepping across a depth gap rejects a large overshoot', [ 0, 0, - 1 ], 1.102, 7, 1, 0 ],
+			[ 'the normal rejects a back-facing atlas surface', [ 0, 0, - 1 ], 1.37, 7, - 1, 0 ],
+			[ 'invalid atlas coordinates reject an otherwise valid depth', [ 0, 0, - 1 ], 1.37, - 1, 1, 0 ],
+			[ 'a parallel ray too far from the texel center rejects the hit', [ 0.08, 0, - 1 ], 1.37, 7, 1, 0 ],
+			[ 'a ray that begins outside the screen falls through', [ 2, 0, - 1 ], 1.37, 7, 1, 0 ],
+			[ 'a ray behind the camera falls through', [ 0, 0, 1 ], 1.37, 7, 1, 0 ]
+		] ) {
+
+			rawComputeTest( `screen trace: ${ name }`, {}, async ( { assert, renderer } ) => {
+
+				const camera = new PerspectiveCamera( 60, 1, 0.1, 10 );
+				camera.coordinateSystem = WebGPUCoordinateSystem;
+				camera.updateProjectionMatrix();
+				if ( translated ) {
+
+					camera.position.set( 3, 4, - 2 );
+					camera.rotation.y = Math.PI / 2;
+
+				}
+
+				camera.updateMatrixWorld();
+
+				const lookup = new DataTexture( new Float32Array( [ atlasX, 5, 0, depth ] ), 1, 1, RGBAFormat, FloatType );
+				lookup.needsUpdate = true;
+				const cameraPosition = uniform( camera.position );
+				const cameraWorld = uniform( camera.matrixWorld );
+				const projectionInverse = uniform( camera.projectionMatrixInverse );
+				const output = instancedArray( 1, 'vec4' );
+
+				try {
+
+					const data = await readCompute( renderer, output, () => {
+
+						const trace = createPanelScreenTrace( texture( lookup ), uniform( camera.matrixWorldInverse ), uniform( camera.projectionMatrix ), cameraPosition,
+							( uv, distance ) => getPanelWorldPosition( uv, distance, cameraPosition, cameraWorld, projectionInverse ),
+							() => vec3( new Vector3( 0, 0, facing ).transformDirection( camera.matrixWorld ) ) );
+						const origin = new Vector3( ...xyz ).applyMatrix4( camera.matrixWorld );
+						const direction = new Vector3( 0, 0, - 1 ).transformDirection( camera.matrixWorld );
+						output.element( 0 ).assign( vec4( trace( vec3( origin ), vec3( direction ) ), 0 ) );
+
+					} );
+
+					const expected = distance > 0 ? [ atlasX, 5, distance ] : [ 0, 0, 0 ];
+					for ( const [ i, value ] of expected.entries() ) {
+
+						assert.ok( Math.abs( data[ i ] - value ) < 2e-6, `component ${ i }: ${ data[ i ] } instead of ${ value }` );
+
+					}
+
+				} finally {
+
+					lookup.dispose();
+
+				}
+
+			} );
+
+		}
 
 	} );
 

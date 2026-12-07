@@ -1,8 +1,9 @@
-import { Box3, BufferAttribute, BufferGeometry, Color, Frustum, Matrix3, Matrix4, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Color, Frustum, Matrix3, Matrix4, RepeatWrapping, RGBAFormat, UnsignedByteType, Vector2, Vector3 } from 'three';
 
 export const ATLAS = 1024, TEXEL = 0.2;
 export const INTERVAL = 4, SURFACE_STRIDE = 4;
 
+const uvNames = [ 'uv', 'uv1', 'uv2', 'uv3' ];
 const attributeVersion = ( attribute ) => attribute?.isInterleavedBufferAttribute ? attribute.data.version : attribute?.version;
 
 function captureTexture( texture ) {
@@ -11,7 +12,7 @@ function captureTexture( texture ) {
 
 	return {
 		texture, image: texture.image, version: texture.version, sourceVersion: texture.source.version,
-		flipY: texture.flipY, colorSpace: texture.colorSpace, mapping: texture.mapping, wrapS: texture.wrapS, wrapT: texture.wrapT,
+		flipY: texture.flipY, channel: texture.channel, colorSpace: texture.colorSpace, mapping: texture.mapping, wrapS: texture.wrapS, wrapT: texture.wrapT,
 		auto: texture.matrixAutoUpdate, matrix: texture.matrix.clone(), offset: texture.offset.clone(),
 		repeat: texture.repeat.clone(), center: texture.center.clone(), rotation: texture.rotation
 	};
@@ -25,7 +26,7 @@ function textureChanged( texture, previous ) {
 
 	return previous.texture !== texture || previous.image !== texture.image ||
 		previous.version !== texture.version || previous.sourceVersion !== texture.source.version ||
-		previous.flipY !== texture.flipY || previous.colorSpace !== texture.colorSpace || previous.mapping !== texture.mapping ||
+		previous.flipY !== texture.flipY || previous.channel !== texture.channel || previous.colorSpace !== texture.colorSpace || previous.mapping !== texture.mapping ||
 		previous.wrapS !== texture.wrapS || previous.wrapT !== texture.wrapT ||
 		previous.auto !== texture.matrixAutoUpdate ||
 		( texture.matrixAutoUpdate ?
@@ -62,11 +63,24 @@ function materialChanged( current, previous ) {
 
 }
 
+function uvChanged( geometry, previous ) {
+
+	for ( let i = 0; i < uvNames.length; i ++ ) {
+
+		const attribute = geometry.getAttribute( uvNames[ i ] );
+		if ( attribute !== previous[ i ].attribute || attributeVersion( attribute ) !== previous[ i ].version ) return true;
+
+	}
+
+	return false;
+
+}
+
 export function needsCapture( mesh, previous ) {
 
 	const geometry = mesh.geometry;
 	const position = geometry.getAttribute( 'position' ), normal = geometry.getAttribute( 'normal' );
-	const uv = geometry.getAttribute( 'uv' ), index = geometry.getIndex();
+	const index = geometry.getIndex();
 
 	return previous === undefined || previous.geometry !== geometry || previous.material !== mesh.material ||
 		previous.drawStart !== geometry.drawRange.start || previous.drawCount !== geometry.drawRange.count ||
@@ -84,7 +98,7 @@ export function needsCapture( mesh, previous ) {
 		previous.instanceMatrix !== mesh.instanceMatrix || previous.instanceVersion !== attributeVersion( mesh.instanceMatrix ) ||
 		previous.position !== position || previous.positionVersion !== attributeVersion( position ) ||
 		previous.normal !== normal || previous.normalVersion !== attributeVersion( normal ) ||
-		previous.uv !== uv || previous.uvVersion !== attributeVersion( uv ) ||
+		uvChanged( geometry, previous.uvs ) ||
 		previous.index !== index || previous.indexVersion !== attributeVersion( index );
 
 }
@@ -132,6 +146,11 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 			coordinate.set( u, v );
 			map.transformUv( coordinate );
+
+			// transformUv leaves exact endpoints unchanged. Repeat samples the first texel at U or V = 1.
+			if ( map.wrapS === RepeatWrapping && coordinate.x === 1 ) coordinate.x = 0;
+			if ( map.wrapT === RepeatWrapping && coordinate.y === ( map.flipY ? 0 : 1 ) ) coordinate.y = map.flipY ? 1 : 0;
+
 			const x = Math.min( width - 1, Math.floor( coordinate.x * width ) );
 			const y = Math.min( height - 1, Math.floor( coordinate.y * height ) );
 			const texel = ( y * width + x ) * 4;
@@ -148,7 +167,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 		const baseMap = sampleMap( material.map );
 		const emissiveMap = sampleMap( material.emissiveMap );
 
-		const sampler = ( u, v ) => {
+		const sampler = ( u, v, emissiveU, emissiveV ) => {
 
 			if ( baseMap !== null ) baseMap( u, v, albedo ).multiply( material.color );
 			else albedo.copy( material.color );
@@ -157,7 +176,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 			if ( material.emissive !== undefined ) {
 
-				if ( emissiveMap !== null ) emissiveMap( u, v, emission ).multiply( material.emissive );
+				if ( emissiveMap !== null ) emissiveMap( emissiveU, emissiveV, emission ).multiply( material.emissive );
 				else emission.copy( material.emissive );
 
 				emission.multiplyScalar( material.emissiveIntensity );
@@ -185,7 +204,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 		const geometry = mesh.geometry;
 		const position = geometry.getAttribute( 'position' ), normal = geometry.getAttribute( 'normal' );
-		const uv = geometry.getAttribute( 'uv' ), index = geometry.getIndex();
+		const index = geometry.getIndex();
 		const changed = needsCapture( mesh, capturedMeshes.get( mesh ) );
 		const arrayMaterial = Array.isArray( mesh.material );
 		nextMeshes.set( mesh, {
@@ -195,7 +214,13 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 			drawStart: geometry.drawRange.start, drawCount: geometry.drawRange.count,
 			instanceCount: mesh.count, instanceMatrix: mesh.instanceMatrix, instanceVersion: attributeVersion( mesh.instanceMatrix ),
 			position, positionVersion: attributeVersion( position ), normal, normalVersion: attributeVersion( normal ),
-			uv, uvVersion: attributeVersion( uv ), index, indexVersion: attributeVersion( index )
+			uvs: uvNames.map( name => {
+
+				const attribute = geometry.getAttribute( name );
+				return { attribute, version: attributeVersion( attribute ) };
+
+			} ),
+			index, indexVersion: attributeVersion( index )
 		} );
 
 		const vertices = index?.count ?? position.count;
@@ -214,23 +239,25 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 			if ( end <= start ) continue;
 
-			ranges.push( { start, end, sampler: samplerOf( material ) } );
+			const baseUV = material.map ? geometry.getAttribute( uvNames[ material.map.channel ] ) : undefined;
+			const emissiveUV = material.emissiveMap ? geometry.getAttribute( uvNames[ material.emissiveMap.channel ] ) : undefined;
+			ranges.push( { start, end, sampler: samplerOf( material ), baseUV, emissiveUV } );
 			count += ( end - start ) * instanceCount;
 
 		}
 
-		meshes.push( { mesh, ranges, changed, instanceCount, position, normal, uv, index } );
+		meshes.push( { mesh, ranges, changed, instanceCount, position, normal, index } );
 
 	} );
 
-	const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), uvs = new Float32Array( count * 2 );
+	const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), uvs = new Float32Array( count * 4 );
 	const atlas = new Float32Array( count * 3 ).fill( - 1 ), materials = [];
 	const triangleKeys = [], changedTriangles = new Uint8Array( count / 3 );
 	const vertex = new Vector3(), normalMatrix = new Matrix3(), worldMatrix = new Matrix4();
 
 	let offset = 0;
 
-	for ( const { mesh, ranges, changed, instanceCount, position, normal, uv, index } of meshes ) {
+	for ( const { mesh, ranges, changed, instanceCount, position, normal, index } of meshes ) {
 
 		for ( let instance = 0; instance < instanceCount; instance ++ ) {
 
@@ -247,7 +274,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 			normalMatrix.getNormalMatrix( worldMatrix );
 
-			for ( const { start, end, sampler } of ranges ) {
+			for ( const { start, end, sampler, baseUV, emissiveUV } of ranges ) {
 
 				for ( let i = start; i < end; i += 3 ) {
 
@@ -262,10 +289,17 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 						vertex.fromBufferAttribute( position, v ).applyMatrix4( worldMatrix ).toArray( positions, offset * 3 );
 						vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset * 3 );
 
-						if ( uv !== undefined ) {
+						if ( baseUV !== undefined ) {
 
-							uvs[ offset * 2 ] = uv.getX( v );
-							uvs[ offset * 2 + 1 ] = uv.getY( v );
+							uvs[ offset * 4 ] = baseUV.getX( v );
+							uvs[ offset * 4 + 1 ] = baseUV.getY( v );
+
+						}
+
+						if ( emissiveUV !== undefined ) {
+
+							uvs[ offset * 4 + 2 ] = emissiveUV.getX( v );
+							uvs[ offset * 4 + 3 ] = emissiveUV.getY( v );
 
 						}
 
@@ -489,7 +523,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 	// Pack the uploaded schedule behind the surface properties to stay within the
 	// eight compute storage bindings already used by the integrator.
 	const scheduleSize = Math.ceil( Math.ceil( texelCount / INTERVAL ) / 4 ) * 4;
-	const texels = new Float32Array( texelCount * SURFACE_STRIDE * 4 + scheduleSize ), inside = new Uint8Array( texelCount );
+	const texels = new Float32Array( texelCount * SURFACE_STRIDE * 4 + scheduleSize ), edgeDistance = new Float32Array( texelCount ).fill( Infinity );
 	const weights = [ 0, 0, 0 ];
 
 	let used = 0;
@@ -526,9 +560,11 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 				const covered = weights[ 0 ] >= 0 && weights[ 1 ] >= 0 && weights[ 2 ] >= 0;
 				const texel = py * ATLAS + px, surfaceOffset = texel * SURFACE_STRIDE * 4;
 
+				let distance = 0;
+
 				if ( covered === false ) {
 
-					if ( inside[ texel ] !== 0 ) continue;
+					if ( edgeDistance[ texel ] === 0 ) continue;
 
 					// For a point outside the triangle, the nearest point lies on one of its edges.
 					let bestDistance = Infinity, bestEdge = 0, bestT = 0, border = Infinity;
@@ -551,7 +587,8 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 					}
 
-					if ( border > 1 ) continue;
+					distance = Math.fround( bestDistance );
+					if ( border > 1 || distance >= edgeDistance[ texel ] ) continue;
 
 					weights.fill( 0 );
 					weights[ bestEdge ] = 1 - bestT;
@@ -561,9 +598,9 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 				if ( texels[ surfaceOffset + 3 ] === 0 ) used ++;
 
-				inside[ texel ] = covered ? 1 : 0;
+				edgeDistance[ texel ] = distance;
 
-				let u = 0, v = 0;
+				let u = 0, v = 0, emissiveU = 0, emissiveV = 0;
 
 				a.set( 0, 0, 0 );
 				b.set( 0, 0, 0 );
@@ -572,12 +609,15 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 					a.addScaledVector( vertex.fromArray( positions, ( i + k ) * 3 ), weights[ k ] );
 					b.addScaledVector( vertex.fromArray( normals, ( i + k ) * 3 ), weights[ k ] );
-					u += uvs[ ( i + k ) * 2 ] * weights[ k ];
-					v += uvs[ ( i + k ) * 2 + 1 ] * weights[ k ];
+					const uvIndex = ( i + k ) * 4;
+					u += uvs[ uvIndex ] * weights[ k ];
+					v += uvs[ uvIndex + 1 ] * weights[ k ];
+					emissiveU += uvs[ uvIndex + 2 ] * weights[ k ];
+					emissiveV += uvs[ uvIndex + 3 ] * weights[ k ];
 
 				}
 
-				materials[ t ]( u, v );
+				materials[ t ]( u, v, emissiveU, emissiveV );
 
 				a.toArray( texels, surfaceOffset );
 				b.normalize().toArray( texels, surfaceOffset + 4 );

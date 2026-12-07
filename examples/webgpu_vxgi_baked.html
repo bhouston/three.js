@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - baked voxel cone tracing GI</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - baked voxel cone tracing GI">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_vxgi_baked.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_vxgi_baked.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Baked Voxel Cone Tracing GI</span>
+			</div>
+
+			<small>
+				Diffuse global illumination from a voxel volume whose bounces are baked when the light changes. Drag to look, WASD to move.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { pass, mrt, normalView, velocity, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { createCornellBox, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			let camera, scene, renderer, renderPipeline, controls, timer;
+			let giSun = null, params = null, invalidateDirectLight = null;
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			init();
+
+			async function init() {
+
+				timer = new THREE.Timer();
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 );
+
+				scene = new THREE.Scene();
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.setAnimationLoop( animate );
+				renderer.shadowMap.enabled = true;
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.inspector = new Inspector();
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2.0;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
+
+				const model = createCornellBox();
+				frameGIScene( camera, controls, model.userData.camera );
+				const embeddedLights = [];
+
+				model.traverse( ( child ) => {
+
+					if ( child.isMesh ) {
+
+						child.castShadow = true;
+						child.receiveShadow = true;
+
+					} else if ( child.isLight ) {
+
+						embeddedLights.push( child );
+
+					}
+
+				} );
+
+				for ( const light of embeddedLights ) {
+
+					if ( light.parent ) light.parent.remove( light );
+
+				}
+
+				scene.add( model );
+
+				// The sky is on layer 1
+
+				const { north, declination } = model.userData.sun;
+				giSun = setupGISun( scene, renderer, model, north, declination );
+
+
+				// post processing
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+
+				// pre-pass
+
+				const prePass = pass( scene, camera );
+				prePass.name = 'Pre-Pass';
+				prePass.transparent = false;
+
+				prePass.setMRT( mrt( {
+					output: packNormalToRGB( normalView ),
+					velocity: velocity
+				} ) );
+
+				const prePassDepth = prePass.getTextureNode( 'depth' ).toInspector( 'Depth', () => prePass.getLinearDepthNode() );
+				const prePassVelocity = prePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
+
+				// pre-pass - bandwidth optimization
+
+				const normalTexture = prePass.getTexture( 'output' );
+				normalTexture.type = THREE.UnsignedByteType;
+
+				// the cones are traced at a reduced resolution, from downsampled inputs
+
+				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity } );
+				const downsampleDepth = downsample.getTextureNode( 'depth' );
+				const downsampleNormal = sample( ( uv ) => {
+
+					return unpackRGBToNormal( downsample.getTextureNode( 'normal' ).sample( uv ) );
+
+				} );
+
+				const upsample = ( node ) => rtt( jointBilateralUpsample( node, downsampleDepth, prePassDepth, camera ).sample( screenUV ) ).sample( screenUV );
+
+				// gi
+
+				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera );
+
+				// the bounces are solved in the volume when the light changes
+
+				giPass.bounces = 4;
+
+				// the sky lights the scene through the cones that leave the volume
+
+				giPass.volume.environment = giSun.environment;
+
+				// the GI in rgb and the AO in alpha, accumulated over time and upsampled along the depth
+
+				const accumulate = ( node ) => {
+
+					const temporalReprojectNode = temporalReproject( node, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
+					temporalReprojectNode.maxFrames.value = 10;
+
+					return temporalReprojectNode.getTextureNode();
+
+				};
+
+				const upsampled = upsample( accumulate( giPass.getGINode() ) );
+
+				const ao = upsampled.a.toInspector( 'VXGI.AO' );
+				const gi = upsampled.rgb.toInspector( 'VXGI.GI' );
+
+				// scene pass: AO and indirect irradiance are injected into the materials' lighting
+
+				const scenePass = pass( scene, camera ).toInspector( 'Color' );
+				// as the cones gather the sky, the GI replaces the diffuse light of the environment, and its reflections as if they were rough
+
+				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 1 ), builtinIndirectSpecularContext( vec4( gi.div( Math.PI ), 1 ) ) ) );
+				scenePass.contextNode = giContext;
+
+				// traa ( resolves the temporal noise of the cone tracing )
+
+				const traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
+				renderPipeline.outputNode = traaPass;
+
+				//
+
+				params = {
+					output: 0,
+					debug: 0,
+					sampleEnvmap: true,
+					exposure: 0.15,
+					hour: 8.5
+				};
+				invalidateDirectLight = () => {
+
+					giPass.lightingNeedsUpdate = true;
+
+				};
+
+				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
+				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
+
+				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
+
+				const effectFolder = gui.addFolder( 'Effect Settings' );
+				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing ).listen();
+				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing ).listen();
+				effectFolder.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
+				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
+
+				const levelsHelper = new VXGIVolumeHelper( giPass.volume );
+				levelsHelper.visible = false;
+				scene.add( levelsHelper );
+
+				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' ).listen();
+
+				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
+
+				effectFolder.add( { freeze: false }, 'freeze' ).name( 'freeze levels' ).onChange( ( value ) => {
+
+					giPass.volume.center = value ? camera.position.clone() : null;
+
+				} );
+				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
+				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
+				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
+				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
+				effectFolder.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
+				effectFolder.add( giPass.aoDistance, 'value', 0.1, 10 ).name( 'AO distance' );
+				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
+				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
+				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
+				effectFolder.add( giPass, 'bounces', 0, 8, 1 ).name( 'bounces' );
+				effectFolder.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
+				effectFolder.add( params, 'sampleEnvmap' ).name( 'sample envmap' ).onChange( ( value ) => {
+
+					giPass.volume.environment = value ? giSun.environment : null;
+
+				} );
+				effectFolder.add( giPass.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky lighting' );
+				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+
+				const lightingFolder = gui.addFolder( 'Light Settings' );
+
+				lightingFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				lightingFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+
+				function updatePostprocessing() {
+
+					giPass.debug.value = params.debug;
+
+					if ( params.debug !== 0 ) {
+
+						renderPipeline.outputNode = vec4( gi, 1 );
+
+					} else if ( params.output === 1 ) {
+
+						renderPipeline.outputNode = vec4( vec3( ao ), 1 );
+
+					} else if ( params.output === 2 ) {
+
+						renderPipeline.outputNode = vec4( gi, 1 );
+
+					} else if ( params.output === 3 ) {
+
+						renderPipeline.outputNode = scenePass;
+
+					} else {
+
+						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : scenePass;
+
+					}
+
+					// direct lighting only: render the scene without the GI context
+
+					scenePass.contextNode = ( params.output === 3 ) ? null : giContext;
+					scenePass.needsUpdate = true;
+
+					renderPipeline.needsUpdate = true;
+
+				}
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate( timestamp ) {
+
+				timer.update( timestamp );
+				controls.update( timer.getDelta() );
+
+				if ( params === null ) return;
+
+				if ( giSun.update( params.hour ) ) invalidateDirectLight();
+
+				renderer.toneMappingExposure = params.exposure;
+
+				renderPipeline.render();
+
+			}
+
+		</script>
+	</body>
+</html>

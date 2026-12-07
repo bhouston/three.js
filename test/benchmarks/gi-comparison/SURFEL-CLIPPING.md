@@ -17,7 +17,7 @@ The images and errors are in linear diffuse irradiance divided by π, before pri
 | Thin Divider, clamp on | **24.69%** | 97.30% | 0.101% |
 | Thin Divider, clamp off | 25.85% | 102.86% | 0.121% |
 
-For Window Light, floor error improved from 12.47% to 11.19%, and left-wall error improved from 14.97% to 13.07%. The aggregate improvement is smaller than the change in mean energy because part of the remaining error is spatial. Relative frame change increased by 0.002 percentage points.
+For Window Light, floor error improved from 12.47% to 11.19%, and left-wall error improved from 14.97% to 13.07%. The aggregate improvement is smaller than the change in mean energy because part of the remaining error is spatial. Relative frame change increased by 0.002 percentage points. A separate 2,048-spp reference confirmed the result on the same GPU captures. The 512-spp and 2,048-spp references agreed on mean interior irradiance to 0.002%, and using the higher-sample target gave **9.76%** error with clipping and **7.42%** without clipping.
 
 For Thin Divider, the scored shadowed floor has a zero reference. Its mean grew from **0.002273 to 0.003030** in linear irradiance/π, a **33.3%** increase in leakage. The lit-floor error was similar at 20.70% with clipping and 20.54% without it. Clipping suppresses some leaked light and the cache still needs a better visibility estimate at the divider.
 
@@ -31,6 +31,10 @@ After warm-up in Emissive Room, the right emitter translates three units along +
 | Clamp off | 11.33% | 23.88% | 22.63% | 17.20% | 14.44% | 12.66% | 11.63% |
 
 With clipping off, the error stayed lower both before and after the move. Relative frame change over the 60 pairs after frame 300 went from 0.122% to 0.112%. This measures recovery from a single transform step. Rapid motion and scene types with rare spikes need their own run.
+
+![Window Light, Thin Divider, and the moved emitter compared at the same exposure](results/surfel-clipping.webp)
+
+The Window Light image uses the 2,048-spp reference. The movement images show frame 300 after the step.
 
 ## Throughput
 
@@ -63,3 +67,5 @@ node test/benchmarks/gi-comparison.js --stage=timing --scene=window \
   --cases=surfels,surfels-no-clamp --width=1280 --height=720 \
   --output=/tmp/three-gi-surfels-clip/timing
 ```
+
+For the higher-sample Window Light check, use the same quality command with `--samples=2048`. The original captures can also be scored again using `scoreReference` in [fixture.js](fixture.js) and the new reference JSON.

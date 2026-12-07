@@ -70,3 +70,8 @@ PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.j
 Use `--gi-checkpoints=64,256,1024,2048` and `--pt-checkpoints=16,64,256,1024,4096` to change the sample schedule. The largest path-traced checkpoint is the comparison target. Use `--pt-bounces=32` to vary path depth. This mode saves the raw linear images and a JSON report with normalized absolute RGB error and mean radiance for each region. The reference uses the branch version of Three.js and `three-gpu-pathtracer` 0.0.30.
 
 **Clamp Bright Samples** and **Atlas Sample Sharing** expose two variance and bias tradeoffs in the surfel and panel demos. The runner's `surfels-no-clamp` and `panels-no-sharing` cases isolate those controls in fresh caches. Use the sample schedules and settings in the [measured convergence report](CONVERGENCE.md) to reproduce the results.
+
+## Follow-up tests
+
+- [Surfel clipping across three scenes](SURFEL-CLIPPING.md) compares settled accuracy, leakage, frame-to-frame variation and emitter-movement recovery. Use `--stability-frames=60` with `--stage=quality` or `--stage=recovery` to record frame deltas after the last capture.
+- [Panel atlas and final gather against single-bounce truth](PANEL-SINGLE-BOUNCE.md) isolates emitter-to-receiver transport and evaluates the atlas and probe estimator separately.

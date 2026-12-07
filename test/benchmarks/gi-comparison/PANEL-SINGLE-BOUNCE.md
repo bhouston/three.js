@@ -31,6 +31,10 @@ The common full-probe-coverage mask contains **98.30% of interior pixels** and *
 
 Edge errors remain large with every option. Only 223 of the 2,742 scored edge pixels touch an emitter in the reference surface labels, yet those pixels account for 60.0% of the edge reference signal. The 2,048- and 8,192-sample references differ by 2.17% on interiors and 26.21% on all edges. Without emitter-adjacent pixels the reference edge difference falls to 1.17%. These close emitter and receiver boundaries are sensitive to atlas texel size, ray origin offset, probe spacing, and screen reconstruction. Excluding that group changes edge errors to 30.34% for atlas-only and 38.72% for the default gather. This fixture isolates first-hit emissive transport on planar surfaces. The result can differ with additional bounces, different materials, or motion.
 
+![Single-bounce irradiance, atlas only, default final gather, and the cosine diagnostic](results/panel-single-bounce.webp)
+
+The captures share an exposure. Directly visible emitters use a common gray in the images and are excluded from scoring.
+
 ## Next experiment
 
 Use a probe-normal cosine term for closely aligned receivers and test a higher-order directional representation for receivers that need reorientation. Check a curved or beveled fixture and moving lights before choosing a production filter. For the separate boundary problem, compare full-resolution lookup with the downsampled screen reconstruction and sweep atlas texel size and the ray origin offset around a near-contact emitter. Turning off atlas sharing raised first-bounce error here, so its quality effect needs to be measured separately from the probe projection.

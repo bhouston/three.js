@@ -1,5 +1,5 @@
-import { Color, HalfFloatType, Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Vector2 } from 'three/webgpu';
-import { Fn, If, PI, context, convertToTexture, cos, cross, depthToViewZ, dot, float, getScreenPositionAndDepth, getViewPosition, interleavedGradientNoise, isBackgroundDepth, max, min, mix, normalize, passTexture, projectionDepth, reference, screenCoordinate, sin, sqrt, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { HalfFloatType, Node, NodeMaterial, NodeUpdateType, QuadMesh, RedFormat, RenderTarget, RendererUtils, Vector2 } from 'three/webgpu';
+import { Fn, If, PI, context, convertToTexture, cos, cross, depthToViewZ, dot, float, getScreenPositionAndDepth, getViewPosition, interleavedGradientNoise, isBackgroundDepth, max, min, mix, normalize, outputStruct, passTexture, projectionDepth, reference, screenCoordinate, sin, sqrt, struct, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { traceLinear } from '../utils/traceLinear.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -11,7 +11,7 @@ let _rendererState;
  *
  * Traces cosine-weighted rays through the depth buffer per pixel and frame, jittered with
  * interleaved gradient noise. The output is the noisy indirect diffuse irradiance, which is
- * meant to be accumulated by a temporal denoiser:
+ * meant to be accumulated by a temporal denoiser, like the coverage of {@link RTSSGINode#getCoverageNode}:
  *
  * ```js
  * const gi = rtssgi( beauty, depth, normal, camera );
@@ -100,13 +100,6 @@ class RTSSGINode extends Node {
 		 */
 		this.intensity = uniform( 1 );
 
-		/**
-		 * The radiance of rays that do not hit the scene, e.g. the ambient light.
-		 *
-		 * @type {UniformNode<color>}
-		 */
-		this.missRadiance = uniform( new Color( 0 ) );
-
 		this._rayCount = 1;
 
 		this._cameraProjectionMatrix = uniform( camera.projectionMatrix );
@@ -116,8 +109,10 @@ class RTSSGINode extends Node {
 		this._resolution = uniform( new Vector2() );
 		this._frame = uniform( 0 );
 
-		this._renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._renderTarget.texture.name = 'RTSSGI';
+		this._renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._renderTarget.textures[ 0 ].name = 'RTSSGI / Irradiance';
+		this._renderTarget.textures[ 1 ].name = 'RTSSGI / Coverage';
+		this._renderTarget.textures[ 1 ].format = RedFormat;
 
 		this._material = new NodeMaterial();
 		this._material.name = 'RTSSGI';
@@ -125,7 +120,8 @@ class RTSSGINode extends Node {
 		this._fn = null;
 		this._sharedContext = null;
 
-		this._textureNode = passTexture( this, this._renderTarget.texture );
+		this._textureNode = passTexture( this, this._renderTarget.textures[ 0 ] );
+		this._coverageNode = passTexture( this, this._renderTarget.textures[ 1 ] );
 
 	}
 
@@ -161,6 +157,17 @@ class RTSSGINode extends Node {
 
 	}
 
+	/**
+	 * Returns the noisy fraction of the rays that hit the scene, which is how much of the materials' own irradiance the effect replaces.
+	 *
+	 * @return {PassTextureNode} The coverage.
+	 */
+	getCoverageNode() {
+
+		return this._coverageNode;
+
+	}
+
 	updateBefore( frame ) {
 
 		const { renderer } = frame;
@@ -188,7 +195,9 @@ class RTSSGINode extends Node {
 		if ( this._fn === null ) return;
 
 		this._material.contextNode = context( this._sharedContext );
-		this._material.fragmentNode = this._fn();
+		const result = this._fn();
+
+		this._material.fragmentNode = outputStruct( result.get( 'irradiance' ), result.get( 'coverage' ) );
 		this._material.needsUpdate = true;
 
 	}
@@ -200,6 +209,8 @@ class RTSSGINode extends Node {
 		const far = this._cameraFar;
 		const projectionMatrix = this._cameraProjectionMatrix;
 		const projectionMatrixInverse = this._cameraProjectionMatrixInverse;
+
+		const outputs = struct( { irradiance: 'vec4', coverage: 'float' } );
 
 		this._fn = Fn( () => {
 
@@ -219,6 +230,7 @@ class RTSSGINode extends Node {
 			const bitangent = cross( normal, tangent ).toConst();
 
 			const radiance = vec3( 0 ).toVar();
+			const hits = float( 0 ).toVar();
 
 			for ( let i = 0; i < this._rayCount; i ++ ) {
 
@@ -287,6 +299,8 @@ class RTSSGINode extends Node {
 
 				If( result.hit, () => {
 
+					hits.addAssign( 1 );
+
 					// the back of a surface is black
 
 					If( dot( direction, this.normalNode.sample( result.uv ).rgb ).lessThan( 0 ), () => {
@@ -295,17 +309,13 @@ class RTSSGINode extends Node {
 
 					} );
 
-				} ).Else( () => {
-
-					radiance.addAssign( this.missRadiance );
-
 				} );
 
 			}
 
 			// the cosine and the PDF cancel out, which leaves PI times the mean radiance
 
-			return vec4( radiance.mul( this.intensity ).mul( Math.PI / this._rayCount ), 1 );
+			return outputs( vec4( radiance.mul( this.intensity ).mul( Math.PI / this._rayCount ), 1 ), hits.div( this._rayCount ) );
 
 		} );
 

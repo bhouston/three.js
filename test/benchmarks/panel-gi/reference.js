@@ -1,6 +1,6 @@
 // Independent cosine-weighted diffuse reference for the box room.
 // Output is irradiance divided by pi before the primary surface's albedo.
-export function traceReference( { boxes, camera, pointLights = [] }, width, height, samples ) {
+export function traceReference( { boxes, camera, pointLights = [], lights = [] }, width, height, samples ) {
 
 	const minX = boxes.map( b => b.min[ 0 ] ), minY = boxes.map( b => b.min[ 1 ] ), minZ = boxes.map( b => b.min[ 2 ] );
 	const maxX = boxes.map( b => b.max[ 0 ] ), maxY = boxes.map( b => b.max[ 1 ] ), maxZ = boxes.map( b => b.max[ 2 ] );
@@ -53,6 +53,17 @@ export function traceReference( { boxes, camera, pointLights = [] }, width, heig
 		return v.map( x => x / length );
 
 	};
+
+	const punctualLights = [
+		...pointLights,
+		...lights.map( light => ( {
+			...light,
+			cutoff: light.range,
+			direction: light.type === 'spot' ? normalize( light.target.map( ( value, i ) => value - light.position[ i ] ) ) : null,
+			outerCos: Math.cos( light.outerAngle ),
+			innerCos: Math.cos( light.innerAngle )
+		} ) )
+	];
 
 	const cross = ( a, b ) => [ a[ 1 ] * b[ 2 ] - a[ 2 ] * b[ 1 ], a[ 2 ] * b[ 0 ] - a[ 0 ] * b[ 2 ], a[ 0 ] * b[ 1 ] - a[ 1 ] * b[ 0 ] ];
 	const forward = normalize( camera.target.map( ( x, i )=> x - camera.eye[ i ] ) );
@@ -136,16 +147,27 @@ export function traceReference( { boxes, camera, pointLights = [] }, width, heig
 					if ( bounce > 0 ) {
 
 						// A punctual source contributes only after a surface bounce.
-						for ( const light of pointLights ) {
+						for ( const light of punctualLights ) {
 
 							const vx = light.position[ 0 ] - x, vy = light.position[ 1 ] - y, vz = light.position[ 2 ] - z;
 							const distance = Math.hypot( vx, vy, vz );
 							const cosine = ( vx * nX + vy * nY + vz * nZ ) / distance;
 							if ( cosine <= 0 || ( light.cutoff > 0 && distance >= light.cutoff ) ) continue;
+							let spot = 1;
+							if ( light.direction ) {
+
+								const [ lx, ly, lz ] = light.direction;
+								const angleCos = - ( vx * lx + vy * ly + vz * lz ) / distance;
+								const blend = Math.min( 1, Math.max( 0, ( angleCos - light.outerCos ) / Math.max( light.innerCos - light.outerCos, 1e-6 ) ) );
+								if ( blend === 0 ) continue;
+								spot = blend * blend * ( 3 - 2 * blend );
+
+							}
+
 							intersect( x + nX * 1e-5, y + nY * 1e-5, z + nZ * 1e-5, vx / distance, vy / distance, vz / distance );
 							if ( hitT < distance - 2e-5 ) continue;
 							const cutoff = light.cutoff > 0 ? ( 1 - ( distance / light.cutoff ) ** 4 ) ** 2 : 1;
-							const weight = light.intensity * cutoff * cosine / ( Math.PI * Math.max( distance * distance, 0.01 ) );
+							const weight = light.intensity * cutoff * spot * cosine / ( Math.PI * Math.max( distance * distance, 0.01 ) );
 							r += wR * light.color[ 0 ] * weight;
 							g += wG * light.color[ 1 ] * weight;
 							b += wB * light.color[ 2 ] * weight;

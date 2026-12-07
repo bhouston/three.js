@@ -42,25 +42,6 @@ const cornell = {
 	]
 };
 
-const windowRoom = {
-	camera: pose( [ 2.9, 1.65, 3.2 ], [ - 0.55, 1.35, - 2.5 ], 57 ),
-	boxes: [
-		box( 'Floor', [ - 3.5, - 0.2, - 4 ], [ 3.5, 0, 4 ] ),
-		box( 'Ceiling', [ - 3.5, 3.5, - 4 ], [ 3.5, 3.7, 4 ] ),
-		box( 'Back wall', [ - 3.5, 0, 4 ], [ 3.5, 3.5, 4.24 ] ),
-		box( 'Left wall', [ - 3.7, 0, - 4 ], [ - 3.5, 3.5, 4 ], [ 0.63, 0.33, 0.15 ] ),
-		box( 'Right wall', [ 3.5, 0, - 4 ], [ 3.7, 3.5, 4 ] ),
-		box( 'Below window', [ - 3.5, 0, - 4.28 ], [ 3.5, 2.02, - 4 ] ),
-		box( 'Above window', [ - 3.5, 2.86, - 4.28 ], [ 3.5, 3.5, - 4 ] ),
-		box( 'Left of window', [ - 3.5, 2.02, - 4.28 ], [ - 1.3, 2.86, - 4 ] ),
-		box( 'Right of window', [ - 0.36, 2.02, - 4.28 ], [ 3.5, 2.86, - 4 ] ),
-		box( 'Blue bench', [ 0.55, 0, - 1.25 ], [ 2.3, 0.57, - 0.55 ], [ 0.08, 0.23, 0.64 ] )
-	],
-	lights: [
-		{ name: 'Window light', type: 'spot', color: [ 1, 0.82, 0.59 ], position: [ - 1.65, 3.5, - 7 ], target: [ 0, 0, - 0.1 ], intensity: 1900, range: 20, outerAngle: 0.24, innerAngle: 0.22 }
-	]
-};
-
 const reveal = {
 	camera: pose( [ - 2.65, 1.65, 2.9 ], [ - 2.65, 1.55, - 3 ], 57 ),
 	reveal: pose( [ - 1.2, 1.65, - 3 ], [ 3.9, 1.55, - 3.4 ], 57 ),
@@ -134,7 +115,7 @@ for ( const [ name, fixture ] of Object.entries( {
 	emissive: await readJSON( '../test/benchmarks/panel-gi/room.json' ),
 	divider: await readJSON( '../test/benchmarks/gi-comparison/divider.json' ),
 	cornell,
-	window: windowRoom,
+	window: await readJSON( '../test/benchmarks/gi-comparison/window.json' ),
 	reveal,
 	warehouse
 } ) ) {

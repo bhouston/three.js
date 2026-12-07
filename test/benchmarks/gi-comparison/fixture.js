@@ -42,6 +42,25 @@ export function roomModule( room ) {
 
 			}
 
+			for ( const source of room.lights ?? [] ) {
+
+				const color = new THREE.Color().setRGB( ...source.color );
+				const light = source.type === 'spot' ?
+					new THREE.SpotLight( color, source.intensity, source.range, source.outerAngle, 1 - source.innerAngle / source.outerAngle ) :
+					new THREE.PointLight( color, source.intensity, source.range );
+				light.name = source.name;
+				light.position.set( ...source.position );
+				if ( light.isSpotLight ) {
+
+					light.target.position.set( ...source.target );
+					group.add( light.target );
+
+				}
+
+				group.add( light );
+
+			}
+
 			return group;
 
 		}

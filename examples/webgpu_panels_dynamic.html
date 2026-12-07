@@ -50,7 +50,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Break, Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, bool, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, sin, storage, texture, textureLoad, textureSize, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+			import { Break, Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, bool, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, storage, texture, textureLoad, textureSize, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -58,7 +58,9 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { getPanelProbeDirection, getPanelProbeBasis, getPanelIrradianceBasis, getPanelAtlasNeighbor, getPanelSpotAttenuation, getPanelCosineDirection, getPanelOutgoingRadiance } from 'three/addons/lighting/PanelGILighting.js';
 			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
+			import { ATLAS, INTERVAL, SURFACE_STRIDE, TEXEL as DEFAULT_TEXEL, collectPanelHistory, createPanelAtlasScheduler, createPanels, getPanelProbeTile, needsCapture } from 'three/addons/lighting/PanelGIAtlas.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
@@ -81,13 +83,13 @@
 			// A panel is a rectangle along one of the six axis directions that the triangles facing it are
 			// projected onto. Triangles that face the same direction and share a corner are of one panel
 
-			// The panels are packed into an atlas of this width, with texels of this size in the world
+			// The nominal size of an atlas texel in world units.
 
-			const ATLAS = 1024, TEXEL = 0.2;
+			const TEXEL = DEFAULT_TEXEL;
 
 			// Each texel learns how long it can retain its irradiance history from the stability of its samples.
 
-			const INTERVAL = 4, RAYS = 4, MAX_UPDATES = 256, RESPONSIVE_UPDATES = 4;
+			const RAYS = 4, MAX_UPDATES = 256, RESPONSIVE_UPDATES = 4;
 			const SHORT_BLEND = 1 / RESPONSIVE_UPDATES;
 
 			// The part of its sample that a texel takes from the texels beside it
@@ -101,7 +103,6 @@
 			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20;
 			const HISTORY = 20, STABLE_HISTORY = 128, LIGHT_RECOVERY = 256;
 			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
-			const SURFACE_STRIDE = 4;
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
 
@@ -274,25 +275,6 @@
 
 			}
 
-			const attributeVersion = ( attribute ) => attribute?.isInterleavedBufferAttribute ? attribute.data.version : attribute?.version;
-
-			function needsCapture( mesh, previous ) {
-
-				const geometry = mesh.geometry;
-				const position = geometry.getAttribute( 'position' ), normal = geometry.getAttribute( 'normal' );
-				const uv = geometry.getAttribute( 'uv' ), index = geometry.getIndex();
-
-				return previous === undefined || previous.geometry !== geometry || previous.material !== mesh.material ||
-					! previous.matrix.equals( mesh.matrixWorld ) ||
-					previous.instanceCount !== mesh.count ||
-					previous.instanceMatrix !== mesh.instanceMatrix || previous.instanceVersion !== attributeVersion( mesh.instanceMatrix ) ||
-					previous.position !== position || previous.positionVersion !== attributeVersion( position ) ||
-					previous.normal !== normal || previous.normalVersion !== attributeVersion( normal ) ||
-					previous.uv !== uv || previous.uvVersion !== attributeVersion( uv ) ||
-					previous.index !== index || previous.indexVersion !== attributeVersion( index );
-
-			}
-
 			function updatePanels() {
 
 				panelRoot.updateWorldMatrix( true, true );
@@ -310,513 +292,21 @@
 
 				if ( ! dirty && count === capturedMeshes.size ) return;
 
-				const panels = createPanels( panelRoot );
+				const panels = createPanels( panelRoot, capturedMeshes, TEXEL );
+				const bvh = new BVHComputeData( panels.geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
+				bvh.update();
+
+				capturedMeshes = panels.capturedMeshes;
 				const previous = panelCache;
 
 				// A changed mesh can affect lighting elsewhere. Reuse unedited chart data as
 				// a starting point with a fresh light revision, and discard screen history.
 				if ( previous !== undefined ) lightRevision.value ++;
-				panelCache = setupPanels( panels, previous );
+				panelCache = setupPanels( { ...panels, bvh }, previous );
 				previous?.dispose();
 				frameCount = 0;
 
 				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.occupied.length.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
-
-			}
-
-			// Places the panels and captures the surface into their texels: the scene as world space triangles
-			// with the place of each vertex in the atlas, and per texel the position, the normal and the albedo.
-			// Split connected surfaces where their projections would compete for the same atlas texels.
-
-			function createPanels( root ) {
-
-				const samplers = new Map();
-				const albedo = new THREE.Color(), emission = new THREE.Color();
-
-				// The atlas samples small CPU copies of the base color and emissive maps.
-
-				const size = 32;
-				const coordinate = new THREE.Vector2();
-
-				const sampleMap = ( map ) => {
-
-					if ( ! map?.image ) return null;
-
-					const context = new OffscreenCanvas( size, size ).getContext( '2d' );
-					context.drawImage( map.image, 0, 0, size, size );
-					const data = context.getImageData( 0, 0, size, size ).data;
-
-					if ( map.matrixAutoUpdate ) map.updateMatrix();
-
-					return ( u, v, color ) => {
-
-						coordinate.set( u, v );
-						map.transformUv( coordinate );
-						const x = Math.min( size - 1, Math.floor( coordinate.x * size ) );
-						const y = Math.min( size - 1, Math.floor( coordinate.y * size ) );
-						const texel = ( y * size + x ) * 4;
-						return color.setRGB( data[ texel ] / 255, data[ texel + 1 ] / 255, data[ texel + 2 ] / 255, map.colorSpace );
-
-					};
-
-				};
-
-				const samplerOf = ( material ) => {
-
-					if ( samplers.has( material ) ) return samplers.get( material );
-
-					const baseMap = sampleMap( material.map );
-					const emissiveMap = sampleMap( material.emissiveMap );
-
-					const sampler = ( u, v ) => {
-
-						if ( baseMap !== null ) baseMap( u, v, albedo ).multiply( material.color );
-						else albedo.copy( material.color );
-
-						emission.setRGB( 0, 0, 0 );
-
-						if ( material.emissive !== undefined ) {
-
-							if ( emissiveMap !== null ) emissiveMap( u, v, emission ).multiply( material.emissive );
-							else emission.copy( material.emissive );
-
-							emission.multiplyScalar( material.emissiveIntensity );
-
-						}
-
-					};
-
-					samplers.set( material, sampler );
-
-					return sampler;
-
-				};
-
-				// the triangles in world space
-
-				const meshes = [];
-
-				let count = 0;
-
-				const nextMeshes = new Map();
-				root.traverseVisible( ( object ) => {
-
-					if ( object.isMesh ) {
-
-						meshes.push( object );
-						const vertices = object.geometry.getIndex()?.count ?? object.geometry.getAttribute( 'position' ).count;
-						count += vertices * ( object.isInstancedMesh ? object.count : 1 );
-
-					}
-
-				} );
-
-				const positions = new Float32Array( count * 3 ), normals = new Float32Array( count * 3 ), uvs = new Float32Array( count * 2 );
-				const atlas = new Float32Array( count * 3 ).fill( - 1 ), materials = [];
-				const triangleKeys = [], changedTriangles = new Uint8Array( count / 3 );
-				const vertex = new THREE.Vector3(), normalMatrix = new THREE.Matrix3(), worldMatrix = new THREE.Matrix4();
-
-				let offset = 0;
-
-				for ( const mesh of meshes ) {
-
-					const position = mesh.geometry.getAttribute( 'position' ), normal = mesh.geometry.getAttribute( 'normal' );
-					const uv = mesh.geometry.getAttribute( 'uv' ), index = mesh.geometry.getIndex();
-					const changed = needsCapture( mesh, capturedMeshes.get( mesh ) );
-					nextMeshes.set( mesh, {
-						geometry: mesh.geometry, material: mesh.material, matrix: mesh.matrixWorld.clone(),
-						instanceCount: mesh.count, instanceMatrix: mesh.instanceMatrix, instanceVersion: attributeVersion( mesh.instanceMatrix ),
-						position, positionVersion: attributeVersion( position ), normal, normalVersion: attributeVersion( normal ),
-						uv, uvVersion: attributeVersion( uv ), index, indexVersion: attributeVersion( index )
-					} );
-
-					const sampler = samplerOf( mesh.material );
-					const vertices = index !== null ? index.count : position.count;
-
-					const instanceCount = mesh.isInstancedMesh ? mesh.count : 1;
-
-					for ( let instance = 0; instance < instanceCount; instance ++ ) {
-
-						if ( mesh.isInstancedMesh ) {
-
-							mesh.getMatrixAt( instance, worldMatrix );
-							worldMatrix.premultiply( mesh.matrixWorld );
-
-						} else {
-
-							worldMatrix.copy( mesh.matrixWorld );
-
-						}
-
-						normalMatrix.getNormalMatrix( worldMatrix );
-
-						for ( let i = 0; i < vertices; i ++, offset ++ ) {
-
-							const v = index !== null ? index.getX( i ) : i;
-
-							vertex.fromBufferAttribute( position, v ).applyMatrix4( worldMatrix ).toArray( positions, offset * 3 );
-							vertex.fromBufferAttribute( normal, v ).applyMatrix3( normalMatrix ).normalize().toArray( normals, offset * 3 );
-
-							if ( uv !== undefined ) {
-
-								uvs[ offset * 2 ] = uv.getX( v );
-								uvs[ offset * 2 + 1 ] = uv.getY( v );
-
-							}
-
-							if ( i % 3 === 0 ) {
-
-								changedTriangles[ materials.length ] = changed;
-								triangleKeys.push( `${ mesh.id }:${ instance }:${ i / 3 }` );
-								materials.push( sampler );
-
-							}
-
-						}
-
-					}
-
-				}
-
-				// Panels: a triangle faces the axis direction its normal is closest to, and the triangles that are
-				// joined by corners and face the same direction make a panel
-
-				const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-				const facing = new Int8Array( count / 3 ).fill( - 1 ), parent = new Int32Array( count / 3 ).map( ( value, i ) => i );
-				const corners = new Map();
-
-				const find = ( i ) => {
-
-					while ( parent[ i ] !== i ) i = parent[ i ] = parent[ parent[ i ] ];
-
-					return i;
-
-				};
-
-				for ( let t = 0; t < count / 3; t ++ ) {
-
-					a.fromArray( positions, t * 9 );
-					b.fromArray( positions, t * 9 + 3 );
-					c.fromArray( positions, t * 9 + 6 );
-
-					const normal = b.clone().sub( a ).cross( c.clone().sub( a ) );
-
-					if ( normal.lengthSq() === 0 ) continue;
-
-					const axis = Math.abs( normal.x ) > Math.abs( normal.y ) ? ( Math.abs( normal.x ) > Math.abs( normal.z ) ? 0 : 2 ) : ( Math.abs( normal.y ) > Math.abs( normal.z ) ? 1 : 2 );
-
-					facing[ t ] = axis * 2 + ( normal.getComponent( axis ) > 0 ? 1 : 0 );
-
-					for ( const point of [ a, b, c ] ) {
-
-						const key = `${ facing[ t ] },${ Math.round( point.x * 1000 ) },${ Math.round( point.y * 1000 ) },${ Math.round( point.z * 1000 ) }`;
-
-						if ( corners.has( key ) ) parent[ find( t ) ] = find( corners.get( key ) ); else corners.set( key, t );
-
-					}
-
-				}
-
-				const components = new Map(), panelOf = new Int32Array( count / 3 ).fill( - 1 );
-
-				for ( let t = 0; t < count / 3; t ++ ) {
-
-					if ( facing[ t ] === - 1 ) continue;
-
-					const key = find( t );
-
-					if ( ! components.has( key ) ) components.set( key, [] );
-
-					components.get( key ).push( t );
-
-				}
-
-				// Two projected triangles can share an edge. They can share a chart if an edge separates their interiors.
-
-				const separates = ( t, other, u, v, winding ) => {
-
-					for ( let k = 0; k < 3; k ++ ) {
-
-						const i = t * 9 + k * 3, j = t * 9 + ( ( k + 1 ) % 3 ) * 3;
-						const x = positions[ i + u ], y = positions[ i + v ];
-						const dx = positions[ j + u ] - x, dy = positions[ j + v ] - y;
-
-						let inside = false;
-
-						for ( let l = 0; l < 3; l ++ ) {
-
-							const offset = other * 9 + l * 3;
-							const side = dx * ( positions[ offset + v ] - y ) - dy * ( positions[ offset + u ] - x );
-
-							if ( side * winding > 0 ) {
-
-								inside = true;
-								break;
-
-							}
-
-						}
-
-						if ( ! inside ) return true;
-
-					}
-
-					return false;
-
-				};
-
-				const list = [];
-				const binSize = TEXEL * 4;
-
-				for ( const triangles of components.values() ) {
-
-					const direction = facing[ triangles[ 0 ] ], axis = direction >> 1, u = ( axis + 1 ) % 3, v = ( axis + 2 ) % 3;
-					const winding = direction % 2 === 1 ? 1 : - 1;
-					const charts = [], bins = new Map(), visited = new Set(), blocked = new Set();
-
-					for ( const t of triangles ) {
-
-						const i = t * 9;
-						const minU = Math.min( positions[ i + u ], positions[ i + 3 + u ], positions[ i + 6 + u ] );
-						const maxU = Math.max( positions[ i + u ], positions[ i + 3 + u ], positions[ i + 6 + u ] );
-						const minV = Math.min( positions[ i + v ], positions[ i + 3 + v ], positions[ i + 6 + v ] );
-						const maxV = Math.max( positions[ i + v ], positions[ i + 3 + v ], positions[ i + 6 + v ] );
-
-						visited.clear();
-						blocked.clear();
-
-						for ( let y = Math.floor( minV / binSize ); y <= Math.floor( maxV / binSize ); y ++ ) {
-
-							for ( let x = Math.floor( minU / binSize ); x <= Math.floor( maxU / binSize ); x ++ ) {
-
-								const key = `${ x },${ y }`;
-
-								if ( ! bins.has( key ) ) bins.set( key, [] );
-
-								const candidates = bins.get( key );
-
-								for ( const other of candidates ) {
-
-									const chart = panelOf[ other ];
-									if ( blocked.has( chart ) || visited.has( other ) ) continue;
-
-									visited.add( other );
-
-									if ( ! separates( t, other, u, v, winding ) && ! separates( other, t, u, v, winding ) ) blocked.add( chart );
-
-								}
-
-								candidates.push( t );
-
-							}
-
-						}
-
-						let panel = charts.find( ( chart ) => ! blocked.has( chart.id ) );
-
-						if ( panel === undefined ) {
-
-							panel = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0, members: [], dirty: false };
-							list.push( panel );
-							charts.push( panel );
-
-						}
-
-						panel.minU = Math.min( panel.minU, minU );
-						panel.maxU = Math.max( panel.maxU, maxU );
-						panel.minV = Math.min( panel.minV, minV );
-						panel.maxV = Math.max( panel.maxV, maxV );
-						panelOf[ t ] = panel.id;
-						panel.members.push( triangleKeys[ t ] );
-						panel.dirty ||= changedTriangles[ t ] !== 0;
-
-					}
-
-				}
-
-				// Atlas: the panels on shelves, the tallest first, with an empty texel between them
-
-				for ( const panel of list ) {
-
-					panel.width = Math.ceil( ( panel.maxU - panel.minU ) / TEXEL ) + 1;
-					panel.height = Math.ceil( ( panel.maxV - panel.minV ) / TEXEL ) + 1;
-
-				}
-
-				let x = 0, y = 0, shelf = 0;
-
-				for ( const panel of [ ...list ].sort( ( a, b ) => b.height - a.height ) ) {
-
-					if ( x + panel.width > ATLAS ) {
-
-						x = 0;
-						y += shelf + 1;
-						shelf = 0;
-
-					}
-
-					panel.x = x;
-					panel.y = y;
-
-					x += panel.width + 1;
-					shelf = Math.max( shelf, panel.height );
-
-				}
-
-				const height = y + shelf;
-
-				// the place of the vertices in the atlas, with the center of a texel at its half, and their panel
-
-				for ( let i = 0; i < count; i ++ ) {
-
-					const panel = list[ panelOf[ Math.floor( i / 3 ) ] ];
-
-					if ( panel === undefined ) continue;
-
-					atlas[ i * 3 ] = panel.x + ( positions[ i * 3 + panel.u ] - panel.minU ) / TEXEL + 0.5;
-					atlas[ i * 3 + 1 ] = panel.y + ( positions[ i * 3 + panel.v ] - panel.minV ) / TEXEL + 0.5;
-					atlas[ i * 3 + 2 ] = panel.id;
-
-				}
-
-				// Capture: the triangles are rasterized into the atlas. A texel that a triangle only touches takes the
-				// closest point of it, so the texels along the borders of a panel are filled as well
-
-				const texelCount = ATLAS * height;
-				// Pack the uploaded schedule behind the surface properties to stay within the
-				// eight compute storage bindings already used by the integrator.
-				const scheduleSize = Math.ceil( Math.ceil( texelCount / INTERVAL ) / 4 ) * 4;
-				const texels = new Float32Array( texelCount * SURFACE_STRIDE * 4 + scheduleSize ), inside = new Uint8Array( texelCount );
-				const weights = [ 0, 0, 0 ];
-
-				let used = 0;
-
-				for ( let t = 0; t < count / 3; t ++ ) {
-
-					const panel = list[ panelOf[ t ] ];
-
-					if ( panel === undefined ) continue;
-
-					const i = t * 3;
-					const ax = atlas[ i * 3 ], ay = atlas[ i * 3 + 1 ], bx = atlas[ i * 3 + 3 ], by = atlas[ i * 3 + 4 ], cx = atlas[ i * 3 + 6 ], cy = atlas[ i * 3 + 7 ];
-					const area = ( bx - ax ) * ( cy - ay ) - ( by - ay ) * ( cx - ax );
-
-					if ( area === 0 ) continue;
-
-					const x0 = Math.max( Math.floor( Math.min( ax, bx, cx ) - 1 ), panel.x ), x1 = Math.min( Math.floor( Math.max( ax, bx, cx ) + 1 ), panel.x + panel.width - 1 );
-					const y0 = Math.max( Math.floor( Math.min( ay, by, cy ) - 1 ), panel.y ), y1 = Math.min( Math.floor( Math.max( ay, by, cy ) + 1 ), panel.y + panel.height - 1 );
-
-					for ( let py = y0; py <= y1; py ++ ) {
-
-						for ( let px = x0; px <= x1; px ++ ) {
-
-							const qx = px + 0.5, qy = py + 0.5;
-
-							weights[ 1 ] = ( ( qx - ax ) * ( cy - ay ) - ( qy - ay ) * ( cx - ax ) ) / area;
-							weights[ 2 ] = ( ( bx - ax ) * ( qy - ay ) - ( by - ay ) * ( qx - ax ) ) / area;
-							weights[ 0 ] = 1 - weights[ 1 ] - weights[ 2 ];
-
-							const covered = weights[ 0 ] >= 0 && weights[ 1 ] >= 0 && weights[ 2 ] >= 0;
-							const texel = py * ATLAS + px, surfaceOffset = texel * SURFACE_STRIDE * 4;
-
-							if ( covered === false ) {
-
-								if ( inside[ texel ] !== 0 ) continue;
-
-								// the closest point of the triangle, roughly, and its distance to the texel
-
-								const sum = Math.max( weights[ 0 ], 0 ) + Math.max( weights[ 1 ], 0 ) + Math.max( weights[ 2 ], 0 );
-
-								for ( let k = 0; k < 3; k ++ ) weights[ k ] = Math.max( weights[ k ], 0 ) / sum;
-
-								const dx = weights[ 0 ] * ax + weights[ 1 ] * bx + weights[ 2 ] * cx - qx, dy = weights[ 0 ] * ay + weights[ 1 ] * by + weights[ 2 ] * cy - qy;
-
-								if ( Math.max( Math.abs( dx ), Math.abs( dy ) ) > 1 ) continue;
-
-							}
-
-							if ( texels[ surfaceOffset + 3 ] === 0 ) used ++;
-
-							inside[ texel ] = covered ? 1 : 0;
-
-							let u = 0, v = 0;
-
-							a.set( 0, 0, 0 );
-							b.set( 0, 0, 0 );
-
-							for ( let k = 0; k < 3; k ++ ) {
-
-								a.addScaledVector( vertex.fromArray( positions, ( i + k ) * 3 ), weights[ k ] );
-								b.addScaledVector( vertex.fromArray( normals, ( i + k ) * 3 ), weights[ k ] );
-								u += uvs[ ( i + k ) * 2 ] * weights[ k ];
-								v += uvs[ ( i + k ) * 2 + 1 ] * weights[ k ];
-
-							}
-
-							materials[ t ]( u, v );
-
-							a.toArray( texels, surfaceOffset );
-							b.normalize().toArray( texels, surfaceOffset + 4 );
-
-							// the bounces converge with an albedo below one
-
-							texels[ surfaceOffset + 3 ] = 1;
-							texels[ surfaceOffset + 8 ] = Math.min( albedo.r, 0.9 );
-							texels[ surfaceOffset + 9 ] = Math.min( albedo.g, 0.9 );
-							texels[ surfaceOffset + 10 ] = Math.min( albedo.b, 0.9 );
-							emission.toArray( texels, surfaceOffset + 12 );
-
-						}
-
-					}
-
-				}
-
-				const occupied = new Uint32Array( used );
-				const charts = new Map();
-				let cursor = 0;
-
-				for ( const panel of list ) {
-
-					const { x, y, width, height, dirty } = panel;
-					const bounds = new THREE.Box3();
-					const start = cursor;
-
-					for ( let row = y; row < y + height; row ++ ) {
-
-						for ( let column = x; column < x + width; column ++ ) {
-
-							const id = row * ATLAS + column;
-							const offset = id * SURFACE_STRIDE * 4;
-
-							if ( texels[ offset + 3 ] === 0 ) continue;
-
-							occupied[ cursor ++ ] = id;
-							bounds.expandByPoint( vertex.fromArray( texels, offset ) );
-
-						}
-
-					}
-
-					if ( cursor === start ) continue;
-
-					const key = panel.members.join( ',' );
-					const indices = occupied.subarray( start, cursor );
-					charts.set( key, { x, y, width, height, bounds, dirty, indices } );
-
-				}
-
-				const geometry = new THREE.BufferGeometry();
-				geometry.setAttribute( 'position', new THREE.BufferAttribute( positions, 3 ) );
-				geometry.setAttribute( 'atlas', new THREE.BufferAttribute( atlas, 3 ) );
-				geometry.setIndex( new THREE.BufferAttribute( new Uint32Array( count ).map( ( value, i ) => i ), 1 ) );
-
-				const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
-				bvh.update();
-
-				capturedMeshes = nextMeshes;
-
-				return { geometry, bvh, texels, height, occupied, charts, count: list.length };
 
 			}
 
@@ -860,178 +350,44 @@
 				atlasStats.occupied = occupied.length;
 				atlasStats.preserved = 0;
 
-				const dirty = new Uint32Array( occupied.length );
-				let dirtyCount = 0;
+				const { dirty, pairs } = collectPanelHistory( occupied, charts, previous );
 
-				for ( const [ key, chart ] of charts ) {
+				if ( pairs.length > 0 ) {
 
-					const old = previous?.charts.get( key );
+					const pairAttribute = new THREE.StorageBufferAttribute( pairs, 2 );
+					const pair = storage( pairAttribute, 'uvec2' ).toReadOnly();
+					const transfer = Fn( () => {
 
-					if ( chart.dirty || old === undefined || chart.width !== old.width || chart.height !== old.height ) {
+						const mapping = pair.element( instanceIndex ).toVar();
+						const source = mapping.x.mul( 2 ), target = mapping.y.mul( 2 );
 
-						dirty.set( chart.indices, dirtyCount );
-						dirtyCount += chart.indices.length;
+						light.element( target ).assign( previous.lightRead.element( source ) );
+						light.element( target.add( 1 ) ).assign( previous.lightRead.element( source.add( 1 ) ) );
+						radiance.element( mapping.y ).assign( previous.radianceRead.element( mapping.x ) );
 
-					}
+					} )().compute( pairs.length / 2 ).setName( 'Restore panel light' );
 
-				}
-
-				if ( previous !== undefined && dirtyCount < occupied.length ) {
-
-					const pairs = new Uint32Array( ( occupied.length - dirtyCount ) * 2 );
-					let count = 0;
-
-					for ( const [ key, chart ] of charts ) {
-
-						const old = previous.charts.get( key );
-
-						if ( chart.dirty || old === undefined || chart.width !== old.width || chart.height !== old.height ) continue;
-
-						const offset = ( old.y - chart.y ) * ATLAS + old.x - chart.x;
-
-						for ( const next of chart.indices ) {
-
-							const source = next + offset;
-
-							if ( previous.texels[ source * SURFACE_STRIDE * 4 + 3 ] === 0 ) {
-
-								dirty[ dirtyCount ++ ] = next;
-								continue;
-
-							}
-
-							pairs[ count * 2 ] = source;
-							pairs[ count * 2 + 1 ] = next;
-							count ++;
-
-						}
-
-					}
-
-					if ( count > 0 ) {
-
-						const pairAttribute = new THREE.StorageBufferAttribute( pairs.subarray( 0, count * 2 ), 2 );
-						const pair = storage( pairAttribute, 'uvec2' ).toReadOnly();
-						const transfer = Fn( () => {
-
-							const mapping = pair.element( instanceIndex ).toVar();
-							const source = mapping.x.mul( 2 ), target = mapping.y.mul( 2 );
-
-							light.element( target ).assign( previous.lightRead.element( source ) );
-							light.element( target.add( 1 ) ).assign( previous.lightRead.element( source.add( 1 ) ) );
-							radiance.element( mapping.y ).assign( previous.radianceRead.element( mapping.x ) );
-
-						} )().compute( count ).setName( 'Restore panel light' );
-
-						renderer.compute( transfer );
-						transfer.dispose();
-						pairAttribute.dispose();
-						atlasStats.preserved = count;
-
-					}
+					renderer.compute( transfer );
+					transfer.dispose();
+					pairAttribute.dispose();
+					atlasStats.preserved = pairs.length / 2;
 
 				}
 
-				const inFrustum = new Uint32Array( occupied.length ), scheduled = new Uint32Array( TEXELS );
-				const viewProjection = new THREE.Matrix4(), previousViewProjection = new THREE.Matrix4();
-				const frustum = new THREE.Frustum();
-				const legacyCounts = new Uint32Array( INTERVAL );
-				let epoch = 0, cursor = 0, visibleCursor = 0, visibleCount = 0, dirtyCursor = 0;
-				let scheduledCount = 0;
-
-				for ( const index of occupied ) legacyCounts[ index % INTERVAL ] ++;
-
-				function enqueue( texel ) {
-
-					if ( scheduled[ texel ] === epoch ) return;
-
-					scheduled[ texel ] = epoch;
-					schedule[ scheduledCount ++ ] = texel;
-
-				}
+				const scheduleUpdates = createPanelAtlasScheduler( height, occupied, charts, dirty, schedule, atlasStats );
 
 				function scheduleAtlas() {
 
-					legacyAtlas.value = params.atlasUpdateBudget === 0;
-					atlasStats.dirty = 0;
-					atlasStats.visible = 0;
+					const budget = params.atlasUpdateBudget;
+					legacyAtlas.value = budget === 0;
+					atlasUpdateCount.value = scheduleUpdates( camera, budget, frame.value );
 
-					if ( legacyAtlas.value ) {
+					if ( ! legacyAtlas.value ) {
 
-						atlasUpdateCount.value = UPDATE_COUNT;
-						atlasStats.updated = legacyCounts[ frame.value % INTERVAL ];
-						return;
-
-					}
-
-					const cap = Math.min( Math.ceil( occupied.length / INTERVAL ), params.atlasUpdateBudget );
-					camera.updateMatrixWorld();
-					viewProjection.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
-
-					if ( ! previousViewProjection.equals( viewProjection ) ) {
-
-						previousViewProjection.copy( viewProjection );
-						frustum.setFromProjectionMatrix( viewProjection, camera.coordinateSystem, camera.reversedDepth );
-						visibleCount = 0;
-
-						for ( const chart of charts.values() ) {
-
-							if ( ! frustum.intersectsBox( chart.bounds ) ) continue;
-
-							inFrustum.set( chart.indices, visibleCount );
-							visibleCount += chart.indices.length;
-
-						}
-
-						visibleCursor = visibleCount > 0 ? visibleCursor % visibleCount : 0;
+						surfaceAttribute.addUpdateRange( scheduleOffset * 4, atlasUpdateCount.value );
+						surfaceAttribute.needsUpdate = true;
 
 					}
-
-					epoch ++;
-					scheduledCount = 0;
-					// Round-robin slots guarantee that off-screen surfaces keep receiving bounces.
-					const fair = Math.ceil( cap / 2 );
-
-					while ( scheduledCount < fair ) {
-
-						enqueue( occupied[ cursor ] );
-						cursor = ( cursor + 1 ) % occupied.length;
-
-					}
-
-					// Give newly captured texels their first update promptly. Both priority lists
-					// share the remaining slots and skip anything selected by the fair pass.
-					const dirtyLimit = fair + Math.ceil( ( cap - fair ) / 2 );
-
-					while ( dirtyCursor < dirtyCount && scheduledCount < dirtyLimit ) {
-
-						enqueue( dirty[ dirtyCursor ++ ] );
-
-					}
-
-					atlasStats.dirty = scheduledCount - fair;
-					const beforeVisible = scheduledCount;
-
-					for ( let i = 0; i < visibleCount && scheduledCount < cap; i ++ ) {
-
-						enqueue( inFrustum[ visibleCursor ] );
-						visibleCursor = ( visibleCursor + 1 ) % visibleCount;
-
-					}
-
-					atlasStats.visible = scheduledCount - beforeVisible;
-
-					while ( scheduledCount < cap ) {
-
-						enqueue( occupied[ cursor ] );
-						cursor = ( cursor + 1 ) % occupied.length;
-
-					}
-
-					surfaceAttribute.addUpdateRange( scheduleOffset * 4, scheduledCount );
-					surfaceAttribute.needsUpdate = true;
-					atlasUpdateCount.value = scheduledCount;
-					atlasStats.updated = scheduledCount;
 
 				}
 
@@ -1151,7 +507,7 @@
 							if ( light.target !== null ) {
 
 								const axis = light.location.sub( light.target ).normalize();
-								weight.mulAssign( dot( axis, direction ).smoothstep( ...light.angles ) );
+								weight.mulAssign( getPanelSpotAttenuation( dot( axis, direction ), ...light.angles ) );
 
 							}
 
@@ -1172,7 +528,7 @@
 
 						const seed = texel.mul( RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
 						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
-						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
+						const direction = getPanelCosineDirection( normal, tangent, bitangent, u, angle ).toVar();
 						const hit = trace( origin, direction ).toVar();
 
 						If( hit.z.equal( 0 ), () => {
@@ -1201,18 +557,24 @@
 					const sample = sum.mul( Math.PI / RAYS ).toVar();
 					const beside = vec4( 0 ).toVar();
 
-					for ( const step of [ 1, ATLAS ] ) {
+					for ( const [ x, y ] of [[ 1, 0 ], [ 0, 1 ]] ) {
 
-						for ( const other of [ texel.add( step ), texel.sub( step ) ] ) {
+						for ( const sign of [ 1, - 1 ] ) {
 
-							const id = other.min( uint( TEXELS - 1 ) ).toVar();
-							const otherPosition = surface.element( id.mul( SURFACE_STRIDE ) ).toVar();
-							const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
-							const otherLight = lightRead.element( id.mul( 2 ) ).toVar();
+							const neighbor = getPanelAtlasNeighbor( texel, x * sign, y * sign, ATLAS, height ).toVar();
 
-							If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
+							If( neighbor.greaterThanEqual( 0 ), () => {
 
-								beside.addAssign( vec4( otherLight.rgb, 1 ) );
+								const id = uint( neighbor ).toVar();
+								const otherPosition = surface.element( id.mul( SURFACE_STRIDE ) ).toVar();
+								const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
+								const otherLight = lightRead.element( id.mul( 2 ) ).toVar();
+
+								If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
+
+									beside.addAssign( vec4( otherLight.rgb, 1 ) );
+
+								} );
 
 							} );
 
@@ -1253,7 +615,7 @@
 
 					staged.element( update ).assign( vec4( irradiance, historyLength ) );
 					staged.element( update.add( 1 ) ).assign( vec4( shortMean, variance ) );
-					staged.element( update.add( 2 ) ).assign( vec4( albedo.mul( direct.add( irradiance ) ).div( Math.PI ).add( surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
+					staged.element( update.add( 2 ) ).assign( vec4( getPanelOutgoingRadiance( albedo, direct.add( irradiance ), surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
 
 				} )().computeKernel().setName( 'Panel light' );
 
@@ -1486,9 +848,8 @@
 						// a ray in each cell of the square that maps to the hemisphere, evenly
 
 						const seed = instanceIndex.mul( RAYS_PER_PROBE ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
-						const u = hash( seed ).add( i.mod( PROBE_RAYS ) ).div( PROBE_RAYS ).toVar();
-						const angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).add( i.div( PROBE_RAYS ) ).mul( Math.PI * 2 / PROBE_RAYS ).toVar();
-						const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.mul( u ).oneMinus().sqrt() ).add( normal.mul( u ) ).normalize().toVar();
+						const direction = getPanelProbeDirection( normal, tangent, bitangent, i,
+							hash( seed ), hash( seed.bitXor( uint( 0xA511E9B3 ) ) ), PROBE_RAYS ).toVar();
 						const hit = vec3( 0 ).toVar();
 
 						If( useScreenTraces, () => {
@@ -1521,7 +882,7 @@
 
 						} );
 
-						const basis = vec4( 0.282095, direction.mul( 0.488603 ) ).toVar();
+						const basis = getPanelProbeBasis( direction ).toVar();
 
 						red.addAssign( basis.mul( seen.r ) );
 						green.addAssign( basis.mul( seen.g ) );
@@ -1600,7 +961,7 @@
 
 									// Evaluate the two irradiance bands for the receiving normal.
 
-									const band = vec4( Math.PI * 0.282095, normal.mul( Math.PI * 2 / 3 * 0.488603 ) ).toVar();
+									const band = getPanelIrradianceBasis( normal ).toVar();
 									const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 );
 
 									return vec4( light.mul( weight ), weight );
@@ -1669,15 +1030,8 @@
 
 							const limit = Math.floor( params.probeRayBudget / RAYS_PER_PROBE );
 							const primaryLimit = adaptive.value ? Math.floor( limit * 0.75 ) : limit;
-							let tile = Math.max( 1, PROBE_TILE >> downsample.level, Math.ceil( Math.sqrt( width * height / primaryLimit ) ) );
-							let count = Math.ceil( width / tile ) * Math.ceil( height / tile );
-
-							while ( count > primaryLimit ) {
-
-								tile ++;
-								count = Math.ceil( width / tile ) * Math.ceil( height / tile );
-
-							}
+							const tile = getPanelProbeTile( width, height, PROBE_TILE >> downsample.level, primaryLimit );
+							const count = Math.ceil( width / tile ) * Math.ceil( height / tile );
 
 							probeTile.value = tile;
 							jitter = ( jitter * 1103515245 + 12345 ) >>> 0;

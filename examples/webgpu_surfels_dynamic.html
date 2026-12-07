@@ -50,7 +50,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Break, Fn, If, Loop, Return, all, array, atomicAdd, atomicExchange, atomicLoad, atomicMax, atomicStore, atomicSub, bool, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, min, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, sin, smoothstep, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
+			import { Break, Fn, If, Loop, Return, all, array, atomicAdd, atomicExchange, atomicLoad, atomicMax, atomicStore, atomicSub, bool, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cos, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, ivec2, ivec3, mat3, max, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, sin, storage, texture, textureLoad, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -63,6 +63,8 @@
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+
+			import { createSurfelGrid, depthCoordinates, depthWeight, getSurfelSpawnCount, guideSample, hasDepth, overlapsSurfelCell, packGuide, reorientGuide, sampleHitMap, spotAttenuation, surfelRadius, tangentOf, unpackGuide, updateDepth, weightOf } from './jsm/lighting/surfels/SurfelGIMath.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -90,16 +92,12 @@
 			// A tile of 16 by 16 pixels spawns at most one surfel per frame, where the coverage is below the
 			// threshold. Surfels above the upper coverage are thinned out
 
-			const TILE = 16, MAX_TILES = 65536;
+			const TILE = 16;
 			const SPAWN_COVERAGE = 1, SPAWN_CHANCE = 0.25, MAX_COVERAGE = 6;
 
 			// A ray that hits a surface with less coverage than this may spawn a surfel there, of the largest size
 
 			const HIT_COVERAGE = 0.1, HIT_CHANCE = 0.02;
-
-			// The radius of a surfel is in proportion to its distance, between that of this distance and the size of a cell
-
-			const MIN_DISTANCE = 5;
 
 			// A surfel fades into the image between these frames of its life
 
@@ -627,20 +625,9 @@
 				const depthSource = uniform( DEPTH_BASE, 'uint' ), depthTarget = uniform( DEPTH_BASE, 'uint' );
 				const useVisibility = uniform( params.visibility, 'bool' );
 
-				const maxAxis = ( value ) => max( value.x, max( value.y, value.z ) );
-				const widthAt = ( level ) => cellSize.mul( float( level ).exp2() );
-				const levelOf = ( position ) => {
-
-					const distance = maxAxis( position.sub( gridCenter ).abs() );
-					return select( cascades, uint( distance.greaterThanEqual( 8 ) ).add( uint( distance.greaterThanEqual( 16 ) ), uint( distance.greaterThanEqual( 32 ) ) ), uint( 2 ) );
-
-				};
-
-				const cellOf = ( position, level ) => ivec3( position.sub( gridCenter ).div( widthAt( level ) ).floor() ).add( GRID / 2 );
+				const { maxAxis, widthAt, levelOf, cellOf, inGrid } = createSurfelGrid( GRID, cellSize, gridCenter, cascades );
 				const cellIndex = ( cell, level ) => uint( cell.x.add( cell.y.mul( GRID ), cell.z.mul( GRID * GRID ), int( level ).mul( LEVEL_CELLS ) ) ).mul( 2 );
-				const inGrid = ( cell ) => min( cell.x, min( cell.y, cell.z ) ).greaterThanEqual( 0 ).and( maxAxis( cell ).lessThan( GRID ) );
 				const inCache = ( position ) => inGrid( cellOf( position, levelOf( position ) ) );
-				const radiusAt = ( position, distance ) => distance.max( MIN_DISTANCE ).mul( surfelSize ).min( widthAt( levelOf( position ) ) );
 
 				// Rebuild cell lists from the surfels whose spheres meet each cascade's shell.
 				// The inner cascade spans eight units on each side. Adjacent lists overlap
@@ -669,13 +656,8 @@
 
 									const cell = ivec3( k, j, i ).toVar();
 									const center = vec3( cell ).sub( GRID / 2 - 0.5 ).mul( width ).add( gridCenter );
-									const fromCenter = surfel.xyz.sub( center );
-									const outside = fromCenter.sub( fromCenter.clamp( width.mul( - 0.5 ), width.mul( 0.5 ) ) ).toVar();
-									const radius = surfel.w;
 									// Reject by sphere distance or by separation from the gather's normal slab.
-									const halfSpan = dot( normal.abs(), vec3( width.mul( 0.5 ) ) );
-									const overlap = dot( outside, outside ).lessThanEqual( radius.mul( radius ) )
-										.and( dot( fromCenter, normal ).abs().lessThanEqual( halfSpan.add( radius.mul( 0.5 ) ) ) );
+									const overlap = overlapsSurfelCell( surfel.xyz, normal, surfel.w, center, width );
 
 									If( tightGrid.not().or( overlap ), () => callback( cellIndex( cell, level ).toVar() ) );
 
@@ -742,127 +724,6 @@
 
 				// The irradiance is normalized, and a surfel counts for less until it has averaged 32 frames. The
 				// samples of a frame are gathered the same way, by their rays
-
-				const weightOf = ( offset, distance, normal, surfelNormal, radius ) => {
-
-					const falloff = distance.mul( distance ).oneMinus().pow2();
-					const facing = dot( normal, surfelNormal ).max( 0 ).pow2().pow2();
-					const plane = dot( offset, surfelNormal ).abs().div( radius ).mul( 2 ).oneMinus().max( 0 );
-
-					return falloff.mul( facing ).mul( plane );
-
-				};
-
-				const tangentOf = ( normal ) => cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize();
-
-				// Depth keeps a separate 4×4 hemisphere map in world units. A zero
-				// first moment marks an unobserved direction.
-
-				const depthCoordinates = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelDepthCoordinates( direction: vec3f, normal: vec3f, tangent: vec3f ) -> vec2f {
-
-						let height = clamp( dot( direction, normal ), 0.0, 1.0 );
-						let x = dot( direction, tangent );
-						let y = dot( direction, cross( normal, tangent ) );
-						let angle = fract( atan2( y, x ) / 6.283185307179586 + 1.0 );
-						return vec2f( min( 4.0 * ( 1.0 - height * height ), 3.99999 ), angle * 4.0 );
-
-					}
-				`;
-
-				const momentVisibility = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelMomentVisibility( moments: vec4f, distance: f32, fallback: f32 ) -> f32 {
-
-						// Hamburger moment shadow mapping (Peters and Klein, 2015).
-						// Normalize by RMS depth before factoring the moment matrix.
-						let scale = max( sqrt( moments.y ), 0.001 );
-						let powers = vec4f( scale, scale * scale, pow( scale, 3.0 ), pow( scale, 4.0 ) );
-						let m = moments / powers;
-						let z = distance / scale;
-						let variance = m.y - m.x * m.x;
-						if ( variance < 0.001 || m.w <= 0.0 ) { return fallback; }
-
-						let crossTerm = m.z - m.x * m.y;
-						let residual = m.w - m.y * m.y - crossTerm * crossTerm / variance;
-						if ( residual < 0.001 ) { return fallback; }
-
-						// LDLᵀ solve for the quadratic with the two remaining support points.
-						let l = crossTerm / variance;
-						let c2 = ( z * z - m.y - l * ( z - m.x ) ) / residual;
-						let c1 = ( z - m.x ) / variance - l * c2;
-						let c0 = 1.0 - m.x * c1 - m.y * c2;
-						let discriminant = c1 * c1 - 4.0 * c2 * c0;
-						if ( abs( c2 ) < 1e-5 || discriminant <= 0.0 ) { return fallback; }
-
-						let center = -c1 / ( 2.0 * c2 );
-						let radius = sqrt( discriminant ) / abs( 2.0 * c2 );
-						let a = center - radius;
-						let b = center + radius;
-						if ( z <= a ) { return 1.0; }
-						if ( z <= b ) {
-
-							let bound = ( z * b - m.x * ( z + b ) + m.y ) / max( 1e-5, ( b - a ) * ( z - a ) );
-							return 1.0 - clamp( bound, 0.0, 1.0 );
-
-						}
-
-						let bound = ( a * b - m.x * ( a + b ) + m.y ) / max( 1e-5, ( z - a ) * ( z - b ) );
-						return clamp( bound, 0.0, 1.0 );
-
-					}
-				`;
-
-				const depthWeight = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelDepthWeight( rows: array<vec4f, 4>, higher: array<vec4f, 4>, coordinate: vec2f, distance: f32, filtered: bool, useHigher: bool ) -> f32 {
-
-						let point = vec2u( coordinate );
-						var moments = vec4f( unpack2x16float( bitcast<u32>( rows[ point.x ][ point.y ] ) ), 0.0, 0.0 );
-						if ( useHigher ) { moments = vec4f( moments.xy, unpack2x16float( bitcast<u32>( higher[ point.x ][ point.y ] ) ) ); }
-
-						if ( filtered ) {
-
-							let cell = coordinate - 0.5;
-							let base = vec2i( floor( cell ) );
-							let f = fract( cell );
-							var sum = vec4f( 0.0 );
-							var coverage = 0.0;
-
-							for ( var x = 0; x < 2; x++ ) {
-								for ( var y = 0; y < 2; y++ ) {
-
-									let row = clamp( base.x + x, 0, 3 );
-									let col = ( base.y + y + 4 ) % 4;
-									var value = vec4f( unpack2x16float( bitcast<u32>( rows[ row ][ col ] ) ), 0.0, 0.0 );
-									if ( useHigher ) { value = vec4f( value.xy, unpack2x16float( bitcast<u32>( higher[ row ][ col ] ) ) ); }
-									let weight = select( 1.0 - f.x, f.x, x == 1 ) * select( 1.0 - f.y, f.y, y == 1 );
-
-									if ( value.x > 0.0 ) {
-
-										sum += weight * value;
-										coverage += weight;
-
-									}
-
-								}
-							}
-
-							moments = sum / max( coverage, 1e-6 );
-
-						}
-
-						if ( moments.x == 0.0 ) { return 1.0; }
-
-						let excess = max( 0.0, distance - moments.x );
-						let variance = max( moments.y - moments.x * moments.x, 0.00005 );
-						var visible = variance / ( variance + excess * excess );
-						if ( useHigher ) { visible = ${ momentVisibility }( moments, distance, visible ); }
-						return smoothstep( 0.2, 1.0, visible );
-
-					}
-				`;
 
 				const createGather = ( geometry, light, depthBank, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
 
@@ -1039,7 +900,7 @@
 							const young = lightRead.element( instanceIndex.mul( LIGHT ) ).w.lessThan( 64 );
 
 							lastSeen.assign( frame );
-							surfel.w.assign( mix( surfel.w, radiusAt( surfel.xyz, view.z.negate() ), 0.05 ) );
+							surfel.w.assign( mix( surfel.w, surfelRadius( surfel.xyz, cameraPosition, surfelSize, widthAt( levelOf( surfel.xyz ) ) ), 0.05 ) );
 							chance.assign( select( textureLoad( coverageTexture, texel ).a.greaterThan( MAX_COVERAGE ), select( young, 0.1, 0.005 ), 0 ) );
 
 						} );
@@ -1154,9 +1015,9 @@
 					const normal = unpackRGBToNormal( textureLoad( lowNormalTexture, best ).rgb ).normalize();
 					const gathered = textureLoad( coverageTexture, best ).toVar();
 
-					allocate( position, normal, radiusAt( position, position.distance( cameraPosition ) ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
+					allocate( position, normal, surfelRadius( position, cameraPosition, surfelSize, widthAt( levelOf( position ) ) ), vec4( gathered.rgb, select( gathered.a.greaterThan( 0.25 ), 4, 0 ) ) );
 
-				} )().compute( MAX_TILES ).setName( 'Surfel Spawn' );
+				} )().compute( 1 ).setName( 'Surfel Spawn' );
 
 				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
 
@@ -1192,7 +1053,6 @@
 					}
 				`;
 
-				// Return the sampled material and world normal together, so we traverse once per ray.
 				const traceDepth = wgslTagFn/* wgsl */`
 					// fn
 					fn surfelTraceDepth( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
@@ -1208,35 +1068,7 @@
 					}
 				`;
 
-				const wrapHitUV = wgslTagFn/* wgsl */`
-					// fn
-					fn wrapSurfelHitUV( value: f32, mode: u32 ) -> f32 {
-
-						if ( mode == 1u ) { return fract( value ); }
-						if ( mode == 2u ) { return 1.0 - abs( 2.0 * fract( value * 0.5 ) - 1.0 ); }
-						return clamp( value, 0.0, 1.0 );
-
-					}
-				`;
-
-				const sampleHitMap = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelHitMap( maps: texture_2d_array<f32>, mapSampler: sampler, coordinate: vec2f, info: f32 ) -> vec3f {
-
-						let packed = u32( round( info ) );
-						let layer = packed / 18u;
-						if ( layer == 0u ) { return vec3f( 1.0 ); }
-
-						let mode = packed % 18u;
-						let x = ${ wrapHitUV }( coordinate.x, mode % 3u );
-						let y = ${ wrapHitUV }( coordinate.y, mode / 3u % 3u );
-						let dimensions = vec2f( textureDimensions( maps ) );
-						let uv = ( vec2f( x, select( y, 1.0 - y, mode >= 9u ) ) * ( dimensions - 2.0 ) + 1.0 ) / dimensions;
-						return textureSampleLevel( maps, mapSampler, uv, i32( layer ), 0.0 ).rgb;
-
-					}
-				`;
-
+				// Return the sampled material and world normal together, so we traverse once per ray.
 				const trace = wgslTagFn/* wgsl */`
 					// fn
 					fn surfelTrace( origin: vec3f, direction: vec3f, maps: texture_2d_array<f32>, mapSampler: sampler, useMaps: bool ) -> mat4x4f {
@@ -1351,7 +1183,7 @@
 
 								const angles = lightArray.element( index.add( 3 ) ).toVar();
 								const cosine = dot( settings.xyz, direction.negate() );
-								attenuation.mulAssign( smoothstep( angles.x, angles.y.max( angles.x.add( 1e-6 ) ), cosine ) );
+								attenuation.mulAssign( spotAttenuation( angles.x, angles.y, cosine ) );
 
 							} );
 
@@ -1371,30 +1203,7 @@
 
 				} );
 
-				// Each vec4 holds four consecutive sectors. Sample the mixture of
-				// learned and cosine weights and return its density relative to cosine.
-
-				const unpackGuide = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelUnpackGuide( pair: vec4f, odd: bool ) -> vec4f {
-
-						let packed = select( pair.xy, pair.zw, odd );
-						return vec4f( unpack2x16float( bitcast<u32>( packed.x ) ), unpack2x16float( bitcast<u32>( packed.y ) ) );
-
-					}
-				`;
-
-				const packGuide = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelPackGuide( even: vec4f, odd: vec4f ) -> vec4f {
-
-						let a = min( even, vec4f( 65504.0 ) );
-						let b = min( odd, vec4f( 65504.0 ) );
-						return bitcast<vec4f>( vec4u( pack2x16float( a.xy ), pack2x16float( a.zw ), pack2x16float( b.xy ), pack2x16float( b.zw ) ) );
-
-					}
-				`;
-
+				// Each vec4 holds four consecutive sectors.
 				const readGuide = ( light, offset ) => {
 
 					const rows = array( 'vec4', GUIDE_ROWS ).toVar();
@@ -1408,107 +1217,6 @@
 					return rows;
 
 				};
-
-				const guideSample = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelGuideSample( guide: array<vec4f, 16>, resolution: u32, amount: f32, xi: f32 ) -> vec3f {
-
-						let count = resolution * resolution;
-						let rows = count / 4u;
-						let size = f32( count );
-						var weights: array<f32, 16>;
-						var total = 0.0;
-
-						for ( var row = 0u; row < rows; row++ ) {
-
-							weights[ row ] = dot( guide[ row ], vec4f( 1.0 ) );
-							total += weights[ row ];
-
-						}
-
-						let guided = select( 0.0, amount, total > 0.0 );
-						let uniformWeight = ( 1.0 - guided ) / size;
-						let scale = guided / max( total, 1e-20 );
-						var remaining = xi;
-						var row = 0u;
-
-						for ( ; row + 1u < rows; row++ ) {
-
-							let mass = weights[ row ] * scale + 4.0 * uniformWeight;
-							if ( remaining < mass ) { break; }
-							remaining -= mass;
-
-						}
-
-						var column = 0u;
-						var probability = 0.0;
-
-						for ( ; column < 4u; column++ ) {
-
-							probability = guide[ row ][ column ] * scale + uniformWeight;
-							if ( remaining < probability || column == 3u ) { break; }
-							remaining -= probability;
-
-						}
-
-						return vec3f( f32( row * 4u + column ), probability * size, clamp( remaining / probability, 0.0, 0.999999 ) );
-
-					}
-				`;
-
-				// Project each receiving bin center into the neighbor's frame.
-
-				const reorientGuide = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelReorientGuide( row: u32, local: vec4f, guide: array<vec4f, 16>, resolution: u32, rotation: mat3x3f ) -> vec4f {
-
-						let first = row * 4u;
-						let radial = ( f32( first / resolution ) + 0.5 ) / f32( resolution );
-						var result = local;
-
-						for ( var col = 0u; col < 4u; col++ ) {
-
-							let angle = ( f32( ( first + col ) % resolution ) + 0.5 ) * 6.283185307179586 / f32( resolution );
-							let direction = rotation * vec3f( vec2f( cos( angle ), sin( angle ) ) * sqrt( radial ), sqrt( 1.0 - radial ) );
-
-							if ( direction.z > 0.0 ) {
-
-								let ring = min( u32( f32( resolution ) * ( 1.0 - direction.z * direction.z ) ), resolution - 1u );
-								let azimuth = fract( atan2( direction.y, direction.x ) / 6.283185307179586 + 1.0 );
-								let sector = min( u32( azimuth * f32( resolution ) ), resolution - 1u );
-								let bin = ring * resolution + sector;
-								result[ col ] = guide[ bin >> 2u ][ bin & 3u ];
-
-							}
-
-						}
-
-						return result;
-
-					}
-				`;
-
-				const updateDepth = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelUpdateDepth( row: vec4f, sector: u32, sample: vec2f, blend: f32 ) -> vec4f {
-
-						let previous = unpack2x16float( bitcast<u32>( row[ sector ] ) );
-						var updated = row;
-						updated[ sector ] = bitcast<f32>( pack2x16float( mix( previous, sample, blend ) ) );
-
-						return updated;
-
-					}
-				`;
-
-				const hasDepth = wgslTagFn/* wgsl */`
-					// fn
-					fn surfelHasDepth( row: vec4f, sector: u32 ) -> bool {
-
-						return unpack2x16float( bitcast<u32>( row[ sector ] ) ).x > 0.0;
-
-					}
-				`;
 
 				const learnDepth = ( depth, ring, sector, distance ) => {
 
@@ -1896,7 +1604,9 @@
 
 					}
 
-					if ( frameCount > 0 && width * height <= MAX_TILES * tileSize.value * tileSize.value ) {
+					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
+
+					if ( frameCount > 0 && spawn.count > 0 ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;

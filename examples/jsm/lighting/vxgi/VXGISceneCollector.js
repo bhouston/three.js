@@ -6,6 +6,8 @@ const _box = /*@__PURE__*/ new Box3();
 const _va = /*@__PURE__*/ new Vector3();
 const _vb = /*@__PURE__*/ new Vector3();
 const _vc = /*@__PURE__*/ new Vector3();
+const _ab = /*@__PURE__*/ new Vector3();
+const _ac = /*@__PURE__*/ new Vector3();
 const _uva = /*@__PURE__*/ new Vector2();
 const _uvb = /*@__PURE__*/ new Vector2();
 const _uvc = /*@__PURE__*/ new Vector2();
@@ -172,7 +174,7 @@ function getMaterialInfo( material, cache, imageCache ) {
 	const info = {
 		unlit,
 		side: material.side === BackSide ? 1 : ( material.side === DoubleSide ? 2 : 0 ),
-		opacity: material.transparent === true ? material.opacity : 1,
+		opacity: material.transparent === true || material.alphaTest > 0 ? material.opacity : 1,
 		alphaTest: material.alphaTest || 0,
 		color: material.color ? material.color : null,
 		metalness: material.metalnessMap ? 0 : ( material.metalness || 0 ), // ponytail: metalness maps are not sampled, such materials bounce as dielectrics
@@ -180,6 +182,8 @@ function getMaterialInfo( material, cache, imageCache ) {
 		emissiveIntensity: material.emissiveIntensity !== undefined ? material.emissiveIntensity : 1,
 		map: null,
 		mapSampler: null,
+		alphaMap: null,
+		alphaMapSampler: null,
 		emissiveMap: null,
 		emissiveMapSampler: null
 	};
@@ -188,6 +192,13 @@ function getMaterialInfo( material, cache, imageCache ) {
 
 		info.mapSampler = getImageSampler( material.map, imageCache );
 		if ( info.mapSampler !== null ) info.map = material.map;
+
+	}
+
+	if ( material.alphaMap && material.alphaMap.isTexture && ( material.transparent === true || info.alphaTest > 0 ) ) {
+
+		info.alphaMapSampler = getImageSampler( material.alphaMap, imageCache );
+		if ( info.alphaMapSampler !== null ) info.alphaMap = material.alphaMap;
 
 	}
 
@@ -201,6 +212,7 @@ function getMaterialInfo( material, cache, imageCache ) {
 	// the uv transform is normally updated by the renderer
 
 	if ( info.map !== null && info.map.matrixAutoUpdate === true ) info.map.updateMatrix();
+	if ( info.alphaMap !== null && info.alphaMap.matrixAutoUpdate === true ) info.alphaMap.updateMatrix();
 	if ( info.emissiveMap !== null && info.emissiveMap.matrixAutoUpdate === true ) info.emissiveMap.updateMatrix();
 
 	cache.set( material, info );
@@ -307,6 +319,7 @@ export function collectSceneTriangles( scene, options ) {
 			if ( info.opacity < minOpacity ) continue;
 
 			const uvAttribute = info.map !== null ? geometry.getAttribute( info.map.channel > 0 ? 'uv' + info.map.channel : 'uv' ) : null;
+			const alphaUVAttribute = info.alphaMap !== null ? geometry.getAttribute( info.alphaMap.channel > 0 ? 'uv' + info.alphaMap.channel : 'uv' ) : null;
 			const emissiveUVAttribute = info.emissiveMap !== null ? geometry.getAttribute( info.emissiveMap.channel > 0 ? 'uv' + info.emissiveMap.channel : 'uv' ) : null;
 
 			const start = Math.max( group.start, rangeStart );
@@ -327,6 +340,7 @@ export function collectSceneTriangles( scene, options ) {
 				_box.makeEmpty().expandByPoint( _va ).expandByPoint( _vb ).expandByPoint( _vc );
 
 				if ( _box.min.distanceToSquared( _box.max ) < 1e-14 ) continue;
+				if ( _ab.subVectors( _vb, _va ).cross( _ac.subVectors( _vc, _va ) ).lengthSq() === 0 ) continue;
 
 				// resolve colors
 
@@ -345,6 +359,18 @@ export function collectSceneTriangles( scene, options ) {
 
 					alpha *= sampleTexture( info.map, info.mapSampler, _uva, _color );
 					_albedo.multiply( _color );
+
+				}
+
+				if ( alphaUVAttribute !== undefined && alphaUVAttribute !== null ) {
+
+					_uva.fromBufferAttribute( alphaUVAttribute, ia );
+					_uvb.fromBufferAttribute( alphaUVAttribute, ib );
+					_uvc.fromBufferAttribute( alphaUVAttribute, ic );
+					_uva.add( _uvb ).add( _uvc ).multiplyScalar( 1 / 3 );
+
+					sampleTexture( info.alphaMap, info.alphaMapSampler, _uva, _color );
+					alpha *= _color.g;
 
 				}
 

@@ -72,9 +72,9 @@ class RTSSGINode extends Node {
 		 * The number of samples along a ray.
 		 *
 		 * @type {UniformNode<int>}
-		 * @default 16
+		 * @default 8
 		 */
-		this.stepCount = uniform( 16, 'int' );
+		this.stepCount = uniform( 8, 'int' );
 
 		/**
 		 * The exponent of the sample distribution. `1` is uniform, larger values put more samples near the ray origin.

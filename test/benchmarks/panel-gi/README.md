@@ -46,3 +46,9 @@ Apple M3, 1280 × 720. Each mode warms up and then runs two five-second windows 
 | Adaptive and screen-first | 262,144 | 261,376 | 41.18 |
 
 The screen-first variant adds about 0.37–0.67 ms per completed frame at the tested caps. The two placement modes trace different numbers of rays at the same cap, so the timing includes both placement overhead and its effect on workload.
+
+## Single-bounce isolation
+
+Use `--stage=single-bounce --frames=2048 --stability-frames=24` to compare the atlas-only and final-gather outputs against the same emission-only CPU reference. The runner preserves the box geometry and emitter radiance and sets the diffuse albedo to black to cut indirect feedback. Both outputs show incoming irradiance divided by π before applying the receiver albedo.
+
+This stage also measures probe-only diagnostics with the atlas fallback disabled. The linear probe captures include the filtered probe blend factor in their alpha channel. The summary includes scores over all receivers and over a common mask of pixels where that factor is at least 0.99. See the [single-bounce report](../gi-comparison/PANEL-SINGLE-BOUNCE.md) for commands and results.

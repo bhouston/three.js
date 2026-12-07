@@ -1,5 +1,5 @@
 // Run with PUPPETEER_EXECUTABLE_PATH=/path/to/Chrome node test/benchmarks/panel-gi.js
-// --stage=reference|quality|timing|all --output=/tmp/panel-gi-study
+// --stage=reference|quality|single-bounce|timing|all --output=/tmp/panel-gi-study
 // Run separately on an idle hardware GPU. The CPU reference can be cached between runs.
 import puppeteer from 'puppeteer';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -18,20 +18,25 @@ const seconds = Number( option( 'seconds', 5 ) );
 const rounds = Number( option( 'rounds', 2 ) );
 const filter = option( 'cases', '' ).split( ',' ).filter( Boolean );
 const room = JSON.parse( await readFile( new URL( './panel-gi/room.json', import.meta.url ), 'utf8' ) );
-const referenceFile = resolve( output, 'reference.json' );
+const singleBounce = stage === 'single-bounce';
+const fixture = singleBounce ? { ...room, boxes: room.boxes.map( box => ( { ...box, albedo: [ 0, 0, 0 ] } ) ) } : room;
+const referenceFile = resolve( output, singleBounce ? 'reference-single-bounce.json' : 'reference.json' );
+const referenceSamples = singleBounce ? 8192 : 256;
+const qualityWidth = 320, qualityHeight = 180;
 const demo = '/examples/webgpu_panels_dynamic.html';
 
-if ( ! [ 'reference', 'quality', 'timing', 'all' ].includes( stage ) ) throw new Error( 'Unknown benchmark stage.' );
+if ( ! [ 'reference', 'quality', 'single-bounce', 'timing', 'all' ].includes( stage ) ) throw new Error( 'Unknown benchmark stage.' );
 if ( ! ( Number.isInteger( frames ) && frames > 0 && seconds > 0 && Number.isInteger( rounds ) && rounds > 0 ) ) throw new Error( 'Frame count, duration and round count must be positive.' );
 if ( ! Number.isInteger( stabilityFrames ) || stabilityFrames < 0 || stabilityFrames === 1 ) throw new Error( 'Stability frame count must be zero or at least two.' );
 
 const atlas = { label: 'atlas', params: { finalGather: false } };
+const atlasNoSharing = { ...atlas, label: 'atlas-no-sharing', params: { ...atlas.params, atlasSampleSharing: 0 } };
 const uniform = budget => ( { label: `uniform-${ budget / 1024 }k`, params: { adaptiveProbes: false, probeRayBudget: budget, screenTraces: false } } );
 const adaptive = ( budget, screen = false ) => ( { label: `${ screen ? 'screen' : 'adaptive' }-${ budget / 1024 }k`, params: { adaptiveProbes: true, probeRayBudget: budget, screenTraces: screen } } );
 const noHistory = [ 'return select( resetHistory, 1, frames.max( stableHistory ) );', 'return select( resetHistory, 1, 1 );' ];
 const qualityCases = [
 	atlas,
-	{ ...atlas, label: 'atlas-no-sharing', edits: [[ 'const SHARE = 0.75;', 'const SHARE = 0;' ]] },
+	atlasNoSharing,
 	{ ...atlas, label: 'atlas-fine', edits: [[ 'TEXEL = 0.2', 'TEXEL = 0.1' ]] },
 	uniform( 16384 ),
 	adaptive( 16384 ),
@@ -41,11 +46,31 @@ const qualityCases = [
 	{ ...uniform( 16384 ), label: 'uniform-no-history-16k', edits: [ noHistory ] },
 	{ ...atlas, label: 'atlas-no-history', edits: [ noHistory ] },
 ];
+const probeOnly = [
+	[ 'const irradiance = cache.rgb', 'const probeCoverage = float( 0 ).toVar(); const irradiance = cache.rgb' ],
+	[ 'irradiance.assign( mix( irradiance, sum.rgb.div( sum.a.max( 1e-6 ) ), sum.a.mul( 8 ).min( 1 ) ) );',
+		'irradiance.assign( sum.rgb.div( sum.a.max( 1e-6 ) ) ); probeCoverage.assign( sum.a.mul( 8 ).min( 1 ) );' ],
+	[ 'result.assign( vec4( irradiance, 1 ) );', 'result.assign( vec4( irradiance, probeCoverage ) );' ],
+	[ 'vec4( gather.rgb.div( Math.PI ), 1 )', 'vec4( gather.rgb.div( Math.PI ), gather.a )' ],
+];
+const cosineProjection = [
+	[ 'vec4( 0.282095, direction.mul( 0.488603 ) )', 'vec4( u, 0, 0, 0 )' ],
+	[ 'vec4( Math.PI * 0.282095, normal.mul( Math.PI * 2 / 3 * 0.488603 ) )', 'vec4( 1, 0, 0, 0 )' ],
+];
+const defaultProbes = adaptive( 262144 );
+const singleBounceCases = [
+	atlas,
+	atlasNoSharing,
+	defaultProbes,
+	{ ...defaultProbes, label: 'adaptive-cosine', edits: cosineProjection },
+	{ ...defaultProbes, label: 'probes-only', edits: probeOnly, readCoverage: true },
+	{ ...defaultProbes, label: 'probes-only-cosine', edits: [ ...probeOnly, ...cosineProjection ], readCoverage: true },
+];
 const timingCases = [ atlas, ...[ 65536, 262144 ].flatMap( budget => [ uniform( budget ), adaptive( budget ), adaptive( budget, true ) ] ) ];
 
 await mkdir( output, { recursive: true } );
 let reference;
-if ( stage === 'reference' || stage === 'all' || stage === 'quality' ) {
+if ( stage === 'reference' || stage === 'all' || stage === 'quality' || singleBounce ) {
 
 	try {
 
@@ -54,7 +79,12 @@ if ( stage === 'reference' || stage === 'all' || stage === 'quality' ) {
 	} catch ( error ) {
 
 		if ( error.code !== 'ENOENT' ) throw error;
-		reference = traceReference( room, 320, 180, 256 );
+
+	}
+
+	if ( reference?.samples !== referenceSamples || reference.width !== qualityWidth || reference.height !== qualityHeight ) {
+
+		reference = traceReference( fixture, qualityWidth, qualityHeight, referenceSamples );
 		await writeFile( referenceFile, JSON.stringify( reference ) );
 
 	}
@@ -76,7 +106,8 @@ async function run() {
 
 		browser = await puppeteer.launch( { headless: false, args: [ '--disable-gpu-vsync', '--disable-frame-rate-limit', '--disable-software-rasterizer', '--disable-background-timer-throttling', '--disable-renderer-backgrounding' ] } );
 
-		if ( stage === 'quality' || stage === 'all' ) await runCases( true, qualityCases, 320, 180 );
+		if ( stage === 'quality' || stage === 'all' ) await runCases( true, qualityCases, qualityWidth, qualityHeight );
+		if ( singleBounce ) await runCases( true, singleBounceCases, qualityWidth, qualityHeight );
 		if ( stage === 'timing' || stage === 'all' ) await runCases( false, timingCases, 1280, 720 );
 
 	} finally {
@@ -89,6 +120,8 @@ async function run() {
 	async function runCases( quality, cases, width, height ) {
 
 		const results = {};
+		const images = new Map();
+		const resultFile = resolve( output, singleBounce ? 'single-bounce.json' : quality ? 'quality.json' : 'timing.json' );
 		const receiverPixels = quality && stabilityFrames > 0 ? reference.surfaces.flatMap( ( surface, i ) => surface >= 0 && ! room.boxes[ surface ].emission ? [ i ] : [] ) : [];
 		for ( const settings of cases ) {
 
@@ -116,14 +149,19 @@ async function run() {
 				} );
 				await page.goto( url, { waitUntil: 'domcontentloaded' } );
 				await page.waitForFunction( 'window.panelStudy !== undefined', { timeout: 60000 } );
-				const result = await page.evaluate( measure, { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels } );
+				const readCoverage = settings.readCoverage === true;
+				const result = await page.evaluate( measure, { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels, readCoverage } );
 				if ( errors.length > 0 ) throw new Error( errors.join( '\n' ) );
 
 				if ( quality ) {
 
-					result.error = scoreReference( result.rgb, reference, room.boxes );
-					await writeFile( resolve( output, `${ settings.label }-linear.json` ), JSON.stringify( { width, height, rgb: result.rgb } ) );
+					const { rgb, coverage } = result;
+					result.error = scoreReference( rgb, reference, room.boxes );
+					if ( singleBounce ) images.set( settings.label, { rgb, coverage } );
+					const name = singleBounce ? `single-bounce-${ settings.label }` : settings.label;
+					await writeFile( resolve( output, `${ name }-linear.json` ), JSON.stringify( { width, height, rgb, coverage } ) );
 					delete result.rgb;
+					delete result.coverage;
 
 				} else {
 
@@ -133,7 +171,7 @@ async function run() {
 				}
 
 				results[ settings.label ] = result;
-				await writeFile( resolve( output, quality ? 'quality.json' : 'timing.json' ), JSON.stringify( results, null, 2 ) + '\n' );
+				await writeFile( resultFile, JSON.stringify( results, null, 2 ) + '\n' );
 				console.log( JSON.stringify( { label: settings.label, ...result } ) );
 
 			} finally {
@@ -141,6 +179,25 @@ async function run() {
 				await page.close();
 
 			}
+
+		}
+
+		const coverage = images.get( 'probes-only' )?.coverage ?? images.get( 'probes-only-cosine' )?.coverage;
+		if ( coverage ) {
+
+			// Compare every case on the same receiver pixels where the unmodified gather would use probes alone.
+			const mask = coverage.map( value => value >= 0.99 );
+			for ( const [ label, { rgb } ] of images ) {
+
+				const result = results[ label ];
+				result.errorOnFullProbeCoverage = scoreReference( rgb, reference, room.boxes, mask );
+				result.fullProbeCoverage = Object.fromEntries( [ 'Interior', 'Edges' ].map( region => [
+					region, ( result.errorOnFullProbeCoverage[ region ]?.pixels ?? 0 ) / result.error[ region ].pixels
+				] ) );
+
+			}
+
+			await writeFile( resultFile, JSON.stringify( results, null, 2 ) + '\n' );
 
 		}
 
@@ -172,13 +229,13 @@ function patch( source, quality, { params, edits = [] } ) {
 	if ( quality ) {
 
 		replacements.push(
-			[ sceneSelection, sceneSelection + roomModule( room ) ],
+			[ sceneSelection, sceneSelection + roomModule( fixture ) ],
 			[ 'pipeline = renderPipeline = new THREE.RenderPipeline( renderer );', 'pipeline = renderPipeline = new THREE.RenderPipeline( renderer ); pipeline.outputColorTransform = false;' ],
 		);
 
 	}
 
-	const settings = { atlasUpdateBudget: 0, ...params };
+	const settings = singleBounce ? { ...params } : { atlasUpdateBudget: 0, ...params };
 	if ( quality ) settings.view = 'Irradiance';
 	replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( settings ) } ); ${ quality ? 'panelRoot = createLightingRoom();' : load }` ] );
 
@@ -187,7 +244,7 @@ function patch( source, quality, { params, edits = [] } ) {
 
 }
 
-async function measure( { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels } ) {
+async function measure( { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels, readCoverage } ) {
 
 	const { renderer, animate, THREE } = window.panelStudy;
 	const device = renderer.backend.device;
@@ -229,9 +286,12 @@ async function measure( { quality, frames, seconds, rounds, width, height, stabi
 		result.frames = frame;
 		result.probes = await window.readStudyProbes();
 		result.rgb = [];
+		if ( readCoverage ) result.coverage = [];
+
 		for ( let i = 0; i < pixels.length; i += 4 ) {
 
 			for ( let c = 0; c < 3; c ++ ) result.rgb.push( THREE.DataUtils.fromHalfFloat( pixels[ i + c ] ) );
+			if ( readCoverage ) result.coverage.push( THREE.DataUtils.fromHalfFloat( pixels[ i + 3 ] ) );
 
 		}
 

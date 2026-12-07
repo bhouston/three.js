@@ -207,6 +207,7 @@ class PassNode extends Node {
 	 * @param {Scene} scene - A reference to the scene.
 	 * @param {Camera} camera - A reference to the camera.
 	 * @param {Object} options - Options for the internal render target.
+	 * @param {?PassNode} [options.depthSource=null] - An earlier pass whose depth attachment should be loaded.
 	 */
 	constructor( scope, scene, camera, options = {} ) {
 
@@ -241,6 +242,15 @@ class PassNode extends Node {
 		this.options = options;
 
 		/**
+		 * The pass supplying the depth attachment. Both passes must use the same target size and sample count.
+		 * Depth writes in this pass also affect the source.
+		 *
+		 * @type {?PassNode}
+		 * @readonly
+		 */
+		this.depthSource = options.depthSource ?? null;
+
+		/**
 		 * The pass's pixel width. Will be kept automatically kept in sync with the renderer's width.
 		 * @private
 		 * @type {number}
@@ -261,7 +271,12 @@ class PassNode extends Node {
 
 		let depthTexture = null;
 
-		if ( this.scope === PassNode.DEPTH || options.depthBuffer !== false ) {
+		if ( this.depthSource !== null ) {
+
+			renderTarget.depthBuffer = true;
+			depthTexture = this.depthSource.getTexture( 'depth' );
+
+		} else if ( this.scope === PassNode.DEPTH || options.depthBuffer !== false ) {
 
 			if ( options.depthTexture !== undefined ) {
 
@@ -284,9 +299,9 @@ class PassNode extends Node {
 			//depthTexture.type = FloatType;
 			depthTexture.name = 'Pass / Depth';
 
-			renderTarget.depthTexture = depthTexture;
-
 		}
+
+		renderTarget.depthTexture = depthTexture;
 
 		/**
 		 * The pass's render target.
@@ -337,12 +352,11 @@ class PassNode extends Node {
 		this.autoClearColor = options.autoClearColor !== undefined ? options.autoClearColor : true;
 
 		/**
-		 * Whether the depth buffer should be cleared.
+		 * Whether the depth buffer should be cleared. Defaults to false when a depth source is supplied.
 		 *
 		 * @type {boolean}
-		 * @default true
 		 */
-		this.autoClearDepth = options.autoClearDepth !== undefined ? options.autoClearDepth : true;
+		this.autoClearDepth = options.autoClearDepth !== undefined ? options.autoClearDepth : this.depthSource === null;
 
 		/**
 		 * Whether the stencil buffer should be cleared.
@@ -378,7 +392,7 @@ class PassNode extends Node {
 			output: renderTarget.texture
 		};
 
-		if ( depthTexture !== null ) {
+		if ( depthTexture !== null && this.depthSource === null ) {
 
 			this._textures.depth = depthTexture;
 
@@ -636,6 +650,8 @@ class PassNode extends Node {
 	 */
 	getTexture( name ) {
 
+		if ( name === 'depth' && this.depthSource !== null ) return this.depthSource.getTexture( name );
+
 		let texture = this._textures[ name ];
 
 		if ( texture === undefined ) {
@@ -668,6 +684,8 @@ class PassNode extends Node {
 	 * @return {Texture} The texture holding the data of the previous frame.
 	 */
 	getPreviousTexture( name ) {
+
+		if ( name === 'depth' && this.depthSource !== null ) return this.depthSource.getPreviousTexture( name );
 
 		let texture = this._previousTextures[ name ];
 
@@ -746,6 +764,8 @@ class PassNode extends Node {
 	 * @return {TextureNode} The previous texture node.
 	 */
 	getPreviousTextureNode( name = 'output' ) {
+
+		if ( name === 'depth' && this.depthSource !== null ) return this.depthSource.getPreviousTextureNode( name );
 
 		let textureNode = this._previousTextureNodes[ name ];
 
@@ -854,6 +874,14 @@ class PassNode extends Node {
 
 	setup( builder ) {
 
+		if ( this.depthSource !== null ) {
+
+			builder.addStack();
+			this.depthSource.build( builder );
+			builder.removeStack();
+
+		}
+
 		// the nodes the context provides to the materials are inputs of this pass, so the passes they depend on are updated before it.
 		// they are built in a stack of their own since only their updates are needed, not their code
 
@@ -907,6 +935,13 @@ class PassNode extends Node {
 		}
 
 		this.setSize( _size.width, _size.height );
+
+		if ( this.depthSource !== null ) {
+
+			this.renderTarget.depthTexture = this.depthSource.getTexture( 'depth' );
+			this._textureNodes.depth?.updateTexture();
+
+		}
 
 		const currentRenderTarget = renderer.getRenderTarget();
 		const currentMRT = renderer.getMRT();
@@ -1193,6 +1228,7 @@ export default PassNode;
  * @param {Scene} scene - A reference to the scene.
  * @param {Camera} camera - A reference to the camera.
  * @param {Object} options - Options for the internal render target.
+ * @param {?PassNode} [options.depthSource=null] - An earlier pass whose depth attachment should be loaded.
  * @returns {PassNode}
  */
 export const pass = ( scene, camera, options ) => new PassNode( PassNode.COLOR, scene, camera, options );
@@ -1216,6 +1252,7 @@ export const passTexture = ( pass, texture ) => new PassTextureNode( pass, textu
  * @param {Scene} scene - A reference to the scene.
  * @param {Camera} camera - A reference to the camera.
  * @param {Object} options - Options for the internal render target.
+ * @param {?PassNode} [options.depthSource=null] - An earlier pass whose depth attachment should be loaded.
  * @returns {PassNode}
  */
 export const depthPass = ( scene, camera, options ) => new PassNode( PassNode.DEPTH, scene, camera, options );

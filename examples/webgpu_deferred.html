@@ -214,9 +214,7 @@
 
 				// transparent pass
 
-				const opaqueDepthTexture = opaquePass.getTexture( 'depth' );
-
-				const transparentPass = pass( scene, camera, { depthTexture: opaqueDepthTexture, autoClearDepth: false } );
+				const transparentPass = pass( scene, camera, { depthSource: opaquePass } );
 				transparentPass.name = 'transparent pass';
 				transparentPass.setLayers( new THREE.Layers() ); // default layer 0 is used by the renderer
 				transparentPass.opaque = false;

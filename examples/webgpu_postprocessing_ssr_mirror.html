@@ -44,7 +44,7 @@
 	<script type="module">
 
 		import * as THREE from 'three/webgpu';
-		import { pass, mrt, normalView, metalness, roughness, velocity, velocityViewZ, screenUV, color, sample, packNormalToRGB, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, colorSpaceToWorking, builtinIndirectSpecularContext } from 'three/tsl';
+		import { pass, mrt, normalView, metalness, roughness, velocity, velocityViewZ, screenUV, color, sample, packNormalToRGB, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, colorSpaceToWorking, builtinIndirectSpecularContext, context } from 'three/tsl';
 		import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 		import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 		import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
@@ -140,6 +140,7 @@
 
 			const prePass = pass( scene, camera );
 			prePass.transparent = false;
+			prePass.contextNode = context( { invariant: true } );
 			prePass.setMRT( mrt( {
 				normal: packNormalToOctahedral( normalView ),
 				metalrough: vec2( metalness, roughness ), // pack metalness and roughness into a single attachment
@@ -174,7 +175,7 @@
 
 			// Beauty (defined before SSR since SSR needs "beautyPass" as a parameter)
 
-			const beautyPass = pass( scene, camera );
+			const beautyPass = pass( scene, camera, { depthSource: prePass } );
 			const beautyPassColor = beautyPass.getTextureNode( 'output' ).toInspector( 'Color' );
 
 			// SSR
@@ -193,6 +194,7 @@
 			// The materials shade the reflection with their BRDF, blurred by their own roughness, and fill the remaining coverage with the environment
 
 			const ssrContext = builtinIndirectSpecularContext( mix( raw.sample( screenUV ), reflection.getBlurredTextureNode( roughness ).sample( screenUV ), blurEnabled ) );
+			const beautyContext = context( ssrContext, { invariant: true } );
 
 			// SMAA
 
@@ -211,7 +213,7 @@
 
 				}
 
-				beautyPass.contextNode = params.enabled ? ssrContext : null;
+				beautyPass.contextNode = params.enabled ? beautyContext : prePass.contextNode;
 				beautyPass.needsUpdate = true;
 
 				renderPipeline.outputNode = params.enabled ? view : beautyPass;

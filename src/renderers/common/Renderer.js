@@ -2114,7 +2114,14 @@ class Renderer {
 
 				if ( this.autoClear === false || ( this.autoClear === true && this.autoClearDepth === false ) ) {
 
-					this.clearDepth();
+					const depthOwner = renderTarget.depthTexture?.renderTarget;
+
+					// An earlier pass may have already initialized a shared depth attachment.
+					if ( ! depthOwner || depthOwner === renderTarget || this._textures.get( depthOwner ).depthInitialized !== true ) {
+
+						this.clearDepth();
+
+					}
 
 				}
 

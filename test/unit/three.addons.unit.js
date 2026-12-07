@@ -10,6 +10,8 @@ import './addons/lighting/PanelGI.tests.js';
 import './addons/lighting/PanelGILighting.tests.js';
 import './addons/lighting/SurfelGI.tests.js';
 import './addons/lighting/SurfelGICache.tests.js';
+import './addons/lighting/SurfelGIPool.tests.js';
+import './addons/lighting/SurfelGITransport.tests.js';
 import './addons/lighting/VXGI.tests.js';
 import './addons/math/ColorConverter.tests.js';
 import './addons/math/ColorSpaces.tests.js';

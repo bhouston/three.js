@@ -38,6 +38,9 @@
 			import * as THREE from 'three/webgpu';
 			import { Fn, pass, mrt, normalView, velocity, velocityViewZ, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, rtt, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+			import { rtssgi } from 'three/addons/tsl/display/RTSSGINode.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 
@@ -115,9 +118,12 @@
 
 				// gi
 
-				const giPass = ssgi( rtt( reprojectedBeauty( beautyPass, prePass ) ), passDepth, sceneNormal, camera ); // cache the reprojection since SSGI samples it many times per pixel
+				const previousBeauty = rtt( reprojectedBeauty( beautyPass, prePass ) ); // cache the reprojection since SSGI samples it many times per pixel
+
+				const giPass = ssgi( previousBeauty, passDepth, sceneNormal, camera );
 				giPass.sliceCount.value = 2;
 				giPass.stepCount.value = 8;
+				giPass.giIntensity.value = 6; // matches the ray traced GI
 
 				const ao = giPass.getAONode().toInspector( 'SSGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'SSGI.GI' );
@@ -134,6 +140,31 @@
 
 				const giContext = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb.mul( Math.PI ), ao.sample( screenUV ).r.oneMinus() ) );
 				beautyPass.contextNode = giContext;
+
+				// ray traced gi: noisy irradiance, accumulated by the temporal reprojection and denoiser
+
+				const rtPass = rtssgi( previousBeauty, passDepth, sceneNormal, camera );
+				const rtRaw = rtPass.getTextureNode().toInspector( 'RTSSGI.Raw' );
+
+				const rtReprojected = temporalReproject( rtPass, passDepth, passNormal, passVelocity, camera );
+				const rtDenoised = recurrentDenoise( rtReprojected, camera, { depth: passDepth, normal: sceneNormal, raw: rtPass } );
+				rtReprojected.setHistoryTexture( rtDenoised );
+
+				rtPass.radius.value = 20;
+
+				// The irradiance is sparse and unbiased, so do not clip or weight it by its luminance.
+
+				rtReprojected.clampIntensity.value = 0;
+				rtReprojected.stretchIntensity.value = 0; // the irradiance is low-frequency, so stretched history is fine
+				rtDenoised.flickerSuppression.value = 0;
+				rtDenoised.lumaPhi.value = 0;
+				rtDenoised.radius.value = 2.4;
+
+				const rtGI = rtDenoised.getTextureNode().toInspector( 'RTSSGI.GI' );
+
+				// The rays that miss the scene carry the ambient light, so the irradiance replaces it.
+
+				const rtContext = builtinIndirectDiffuseContext( vec4( rtGI.sample( screenUV ).rgb, 1 ) );
 
 				// traa
 
@@ -226,34 +257,61 @@
 				const ambientLight = new THREE.AmbientLight( '#0c0c0c' );
 				scene.add( ambientLight );
 
+				rtPass.missRadiance.value.copy( ambientLight.color ).multiplyScalar( ambientLight.intensity / Math.PI );
+
 				window.addEventListener( 'resize', onWindowResize );
 
 				//
 
 				const params = {
-					output: 0
+					method: 'GTAO SSGI',
+					output: 0,
+					rtOutput: 0,
+					historyFrames: 32
 				};
 
-				const types = { Combined: 0, Direct: 3, AO: 1, Coverage: 4, GI: 2 };
-
 				const gui = renderer.inspector.createParameters( 'SSGI settings' );
-				gui.add( params, 'output', types ).onChange( updatePostprocessing );
-				gui.add( giPass.sliceCount, 'value', 1, 4, 1 ).name( 'slice count' );
-				gui.add( giPass.stepCount, 'value', 1, 32, 1 ).name( 'step count' );
-				gui.add( giPass.radius, 'value', 1, 25 ).name( 'radius' );
-				gui.add( giPass.expFactor, 'value', 1, 3 ).name( 'exp factor' );
-				gui.add( giPass.thickness, 'value', 0.01, 4 ).name( 'thickness' );
-				gui.add( giPass.backfaceLighting, 'value', 0, 1 ).name( 'backface lighting' );
-				gui.add( giPass.giIntensity, 'value', 0, 20 ).name( 'GI intensity' );
-				gui.add( giPass.useLinearThickness, 'value' ).name( 'use linear thickness' );
-				gui.add( giPass.useScreenSpaceSampling, 'value' ).name( 'screen-space sampling' );
-				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+				gui.add( params, 'method', [ 'GTAO SSGI', 'RT SSGI' ] ).onChange( updatePostprocessing );
+
+				const gtaoGui = gui.addFolder( 'GTAO SSGI' );
+				gtaoGui.add( params, 'output', { Combined: 0, Direct: 3, AO: 1, Coverage: 4, GI: 2 } ).onChange( updatePostprocessing );
+				gtaoGui.add( giPass.sliceCount, 'value', 1, 4, 1 ).name( 'slice count' );
+				gtaoGui.add( giPass.stepCount, 'value', 1, 32, 1 ).name( 'step count' );
+				gtaoGui.add( giPass.radius, 'value', 1, 25 ).name( 'radius' );
+				gtaoGui.add( giPass.expFactor, 'value', 1, 3 ).name( 'exp factor' );
+				gtaoGui.add( giPass.thickness, 'value', 0.01, 4 ).name( 'thickness' );
+				gtaoGui.add( giPass.backfaceLighting, 'value', 0, 1 ).name( 'backface lighting' );
+				gtaoGui.add( giPass.giIntensity, 'value', 0, 20 ).name( 'GI intensity' );
+				gtaoGui.add( giPass.useLinearThickness, 'value' ).name( 'use linear thickness' );
+				gtaoGui.add( giPass.useScreenSpaceSampling, 'value' ).name( 'screen-space sampling' );
+				gtaoGui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+
+				const rtGui = gui.addFolder( 'RT SSGI' );
+				rtGui.add( params, 'rtOutput', { Combined: 0, Direct: 3, GI: 2, 'Raw GI': 5 } ).name( 'output' ).onChange( updatePostprocessing );
+				rtGui.add( rtPass, 'rayCount', 1, 8, 1 ).name( 'ray count' );
+				rtGui.add( rtPass.stepCount, 'value', 4, 64, 1 ).name( 'step count' );
+				rtGui.add( rtPass.stepExponent, 'value', 1, 4 ).name( 'step exponent' );
+				rtGui.add( rtPass.radius, 'value', 1, 40 ).name( 'radius' );
+				rtGui.add( rtPass.maxScreenDistance, 'value', 0.05, 1 ).name( 'max screen distance' );
+				rtGui.add( rtPass.thickness, 'value', 0.01, 4 ).name( 'thickness' );
+				rtGui.add( rtPass.intensity, 'value', 0, 4 ).name( 'GI intensity' );
+				rtGui.add( params, 'historyFrames', 1, 128, 1 ).name( 'history frames' ).onChange( updatePostprocessing );
+				rtGui.add( rtDenoised.radius, 'value', 0, 10 ).name( 'denoise radius' );
+
+				updatePostprocessing();
 
 				function updatePostprocessing() {
 
-					const value = params.output;
+					const rt = params.method === 'RT SSGI';
+					const value = rt ? params.rtOutput : params.output;
 
-					beautyPass.contextNode = ( value === 3 ) ? null : giContext;
+					gtaoGui[ rt ? 'hide' : 'show' ]();
+					rtGui[ rt ? 'show' : 'hide' ]();
+
+					rtReprojected.maxFrames.value = params.historyFrames;
+					rtDenoised.maxFrames.value = params.historyFrames;
+
+					beautyPass.contextNode = ( value === 3 ) ? null : ( rt ? rtContext : giContext );
 					beautyPass.needsUpdate = true;
 
 					if ( value === 1 ) {
@@ -262,23 +320,25 @@
 
 					} else if ( value === 2 ) {
 
-						renderPipeline.outputNode = vec4( gi, 1 ).bypass( updateBeauty );
+						renderPipeline.outputNode = vec4( rt ? rtGI.rgb : gi, 1 ).bypass( updateBeauty );
 
 					} else if ( value === 4 ) {
 
 						renderPipeline.outputNode = vec4( vec3( ao.r.oneMinus() ), 1 ).bypass( updateBeauty );
 
+					} else if ( value === 5 ) {
+
+						renderPipeline.outputNode = vec4( rtRaw.rgb, 1 ).bypass( updateBeauty );
+
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : beautyPassColor;
+						renderPipeline.outputNode = ( rt || giPass.useTemporalFiltering ) ? traaPass : beautyPassColor;
 
 					}
 
 					renderPipeline.needsUpdate = true;
 
-
 				}
-
 
 			}
 

@@ -18,6 +18,7 @@ const { values: options } = parseArgs( { options: {
 	width: { type: 'string', default: '320' },
 	height: { type: 'string', default: '180' },
 	frames: { type: 'string', default: '850' },
+	'stability-frames': { type: 'string', default: '0' },
 	samples: { type: 'string', default: '64' },
 	'gi-checkpoints': { type: 'string', default: '64,256,1024,2048' },
 	'pt-bounces': { type: 'string', default: '16' },
@@ -64,6 +65,7 @@ if ( scene !== undefined && ( stage !== 'timing' || options.room !== undefined )
 const output = resolve( options.output );
 const width = Number( options.width ), height = Number( options.height );
 const frames = Number( options.frames ), samples = Number( options.samples );
+const stabilityFrames = Number( options[ 'stability-frames' ] );
 const seconds = Number( options.seconds ), rounds = Number( options.rounds );
 const maxMs = options[ 'max-ms' ] === undefined ? null : Number( options[ 'max-ms' ] );
 if ( maxMs !== null && ( ! Number.isFinite( maxMs ) || maxMs <= 0 ) ) throw new Error( 'Use a positive frame budget.' );
@@ -74,6 +76,12 @@ if ( scenarios.some( name => ! [ 'reveal', 'light', 'move' ].includes( name ) ) 
 if ( [ width, height, frames, samples, rounds, ptBounces ].some( value => ! Number.isInteger( value ) || value < 1 ) || ! Number.isFinite( seconds ) || seconds < 5 ) {
 
 	throw new Error( 'Use positive integer dimensions and counts, and allow at least five seconds per timing window.' );
+
+}
+
+if ( ! Number.isInteger( stabilityFrames ) || stabilityFrames < 0 || ( stabilityFrames > 0 && ! [ 'quality', 'recovery', 'all' ].includes( stage ) ) ) {
+
+	throw new Error( 'Use a non-negative stability frame count with --stage=quality, recovery, or all.' );
 
 }
 
@@ -196,6 +204,19 @@ function scoreBeauty( rgb, reference ) {
 
 }
 
+function scoreStability( { delta, level }, reference, boxes ) {
+
+	const variation = scoreReference( delta, { ...reference, rgb: new Array( delta.length ).fill( 0 ) }, boxes );
+	const intensity = scoreReference( level, reference, boxes );
+	return Object.fromEntries( Object.entries( variation ).map( ( [ region, { meanIrradiance: meanAbsoluteFrameDelta } ] ) => {
+
+		const { meanIrradiance } = intensity[ region ];
+		return [ region, { meanAbsoluteFrameDelta, relativeFrameDelta: meanIrradiance > 0 ? meanAbsoluteFrameDelta / meanIrradiance : null } ];
+
+	} ) );
+
+}
+
 async function run() {
 
 	const root = fileURLToPath( new URL( '../../', import.meta.url ) );
@@ -204,7 +225,7 @@ async function run() {
 	const origin = `http://127.0.0.1:${ server.address().port }`;
 	const report = convergence ?
 		{ width, height, ...checkpointParams, results: {} } :
-		{ width, height, frames, samples, seconds, rounds, maxMs, scene, results: {} };
+		{ width, height, frames, samples, stabilityFrames, seconds, rounds, maxMs, scene, results: {} };
 	let browser;
 
 	try {
@@ -230,7 +251,7 @@ async function run() {
 
 				console.log( 'Running', name, stage );
 				const measurement = await runPage( url, html, 'static' );
-				const { rgb, giImages, ptImages, ...metrics } = measurement;
+				const { rgb, giImages, ptImages, stability, ...metrics } = measurement;
 				if ( ptImages ) {
 
 					pathReference = { ...references.static, rgb: ptImages.at( - 1 ).rgb };
@@ -261,6 +282,7 @@ async function run() {
 				if ( rgb ) {
 
 					if ( references.static ) result.quality = scoreReference( rgb, references.static, room.boxes );
+					if ( stability ) result.stability = scoreStability( stability, references.static, room.boxes );
 					await writeFile( resolve( output, name + '-linear.json' ), JSON.stringify( { width, height, rgb } ) );
 					await saveImage( name, rgb );
 
@@ -275,7 +297,7 @@ async function run() {
 
 					console.log( 'Running', name, scenario );
 					const scenarioHTML = scenario === 'light' ? patch( source, method, overrides, initialLight ) : html;
-					const { adapter, parameters, baseline, checkpoints } = await runPage( url, scenarioHTML, scenario );
+					const { adapter, parameters, baseline, checkpoints, stability } = await runPage( url, scenarioHTML, scenario );
 					const reference = references[ scenario ] ?? references.static;
 					const boxes = scenario === 'move' ? movedRoom.boxes : room.boxes;
 					result.adapter ??= adapter;
@@ -283,6 +305,7 @@ async function run() {
 					result.recovery[ scenario ] = {
 						geometry: scenario === 'move' && method === 'surfels' ? 'Rigid transform BVH refit' : undefined,
 						before: baseline ? scoreReference( baseline, references.static, room.boxes ) : undefined,
+						stability: stability ? scoreStability( stability, reference, boxes ) : undefined,
 						checkpoints: checkpoints.map( ( { rgb, ...metrics } ) => ( {
 							...metrics,
 							quality: scoreReference( rgb, reference, boxes ),
@@ -329,7 +352,7 @@ async function run() {
 			page.on( 'request', request => request.url() === url ? request.respond( { contentType: 'text/html', body: html } ) : request.continue() );
 			await page.goto( url, { waitUntil: 'domcontentloaded' } );
 			await page.waitForFunction( 'window.giComparison !== undefined', { timeout: 30000 } );
-			const result = await page.evaluate( measure, { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene, ...checkpointParams, tracePath: convergence && pathReference === undefined } );
+			const result = await page.evaluate( measure, { width, height, stage, frames, stabilityFrames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene, ...checkpointParams, tracePath: convergence && pathReference === undefined } );
 			if ( errors.length ) throw new Error( errors.join( '\n' ) );
 			return result;
 
@@ -441,7 +464,7 @@ function vxgiSettings( settings ) {
 
 }
 
-async function measure( { width, height, stage, frames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene, giCheckpoints, ptCheckpoints, ptBounces, tracePath } ) {
+async function measure( { width, height, stage, frames, stabilityFrames, seconds, rounds, scenario, captureFrames, revealCamera, emitterName, emitterOffset, pointLight, scene, giCheckpoints, ptCheckpoints, ptBounces, tracePath } ) {
 
 	const { renderer, animate, THREE, setCamera, object, prepareMove, lightChanged, stats, parameters, preset, camera, model, createGIPathTracer } = window.giComparison;
 	if ( scene !== undefined && scene !== preset ) throw new Error( 'Unknown example scene: ' + scene );
@@ -494,6 +517,29 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 
 	}
 
+	async function readStability( previous ) {
+
+		const delta = new Array( previous.length ).fill( 0 );
+		const level = new Array( previous.length ).fill( 0 );
+		for ( let i = 0; i < stabilityFrames; i ++ ) {
+
+			await batch( 1 );
+			const next = await read();
+			for ( let n = 0; n < previous.length; n ++ ) {
+
+				delta[ n ] += Math.abs( next[ n ] - previous[ n ] ) / stabilityFrames;
+				level[ n ] += ( next[ n ] + previous[ n ] ) / ( 2 * stabilityFrames );
+
+			}
+
+			previous = next;
+
+		}
+
+		return { delta, level };
+
+	}
+
 	try {
 
 		renderer.setRenderTarget( target );
@@ -530,6 +576,8 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 				result.checkpoints.push( { frames: offset, elapsed, rgb } );
 
 			}
+
+			if ( stabilityFrames > 0 ) result.stability = await readStability( result.checkpoints.at( - 1 ).rgb );
 
 		} else if ( stage === 'convergence' ) {
 
@@ -597,6 +645,7 @@ async function measure( { width, height, stage, frames, seconds, rounds, scenari
 
 				await advance( frames );
 				result.rgb = await read();
+				if ( stabilityFrames > 0 ) result.stability = await readStability( result.rgb );
 
 			}
 

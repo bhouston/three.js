@@ -67,7 +67,7 @@ try {
 
 				} );
 				const sponza = name.startsWith( 'sponza' );
-				const filename = sponza ? 'webgpu_vxgi_sponza.html' : 'webgpu_vxgi.html';
+				const filename = sponza ? 'webgpu_vxgi_dynamic.html' : 'webgpu_vxgi.html';
 				let html = await readFile( `${ root }examples/${ filename }`, 'utf8' );
 				html = html.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' ).replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' );
 				html = replace( html, 'renderer.setAnimationLoop( animate );', '' );

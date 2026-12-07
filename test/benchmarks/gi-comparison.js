@@ -34,7 +34,7 @@ const { values: options } = parseArgs( { options: {
 const methods = {
 	surfels: 'webgpu_surfels_dynamic.html',
 	panels: 'webgpu_panels_dynamic.html',
-	vxgi: 'webgpu_vxgi_sponza.html'
+	vxgi: 'webgpu_vxgi_dynamic.html'
 };
 const variants = {
 	surfels: { method: 'surfels', params: {} },

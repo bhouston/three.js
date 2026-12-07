@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - dynamic surfel global illumination, Cornell box</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - dynamic surfel global illumination, Cornell box">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_surfels_cornell.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_surfels_cornell.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Surfel Global Illumination · Cornell Box</span>
+			</div>
+
+			<small>
+				Real-time multi-bounce diffuse GI from world space surfels that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
+				<span id="status"></span>
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { Fn, If, Loop, atomicAdd, atomicLoad, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, storage, texture, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec3, vec4 } from 'three/tsl';
+
+			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { createCornellBox, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { ao } from 'three/addons/tsl/display/GTAONode.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+
+			import { createSurfelGrid, getSurfelSpawnCount, sampleHitMap, spotAttenuation } from './jsm/lighting/surfels/SurfelGIMath.js';
+
+			import { createSurfelDispatchArgs, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn, createSurfelHitSpawn } from './jsm/lighting/surfels/SurfelGIPool.js';
+			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelGICache.js';
+
+			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelGITrace.js';
+
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			// The pool is fixed: nothing is allocated at run time
+
+			const CAPACITY = 131072;
+
+			// The grid is a cube of cells around the camera. One buffer holds the start and the count of the
+			// list of each cell, the lists of surfel IDs and the cursor that hands out the lists
+
+			const GRID = 64, LEVELS = 4, LEVEL_CELLS = GRID ** 3, CELLS = LEVEL_CELLS * LEVELS;
+			const LIST = CAPACITY * 16, LIST_BASE = CELLS * 2, CURSOR = LIST_BASE + LIST;
+
+			// A tile of 16 by 16 pixels spawns at most one surfel per frame, where the coverage is below the
+			// threshold. Surfels above the upper coverage are thinned out
+
+			const TILE = 16;
+			const SPAWN_COVERAGE = 1, SPAWN_CHANCE = 0.25, MAX_COVERAGE = 6;
+
+			// A ray that hits a surface with less coverage than this may spawn a surfel there, of the largest size
+
+			const HIT_COVERAGE = 0.1, HIT_CHANCE = 0.02;
+
+			// The most frames a surfel can count
+
+			const MAX_FRAMES = 1024;
+
+			// Light storage holds irradiance history, guides, ray-hit candidates and the depth moments.
+			// Keeping them together fits the storage binding limit of the trace pass.
+
+			const GUIDE_BASE = CAPACITY * LIGHT, GUIDE_SIZE = CAPACITY * GUIDE;
+			const HIT_BASE = GUIDE_BASE + 2 * GUIDE_SIZE;
+			const DEPTH_BANK_SIZE = CAPACITY * DEPTH_ROWS;
+			const DEPTH_BASE = HIT_BASE + CAPACITY * 2;
+
+			// The part of its guide that a surfel takes per frame from one surfel around it
+
+			const GUIDE_SHARE = 0.25;
+
+			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
+
+			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
+
+			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, clampSamples: true, sampling: 'Guided', guideShare: GUIDE_SHARE, fineGuide: true, visibility: false, depthProbes: true, filterDepth: true, fourMoments: false, cascades: true, tightGrid: true, indirectDispatch: true, hitTextures: true, rayWeightedHistory: true, exposure: 0.15, hour: 8.5, emissiveBounce: true };
+
+			let camera, scene, renderer, renderPipeline, controls, timer, status;
+			let giSun, surfelMesh;
+			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
+
+			const viewIndex = uniform( 0, 'uint' );
+			const giAmount = uniform( 1 );
+			const emissiveBounce = uniform( 1 );
+			const rayScale = uniform( 1 );
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 );
+				camera.layers.enable( 2 );
+
+				scene = new THREE.Scene();
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.inspector = new Inspector();
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				timer = new THREE.Timer();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
+
+				status = document.getElementById( 'status' );
+
+				// Scene
+
+				const root = createCornellBox();
+				frameGIScene( camera, controls, root.userData.camera );
+
+				root.traverse( ( object ) => {
+
+					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
+
+				} );
+
+				scene.add( root );
+
+				// The sky is on layer 1 and the debug surfels are on layer 2, which the G-buffer does not see
+
+				const { north, declination } = root.userData.sun;
+				giSun = setupGISun( scene, renderer, root, north, declination );
+
+				status.textContent = 'Building the BVH...';
+
+				setupSurfels( createBVH( root ) );
+
+				// GUI
+
+				const gui = renderer.inspector.createParameters( 'Surfel GI' );
+				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
+				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
+				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
+				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
+				gui.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
+				gui.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
+				gui.add( params, 'visibility' ).name( 'Surfel Visibility' );
+				gui.add( params, 'depthProbes' ).name( 'Depth Probes' );
+				gui.add( params, 'filterDepth' ).name( 'Filter Depth Bins' );
+				gui.add( params, 'fourMoments' ).name( 'Four Depth Moments' );
+
+				const experiments = gui.addFolder( 'Surfel Experiments' );
+				experiments.add( params, 'cascades' ).name( 'Grid Cascades' );
+				experiments.add( params, 'tightGrid' ).name( 'Tight Cell Overlap' );
+				experiments.add( params, 'indirectDispatch' ).name( 'Indirect Dispatch' );
+				experiments.add( params, 'hitTextures' ).name( 'Sample Hit Textures' );
+				experiments.add( params, 'fineGuide' ).name( 'Fine Ray Guide' );
+				experiments.add( params, 'rayWeightedHistory' ).name( 'Ray-weighted History' );
+
+				// a new surfel asks for more rays and takes a part of its sample from its neighbours for a number of
+				// frames, and takes the plain average of its samples until the estimator of the mean takes over
+
+				const newSurfels = gui.addFolder( 'New Surfels' );
+				newSurfels.add( params, 'boostFrames', 0, 256, 1 ).name( 'Boost Frames' );
+				newSurfels.add( params, 'boostRays', 1, 16, 0.25 ).name( 'Boost Rays' );
+				newSurfels.add( params, 'boostShare', 0, 1, 0.01 ).name( 'Boost Sharing' );
+				newSurfels.add( params, 'averageFrames', 1, MAX_FRAMES, 1 ).name( 'Average Frames' );
+
+				// the count of the frames of a surfel stops here. Below the frames of the plain average, the
+				// surfel keeps to the average of this many frames and the estimator of the mean never takes over
+
+				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
+				gui.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
+
+				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+
+				setView();
+
+				window.addEventListener( 'resize', onWindowResize );
+
+				renderer.setAnimationLoop( animate );
+
+			}
+
+			// Bake albedo and emission into local-space geometry. The TLAS tracks each mesh or instance
+			// transform so rigid motion can refit it without building or uploading the triangle trees again.
+
+			function createBVH( root ) {
+
+				const maps = new Map(), geometries = new Map();
+				const size = 128, stride = size + 2;
+				const pixels = stride * stride * 4;
+				const layers = [ new Uint8Array( pixels ).fill( 255 ) ];
+				const limit = Math.min( renderer.backend.device.limits.maxTextureArrayLayers, Math.floor( 16 * 1024 * 1024 / pixels ) );
+				const coordinate = new THREE.Vector2(), texel = new THREE.Color();
+				const albedo = new THREE.Color(), emission = new THREE.Color();
+				const wrapMode = mode => mode === THREE.RepeatWrapping ? 1 : mode === THREE.MirroredRepeatWrapping ? 2 : 0;
+
+				function getMap( map ) {
+
+					if ( ! map?.image || map.isDataTexture || map.isCompressedTexture ) return null;
+					if ( maps.has( map ) ) return maps.get( map );
+
+					if ( map.matrixAutoUpdate ) map.updateMatrix();
+
+					const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+					context.drawImage( map.image, 0, 0, size, size );
+					const data = context.getImageData( 0, 0, size, size ).data;
+					const wrapS = wrapMode( map.wrapS ), wrapT = wrapMode( map.wrapT );
+					const layer = layers.length < limit ? layers.length : 0;
+
+					if ( layer > 0 ) {
+
+						const padded = new Uint8Array( pixels );
+						const edge = ( i, mode ) => mode === 1 ? ( i + size ) % size : Math.max( 0, Math.min( i, size - 1 ) );
+
+						for ( let y = - 1; y <= size; y ++ ) {
+
+							for ( let x = - 1; x <= size; x ++ ) {
+
+								const from = ( edge( x, wrapS ) + edge( y, wrapT ) * size ) * 4;
+								const to = ( x + 1 + ( y + 1 ) * stride ) * 4;
+								texel.setRGB( data[ from ] / 255, data[ from + 1 ] / 255, data[ from + 2 ] / 255, map.colorSpace );
+								padded[ to ] = Math.round( THREE.MathUtils.clamp( texel.r, 0, 1 ) * 255 );
+								padded[ to + 1 ] = Math.round( THREE.MathUtils.clamp( texel.g, 0, 1 ) * 255 );
+								padded[ to + 2 ] = Math.round( THREE.MathUtils.clamp( texel.b, 0, 1 ) * 255 );
+
+							}
+
+						}
+
+						layers.push( padded );
+
+					}
+
+					const info = { data, layer, wrap: wrapS + 3 * wrapT + ( map.flipY ? 9 : 0 ) };
+					maps.set( map, info );
+					return info;
+
+				}
+
+				function prepareMap( map, info, geometry, vertex, uv, offset, color, fallback ) {
+
+					const attribute = map && geometry.getAttribute( map.channel === 0 ? 'uv' : `uv${ map.channel }` );
+					if ( ! info || ! attribute ) return 0;
+
+					// Keep UVs unwrapped until after interpolation at the triangle hit.
+					coordinate.fromBufferAttribute( attribute, vertex ).applyMatrix3( map.matrix ).toArray( uv, offset );
+
+					map.transformUv( coordinate.fromBufferAttribute( attribute, vertex ) );
+					const x = Math.min( size - 1, Math.max( 0, Math.floor( coordinate.x * size ) ) );
+					const y = Math.min( size - 1, Math.max( 0, Math.floor( coordinate.y * size ) ) );
+					const index = ( x + y * size ) * 4;
+					const { data } = info;
+					fallback.multiply( texel.setRGB( data[ index ] / 255, data[ index + 1 ] / 255, data[ index + 2 ] / 255, map.colorSpace ) );
+					if ( info.layer === 0 ) color.copy( fallback );
+					return info.layer * 18 + info.wrap;
+
+				}
+
+				function bakeGeometry( geometry, materials ) {
+
+					const materialList = Array.isArray( materials ) ? materials : [ materials ];
+					const key = geometry.id + ':' + materialList.map( material => material.id ).join( ',' );
+					if ( geometries.has( key ) ) return geometries.get( key );
+
+					const source = materialList.length > 1 && geometry.index ? geometry.toNonIndexed() : geometry;
+					const baked = new THREE.BufferGeometry();
+					const position = source.getAttribute( 'position' );
+					const normal = source.getAttribute( 'normal' );
+					const index = source.getIndex();
+					const albedos = new Float32Array( position.count * 4 );
+					const emissions = new Float32Array( position.count * 4 );
+					const bakedAlbedos = new Float32Array( position.count * 4 );
+					const bakedEmissions = new Float32Array( position.count * 4 );
+					const uv = new Float32Array( position.count * 4 );
+
+					baked.setAttribute( 'position', position );
+					if ( index !== null ) baked.setIndex( index.clone() );
+					if ( normal !== undefined ) baked.setAttribute( 'normal', normal );
+					else baked.computeVertexNormals();
+
+					const groups = materialList.length > 1 && source.groups.length ? source.groups : [ { start: 0, count: position.count, materialIndex: 0 } ];
+					const fallback = new THREE.Color();
+
+					for ( const { start, count, materialIndex } of groups ) {
+
+						const material = materialList[ materialIndex ];
+						const mapInfo = getMap( material.map ), emissionInfo = getMap( material.emissiveMap );
+
+						for ( let i = start; i < Math.min( start + count, position.count ); i ++ ) {
+
+							const offset = i * 4;
+							albedo.copy( material.color );
+							fallback.copy( albedo );
+							albedos[ offset + 3 ] = prepareMap( material.map, mapInfo, source, i, uv, offset, albedo, fallback );
+							albedo.toArray( albedos, offset );
+							fallback.toArray( bakedAlbedos, offset );
+
+							if ( material.emissive ) {
+
+								emission.copy( material.emissive ).multiplyScalar( material.emissiveIntensity );
+								fallback.copy( emission );
+								emissions[ offset + 3 ] = prepareMap( material.emissiveMap, emissionInfo, source, i, uv, offset + 2, emission, fallback );
+								emission.toArray( emissions, offset );
+								fallback.toArray( bakedEmissions, offset );
+
+							}
+
+							bakedEmissions[ offset + 3 ] = material.side;
+
+						}
+
+					}
+
+					baked.setAttribute( 'albedo', new THREE.BufferAttribute( albedos, 4 ) );
+					baked.setAttribute( 'emission', new THREE.BufferAttribute( emissions, 4 ) );
+					baked.setAttribute( 'bakedAlbedo', new THREE.BufferAttribute( bakedAlbedos, 4 ) );
+					baked.setAttribute( 'bakedEmission', new THREE.BufferAttribute( bakedEmissions, 4 ) );
+					baked.setAttribute( 'materialUV', new THREE.BufferAttribute( uv, 4 ) );
+					baked.computeBoundingBox();
+
+					geometries.set( key, baked );
+
+					return baked;
+
+				}
+
+				// The proxies use the same transforms as the render meshes but own the baked attributes and
+				// index buffers. The BVH builder can reorder those indices without changing the render meshes.
+
+				const meshes = [], records = [];
+				const isVisible = ( object ) => {
+
+					while ( object !== null && object.visible ) object = object.parent;
+					return object === null;
+
+				};
+
+				function setWorldBounds( mesh, bounds ) {
+
+					if ( mesh.isInstancedMesh ) {
+
+						mesh.computeBoundingBox();
+						bounds.copy( mesh.boundingBox );
+
+					} else {
+
+						bounds.copy( mesh.geometry.boundingBox );
+
+					}
+
+					bounds.applyMatrix4( mesh.matrixWorld );
+
+				}
+
+				root.updateWorldMatrix( true, true );
+				root.traverse( ( object ) => {
+
+					if ( ! object.isMesh ) return;
+
+					const geometry = bakeGeometry( object.geometry, object.material );
+					const mesh = object.isInstancedMesh ? new THREE.InstancedMesh( geometry, object.material, object.count ) : new THREE.Mesh( geometry, object.material );
+					mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = false;
+					mesh.matrixWorld.copy( object.matrixWorld );
+					mesh.visible = isVisible( object );
+					if ( mesh.isInstancedMesh ) mesh.instanceMatrix = object.instanceMatrix;
+
+					const bounds = new THREE.Box3();
+					setWorldBounds( mesh, bounds );
+					meshes.push( mesh );
+					records.push( { object, mesh, bounds, instanceVersion: object.instanceMatrix?.version } );
+
+				} );
+
+				const data = new Uint8Array( layers.length * pixels );
+				layers.forEach( ( layer, i ) => data.set( layer, i * pixels ) );
+				const hitMaps = new THREE.DataArrayTexture( data, stride, stride, layers.length );
+				hitMaps.magFilter = hitMaps.minFilter = THREE.LinearFilter;
+				hitMaps.needsUpdate = true;
+
+				const bvh = new BVHComputeData( meshes, { attributes: { position: 'vec4f', normal: 'vec4f', albedo: 'vec4f', emission: 'vec4f', bakedAlbedo: 'vec4f', bakedEmission: 'vec4f', materialUV: 'vec4f' } } );
+				bvh.update();
+
+				// Send both the old and the new bounds to the cache. Keeping the regions separate
+				// avoids recycling unrelated surfels in the gap when an object teleports.
+
+				const regions = new THREE.StorageBufferAttribute( new Float32Array( Math.max( records.length, 1 ) * 16 ), 4 );
+				const regionCount = uniform( 0, 'uint' );
+
+				function writeRegion( bounds, index ) {
+
+					if ( bounds.isEmpty() ) return index;
+					bounds.min.toArray( regions.array, index * 8 );
+					bounds.max.toArray( regions.array, index * 8 + 4 );
+					return index + 1;
+
+				}
+
+				function updateTransforms() {
+
+					root.updateWorldMatrix( true, true );
+
+					let changed = false, count = 0;
+
+					for ( const record of records ) {
+
+						const { object, mesh, bounds } = record;
+						const visible = isVisible( object );
+						const instanceVersion = object.instanceMatrix?.version;
+						const moved = ! mesh.matrixWorld.equals( object.matrixWorld ) || mesh.instanceMatrix !== object.instanceMatrix || instanceVersion !== record.instanceVersion;
+
+						if ( ! moved && visible === mesh.visible ) continue;
+
+						if ( mesh.visible ) count = writeRegion( bounds, count );
+
+						mesh.matrixWorld.copy( object.matrixWorld );
+						mesh.visible = visible;
+						if ( mesh.isInstancedMesh ) mesh.instanceMatrix = object.instanceMatrix;
+						record.instanceVersion = instanceVersion;
+						if ( moved ) setWorldBounds( mesh, bounds );
+						if ( visible ) count = writeRegion( bounds, count );
+
+						changed = true;
+
+					}
+
+					regionCount.value = count;
+
+					if ( changed ) {
+
+						bvh.updateTransforms();
+
+						if ( count > 0 ) {
+
+							regions.addUpdateRange( 0, count * 8 );
+							regions.needsUpdate = true;
+
+						}
+
+					}
+
+					return count > 0;
+
+				}
+
+				return { bvh, hitMaps, regions, regionCount, updateTransforms };
+
+			}
+
+			function setupSurfels( { bvh, hitMaps, regions, regionCount, updateTransforms } ) {
+
+				// Pool: per surfel the position and radius, then the normal and the frame it was last seen in.
+				// A radius of zero marks a free surfel
+
+				const geometryAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * 8 ), 4 );
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( ( DEPTH_BASE + 2 * DEPTH_BANK_SIZE ) * 4 ), 4 );
+				const gridAttribute = new THREE.StorageBufferAttribute( new Uint32Array( CURSOR + 1 ), 1 );
+
+				// The stack of free IDs, its top, the requested ray count, and the staged hit count.
+
+				poolAttribute = new THREE.StorageBufferAttribute( new Int32Array( CAPACITY + 3 ).map( ( value, i ) => i <= CAPACITY ? i : 0 ), 1 );
+
+				const geometry = storage( geometryAttribute, 'vec4' ), geometryRead = storage( geometryAttribute, 'vec4' ).toReadOnly();
+				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
+				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY ), hitCount = pool.element( CAPACITY + 2 );
+				const grid = storage( gridAttribute, 'uint' ).toAtomic(), gridRead = storage( gridAttribute, 'uint' ).toReadOnly();
+
+				const cellSize = uniform( 0.25 ), gridCenter = uniform( new THREE.Vector3() );
+				const cascades = uniform( true, 'bool' ), tightGrid = uniform( true, 'bool' );
+				const depthProbes = uniform( true, 'bool' ), filterDepth = uniform( true, 'bool' ), fourMoments = uniform( false, 'bool' );
+				const guideResolution = uniform( 8, 'uint' ), useHitTextures = uniform( params.hitTextures, 'bool' );
+				const rayWeightedHistory = uniform( true, 'bool' );
+
+				const dispatchArgs = new THREE.IndirectStorageBufferAttribute( new Uint32Array( [ 0, 1, 1 ] ), 3 );
+				const hitDispatchArgs = new THREE.IndirectStorageBufferAttribute( new Uint32Array( [ 0, 1, 1 ] ), 3 );
+				const highWater = storage( new THREE.StorageBufferAttribute( new Uint32Array( 1 ), 1 ), 'uint' ).toAtomic().element( 0 );
+				const dispatchSurfels = createSurfelDispatchArgs( dispatchArgs, () => atomicLoad( highWater ) );
+				const dispatchHits = createSurfelDispatchArgs( hitDispatchArgs, () => uint( atomicLoad( hitCount ) ).min( CAPACITY ) );
+				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
+				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
+				const { allocate, release, reset } = createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity: CAPACITY,
+					frame, guideRows: GUIDE, guideBase: GUIDE_BASE, guideSize: GUIDE_SIZE, depthBase: DEPTH_BASE, depthBankSize: DEPTH_BANK_SIZE } );
+				const guideSource = uniform( GUIDE_BASE, 'uint' ), guideTarget = uniform( GUIDE_BASE, 'uint' ), guideShare = uniform( GUIDE_SHARE );
+				const depthSource = uniform( DEPTH_BASE, 'uint' ), depthTarget = uniform( DEPTH_BASE, 'uint' );
+				const useVisibility = uniform( params.visibility, 'bool' );
+
+				const coordinates = createSurfelGrid( GRID, cellSize, gridCenter, cascades );
+				const { widthAt, levelOf, cellOf, inGrid, cellIndex } = coordinates;
+				const inCache = ( position ) => inGrid( cellOf( position, levelOf( position ) ) );
+
+				const { clearGrid, countGrid, allocateGrid, scatterGrid } = createSurfelGridPasses( { grid, gridCenter, cascades, tightGrid, geometryRead, hitCount, coordinates, size: GRID, levels: LEVELS, listSize: LIST } );
+
+				const createGather = createSurfelGather( { gridRead, coordinates, listSize: LIST, listBase: LIST_BASE, useVisibility, filterDepth, fourMoments } );
+				const gather = createGather( geometryRead, lightRead, depthTarget );
+
+				// G-buffer: depth and world normal, downsampled to the resolution of the gather
+
+				const prePass = pass( scene, camera, { samples: 0 } );
+				prePass.name = 'G-Buffer';
+				prePass.setLayers( new THREE.Layers() );
+				prePass.transparent = false;
+				prePass.lighting = new THREE.Lighting();
+				prePass.lighting.enabled = false;
+				prePass.setMRT( mrt( { output: packNormalToRGB( negateOnBackSide( normalWorldGeometry ) ) } ) );
+				prePass.getTexture( 'output' ).type = THREE.UnsignedByteType;
+
+				const prePassDepth = prePass.getTextureNode( 'depth' );
+
+				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode() } );
+
+				const lowDepth = downsample.getTextureNode( 'depth' ), lowNormal = downsample.getTextureNode( 'normal' );
+
+				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
+				const worldPosition = ( coordinate, depth ) => cameraWorld.mul( vec4( getViewPosition( coordinate, depth, projectionInverse ), 1 ) ).xyz;
+
+				// The gather of each pixel at the reduced resolution
+
+				const gathered = vec4().toVar();
+
+				const shown = Fn( () => {
+
+					const depth = lowDepth.sample( uv() ).r.toVar();
+					const shown = vec4( 0 ).toVar();
+
+					gathered.assign( vec4( 0 ) );
+
+					If( depth.lessThan( 1 ), () => {
+
+						gathered.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize(), shown ) );
+
+					} );
+
+					return vec4( shown.rgb.div( shown.a.max( 1e-4 ) ), shown.a );
+
+				} )();
+
+				// the first attachment is what is shown, the second what the simulation reads
+
+				const gatherTexture = rtt( outputStruct( shown, gathered ), null, null, { count: 2 } );
+
+				gatherTexture.setResolutionScale( 1 / 2 );
+
+				const upsampled = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) ).sample( screenUV );
+
+				// The G-buffer and the gather that the simulation reads are those of the previous frame
+
+				const lowDepthTexture = texture( lowDepth.value ), lowNormalTexture = texture( lowNormal.value );
+				const coverageTexture = texture( gatherTexture.renderTarget.textures[ 1 ] );
+
+				const previousView = uniform( new THREE.Matrix4() ), previousProjection = uniform( new THREE.Matrix4() );
+				const previousWorld = uniform( new THREE.Matrix4() ), previousProjectionInverse = uniform( new THREE.Matrix4() );
+				const lowSize = uniform( new THREE.Vector2( 1, 1 ) );
+
+				// the size of a tile in pixels of the gather
+
+				const tileSize = uniform( TILE / 2, 'int' );
+
+				const movedBounds = storage( regions, 'vec4' ).toReadOnly();
+				const inMovedRegion = createSurfelRegionTest( movedBounds, regionCount );
+
+				const random = ( salt ) => hash( instanceIndex.add( uint( frame ).mul( 7919 ) ).add( salt * 104729 ) );
+
+				// Recycle surfels near moved objects, outside the grid, or where the cache is too dense.
+				// When the pool is nearly full, also reclaim surfels that have been off screen for a while.
+				// A surfel on screen follows the radius that fits its distance.
+
+				const recycle = createSurfelRecycle( { geometry, lightRead, freeTop, capacity: CAPACITY, release,
+					frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
+					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE } );
+
+				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
+				// a radius in proportion to its distance. It starts with the light that is gathered there
+
+				const spawn = createSurfelScreenSpawn( { tileSize, lowSize, lowDepthTexture, lowNormalTexture, coverageTexture, previousWorld,
+					previousProjectionInverse, inCache, inMovedRegion, random, allocate, cameraPosition, surfelSize, widthAt, levelOf,
+					spawnCoverage: SPAWN_COVERAGE, spawnChance: SPAWN_CHANCE } );
+
+				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
+
+				const spawnHits = createSurfelHitSpawn( { hitCount, hitBase: HIT_BASE, light, allocate, widthAt, levelOf } );
+
+				// Trace: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
+				// by visible lights and by the surfels around it, which adds a bounce per frame.
+				// A miss sees the sky. Where no surfels cover a hit, it may spawn one, so the light also bounces
+				// off what the camera has not seen
+
+				const { raycastFirstHit, raycastAnyHit, sampleTrianglePoint } = bvh.fns;
+
+				const visibility = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelVisibility( origin: vec3f, direction: vec3f, maxDist: f32 ) -> f32 {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = maxDist;
+
+						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
+
+					}
+				`;
+
+				const traceDepth = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelTraceDepth( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = distance;
+						var hit: ${ rayIntersectionResultStruct };
+						if ( ${ raycastFirstHit }( ray, &hit ) ) { return min( distance, hit.dist ); }
+						return distance;
+
+					}
+				`;
+
+				// Return the sampled material and world normal together, so we traverse once per ray.
+				const trace = wgslTagFn/* wgsl */`
+					// fn
+					fn surfelTrace( origin: vec3f, direction: vec3f, maps: texture_2d_array<f32>, mapSampler: sampler, useMaps: bool ) -> mat4x4f {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = 0.0;
+
+						var hit: ${ rayIntersectionResultStruct };
+						if ( ! ${ raycastFirstHit }( ray, &hit ) ) {
+
+							return mat4x4f();
+
+						}
+
+						let surface = ${ sampleTrianglePoint }( hit.barycoord, hit.indices.xyz );
+						let inverseMatrix = ${ bvh.storage.transforms }[ hit.objectIndex ].inverseMatrixWorld;
+						let normal = normalize( ( transpose( inverseMatrix ) * vec4f( surface.normal.xyz, 0.0 ) ).xyz );
+						var albedo = surface.bakedAlbedo.rgb;
+						var emission = surface.bakedEmission.rgb;
+
+						if ( useMaps ) {
+
+							albedo = surface.albedo.rgb * ${ sampleHitMap }( maps, mapSampler, surface.materialUV.xy, surface.albedo.w );
+							emission = surface.emission.rgb * ${ sampleHitMap }( maps, mapSampler, surface.materialUV.zw, surface.emission.w );
+
+						}
+
+						return mat4x4f( vec4f( normal, hit.dist ), vec4f( min( albedo, vec3f( 0.9 ) ), hit.side ), vec4f( emission, surface.bakedEmission.w ), vec4f( 0.0 ) );
+
+					}
+				`;
+				const hitMapNode = texture( hitMaps );
+
+				// Position or direction, color and intensity, spot direction, and falloff parameters.
+				// Keep light data in uniforms so the trace pass needs no extra storage binding.
+
+				const lights = [];
+
+				scene.traverse( ( object ) => {
+
+					if ( object.isDirectionalLight || object.isPointLight || object.isSpotLight ) lights.push( object );
+
+				} );
+
+				const lightData = Array.from( { length: lights.length * 4 }, () => new THREE.Vector4() );
+				const lightArray = uniformArray( lightData, 'vec4' );
+				const lightCount = uniform( 0, 'uint' );
+				const lightPosition = new THREE.Vector3(), lightDirection = new THREE.Vector3();
+
+				function updateLights() {
+
+					let count = 0;
+
+					for ( const light of lights ) {
+
+						if ( light.intensity <= 0 || ! light.layers.test( camera.layers ) ) continue;
+
+						let object = light;
+						while ( object !== null && object.visible ) object = object.parent;
+						if ( object !== null ) continue;
+
+						const type = light.isDirectionalLight ? 0 : light.isPointLight ? 1 : 2;
+
+						light.getWorldPosition( lightPosition );
+
+						if ( light.target ) {
+
+							light.target.getWorldPosition( lightDirection ).sub( lightPosition ).normalize();
+
+							if ( type === 0 ) lightPosition.copy( lightDirection ).negate();
+
+						}
+
+						const offset = count ++ * 4;
+						lightData[ offset ].set( lightPosition.x, lightPosition.y, lightPosition.z, type );
+						lightData[ offset + 1 ].set( light.color.r * light.intensity, light.color.g * light.intensity, light.color.b * light.intensity, light.distance ?? 0 );
+
+						if ( type !== 0 ) lightData[ offset + 2 ].set( lightDirection.x, lightDirection.y, lightDirection.z, light.decay );
+						if ( type === 2 ) lightData[ offset + 3 ].set( Math.cos( light.angle ), Math.cos( light.angle * ( 1 - light.penumbra ) ), 0, 0 );
+
+					}
+
+					lightCount.value = count;
+
+				}
+
+				const directIrradiance = Fn( ( [ point, normal ] ) => {
+
+					const irradiance = vec3( 0 ).toVar();
+
+					Loop( { start: uint( 0 ), end: lightCount, type: 'uint', condition: '<' }, ( { i } ) => {
+
+						const index = i.mul( 4 );
+						const location = lightArray.element( index ).toVar();
+						const color = lightArray.element( index.add( 1 ) ).toVar();
+						const direction = location.xyz.toVar();
+						const distance = float( 0 ).toVar();
+						const attenuation = float( 1 ).toVar();
+
+						If( location.w.notEqual( 0 ), () => {
+
+							const settings = lightArray.element( index.add( 2 ) ).toVar();
+							const offset = location.xyz.sub( point ).toVar();
+							const length = offset.length().max( 1e-5 ).toVar();
+							direction.assign( offset.div( length ) );
+							distance.assign( length.sub( 0.001 ).max( 1e-5 ) );
+							attenuation.assign( getDistanceAttenuation( { lightDistance: length, cutoffDistance: color.w, decayExponent: settings.w } ) );
+
+							If( location.w.equal( 2 ), () => {
+
+								const angles = lightArray.element( index.add( 3 ) ).toVar();
+								const cosine = dot( settings.xyz, direction.negate() );
+								attenuation.mulAssign( spotAttenuation( angles.x, angles.y, cosine ) );
+
+							} );
+
+						} );
+
+						const cosine = dot( normal, direction ).toVar();
+
+						If( cosine.greaterThan( 0 ).and( attenuation.greaterThan( 0 ) ), () => {
+
+							irradiance.addAssign( color.rgb.mul( cosine, attenuation, visibility( point, direction, distance ) ) );
+
+						} );
+
+					} );
+
+					return irradiance;
+
+				} );
+
+				const gatherBounce = createGather( geometryRead, light, depthSource );
+				const skyTexture = giSun.environment;
+				const { traceCosine, traceGuided } = createSurfelTracePasses( {
+					geometryRead, light, gridRead, rayRequest: pool.element( CAPACITY + 1 ), coordinates, listSize: LIST, listBase: LIST_BASE,
+					settings: {
+						frame, boostFrames, boostRays, rayScale, guideSource, guideTarget, guideShare, guideResolution,
+						depthSource, depthTarget, useVisibility, depthProbes, fourMoments, emissiveBounce
+					},
+					trace: ( origin, direction ) => trace( origin, direction, hitMapNode, sampler( hitMapNode ), useHitTextures ),
+					traceDepth,
+					sampleEnvironment: ( direction ) => cubeTexture( skyTexture, direction ).level( 0 ).rgb,
+					gatherBounce,
+					directIrradiance,
+					stageHit: ( seed, coverage, point, hitNormal ) => {
+
+						If( coverage.lessThan( HIT_COVERAGE ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
+
+							const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
+
+							If( candidate.lessThan( uint( CAPACITY ) ), () => {
+
+								const hit = candidate.mul( 2 ).add( HIT_BASE ).toVar();
+
+								light.element( hit ).assign( vec4( point, 0 ) );
+								light.element( hit.add( 1 ) ).assign( vec4( hitNormal, 0 ) );
+
+							} );
+
+						} );
+
+					}
+				} );
+
+				// Accumulate: first irradiance sharing, as in GIBS. While a surfel is new, its sample takes a part
+				// of the samples of the surfels around it, with the weights of the gather. Then the
+				// multi-scale mean estimator: the mean follows the samples slowly, and slower the noisier they
+				// are, unless the short mean leaves it by more than the noise for a while. Bright outliers are
+				// clamped. For its first frames a surfel takes their plain average
+
+				const gatherSamples = createGather( geometryRead, light, depthTarget, 3, ( rays ) => rays );
+
+				const motionRecovery = uniform( false, 'bool' );
+				const clampSamples = uniform( true, 'bool' );
+
+				const accumulate = createSurfelAccumulation( { light, geometryRead, gatherSamples, boostFrames, boostShare, averageFrames, maxFrames, maxHistoryRays: MAX_FRAMES * MAX_RAYS, rayWeightedHistory, motionRecovery, clampSamples } );
+
+				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
+
+				simulate = () => {
+
+					updateLights();
+					emissiveBounce.value = params.emissiveBounce ? 1 : 0;
+
+					const { width, height } = lowDepth.value.image;
+
+					boostFrames.value = params.boostFrames;
+					boostRays.value = params.boostRays;
+					boostShare.value = params.boostShare;
+					averageFrames.value = params.averageFrames;
+					maxFrames.value = params.maxFrames;
+					useVisibility.value = params.visibility;
+					cascades.value = params.cascades;
+					tightGrid.value = params.tightGrid;
+					depthProbes.value = params.depthProbes;
+					filterDepth.value = params.filterDepth;
+					rayWeightedHistory.value = params.rayWeightedHistory;
+					const guided = params.sampling !== 'Cosine';
+					guideShare.value = params.sampling === 'Guided + Sharing' ? params.guideShare : 0;
+
+					if ( surfelSize.value !== params.surfelSize || clampSamples.value !== params.clampSamples || useHitTextures.value !== params.hitTextures || fourMoments.value !== params.fourMoments || guideResolution.value !== ( params.fineGuide ? 8 : 4 ) ) {
+
+						guideResolution.value = params.fineGuide ? 8 : 4;
+						useHitTextures.value = params.hitTextures;
+						fourMoments.value = params.fourMoments;
+
+						surfelSize.value = params.surfelSize;
+						clampSamples.value = params.clampSamples;
+						renderer.compute( reset );
+
+					}
+
+					// the tiles keep their size on the screen
+
+					if ( downsample.level !== params.downsample ) {
+
+						downsample.level = params.downsample;
+						tileSize.value = Math.max( 1, TILE >> params.downsample );
+						gatherTexture.setResolutionScale( 1 / ( 1 << params.downsample ) );
+
+					}
+
+					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
+
+					if ( frameCount > 0 && spawn.count > 0 ) {
+
+						lowSize.value.set( width, height );
+						frame.value = frameCount;
+
+						// Retain the unaffected cache, but briefly let its irradiance adapt faster.
+						if ( updateTransforms() ) motionUntil = frameCount + 24;
+						motionRecovery.value = frameCount < motionUntil;
+
+						// the grid follows the camera in steps of a cell
+
+						gridCenter.value.copy( camera.position ).divideScalar( cellSize.value ).floor().multiplyScalar( cellSize.value );
+
+						guideSource.value = guideBank;
+						if ( guideShare.value > 0 ) guideBank = guideBank === GUIDE_BASE ? GUIDE_BASE + GUIDE_SIZE : GUIDE_BASE;
+						guideTarget.value = guideBank;
+
+						depthSource.value = depthBank;
+						if ( useVisibility.value ) depthBank = depthBank === DEPTH_BASE ? DEPTH_BASE + DEPTH_BANK_SIZE : DEPTH_BASE;
+						depthTarget.value = depthBank;
+
+						const tracePass = guided ? traceGuided : traceCosine;
+						const count = params.indirectDispatch ? dispatchArgs : CAPACITY;
+						renderer.compute( recycle, count );
+						renderer.compute( [ spawn, clearGrid, dispatchSurfels ] );
+						renderer.compute( countGrid, count );
+						renderer.compute( allocateGrid );
+						renderer.compute( scatterGrid, count );
+						renderer.compute( tracePass, count );
+						renderer.compute( accumulate, count );
+
+						if ( params.indirectDispatch ) renderer.compute( dispatchHits );
+						renderer.compute( spawnHits, params.indirectDispatch ? hitDispatchArgs : CAPACITY );
+						renderer.compute( dispatchSurfels );
+
+					}
+
+					renderPipeline.render();
+
+					previousView.value.copy( camera.matrixWorldInverse );
+					previousProjection.value.copy( camera.projectionMatrix );
+					previousWorld.value.copy( camera.matrixWorld );
+					previousProjectionInverse.value.copy( camera.projectionMatrixInverse );
+
+					frameCount ++;
+
+				};
+
+				// Debug view of the surfels as discs
+
+				const material = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } );
+
+				material.positionNode = Fn( () => {
+
+					const surfel = geometryRead.element( instanceIndex.mul( 2 ) );
+					const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
+					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+
+					return surfel.xyz.add( tangent.mul( positionLocal.x ).add( cross( normal, tangent ).mul( positionLocal.y ) ).mul( surfel.w.mul( 0.5 ) ) ).add( normal.mul( 0.01 ) );
+
+				} )();
+
+				material.colorNode = lightRead.element( instanceIndex.mul( LIGHT ) ).rgb.div( Math.PI ).toVarying();
+
+				surfelMesh = new THREE.Mesh( new THREE.CircleGeometry( 1, 8 ), material );
+				surfelMesh.count = CAPACITY;
+				surfelMesh.frustumCulled = false;
+				surfelMesh.layers.set( 2 );
+				scene.add( surfelMesh );
+
+				// Views
+
+				// The surfels replace the diffuse light of the environment, and its reflections as if they were
+				// rough, where they cover the pixel. Ambient occlusion adds the detail that is below their size
+
+				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
+				// Sponza uses the surfel result even where coverage is still building.
+				const amount = giAmount;
+
+				const beauty = pass( scene, camera );
+				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );
+
+				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
+
+				const grid3 = Fn( () => {
+
+					const depth = prePassDepth.sample( screenUV ).r;
+					const position = worldPosition( screenUV, depth ).toVar();
+					const level = levelOf( position ).toVar(), cell = cellOf( position, level ).toVar();
+					const count = float( 0 ).toVar();
+
+					If( depth.lessThan( 1 ).and( inGrid( cell ) ), () => {
+
+						count.assign( float( gridRead.element( cellIndex( cell, level ).add( 1 ) ) ).div( 64 ) );
+
+					} );
+
+					return vec4( mix( vec3( 0, 0, 0.2 ), vec3( 1, 0.2, 0 ), count.min( 1 ) ).add( count.sub( 1 ).max( 0 ) ), 1 );
+
+				} )();
+
+				const outputs = [ vec4( upsampled.rgb.div( Math.PI ), 1 ), vec4( vec3( upsampled.a.div( MAX_COVERAGE ) ), 1 ), grid3 ];
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
+
+			}
+
+			function setView() {
+
+				const debugView = params.view === 'Coverage' || params.view === 'Grid';
+
+				viewIndex.value = views.indexOf( params.view );
+				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				surfelMesh.visible = params.view === 'Surfels';
+				renderer.toneMapping = debugView ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate( timestamp ) {
+
+				timer.update( timestamp );
+				controls.update( timer.getDelta() );
+
+				giSun.update( params.hour );
+
+				renderer.toneMappingExposure = params.exposure;
+
+				simulate();
+
+				// the number of surfels in use, read back now and then
+
+				if ( frameCount % 30 === 0 ) {
+
+					// Convert the accumulated fixed-point ray requests into a budget scale.
+
+					renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
+
+						const counters = new Int32Array( buffer );
+
+						alive = CAPACITY - counters[ 0 ];
+						rayScale.value = THREE.MathUtils.clamp( params.rays * 30 * RAY_REQUEST_SCALE / Math.max( ( counters[ 1 ] - requested ) | 0, 1 ), 0.05, 4 );
+						requested = counters[ 1 ];
+
+					} );
+
+					status.textContent = `${ alive.toLocaleString() } of ${ CAPACITY.toLocaleString() } surfels`;
+
+				}
+
+			}
+
+		</script>
+	</body>
+</html>

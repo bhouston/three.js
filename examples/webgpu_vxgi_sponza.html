@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<title>three.js webgpu - voxel cone tracing GI</title>
+		<title>three.js webgpu - voxel cone tracing GI, Sponza</title>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-		<meta property="og:title" content="three.js webgpu - voxel cone tracing GI">
+		<meta property="og:title" content="three.js webgpu - voxel cone tracing GI, Sponza">
 		<meta property="og:type" content="website">
 		<meta property="og:url" content="https://threejs.org/examples/webgpu_vxgi_sponza.html">
 		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_vxgi_sponza.jpg">
@@ -16,13 +16,11 @@
 			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
 
 			<div class="title-wrapper">
-				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Voxel Cone Tracing GI</span>
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Voxel Cone Tracing GI · Sponza</span>
 			</div>
 
 			<small>
-				Diffuse global illumination using Voxel Cone Tracing. Drag to look, WASD to move.<br/>
-				<span class="gi-scene-controls"><label for="gi-scene">Scene</label> <select id="gi-scene"></select> <button id="gi-reveal" type="button" hidden>Reveal view</button></span><br/>
-				<span id="gi-description"></span>
+				Diffuse global illumination using Voxel Cone Tracing. Drag to look, WASD to move.
 			</small>
 		</div>
 
@@ -48,7 +46,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -59,22 +57,11 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
-			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
-			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { loadGIScene, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
-			const preset = selectGIScene();
-			const fixtureScene = preset.id !== 'sponza';
-
-			let camera, scene, renderer, renderPipeline, controls, timer, giReference;
-			let dirLight = null, sky = null, animateLight = null;
-
-			const sun = new THREE.Vector3();
-
-			const _box = new THREE.Box3();
-			const _size = new THREE.Vector3();
-			const _center = new THREE.Vector3();
+			let camera, scene, renderer, renderPipeline, controls, timer;
+			let giSun = null, params = null, invalidateDirectLight = null;
 
 			if ( WebGPU.isAvailable() === false ) {
 
@@ -90,27 +77,18 @@
 
 				timer = new THREE.Timer();
 
-				camera = new THREE.PerspectiveCamera( fixtureScene ? 50 : 60, window.innerWidth / window.innerHeight, 0.1, fixtureScene ? 500 : 1000 );
-				camera.position.set( - 10.25, 4.99, 0.40 );
-				camera.rotation.set( 1.6505, - 1.5008, 1.6507 );
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 );
 
 				scene = new THREE.Scene();
 
-				sky = new SkyMesh();
-				sky.scale.setScalar( 450000 );
-				sky.rayleigh.value = 2;
-				sky.mieCoefficient.value = 0.025;
-				sky.mieDirectionalG.value = 0.8;
-				sky.visible = ! fixtureScene;
-				scene.add( sky );
-
 				renderer = new THREE.WebGPURenderer();
-				// renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.setAnimationLoop( animate );
 				renderer.shadowMap.enabled = true;
-				renderer.toneMapping = fixtureScene ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
-				renderer.toneMappingExposure = fixtureScene ? 0.6 : 1;
+				renderer.toneMapping = THREE.NeutralToneMapping;
 				renderer.inspector = new Inspector();
 
 				const loadingScreen = new LoadingScreen( renderer );
@@ -123,10 +101,10 @@
 				controls = new FirstPersonControls( camera, renderer.domElement );
 				controls.movementSpeed = 2.0;
 				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
 
-				const model = await loadGIScene( preset );
-				const fixtureLights = fixtureScene ? setupGILights( model ) : [];
-				setupGIViews( model, camera, controls );
+				const model = await loadGIScene( { id: 'sponza', name: 'Sponza' } );
+				frameGIScene( camera, controls, model.userData.camera );
 				const embeddedLights = [];
 
 				model.traverse( ( child ) => {
@@ -136,7 +114,7 @@
 						child.castShadow = true;
 						child.receiveShadow = true;
 
-					} else if ( ! fixtureScene && child.isLight ) {
+					} else if ( child.isLight ) {
 
 						embeddedLights.push( child );
 
@@ -152,32 +130,12 @@
 
 				scene.add( model );
 
-				_box.setFromObject( model );
-				const modelSize = _box.getSize( _size ).clone();
-				const modelCenter = _box.getCenter( _center ).clone();
-				const targetY = modelCenter.y + modelSize.y * 0.2;
-				const lightBaseDistance = Math.max( modelSize.x, modelSize.z );
+				// The sky is on layer 1
 
-				dirLight = new THREE.DirectionalLight( 0xfff2dc, 100.0 );
-				dirLight.target.position.set( modelCenter.x, targetY, modelCenter.z );
-				scene.add( dirLight.target );
-				dirLight.castShadow = true;
-				dirLight.visible = ! fixtureScene;
-				dirLight.shadow.mapSize.setScalar( 2048 );
-				const shadowExtent = Math.max( modelSize.x, modelSize.z ) * 0.7;
-				dirLight.shadow.camera.left = - shadowExtent;
-				dirLight.shadow.camera.right = shadowExtent;
-				dirLight.shadow.camera.top = shadowExtent;
-				dirLight.shadow.camera.bottom = - shadowExtent;
-				dirLight.shadow.camera.near = 0.1;
-				dirLight.shadow.camera.far = modelSize.y * 4.0;
-				scene.add( dirLight );
+				// Looking down the courtyard is looking north, on a summer day.
 
-				// The sky lights the shaded areas, so the ambient light is off by default.
-				// Its irradiance is modulated by the AO of the GI pass.
-
-				const ambientLight = new THREE.AmbientLight( 0xffffff, 0 );
-				scene.add( ambientLight );
+				const { north, declination } = { north: new THREE.Vector3( 1, 0, 0 ), declination: 20 };
+				giSun = setupGISun( scene, renderer, model, north, declination );
 
 
 				// post processing
@@ -220,18 +178,14 @@
 				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera );
 				giPass.continuous = true;
 
-				// the sky lights the scene through the cones that leave the volume, the sun disc is left to the light
+				// the sky lights the scene through the cones that leave the volume
 
-				const skyScene = new THREE.Scene();
-				const skyDome = new THREE.Mesh( sky.geometry, sky.material );
-				skyDome.scale.copy( sky.scale );
-				skyScene.add( skyDome );
+				giPass.volume.environment = giSun.environment;
 
-				const skyTarget = new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } );
-				const skyCamera = new THREE.CubeCamera( 1, 1000000, skyTarget );
+				// narrow cones reach the sky through the courtyard, wide ones are occluded by its walls
 
-				if ( ! fixtureScene ) giPass.volume.environment = skyTarget.texture;
-				giPass.giIntensity.value = fixtureScene ? 1 : 1.5;
+				giPass.coneCount.value = 9;
+				giPass.coneAngle.value = 15;
 
 				// the GI in rgb and the AO in alpha, accumulated over time and upsampled along the depth
 
@@ -252,7 +206,9 @@
 				// scene pass: AO and indirect irradiance are injected into the materials' lighting
 
 				const scenePass = pass( scene, camera ).toInspector( 'Color' );
-				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 0 ) ) );
+				// as the cones gather the sky, the GI replaces the diffuse light of the environment, and its reflections as if they were rough
+
+				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 1 ), builtinIndirectSpecularContext( vec4( gi.div( Math.PI ), 1 ) ) ) );
 				scenePass.contextNode = giContext;
 
 				// traa ( resolves the temporal noise of the cone tracing )
@@ -262,41 +218,18 @@
 
 				//
 
-				const params = {
+				params = {
 					output: 0,
 					debug: 0,
-					lightAzimuth: - 81,
-					lightElevation: 72,
-					sampleEnvmap: ! fixtureScene,
-					animate: true,
-					lightIntensity: 100.0
+					sampleEnvmap: true,
+					exposure: 0.6,
+					hour: 10.5
 				};
-				const invalidateDirectLight = () => {
+				invalidateDirectLight = () => {
 
 					giPass.lightingNeedsUpdate = true;
 
 				};
-
-				function updateLightPosition() {
-
-					const elevation = THREE.MathUtils.degToRad( params.lightElevation );
-					const azimuth = THREE.MathUtils.degToRad( params.lightAzimuth );
-
-					sun.setFromSphericalCoords( 1, Math.PI / 2 - elevation, azimuth );
-					sky.sunPosition.value.copy( sun );
-
-					sky.showSunDisc.value = 0;
-					skyCamera.update( renderer, skyScene );
-					sky.showSunDisc.value = 1;
-
-					dirLight.target.position.set( modelCenter.x, targetY, modelCenter.z );
-					dirLight.position.copy( dirLight.target.position ).addScaledVector( sun, lightBaseDistance );
-					dirLight.target.updateMatrixWorld();
-					invalidateDirectLight();
-
-				}
-
-				if ( ! fixtureScene ) updateLightPosition();
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
@@ -322,7 +255,7 @@
 					giPass.volume.center = value ? camera.position.clone() : null;
 
 				} );
-				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
+				effectFolder.add( giPass.coneCount, 'value', 2, 12, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
 				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
@@ -338,7 +271,7 @@
 				effectFolder.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
 				effectFolder.add( params, 'sampleEnvmap' ).name( 'sample envmap' ).onChange( ( value ) => {
 
-					giPass.volume.environment = value ? skyTarget.texture : null;
+					giPass.volume.environment = value ? giSun.environment : null;
 
 				} );
 				effectFolder.add( giPass.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky lighting' );
@@ -346,38 +279,8 @@
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
 
-				if ( fixtureScene ) {
-
-					for ( const light of fixtureLights ) {
-
-						lightingFolder.add( light, 'visible' ).name( light.name ).onChange( invalidateDirectLight );
-
-					}
-
-				} else {
-
-					lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
-					lightingFolder.add( params, 'lightElevation', 0, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition ).listen();
-					lightingFolder.add( params, 'animate' ).name( 'animate light' );
-
-					animateLight = ( time ) => {
-
-						if ( params.animate === false ) return;
-
-						params.lightElevation = 42.5 + Math.sin( time * 0.0005 ) * 42.5;
-						updateLightPosition();
-
-					};
-
-					lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
-
-						dirLight.intensity = value;
-						invalidateDirectLight();
-
-					} );
-					lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
-
-				}
+				lightingFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				lightingFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
 
 				function updatePostprocessing() {
 
@@ -393,7 +296,7 @@
 
 					} else if ( params.output === 2 ) {
 
-						renderPipeline.outputNode = vec4( fixtureScene ? gi.div( Math.PI ) : gi, 1 );
+						renderPipeline.outputNode = vec4( gi, 1 );
 
 					} else if ( params.output === 3 ) {
 
@@ -414,21 +317,6 @@
 
 				}
 
-				giReference = setupGIReference( {
-					renderer, camera, root: model, lights: [ dirLight ],
-					getEnvironment: () => fixtureScene ? null : skyTarget.texture,
-					isBeauty: () => params.output === types.Combined && params.debug === debugTypes.Off && ! levelsHelper.visible && ambientLight.intensity === 0,
-					onEnable: () => {
-
-						params.output = types.Combined;
-						params.debug = debugTypes.Off;
-						levelsHelper.visible = false;
-						ambientLight.intensity = 0;
-						updatePostprocessing();
-
-					}
-				} );
-
 				window.addEventListener( 'resize', onWindowResize );
 
 			}
@@ -447,10 +335,13 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( animateLight !== null && ! giReference?.active ) animateLight( timestamp );
+				if ( params === null ) return;
 
-				if ( renderPipeline ) renderPipeline.render();
-				giReference?.update();
+				if ( giSun.update( params.hour ) ) invalidateDirectLight();
+
+				renderer.toneMappingExposure = params.exposure;
+
+				renderPipeline.render();
 
 			}
 

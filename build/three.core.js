@@ -12289,6 +12289,27 @@ class Object3D extends EventDispatcher {
 		this.receiveShadow = false;
 
 		/**
+		 * When set to `true`, the 3D object blocks and bounces light in global illumination
+		 * systems that build their own scene representation, e.g. light bakers.
+		 * Screen-space effects ignore it. Not inherited from parents.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.castIndirectDiffuse = true;
+
+		/**
+		 * Where the 3D object gets its baked indirect diffuse light from: `'lightmap'`
+		 * makes light bakers unwrap it and bake it into a light map, `'probes'` lights it
+		 * with the light probe grids of the scene, `'none'` with neither. Light probe
+		 * grids only light `'probes'` receivers. Not inherited from parents.
+		 *
+		 * @type {('lightmap'|'probes'|'none')}
+		 * @default 'probes'
+		 */
+		this.receiveIndirectDiffuse = 'probes';
+
+		/**
 		 * When set to `true`, the 3D object is honored by view frustum culling.
 		 *
 		 * @type {boolean}
@@ -13328,6 +13349,8 @@ class Object3D extends EventDispatcher {
 		object.name = this.name;
 		object.castShadow = this.castShadow;
 		object.receiveShadow = this.receiveShadow;
+		if ( this.castIndirectDiffuse === false ) object.castIndirectDiffuse = false;
+		if ( this.receiveIndirectDiffuse !== 'probes' ) object.receiveIndirectDiffuse = this.receiveIndirectDiffuse;
 		object.visible = this.visible;
 		object.frustumCulled = this.frustumCulled;
 		object.renderOrder = this.renderOrder;
@@ -13634,6 +13657,9 @@ class Object3D extends EventDispatcher {
 
 		this.castShadow = source.castShadow;
 		this.receiveShadow = source.receiveShadow;
+
+		this.castIndirectDiffuse = source.castIndirectDiffuse;
+		this.receiveIndirectDiffuse = source.receiveIndirectDiffuse;
 
 		this.frustumCulled = source.frustumCulled;
 		this.renderOrder = source.renderOrder;
@@ -35487,17 +35513,17 @@ class ExtrudeGeometry extends BufferGeometry {
 
 				vertices = vertices.reverse();
 
-				// Maybe we should also check if holes are in the opposite direction, just to be safe ...
+			}
 
-				for ( let h = 0, hl = holes.length; h < hl; h ++ ) {
+			// Holes must wind opposite to the shape, whatever direction the shape was drawn in
 
-					const ahole = holes[ h ];
+			for ( let h = 0, hl = holes.length; h < hl; h ++ ) {
 
-					if ( ShapeUtils.isClockWise( ahole ) ) {
+				const ahole = holes[ h ];
 
-						holes[ h ] = ahole.reverse();
+				if ( ShapeUtils.isClockWise( ahole ) ) {
 
-					}
+					holes[ h ] = ahole.reverse();
 
 				}
 
@@ -50862,6 +50888,8 @@ class ObjectLoader extends Loader {
 
 		if ( data.castShadow !== undefined ) object.castShadow = data.castShadow;
 		if ( data.receiveShadow !== undefined ) object.receiveShadow = data.receiveShadow;
+		if ( data.castIndirectDiffuse !== undefined ) object.castIndirectDiffuse = data.castIndirectDiffuse;
+		if ( data.receiveIndirectDiffuse !== undefined ) object.receiveIndirectDiffuse = data.receiveIndirectDiffuse;
 
 		if ( data.shadow ) {
 

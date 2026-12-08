@@ -1705,14 +1705,20 @@ class MeshBasicNodeMaterial extends NodeMaterial {
 const applyIndirectCoverage = ( value, source ) => source !== null ? value.mul( source.a.oneMinus() ).add( source.rgb ) : value;
 
 /**
- * Like `applyIndirectCoverage()`, for a context provider that may be undefined.
+ * Returns the indirect diffuse source of the context, see `builtinIndirectDiffuseContext()`. Materials with `transparent` enabled are skipped.
  *
- * @param {Node<vec3>} value - The radiance or irradiance gathered by the material.
- * @param {?Function} provider - Returns the indirect source or `null`, e.g. `getIndirectDiffuse`.
  * @param {NodeBuilder} builder - The current node builder.
- * @return {Node<vec3>} The combined value.
+ * @return {?Node<vec4>} The indirect diffuse source, or `null` for none.
  */
-const applyIndirectProviderCoverage = ( value, provider, builder ) => applyIndirectCoverage( value, provider?.( builder )?.toVar() ?? null );
+const getIndirectDiffuseNode = ( { context, material } ) => context.indirectDiffuse && material.transparent !== true ? context.indirectDiffuse.toVar() : null;
+
+/**
+ * Returns the indirect specular source of the context, see `builtinIndirectSpecularContext()`. Materials with `transparent` enabled are skipped.
+ *
+ * @param {NodeBuilder} builder - The current node builder.
+ * @return {?Node<vec4>} The indirect specular source, or `null` for none.
+ */
+const getIndirectSpecularNode = ( { context, material } ) => context.indirectSpecular && material.transparent !== true ? context.indirectSpecular.toVar() : null;
 
 const G_BlinnPhong_Implicit = () => float( 0.25 );
 
@@ -1793,9 +1799,9 @@ class PhongLightingModel extends BasicLightingModel {
 	 */
 	indirect( builder ) {
 
-		const { ambientOcclusion, irradiance, reflectedLight, getIndirectDiffuse } = builder.context;
+		const { ambientOcclusion, irradiance, reflectedLight } = builder.context;
 
-		const diffuseIrradiance = applyIndirectProviderCoverage( irradiance.mul( ambientOcclusion ), getIndirectDiffuse, builder );
+		const diffuseIrradiance = applyIndirectCoverage( irradiance.mul( ambientOcclusion ), getIndirectDiffuseNode( builder ) );
 
 		reflectedLight.indirectDiffuse.addAssign( diffuseIrradiance.mul( BRDF_Lambert( { diffuseColor } ) ) );
 
@@ -2808,9 +2814,9 @@ class PhysicalLightingModel extends LightingModel {
 	 */
 	indirectDiffuse( builder ) {
 
-		const { ambientOcclusion, irradiance, reflectedLight, getIndirectDiffuse } = builder.context;
+		const { ambientOcclusion, irradiance, reflectedLight } = builder.context;
 
-		const indirectDiffuse = getIndirectDiffuse?.( builder )?.toVar() ?? null;
+		const indirectDiffuse = getIndirectDiffuseNode( builder );
 
 		// Energy reflected by the specular lobe is not available to the diffuse layer
 		const totalScattering = this.totalScatteringDielectric;
@@ -2848,7 +2854,9 @@ class PhysicalLightingModel extends LightingModel {
 	 */
 	indirectSpecular( builder ) {
 
-		const { radiance, reflectedLight } = builder.context;
+		const { reflectedLight, radiance: environmentRadiance } = builder.context;
+
+		const radiance = applyIndirectCoverage( environmentRadiance, getIndirectSpecularNode( builder ) );
 
 		if ( this.clearcoat === true ) {
 
@@ -4144,9 +4152,9 @@ class ToonLightingModel extends LightingModel {
 	 */
 	indirect( builder ) {
 
-		const { ambientOcclusion, irradiance, reflectedLight, getIndirectDiffuse } = builder.context;
+		const { ambientOcclusion, irradiance, reflectedLight } = builder.context;
 
-		const diffuseIrradiance = applyIndirectProviderCoverage( irradiance.mul( ambientOcclusion ), getIndirectDiffuse, builder );
+		const diffuseIrradiance = applyIndirectCoverage( irradiance.mul( ambientOcclusion ), getIndirectDiffuseNode( builder ) );
 
 		reflectedLight.indirectDiffuse.addAssign( diffuseIrradiance.mul( BRDF_Lambert( { diffuseColor } ) ) );
 
@@ -5244,7 +5252,7 @@ class Animation {
 
 let _id$a = 0;
 const _protoKeysCache = new WeakMap();
-const _cacheKeyValues$1 = [ 0, 0, 0, 0, 0 ];
+const _cacheKeyValues$1 = [ 0, 0, 0, 0, 0, 0 ];
 const _enumProperties = [ 'side', 'blending', 'combine', 'normalMapType' ];
 
 function getKeys( obj ) {
@@ -6275,6 +6283,7 @@ class RenderObject {
 		_cacheKeyValues$1[ 2 ] = this.object.receiveShadow ? 1 : 0;
 		_cacheKeyValues$1[ 3 ] = this.renderer.contextNode.id;
 		_cacheKeyValues$1[ 4 ] = this.renderer.contextNode.version;
+		_cacheKeyValues$1[ 5 ] = this.object.receiveIndirectDiffuse === 'probes' ? 1 : 0;
 
 		return hashArray( _cacheKeyValues$1 );
 
@@ -13747,9 +13756,11 @@ class NodeBuilder {
 		delete context.getUV;
 		delete context.getOutput;
 		delete context.getTextureLevel;
-		delete context.getAO;
-		delete context.getIndirectDiffuse;
-		delete context.getShadow;
+		delete context.ao;
+		delete context.indirectDiffuse;
+		delete context.indirectSpecular;
+		delete context.shadow;
+		delete context.shadowLight;
 		delete context.nodeLoop;
 		delete context.nodeBlock;
 

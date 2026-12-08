@@ -4723,6 +4723,7 @@ function WebGLOutput( type, width, height, antialias, depth, stencil ) {
 
 		if ( targetA !== null ) targetA.dispose();
 		if ( targetB !== null ) targetB.dispose();
+		if ( depthTexture !== null ) depthTexture.dispose();
 
 		geometry.dispose();
 		material.dispose();
@@ -7424,7 +7425,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 			numSpotLightShadows: lights.spotShadowMap.length,
 			numSpotLightShadowsWithMaps: lights.numSpotLightShadowsWithMaps,
 
-			numLightProbeGrids: lightProbeGrids.filter( grid => grid.texture !== null ).length,
+			numLightProbeGrids: object.receiveIndirectDiffuse === 'probes' ? lightProbeGrids.filter( grid => grid.texture !== null ).length : 0,
 
 			numClippingPlanes: clipping.numPlanes,
 			numClipIntersection: clipping.numIntersection,
@@ -16530,6 +16531,12 @@ class WebGLRenderer {
 			canvas.width = Math.floor( width * pixelRatio );
 			canvas.height = Math.floor( height * pixelRatio );
 
+			if ( output !== null ) {
+
+				output.setSize( canvas.width, canvas.height );
+
+			}
+
 			this.setViewport( 0, 0, width, height );
 
 		};
@@ -16883,6 +16890,8 @@ class WebGLRenderer {
 			canvas.removeEventListener( 'webglcontextlost', onContextLost, false );
 			canvas.removeEventListener( 'webglcontextrestored', onContextRestore, false );
 			canvas.removeEventListener( 'webglcontextcreationerror', onContextCreationError, false );
+
+			if ( output !== null ) output.dispose();
 
 			background.dispose();
 			renderLists.dispose();
@@ -17990,7 +17999,9 @@ class WebGLRenderer {
 
 		}
 
-		function countLightProbeGrids( grids ) {
+		function countLightProbeGrids( grids, object ) {
+
+			if ( object.receiveIndirectDiffuse !== 'probes' ) return 0;
 
 			let count = 0;
 
@@ -18114,7 +18125,7 @@ class WebGLRenderer {
 
 			}
 
-			materialProperties.numLightProbeGrids = countLightProbeGrids( currentRenderState.state.lightProbeGridArray );
+			materialProperties.numLightProbeGrids = countLightProbeGrids( currentRenderState.state.lightProbeGridArray, object );
 
 			materialProperties.currentProgram = program;
 			materialProperties.uniformsList = null;
@@ -18335,7 +18346,7 @@ class WebGLRenderer {
 
 					needsProgramChange = true;
 
-				} else if ( materialProperties.numLightProbeGrids !== countLightProbeGrids( currentRenderState.state.lightProbeGridArray ) ) {
+				} else if ( materialProperties.numLightProbeGrids !== countLightProbeGrids( currentRenderState.state.lightProbeGridArray, object ) ) {
 
 					needsProgramChange = true;
 

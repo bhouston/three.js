@@ -83,7 +83,8 @@ function getGridIrradiance( light, min, max, res, intensity, position, normal ) 
  * the baked L2 spherical-harmonic atlas at the surface position and adds the
  * resulting irradiance to the lighting context, so every standard node material
  * picks up the grid automatically (same role as the WebGL `lights_fragment_begin`
- * integration).
+ * integration). Only objects with {@link Object3D#receiveIndirectDiffuse} set to
+ * `'probes'` are lit.
  *
  * @private
  * @augments AnalyticLightNode
@@ -125,6 +126,10 @@ class LightProbeGridNode extends AnalyticLightNode {
 	}
 
 	setup( builder ) {
+
+		// light maps and 'none' receivers keep their own indirect diffuse, also in the bake captures
+
+		if ( builder.object.receiveIndirectDiffuse !== 'probes' ) return;
 
 		const light = this.light;
 

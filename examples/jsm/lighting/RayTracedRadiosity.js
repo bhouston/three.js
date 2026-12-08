@@ -39,9 +39,11 @@ const LIGHT_STRIDE = 4;
  * the light leaving the hit surfaces in a light map of the bounces. Emissive surfaces and the sky are
  * also sampled directly with shadow rays, so small area lights and suns converge quickly.
  *
- * The bounces are cached in a light map that `update()` solves iteratively, so the meshes need light
- * map UVs in `uv1`, e.g. generated with {@link unwrapUVs}. Meshes without them block light but do not
- * reflect it.
+ * Meshes with {@link Object3D#castIndirectDiffuse} set to `false` are left out of the BVH: they neither
+ * block nor emit light. The bounces are cached in a light map that `update()` solves iteratively, so
+ * only meshes that receive a light map reflect light: {@link Object3D#receiveIndirectDiffuse} set to
+ * `'lightmap'`, with light map UVs in `uv1`, e.g. generated with {@link unwrapUVs}. Other casters block
+ * and emit light but do not reflect it.
  *
  * ```js
  * const radiosity = new RayTracedRadiosity();
@@ -332,9 +334,11 @@ class RayTracedRadiosity {
 
 			if ( object.isMesh !== true || object.isSkinnedMesh === true || object.isInstancedMesh === true || object.isBatchedMesh === true ) return;
 
+			if ( object.castIndirectDiffuse === false ) return;
+
 			const geometry = object.geometry;
 			const position = geometry.getAttribute( 'position' );
-			const uv1 = geometry.getAttribute( 'uv1' );
+			const uv1 = object.receiveIndirectDiffuse === 'lightmap' ? geometry.getAttribute( 'uv1' ) : undefined;
 			const index = geometry.getIndex();
 
 			if ( uv1 !== undefined ) lightMapMeshes.push( object );

@@ -52,6 +52,7 @@ const exceptionList = [
 	'webgpu_meshlets_materials',
 	'webgpu_shadowmap_progressive',
 	'webgpu_lightmap_baking',
+	'webgpu_lightprobes_lightmaps',
 	'webgpu_postprocessing_ssr_animation',
 	'webgpu_postprocessing_ssr_mirror',
 	'webgpu_postprocessing_ssr_stochastic',

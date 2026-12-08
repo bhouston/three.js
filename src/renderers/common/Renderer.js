@@ -2110,9 +2110,13 @@ class Renderer {
 
 			if ( renderTargetData.depthInitialized !== true ) {
 
-				// we need a single manual clear if auto clear depth is disabled
+				// we need a single manual clear if auto clear depth is disabled,
+				// unless the depth texture belongs to another render target that has drawn into it
 
-				if ( this.autoClear === false || ( this.autoClear === true && this.autoClearDepth === false ) ) {
+				const depthTexture = renderTarget.depthTexture;
+				const sharedDepth = depthTexture !== null && depthTexture.renderTarget !== null && depthTexture.renderTarget !== renderTarget;
+
+				if ( sharedDepth === false && ( this.autoClear === false || ( this.autoClear === true && this.autoClearDepth === false ) ) ) {
 
 					this.clearDepth();
 

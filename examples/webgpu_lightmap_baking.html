@@ -164,8 +164,10 @@
 				controls.target.copy( world.target );
 				controls.update();
 
+				// the light map receivers: they are unwrapped and baked. All other meshes only block and emit light
+
 				meshes = [];
-				world.lightMapped.traverse( ( object ) => object.isMesh && meshes.push( object ) );
+				world.root.traverse( ( object ) => object.isMesh && object.receiveIndirectDiffuse === 'lightmap' && meshes.push( object ) );
 				materials = new Set( meshes.map( ( mesh ) => mesh.material ) );
 
 				requestBake();
@@ -173,8 +175,6 @@
 			}
 
 			function createCornellBox() {
-
-				// keep the light source outside the light-mapped room
 
 				const root = new THREE.Group();
 				const room = new THREE.Group();
@@ -234,14 +234,17 @@
 				sphere.position.set( 1, 0.65, 0.5 );
 				room.add( sphere );
 
-				// Emissive light panel, ray radiosity bakes its direct light with soft shadows
+				room.traverse( ( object ) => object.receiveIndirectDiffuse = 'lightmap' );
+
+				// Emissive light panel, ray radiosity bakes its direct light with soft shadows. It casts
+				// light by default but receives none, so it takes no light map space
 				const lightPanel = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), new THREE.MeshStandardNodeMaterial( { color: 0x000000, emissive: 0xffffff, emissiveIntensity: 20 } ) );
 				lightPanel.rotation.x = Math.PI / 2;
 				lightPanel.position.y = 4.99;
 				root.add( lightPanel );
 
 				return {
-					root, lightMapped: room, background: new THREE.Color( 0x111111 ), cacheSize: 256,
+					root, background: new THREE.Color( 0x111111 ), cacheSize: 256,
 					camera: new THREE.Vector3( 0, 2.5, 8 ), target: new THREE.Vector3( 0, 2.5, 0 )
 				};
 
@@ -268,6 +271,7 @@
 
 					const mesh = new THREE.Mesh( geometry, material );
 					mesh.position.set( x, y, z );
+					mesh.receiveIndirectDiffuse = 'lightmap';
 					parent.add( mesh );
 					return mesh;
 
@@ -331,7 +335,7 @@
 				}
 
 				return {
-					root, lightMapped: root, background: sky, cacheSize: 512,
+					root, background: sky, cacheSize: 512,
 					camera: new THREE.Vector3( - 5.6, 1.6, 1.5 ), target: new THREE.Vector3( 3, 3.4, - 2.5 )
 				};
 
@@ -356,7 +360,7 @@
 				if ( world.atlas?.resolution !== params.resolution ) {
 
 					const geometries = new Set( meshes.map( ( mesh ) => mesh.geometry ) );
-					world.atlas = unwrapUVs( world.lightMapped, { resolution: params.resolution, padding: 3 } );
+					world.atlas = unwrapUVs( world.root, { resolution: params.resolution, padding: 3, filter: ( mesh ) => mesh.receiveIndirectDiffuse === 'lightmap' } );
 
 					for ( const geometry of geometries ) geometry.dispose();
 
@@ -411,7 +415,7 @@
 
 					if ( stitchedAtlas !== world.atlas ) {
 
-						seamStitch.setGeometry( world.lightMapped );
+						seamStitch.setGeometry( meshes );
 						stitchedAtlas = world.atlas;
 
 					}

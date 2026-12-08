@@ -315,6 +315,26 @@ class Object3D extends EventDispatcher {
 		this.receiveShadow = false;
 
 		/**
+		 * When set to `true`, the 3D object blocks and bounces light in global illumination
+		 * systems that build their own scene representation, e.g. light bakers.
+		 * Screen-space effects ignore it. Not inherited from parents.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.castIndirectDiffuse = true;
+
+		/**
+		 * Where the 3D object gets its baked indirect diffuse light from: `'lightmap'`
+		 * makes light bakers unwrap it and bake it into a light map, `'none'` leaves it
+		 * out of the bake. Not inherited from parents.
+		 *
+		 * @type {('lightmap'|'none')}
+		 * @default 'none'
+		 */
+		this.receiveIndirectDiffuse = 'none';
+
+		/**
 		 * When set to `true`, the 3D object is honored by view frustum culling.
 		 *
 		 * @type {boolean}
@@ -1354,6 +1374,8 @@ class Object3D extends EventDispatcher {
 		object.name = this.name;
 		object.castShadow = this.castShadow;
 		object.receiveShadow = this.receiveShadow;
+		if ( this.castIndirectDiffuse === false ) object.castIndirectDiffuse = false;
+		if ( this.receiveIndirectDiffuse !== 'none' ) object.receiveIndirectDiffuse = this.receiveIndirectDiffuse;
 		object.visible = this.visible;
 		object.frustumCulled = this.frustumCulled;
 		object.renderOrder = this.renderOrder;
@@ -1660,6 +1682,9 @@ class Object3D extends EventDispatcher {
 
 		this.castShadow = source.castShadow;
 		this.receiveShadow = source.receiveShadow;
+
+		this.castIndirectDiffuse = source.castIndirectDiffuse;
+		this.receiveIndirectDiffuse = source.receiveIndirectDiffuse;
 
 		this.frustumCulled = source.frustumCulled;
 		this.renderOrder = source.renderOrder;

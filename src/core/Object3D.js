@@ -326,13 +326,14 @@ class Object3D extends EventDispatcher {
 
 		/**
 		 * Where the 3D object gets its baked indirect diffuse light from: `'lightmap'`
-		 * makes light bakers unwrap it and bake it into a light map, `'none'` leaves it
-		 * out of the bake. Not inherited from parents.
+		 * makes light bakers unwrap it and bake it into a light map, `'probes'` lights it
+		 * with the light probe grids of the scene, `'none'` with neither. Light probe
+		 * grids only light `'probes'` receivers. Not inherited from parents.
 		 *
-		 * @type {('lightmap'|'none')}
-		 * @default 'none'
+		 * @type {('lightmap'|'probes'|'none')}
+		 * @default 'probes'
 		 */
-		this.receiveIndirectDiffuse = 'none';
+		this.receiveIndirectDiffuse = 'probes';
 
 		/**
 		 * When set to `true`, the 3D object is honored by view frustum culling.
@@ -1375,7 +1376,7 @@ class Object3D extends EventDispatcher {
 		object.castShadow = this.castShadow;
 		object.receiveShadow = this.receiveShadow;
 		if ( this.castIndirectDiffuse === false ) object.castIndirectDiffuse = false;
-		if ( this.receiveIndirectDiffuse !== 'none' ) object.receiveIndirectDiffuse = this.receiveIndirectDiffuse;
+		if ( this.receiveIndirectDiffuse !== 'probes' ) object.receiveIndirectDiffuse = this.receiveIndirectDiffuse;
 		object.visible = this.visible;
 		object.frustumCulled = this.frustumCulled;
 		object.renderOrder = this.renderOrder;

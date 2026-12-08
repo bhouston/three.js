@@ -357,6 +357,11 @@ function ensureBakeMaterials( cubemapSize, faceMap, batchMap ) {
  * lit node material automatically. When using {@link WebGLRenderer}, import the
  * grid from `LightProbeGridWebGL.js` instead.
  *
+ * The grid only lights objects with {@link Object3D#receiveIndirectDiffuse} set to
+ * `'probes'`, the default. Objects set to `'lightmap'` are left alone, and the bake
+ * captures them with their light maps: bake the light maps first and the probes pick
+ * up their light.
+ *
  * The baked data is stored in a single RGBA `RenderTarget3D` atlas that packs
  * the nine L2 SH coefficients into seven sub-volumes stacked along Z. Baking is
  * fully GPU-resident: cubemap rendering, SH projection, and texture packing all
@@ -521,7 +526,8 @@ class LightProbeGrid extends Light {
 	 *
 	 * Shadow-casting instances of `SunLight` are temporarily replaced with
 	 * equivalent directional lights, since their view-fitted shadow cascades
-	 * cannot be frozen across probe renders.
+	 * cannot be frozen across probe renders. Meshes with
+	 * {@link Object3D#castIndirectDiffuse} set to `false` are hidden from the captures.
 	 *
 	 * @param {WebGPURenderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene to render.
@@ -612,6 +618,7 @@ class LightProbeGrid extends Light {
 		const renderTarget = this._renderTarget;
 		const currentViewport = renderTarget.viewport.clone();
 		const shadowStates = [];
+		const hiddenObjects = [];
 		let replacedSunLights = null;
 
 		try {
@@ -631,9 +638,16 @@ class LightProbeGrid extends Light {
 
 			replacedSunLights = replaceSunLights( scene );
 
-			// Render each shadow map once, not once per cube face.
+			// Render each shadow map once, not once per cube face, and hide the meshes that cast no indirect light.
 
 			scene.traverse( ( object ) => {
+
+				if ( object.isMesh && object.castIndirectDiffuse === false && object.visible ) {
+
+					hiddenObjects.push( object );
+					object.visible = false;
+
+				}
 
 				if ( object.isLight && object.castShadow && object.shadow ) {
 
@@ -665,6 +679,7 @@ class LightProbeGrid extends Light {
 			scene.matrixWorldAutoUpdate = currentMatrixWorldAutoUpdate;
 
 			for ( const { shadow, autoUpdate } of shadowStates ) shadow.autoUpdate = autoUpdate;
+			for ( const object of hiddenObjects ) object.visible = true;
 
 			if ( replacedSunLights !== null ) restoreSunLights( scene, replacedSunLights );
 

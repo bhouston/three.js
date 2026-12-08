@@ -48,7 +48,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, getDistanceAttenuation, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, getDistanceAttenuation, hash, instanceIndex, int, ivec2, luminance, mix, mrt, NodeUpdateType, normalView, normalViewGeometry, normalWorldGeometry, packNormalToRGB, pass, passTexture, positionLocal, positionView, reference, renderOutput, rtt, screenUV, select, storage, texture, textureLoad, toneMapping, toneMappingExposure, uint, uniform, uniformArray, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -112,6 +112,44 @@
 			const giAmount = uniform( 1 ), directOnly = uniform( 0 );
 			const sunIrradiance = uniform( new THREE.Color() ), lightRevision = uniform( 0 );
 			const atlasSampleSharing = uniform( ATLAS_SAMPLE_SHARING );
+
+			// The views of the explainer videos, see utils/gi-explainers. They are built only when the URL asks for a view or a capture.
+			// scene and atlas: what the texels show in the scene and in the picture of the atlas. layout: the atlas in a corner or alone.
+			// rays: the rays of the picked texel or probe. probes: the grid of the screen probes. hold: the grid is not jittered.
+
+			const explainViews = {
+				'albedo': { scene: 'albedo' },
+				'facing': { scene: 'facing' },
+				'panel-tint': { scene: 'panel' },
+				'unfold': { scene: 'unfold', layout: 'full', unfold: 110 },
+				'atlas-panels': { scene: 'blank', atlas: 'panel', layout: 'full' },
+				'atlas-zoom': { scene: 'blank', atlas: 'panel', layout: 'full', zoom: 6 },
+				'atlas-normal': { scene: 'blank', atlas: 'normal', layout: 'full' },
+				'atlas-albedo': { scene: 'blank', atlas: 'albedo', layout: 'full' },
+				'atlas-radiance': { scene: 'blank', atlas: 'radiance', layout: 'full' },
+				'cache+atlas': { scene: 'radiance', atlas: 'radiance' },
+				'texel-rays': { scene: 'radiance', atlas: 'radiance', rays: 'texel' },
+				'updated+atlas': { scene: 'updated', atlas: 'updated' },
+				'history+atlas': { scene: 'history', atlas: 'history' },
+				'atlas-only': { view: 'Irradiance', gather: false },
+				'raw-gather': { scene: 'raw' },
+				'probes': { probes: true, hold: true },
+				'probes-jitter': { probes: true },
+				'probe-rays': { atlas: 'radiance', hold: true, rays: 'probe' },
+				'updated-inset': { atlas: 'updated' },
+				'edit': { atlas: 'updated', edit: 1 },
+				'stats': { stats: true },
+				'edit-stats': { edit: 1, stats: true }
+			};
+
+			const texelModes = [ '', 'albedo', 'radiance', 'panel', 'facing', 'history', 'updated', 'normal', 'irradiance', 'raw', 'unfold', 'blank' ];
+
+			const explain = /[?&](capture|view)=/.test( location.search ) ? {
+				config: {}, frame: 0, edited: false, rebuild: 0, explainer: null, apply: null, update: null, onSchedule: null,
+				scene: uniform( 0, 'uint' ), atlas: uniform( 0, 'uint' ), flat: uniform( 0 ), rect: uniform( new THREE.Vector4() ),
+				size: uniform( new THREE.Vector2( 1, 1 ) ), unfold: uniform( 0 ), frustum: uniform( new THREE.Vector2() ),
+				probes: uniform( 0 ), probe: uniform( 0, 'uint' ), stamp: uniform( 0 ), marks: uniform( 0, 'uint' ), overlay: uniform( 0 ), leaders: uniform( 0 ), checker: uniform( 0 )
+			} : null;
 
 			init();
 
@@ -191,19 +229,31 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
-				setupGIExplainer( {
+				const explainer = setupGIExplainer( {
 					renderer, camera, controls, giSun, render: animate,
 					setExposure: ( value ) => params.exposure = value,
-					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', 'surface-cache': 'Surface Cache', panels: 'Panels', 'cache-history': 'Cache History' },
+					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', 'surface-cache': 'Surface Cache', panels: 'Panels', 'cache-history': 'Cache History', ...explainViews },
 					setView: ( value ) => {
 
-						params.view = value;
+						const config = typeof value === 'string' ? { view: value } : value;
+
+						params.view = config.view ?? 'Beauty';
+						params.finalGather = config.gather !== false;
 						setView();
+
+						if ( explain !== null ) {
+
+							explain.config = config;
+							explain.apply( true );
+
+						}
 
 					},
 					freezeGI: ( value ) => frozen = value,
 					resetHistory: () => panelCache.reset()
 				} );
+
+				if ( explain !== null ) explain.explainer = explainer;
 
 			}
 
@@ -224,6 +274,7 @@
 
 				if ( ! dirty && count === capturedMeshes.size ) return;
 
+				const start = performance.now();
 				const panels = createPanels( panelRoot, capturedMeshes, TEXEL );
 				const bvh = new BVHComputeData( panels.geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
 				bvh.update();
@@ -237,6 +288,8 @@
 				panelCache = setupPanels( { ...panels, bvh }, previous );
 				previous?.dispose();
 				frameCount = 0;
+
+				if ( explain !== null ) explain.rebuild = performance.now() - start;
 
 				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.occupied.length.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
 
@@ -876,6 +929,7 @@
 						if ( ! frozen ) {
 
 							scheduleAtlas();
+							if ( explain !== null ) explain.onSchedule();
 							renderer.compute( updatePanels, atlasUpdateCount.value );
 
 						}
@@ -890,6 +944,7 @@
 							probeTile.value = tile;
 							jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
 							probeJitter.value.set( ( jitter >>> 8 ) % tile, ( jitter >>> 16 ) % tile );
+							if ( explain !== null && explain.config.hold === true ) probeJitter.value.set( tile >> 1, tile >> 1 );
 
 							if ( adaptive.value ) {
 
@@ -1013,9 +1068,552 @@
 				const pipeline = renderPipeline = new THREE.RenderPipeline( renderer );
 				pipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
 
+				// The views of the explainer videos: the texels in the scene and as a picture of the atlas, the texels
+				// scheduled in a frame, the screen probes, the rays of a picked texel or probe, and the panels unfolding into the atlas
+
+				function setupExplainViews() {
+
+					const atlasSize = vec2( ATLAS, height );
+					const SUN = vec3( 1, 0.48, 0.074 ), BOUNCE = vec3( 0.1, 0.64, 0.79 ), WARN = vec3( 1, 0.15, 0.11 ), INK = vec3( 0.9, 0.88, 0.82 ), GROUND = vec3( 0.004, 0.005, 0.006 );
+
+					// per texel its panel and facing, and the frame and the reason it was last scheduled
+
+					const about = new Float32Array( TEXELS * 2 ), stamps = new Uint8Array( TEXELS * 4 );
+
+					for ( const chart of charts.values() ) for ( const i of chart.indices ) about.set( [ chart.id, chart.facing ], i * 2 );
+
+					const aboutTexture = new THREE.DataTexture( about, ATLAS, height, THREE.RGFormat, THREE.FloatType );
+					const stampTexture = new THREE.DataTexture( stamps, ATLAS, height );
+					aboutTexture.needsUpdate = stampTexture.needsUpdate = true;
+
+					const aboutNode = texture( aboutTexture ), stampNode = texture( stampTexture );
+
+					explain.onSchedule = () => {
+
+						if ( explain.config.scene !== 'updated' && explain.config.atlas !== 'updated' ) return;
+
+						// the schedule holds the round-robin half first, then the new texels, then the visible ones
+
+						const count = atlasUpdateCount.value, fair = Math.ceil( Math.min( Math.ceil( occupied.length / INTERVAL ), params.atlasUpdateBudget ) / 2 );
+						const stamp = explain.stamp.value = ( explain.stamp.value + 1 ) % 256;
+
+						for ( let i = 0; i < count; i ++ ) {
+
+							stamps[ schedule[ i ] * 4 ] = stamp;
+							stamps[ schedule[ i ] * 4 + 1 ] = i < fair ? 1 : i < fair + atlasStats.dirty ? 2 : i < fair + atlasStats.dirty + atlasStats.visible ? 3 : 1;
+
+						}
+
+						stampTexture.needsUpdate = true;
+
+					};
+
+					// the color of a texel in a mode of texelModes, and whether it is shown without tone mapping
+
+					const texelColor = ( mode, coordinate, checker ) => {
+
+						const id = uint( coordinate.y ).mul( ATLAS ).add( uint( coordinate.x ) ).toVar();
+						const result = vec4( 0.012, 0.014, 0.018, 1 ).toVar();
+
+						If( surface.element( id.mul( SURFACE_STRIDE ) ).w.greaterThan( 0 ), () => {
+
+							const albedo = surface.element( id.mul( SURFACE_STRIDE ).add( 2 ) ).rgb;
+							const panel = textureLoad( aboutNode, coordinate ).toVar();
+							const shade = float( coordinate.x.add( coordinate.y ).mod( 2 ) ).mul( checker ).mul( - 0.22 ).add( 1 ).toVar();
+
+							If( mode.equal( 1 ), () => {
+
+								result.assign( vec4( albedo, 1 ) );
+
+							} ).ElseIf( mode.equal( 2 ), () => {
+
+								result.assign( vec4( radianceRead.element( id ).rgb, 0 ) );
+
+							} ).ElseIf( mode.equal( 3 ), () => {
+
+								const hue = hash( uint( panel.x ) );
+								result.assign( vec4( vec3( 0, 0.33, 0.67 ).add( hue ).mul( Math.PI * 2 ).cos().mul( 0.4 ).add( 0.5 ).mul( shade ), 1 ) );
+
+							} ).ElseIf( mode.equal( 4 ), () => {
+
+								const facing = uint( panel.y ), axis = facing.shiftRight( 1 );
+								const hue = select( axis.equal( 0 ), vec3( 1, 0.1, 0.07 ), select( axis.equal( 1 ), vec3( 0.1, 0.6, 0.1 ), vec3( 0.05, 0.25, 1 ) ) );
+								result.assign( vec4( mix( hue, vec3( 1 ), select( facing.bitAnd( 1 ).equal( 1 ), 0, 0.4 ) ).mul( shade ), 1 ) );
+
+							} ).ElseIf( mode.equal( 5 ), () => {
+
+								const length = lightRead.element( id.mul( 2 ) ).w.add( 1 ).log2().div( Math.log2( MAX_UPDATES + 1 ) ).toVar();
+								result.assign( vec4( mix( mix( WARN, vec3( 1, 0.75, 0.1 ), length.mul( 2 ).min( 1 ) ), vec3( 0.05, 0.3, 1 ), length.mul( 2 ).sub( 1 ).max( 0 ) ).mul( luminance( albedo ).sqrt().mul( 0.7 ).add( 0.3 ) ).mul( shade ), 1 ) );
+
+							} ).ElseIf( mode.equal( 6 ), () => {
+
+								const stamp = textureLoad( stampNode, coordinate ).mul( 255 ).round().toVar();
+								const age = explain.stamp.sub( stamp.x ).add( 256 ).mod( 256 );
+								const glow = select( stamp.y.greaterThan( 0 ), age.mul( - 0.4 ).exp().mul( 0.85 ), 0 );
+								const tint = select( stamp.y.equal( 1 ), SUN, select( stamp.y.equal( 2 ), WARN, BOUNCE ) );
+								result.assign( vec4( mix( vec3( luminance( albedo ).mul( 0.08 ).add( 0.01 ) ).mul( shade ), tint, glow ), 1 ) );
+
+							} ).ElseIf( mode.equal( 7 ), () => {
+
+								result.assign( vec4( surface.element( id.mul( SURFACE_STRIDE ).add( 1 ) ).xyz.mul( 0.5 ).add( 0.5 ).pow( 2.2 ), 1 ) );
+
+							} ).Else( () => {
+
+								result.assign( vec4( lightRead.element( id.mul( 2 ) ).rgb.div( Math.PI ), 0 ) );
+
+							} );
+
+						} );
+
+						return result;
+
+					};
+
+					// A pass of its own draws the panels on their way into the atlas, and the rays behind the depth of the scene
+
+					const explainScene = new THREE.Scene();
+					const atlasPlace = attribute( 'atlas', 'vec3' );
+
+					const unfoldMaterial = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } );
+					const corner = explain.rect.xy.add( atlasPlace.xy.div( atlasSize ).mul( explain.rect.zw ) ).mul( vec2( 2, - 2 ) ).add( vec2( - 1, 1 ) );
+					const landed = cameraWorld.mul( vec4( corner.mul( explain.frustum ), - 6, 1 ) ).xyz;
+					const progress = explain.unfold.mul( 1.7 ).sub( hash( uint( atlasPlace.z ) ).mul( 0.7 ) ).clamp().smoothstep( 0, 1 );
+					unfoldMaterial.positionNode = mix( positionLocal, landed, progress );
+					unfoldMaterial.colorNode = Fn( () => texelColor( uint( 3 ), ivec2( atlasPlace.xy ), 1 ).rgb )();
+
+					const unfoldMesh = new THREE.Mesh( geometry, unfoldMaterial );
+					unfoldMesh.frustumCulled = false;
+
+					const occluder = new THREE.Mesh( geometry, new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide, colorWrite: false } ) );
+
+					const rayMaterial = new THREE.MeshBasicNodeMaterial();
+					const rays = new THREE.InstancedMesh( new THREE.CylinderGeometry( 1, 1, 1, 6, 1, true ).translate( 0, 0.5, 0 ), rayMaterial, RAYS_PER_PROBE );
+					const hits = new THREE.InstancedMesh( new THREE.SphereGeometry( 1, 12, 6 ), rayMaterial, RAYS_PER_PROBE + 1 );
+					rays.frustumCulled = hits.frustumCulled = false;
+					rays.setColorAt( 0, new THREE.Color() );
+					hits.setColorAt( 0, new THREE.Color() );
+					rays.count = hits.count = 0;
+
+					// the radiance the picked probe holds in its two bands, toward each direction
+
+					const ballMaterial = new THREE.MeshBasicNodeMaterial();
+					ballMaterial.colorNode = Fn( () => {
+
+						const id = explain.probe.mul( 5 ), basis = getPanelProbeBasis( normalWorldGeometry ).toVar();
+						const seen = vec3( dot( probesRead.element( id.add( 2 ) ), basis ), dot( probesRead.element( id.add( 3 ) ), basis ), dot( probesRead.element( id.add( 4 ) ), basis ) ).max( 0 );
+
+						// a bright rim keeps the ball readable where the probe sees little light
+
+						return mix( toneMapping( THREE.NeutralToneMapping, toneMappingExposure.mul( 3 ), seen ), vec3( 0.9, 0.88, 0.82 ), normalView.z.abs().oneMinus().pow( 3 ).mul( 0.7 ) );
+
+					} )();
+
+					const ball = new THREE.Mesh( new THREE.SphereGeometry( 1, 32, 16 ), ballMaterial );
+
+					explainScene.add( unfoldMesh, occluder, rays, hits, ball );
+
+					const explainPass = pass( explainScene, camera, { samples: 4 } );
+
+					// the marks on the picture of the atlas: the picked texel, and the texels its rays hit
+
+					const markValues = Array.from( { length: RAYS_PER_PROBE + 1 }, () => new THREE.Vector4() ), markPoints = markValues.map( () => new THREE.Vector3() );
+					const marks = uniformArray( markValues );
+
+					const display = ( color, flat ) => select( flat, renderOutput( vec4( color, 1 ), THREE.NoToneMapping, THREE.SRGBColorSpace ), renderOutput( vec4( color, 1 ), THREE.NeutralToneMapping, THREE.SRGBColorSpace ) ).rgb;
+
+					const base = pipeline.outputNode;
+
+					pipeline.outputColorTransform = false;
+					pipeline.outputNode = Fn( () => {
+
+						const color = vec4( base.rgb, explain.flat ).toVar();
+						const drawn = explainPass.getTextureNode().sample( screenUV ).toVar();
+						const unit = explain.size.y.div( 540 ).toVar();
+
+						If( explain.scene.equal( texelModes.indexOf( 'raw' ) ), () => {
+
+							color.assign( vec4( gathered.sample( screenUV ).rgb.div( Math.PI ), 0 ) );
+
+						} ).ElseIf( explain.scene.greaterThanEqual( texelModes.indexOf( 'unfold' ) ), () => {
+
+							color.assign( vec4( GROUND, 1 ) );
+
+						} ).ElseIf( explain.scene.greaterThan( 0 ), () => {
+
+							color.assign( vec4( GROUND, 1 ) );
+
+							If( covered, () => {
+
+								color.assign( texelColor( explain.scene, ivec2( place.xy ), 1 ) );
+
+							} );
+
+						} );
+
+						// the picture of the atlas
+
+						const local = screenUV.sub( explain.rect.xy ).div( explain.rect.zw ).toVar();
+						const inside = explain.atlas.greaterThan( 0 ).and( local.x.greaterThanEqual( 0 ) ).and( local.y.greaterThanEqual( 0 ) ).and( local.x.lessThan( 1 ) ).and( local.y.lessThan( 1 ) ).toVar();
+
+						If( inside, () => {
+
+							color.assign( texelColor( explain.atlas, ivec2( local.mul( atlasSize ) ), explain.checker ) );
+
+						} );
+
+						const result = display( color.rgb, color.a.greaterThan( 0.5 ) ).toVar();
+
+						If( explain.scene.equal( texelModes.indexOf( 'unfold' ) ), () => {
+
+							result.assign( mix( result, display( drawn.rgb.div( drawn.a.max( 1e-3 ) ), true ), drawn.a ) );
+
+						} );
+
+						// the screen probes: the tiles, a dot on each probe, and the tiles that have a second probe
+
+						If( explain.probes.greaterThan( 0 ).and( inside.not() ), () => {
+
+							const pixel = screenUV.mul( screenSize ).toVar(), cell = pixel.div( probeTile ).toVar();
+							const grid = probeGrid().toVar(), count = grid.x.mul( grid.y ).toVar();
+							const border = cell.fract().mul( probeTile ).toVar();
+
+							result.mulAssign( 0.8 );
+
+							If( border.x.min( border.y ).lessThan( 0.5 ), () => {
+
+								result.assign( mix( result, INK, 0.16 ) );
+
+							} );
+
+							for ( let i = 0; i < 8; i ++ ) {
+
+								const tile = ivec2( cell.sub( 0.5 ).floor() ).add( ivec2( i & 1, ( i >> 1 ) & 1 ) ).clamp( ivec2( 0 ), grid.sub( 1 ) ).toVar();
+								const index = uint( tile.y.mul( grid.x ).add( tile.x ).add( i < 4 ? int( 0 ) : count ) ).toVar();
+								const probe = probesRead.element( index.mul( 5 ) ).toVar();
+								const clip = projection.mul( cameraView.mul( vec4( probe.xyz, 1 ) ) ).toVar();
+								const distance = clip.xy.div( clip.w ).mul( vec2( 0.5, - 0.5 ) ).add( 0.5 ).mul( screenSize ).sub( pixel ).length().mul( explain.size.y ).div( screenSize.y ).div( unit );
+								const picked = index.equal( explain.probe ).and( explain.overlay.greaterThan( 0 ) );
+								const radius = select( picked, 4.5, i < 4 ? 1.5 : 2.4 );
+
+								If( probe.w.greaterThan( 0 ).and( distance.lessThan( radius.add( 0.9 ) ) ), () => {
+
+									result.assign( select( distance.lessThan( radius ), select( picked, vec3( 1, 0.72, 0.3 ), i < 4 ? vec3( 0.96, 0.95, 0.92 ) : vec3( 0.35, 0.82, 0.9 ) ), vec3( 0.05, 0.06, 0.07 ) ) );
+
+								} );
+
+							}
+
+						} );
+
+						// the rays, where the scene does not hide them
+
+						If( explain.overlay.greaterThan( 0 ).and( inside.not() ), () => {
+
+							result.assign( mix( result, display( drawn.rgb.div( drawn.a.max( 1e-3 ) ), true ), drawn.a ) );
+
+						} );
+
+						// the border of the atlas and its marks
+
+						If( explain.atlas.greaterThan( 0 ), () => {
+
+							const offset = local.sub( local.clamp( 0, 1 ) ).mul( explain.rect.zw ).mul( explain.size ).length().div( unit );
+
+							If( offset.greaterThan( 0 ).and( offset.lessThan( 1.5 ) ), () => {
+
+								result.assign( vec3( 0.6, 0.62, 0.65 ) );
+
+							} );
+
+							Loop( { start: uint( 0 ), end: explain.marks, type: 'uint' }, ( { i } ) => {
+
+								const mark = marks.element( i ).toVar();
+								const tint = select( i.equal( 0 ), vec3( 1, 0.72, 0.3 ), vec3( 0.35, 0.82, 0.9 ) );
+								const center = mark.xy.div( atlasSize ).mul( explain.rect.zw ).add( explain.rect.xy ).toVar();
+								const distance = center.sub( screenUV ).mul( explain.size ).length().div( unit );
+								const radius = select( i.equal( 0 ), 7, 4.5 );
+
+								If( distance.sub( radius ).abs().lessThan( 1.1 ), () => {
+
+									result.assign( tint );
+
+								} );
+
+								// a leader from the point in the scene to its texel
+
+								const along = center.sub( mark.zw ).mul( explain.size ).toVar(), offset = screenUV.sub( mark.zw ).mul( explain.size ).toVar();
+								const t = dot( offset, along ).div( dot( along, along ) ).clamp().toVar();
+
+								If( explain.leaders.greaterThan( 0 ).and( distance.greaterThan( radius ) ).and( offset.sub( along.mul( t ) ).length().div( unit ).lessThan( 0.6 ) ), () => {
+
+									result.assign( mix( result, tint, 0.75 ) );
+
+								} );
+
+							} );
+
+						} );
+
+						return vec4( result, 1 );
+
+					} )();
+
+					// Rays on the CPU, to draw what a texel or a probe traces
+					// ponytail: every triangle is tested, a few milliseconds per ray. Use a BVH if more than a probe is drawn per frame
+
+					const positions = geometry.getAttribute( 'position' ).array, places = geometry.getAttribute( 'atlas' ).array;
+
+					function cast( origin, direction ) {
+
+						const ox = origin.x, oy = origin.y, oz = origin.z, dx = direction.x, dy = direction.y, dz = direction.z;
+
+						let best = Infinity, x = 0, y = 0;
+
+						for ( let i = 0; i < positions.length; i += 9 ) {
+
+							const ax = positions[ i ], ay = positions[ i + 1 ], az = positions[ i + 2 ];
+							const e1x = positions[ i + 3 ] - ax, e1y = positions[ i + 4 ] - ay, e1z = positions[ i + 5 ] - az;
+							const e2x = positions[ i + 6 ] - ax, e2y = positions[ i + 7 ] - ay, e2z = positions[ i + 8 ] - az;
+							const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+							const determinant = e1x * px + e1y * py + e1z * pz;
+
+							if ( Math.abs( determinant ) < 1e-12 ) continue;
+
+							const tx = ox - ax, ty = oy - ay, tz = oz - az;
+							const u = ( tx * px + ty * py + tz * pz ) / determinant;
+
+							if ( u < 0 || u > 1 ) continue;
+
+							const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+							const v = ( dx * qx + dy * qy + dz * qz ) / determinant;
+
+							if ( v < 0 || u + v > 1 ) continue;
+
+							const distance = ( e2x * qx + e2y * qy + e2z * qz ) / determinant;
+
+							if ( distance <= 1e-4 || distance >= best ) continue;
+
+							if ( places[ i ] < 0 ) continue;
+
+							best = distance;
+							x = places[ i ] * ( 1 - u - v ) + places[ i + 3 ] * u + places[ i + 6 ] * v;
+							y = places[ i + 1 ] * ( 1 - u - v ) + places[ i + 4 ] * u + places[ i + 7 ] * v;
+
+						}
+
+						return best === Infinity ? null : { distance: best, x, y };
+
+					}
+
+					// the hash of TSL
+
+					const random = ( seed ) => {
+
+						const state = ( Math.imul( seed, 747796405 ) + 2891336453 ) >>> 0;
+						const word = Math.imul( ( state >>> ( ( state >>> 28 ) + 4 ) ) ^ state, 277803737 ) >>> 0;
+
+						return ( ( ( word >>> 22 ) ^ word ) >>> 0 ) / 2 ** 32;
+
+					};
+
+					const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2(), pick = new THREE.Vector2( - 1, - 1 ), matrix = new THREE.Matrix4(), turn = new THREE.Quaternion();
+					const origin = new THREE.Vector3(), normal = new THREE.Vector3(), tangent = new THREE.Vector3(), bitangent = new THREE.Vector3();
+					const direction = new THREE.Vector3(), point = new THREE.Vector3(), scale = new THREE.Vector3(), up = new THREE.Vector3( 0, 1, 0 );
+					const hitColor = new THREE.Color( 0.1, 0.64, 0.79 ), skyColor = new THREE.Color( 0.9, 0.88, 0.82 ), darkColor = new THREE.Color( 0.03, 0.03, 0.04 ), pickColor = new THREE.Color( 1, 0.48, 0.074 );
+
+					// Draws the rays that the texel or the probe below the picked pixel traces in this frame.
+
+					function drawRays() {
+
+						const { config, explainer } = explain, size = explain.size.value;
+
+						if ( explainer === null ) return;
+						const probe = config.rays === 'probe', seedFrame = Math.imul( frameCount, 0x9E3779B1 );
+
+						let x = explainer.pick.value.x, y = explainer.pick.value.y, index = 0;
+
+						if ( x < 0 ) [ x, y ] = [ size.x * 0.5, size.y * 0.62 ];
+
+						if ( probe ) {
+
+							// the probe of the tile below the pick
+
+							const tile = probeTile.value, gather = screenSize.value.x / size.x;
+							const column = Math.floor( x * gather / tile ), row = Math.floor( y * gather / tile );
+
+							index = row * Math.ceil( screenSize.value.x / tile ) + column;
+							x = ( column * tile + probeJitter.value.x + 0.5 ) / gather;
+							y = ( row * tile + probeJitter.value.y + 0.5 ) / gather;
+
+						}
+
+						raycaster.setFromCamera( pointer.set( x / size.x * 2 - 1, 1 - y / size.y * 2 ), camera );
+
+						const seen = cast( raycaster.ray.origin, raycaster.ray.direction );
+
+						if ( seen === null ) return;
+
+						const texel = Math.floor( seen.y ) * ATLAS + Math.floor( seen.x ), offset = texel * SURFACE_STRIDE * 4;
+
+						normal.fromArray( texels, offset + 4 );
+
+						if ( probe ) origin.copy( raycaster.ray.direction ).multiplyScalar( seen.distance ).add( raycaster.ray.origin );
+						else origin.fromArray( texels, offset );
+
+						tangent.crossVectors( normal, Math.abs( normal.y ) < 0.9 ? up : scale.set( 1, 0, 0 ) ).normalize();
+						bitangent.crossVectors( normal, tangent );
+
+						const width = origin.distanceTo( camera.position ) * ( probe ? 0.0016 : 0.0028 ), count = probe ? RAYS_PER_PROBE : RAYS;
+
+						explain.probe.value = index;
+						ball.position.copy( origin ).addScaledVector( normal, width * 70 );
+						ball.scale.setScalar( width * 40 );
+
+						origin.addScaledVector( normal, 0.02 );
+
+						markValues[ 0 ].set( seen.x, seen.y, 0, 0 );
+						markPoints[ 0 ].copy( origin );
+						hits.setMatrixAt( 0, matrix.compose( origin, turn.identity(), scale.setScalar( width * 3 ) ) );
+						hits.setColorAt( 0, pickColor );
+
+						let marked = 1;
+
+						for ( let i = 0; i < count; i ++ ) {
+
+							if ( probe ) {
+
+								const seed = ( index * RAYS_PER_PROBE + i + seedFrame ) >>> 0;
+								const z = ( random( seed ) + i % PROBE_RAYS ) / PROBE_RAYS, angle = ( random( ( seed ^ 0xA511E9B3 ) >>> 0 ) + Math.floor( i / PROBE_RAYS ) ) * Math.PI * 2 / PROBE_RAYS;
+								const radius = Math.sqrt( 1 - z * z );
+
+								direction.copy( normal ).multiplyScalar( z ).addScaledVector( tangent, Math.cos( angle ) * radius ).addScaledVector( bitangent, Math.sin( angle ) * radius ).normalize();
+
+							} else {
+
+								const seed = ( texel * RAYS + i + seedFrame ) >>> 0;
+								const u = random( seed ), angle = random( ( seed ^ 0xA511E9B3 ) >>> 0 ) * Math.PI * 2;
+
+								direction.copy( normal ).multiplyScalar( Math.sqrt( 1 - u ) ).addScaledVector( tangent, Math.cos( angle ) * Math.sqrt( u ) ).addScaledVector( bitangent, Math.sin( angle ) * Math.sqrt( u ) ).normalize();
+
+							}
+
+							const hit = cast( origin, direction ), length = hit === null ? 5 : hit.distance;
+							let color = skyColor;
+
+							if ( hit !== null ) {
+
+								// the back of a surface is dark
+
+								const back = point.fromArray( texels, ( Math.floor( hit.y ) * ATLAS + Math.floor( hit.x ) ) * SURFACE_STRIDE * 4 + 4 ).dot( direction ) >= 0;
+
+								color = back ? darkColor : hitColor;
+								if ( ! back ) {
+
+									markPoints[ marked ].copy( origin ).addScaledVector( direction, length );
+									markValues[ marked ++ ].set( hit.x, hit.y, 0, 0 );
+
+								}
+
+							}
+
+							rays.setMatrixAt( i, matrix.compose( origin, turn.setFromUnitVectors( up, direction ), scale.set( width, length, width ) ) );
+							rays.setColorAt( i, color );
+							hits.setMatrixAt( i + 1, matrix.compose( point.copy( origin ).addScaledVector( direction, length ), turn.identity(), scale.setScalar( hit === null ? 0 : width * 2.2 ) ) );
+							hits.setColorAt( i + 1, color );
+
+						}
+
+						rays.count = count;
+						hits.count = count + 1;
+						rays.instanceMatrix.needsUpdate = hits.instanceMatrix.needsUpdate = rays.instanceColor.needsUpdate = hits.instanceColor.needsUpdate = true;
+						explain.marks.value = marked;
+
+					}
+
+					// The atlas fills the frame below the section header and above the captions, or sits in the top right corner.
+
+					explain.apply = ( restart ) => {
+
+						const { config } = explain, size = renderer.getDrawingBufferSize( explain.size.value );
+						const [ left, top, right, bottom ] = config.layout === 'full' ? [ 0.05, 0.15, 0.95, 0.8 ] : [ 0.55, 0.05, 0.975, 0.62 ];
+						const fit = Math.min( ( right - left ) * size.x / ATLAS, ( bottom - top ) * size.y / height );
+						const w = fit * ATLAS / size.x, h = fit * height / size.y;
+
+						explain.rect.value.set( config.layout === 'full' ? ( left + right - w ) / 2 : right - w, top, w, h );
+
+						// a closer look at the top left of the atlas, where the largest panels are
+
+						if ( config.zoom !== undefined ) explain.rect.value.set( 0.5 - w * config.zoom * 0.14, 0.45 - h * config.zoom * 0.1, w * config.zoom, h * config.zoom );
+
+						explain.checker.value = config.zoom !== undefined ? 1 : 0;
+						explain.scene.value = Math.max( 0, texelModes.indexOf( config.scene ) );
+						explain.atlas.value = Math.max( 0, texelModes.indexOf( config.atlas ) );
+						explain.probes.value = config.probes === true ? 1 : 0;
+						explain.overlay.value = config.rays !== undefined ? 1 : 0;
+						explain.leaders.value = config.rays === 'texel' ? 1 : 0;
+						explain.marks.value = 0;
+
+						unfoldMesh.visible = config.scene === 'unfold';
+						occluder.visible = rays.visible = hits.visible = config.rays !== undefined;
+						ball.visible = config.rays === 'probe';
+
+						if ( restart ) explain.frame = 0;
+
+					};
+
+					explain.update = () => {
+
+						const { config } = explain, frame = explain.frame ++;
+
+						renderer.getDrawingBufferSize( explain.size.value );
+						explain.frustum.value.set( camera.aspect, 1 ).multiplyScalar( 6 * Math.tan( THREE.MathUtils.degToRad( camera.fov / 2 ) ) );
+						explain.unfold.value = config.unfold === undefined ? 0 : THREE.MathUtils.clamp( ( frame - 20 ) / config.unfold, 0, 1 );
+
+						// a texel takes new rays whenever it is updated, a probe every frame: both are held to be readable
+
+						const picked = explain.explainer !== null && ! explain.explainer.pick.value.equals( pick );
+
+						if ( picked ) pick.copy( explain.explainer.pick.value );
+						if ( config.rays !== undefined && ( picked || frame % ( config.rays === 'probe' ? 40 : 12 ) === 2 ) ) drawRays();
+
+						for ( let i = 0; i < explain.marks.value; i ++ ) {
+
+							point.copy( markPoints[ i ] ).project( camera );
+							markValues[ i ].z = point.x * 0.5 + 0.5;
+							markValues[ i ].w = 0.5 - point.y * 0.5;
+
+						}
+
+						// the edit: the surface below the middle of the view is painted orange
+
+						if ( config.edit === frame && ! explain.edited ) {
+
+							raycaster.setFromCamera( pointer.set( 0.1, - 0.5 ), camera );
+
+							const mesh = raycaster.intersectObject( panelRoot )[ 0 ].object;
+
+							mesh.material = mesh.material.clone();
+							mesh.material.map = null;
+							mesh.material.color.set( 0xff8a1f );
+							explain.edited = true;
+
+						}
+
+						if ( config.stats === true && frame === 30 ) console.error( 'explain', JSON.stringify( { status: status.textContent, height, ...atlasStats, tile: probeTile.value, gather: screenSize.value.toArray(), rebuild: explain.rebuild } ) );
+
+					};
+
+					explain.apply( false );
+
+					return [ aboutTexture, stampTexture, unfoldMaterial, occluder.material, rayMaterial, ballMaterial, rays, hits, ball.geometry, explainPass ];
+
+				}
+
+				const explainResources = explain !== null ? setupExplainViews() : [];
+
 				const dispose = () => {
 
-					for ( const resource of [ pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
+					for ( const resource of [ ...explainResources, pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
 						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updatePanels, traceProbes,
 						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter, clear ] ) resource.dispose();
 
@@ -1048,6 +1646,8 @@
 				giAmount.value = params.view === 'Beauty (no GI)' || params.view === 'Direct' ? 0 : 1;
 				directOnly.value = params.view === 'Direct' ? 1 : 0;
 				renderer.toneMapping = params.view === 'Panels' || params.view === 'Cache History' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+
+				if ( explain !== null ) explain.flat.value = renderer.toneMapping === THREE.NoToneMapping ? 1 : 0;
 
 			}
 
@@ -1087,6 +1687,7 @@
 				}
 
 				updatePanels();
+				if ( explain !== null ) explain.update();
 				simulate();
 
 			}

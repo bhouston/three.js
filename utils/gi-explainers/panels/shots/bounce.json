@@ -1,0 +1,16 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "cache+atlas",
+	"warmup": 600,
+	"frames": 420,
+	"camera": {
+		"shot": "A"
+	},
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 210,
+			"resetHistory": true
+		}
+	]
+}

@@ -1,0 +1,64 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="split" data-width="1920" data-height="1080">
+		<svg class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<text class="dg-note" x="420" y="250">Seen from the side: two pieces of surface that face up and share a corner</text>
+
+			<!-- the two pieces, their normals and the shared corner -->
+			<path id="split-a" class="dg-line" pathLength="1" stroke-dasharray="1" d="M 520 640 L 1040 560" />
+			<path id="split-b" class="dg-line" pathLength="1" stroke-dasharray="1" d="M 1040 560 L 700 400" />
+			<g id="split-normals">
+				<path class="dg-sun" d="M 780 600 L 768 520 M 756 536 L 768 520 L 784 532" />
+				<path class="dg-sun" d="M 870 480 L 902 406 M 884 418 L 902 406 L 906 428" />
+				<text class="dg-text" x="930" y="400" style="fill: var( --sun )">both face +Y</text>
+			</g>
+			<circle id="split-corner" class="dg-dot" cx="1040" cy="560" r="14" />
+			<text id="split-corner-text" class="dg-note" x="1070" y="570">shared corner</text>
+
+			<!-- flattened along the axis -->
+			<g id="split-drop">
+				<path class="dg-thin" stroke-dasharray="10 12" d="M 520 640 V 800 M 1040 560 V 800 M 700 400 V 800" />
+				<path class="dg-thin" d="M 420 830 H 1500" />
+				<text class="dg-note" x="1520" y="840">atlas</text>
+			</g>
+			<path id="split-flat-a" class="dg-line" d="M 520 800 H 1040" />
+			<path id="split-overlap" d="M 700 800 H 1040" style="fill: none; stroke: var( --warn ); stroke-width: 14; stroke-linecap: round" />
+			<text id="split-overlap-text" class="dg-text" x="700" y="900" style="fill: var( --warn )">the same texels twice</text>
+
+			<!-- the split -->
+			<g id="split-flat-b">
+				<path class="dg-bounce" d="M 1120 800 H 1460" />
+				<text class="dg-text" x="1200" y="900" style="fill: var( --bounce )">panel 2</text>
+			</g>
+			<text id="split-one" class="dg-text" x="700" y="900">panel 1</text>
+		</svg>
+	</div>
+	<script>
+		/* global gsap */
+
+		const tl = gsap.timeline( { paused: true } );
+		const show = ( id, time ) => tl.fromTo( id, { opacity: 0 }, { opacity: 1, duration: 0.3 }, time );
+
+		tl.fromTo( '#split-a', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: 'power1.inOut' }, 0.2 );
+		tl.fromTo( '#split-b', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, ease: 'power1.inOut' }, 0.6 );
+		show( '#split-normals', 0.9 );
+		show( '#split-corner', 1.1 );
+		show( '#split-corner-text', 1.1 );
+		show( '#split-drop', 1.8 );
+		show( '#split-flat-a', 2 );
+		show( '#split-overlap', 2.4 );
+		show( '#split-overlap-text', 2.4 );
+		tl.to( '#split-overlap', { opacity: 0, duration: 0.3 }, 4 );
+		tl.to( '#split-overlap-text', { opacity: 0, duration: 0.3 }, 4 );
+		tl.fromTo( '#split-flat-b', { opacity: 0, x: - 420 }, { opacity: 1, x: 0, duration: 0.6, ease: 'power2.out' }, 4.1 );
+		show( '#split-one', 4.3 );
+
+		window.__timelines[ 'split' ] = tl;
+	</script>
+</template>

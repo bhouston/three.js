@@ -1,0 +1,13 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "raw-gather",
+	"warmup": 300,
+	"frames": 420,
+	"camera": {
+		"shot": "E"
+	},
+	"sun": {
+		"state": "noon",
+		"exposure": 2.5
+	}
+}

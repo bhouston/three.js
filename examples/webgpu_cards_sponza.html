@@ -1017,7 +1017,7 @@
 					adaptive.value = params.adaptiveProbes;
 					useScreenTraces.value = params.screenTraces;
 					const lightingChanged = previousLightRevision !== lightRevision.value;
-					resetHistory.value = gatherChanged || downsample.level !== params.downsample || lightingChanged;
+					resetHistory.value = gatherChanged || downsample.level !== params.downsample;
 					previousLightRevision = lightRevision.value;
 					if ( lightingChanged && frameCount > 1 ) lightRecovery = LIGHT_RECOVERY;
 					downsample.level = params.downsample;

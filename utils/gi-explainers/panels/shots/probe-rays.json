@@ -1,0 +1,19 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "probe-rays",
+	"warmup": 300,
+	"frames": 510,
+	"camera": {
+		"shot": "A"
+	},
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 0,
+			"pickPixel": [
+				0.27,
+				0.55
+			]
+		}
+	]
+}

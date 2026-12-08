@@ -1,0 +1,36 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "cache+atlas",
+	"warmup": 600,
+	"frames": 570,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 569,
+			"shot": "A",
+			"position": [
+				-7.6,
+				1.9,
+				0
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 0,
+			"pickPixel": [
+				0.42,
+				0.82
+			]
+		},
+		{
+			"frame": 120,
+			"view": "texel-rays"
+		}
+	]
+}

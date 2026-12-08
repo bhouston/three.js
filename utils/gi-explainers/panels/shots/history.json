@@ -1,0 +1,24 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "history+atlas",
+	"warmup": 2400,
+	"frames": 690,
+	"camera": {
+		"shot": "A"
+	},
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon"
+		},
+		{
+			"frame": 390,
+			"state": "noon"
+		},
+		{
+			"frame": 480,
+			"state": "afternoon",
+			"ease": "inOut"
+		}
+	]
+}

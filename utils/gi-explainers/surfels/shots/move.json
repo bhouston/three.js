@@ -1,0 +1,53 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "final",
+	"warmup": 300,
+	"frames": 310,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "B",
+			"position": [
+				-6,
+				2.2,
+				-1.5
+			],
+			"target": [
+				0,
+				2.4,
+				3.5
+			]
+		},
+		{
+			"frame": 150,
+			"shot": "B",
+			"position": [
+				1,
+				2.2,
+				-1.5
+			],
+			"target": [
+				5,
+				2.4,
+				3.5
+			],
+			"ease": "inOut"
+		},
+		{
+			"frame": 309,
+			"shot": "B",
+			"position": [
+				3,
+				2.6,
+				0
+			],
+			"target": [
+				9,
+				3.5,
+				-3
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon"
+}

@@ -451,7 +451,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 			if ( panel === undefined ) {
 
-				panel = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0, members: [], dirty: false };
+				panel = { id: list.length, facing: direction, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0, members: [], dirty: false };
 				list.push( panel );
 				charts.push( panel );
 
@@ -666,7 +666,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 		const key = panel.members.join( ',' );
 		const indices = occupied.subarray( start, cursor );
-		charts.set( key, { x, y, width, height, bounds, dirty, indices } );
+		charts.set( key, { id: panel.id, facing: panel.facing, x, y, width, height, bounds, dirty, indices } );
 
 	}
 

@@ -1,0 +1,62 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="lobes" data-width="1920" data-height="1080">
+		<svg class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+
+			<g id="lobes-left">
+				<text class="dg-text" x="200" y="200">One radiance per voxel</text>
+				<text class="dg-note" x="200" y="250">the average of its eight children</text>
+				<rect x="300" y="340" width="400" height="400" fill="#8a6a35" stroke="#9aa3ad" stroke-width="3" />
+				<path class="dg-thin" d="M 500 340 V 740 M 300 540 H 700" stroke-dasharray="10 10" />
+				<rect x="486" y="340" width="28" height="400" fill="#f4f1ea" />
+				<path class="dg-sun" d="M 120 420 H 470 M 120 540 H 470 M 120 660 H 470" />
+				<path class="dg-sun" d="M 440 400 L 470 420 L 440 440 M 440 520 L 470 540 L 440 560 M 440 640 L 470 660 L 440 680" />
+				<text class="dg-note" x="120" y="380">sun</text>
+			</g>
+			<path id="lobes-cone0" class="dg-bounce" pathLength="1" stroke-dasharray="1" d="M 900 470 L 710 540" />
+			<path id="lobes-cone0b" class="dg-bounce" pathLength="1" stroke-dasharray="1" d="M 900 610 L 710 540" />
+			<g id="lobes-leak">
+				<circle cx="705" cy="540" r="26" fill="#8a6a35" stroke="#ff6b5e" stroke-width="6" />
+				<text class="dg-text" x="560" y="820" fill="#ff6b5e" style="fill: #ff6b5e">reads the sunlit side: a leak</text>
+			</g>
+
+			<g id="lobes-right">
+				<text class="dg-text" x="1100" y="200">Six lobes per coarse voxel</text>
+				<text class="dg-note" x="1100" y="250">what each of ±X, ±Y, ±Z sees of it</text>
+				<rect x="1200" y="340" width="200" height="400" fill="#c79a45" />
+				<rect x="1400" y="340" width="200" height="400" fill="#14181d" />
+				<rect x="1200" y="340" width="400" height="400" fill="none" stroke="#9aa3ad" stroke-width="3" />
+				<path class="dg-thin" d="M 1400 340 V 740 M 1200 540 H 1600" stroke-dasharray="10 10" />
+				<rect x="1386" y="340" width="28" height="400" fill="#f4f1ea" />
+				<path class="dg-sun" d="M 1040 420 H 1370 M 1040 540 H 1370 M 1040 660 H 1370" />
+				<path class="dg-sun" d="M 1340 400 L 1370 420 L 1340 440 M 1340 520 L 1370 540 L 1340 560 M 1340 640 L 1370 660 L 1340 680" />
+			</g>
+			<path id="lobes-cone1" class="dg-bounce" pathLength="1" stroke-dasharray="1" d="M 1800 470 L 1610 540" />
+			<path id="lobes-cone1b" class="dg-bounce" pathLength="1" stroke-dasharray="1" d="M 1800 610 L 1610 540" />
+			<g id="lobes-dark">
+				<circle cx="1605" cy="540" r="26" fill="#14181d" stroke="#5ad1e6" stroke-width="6" />
+				<text class="dg-text" x="1300" y="820" style="fill: #5ad1e6">reads the dark side</text>
+			</g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap */
+
+		const tl = gsap.timeline( { paused: true } );
+
+		tl.fromTo( '#lobes-left', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 0.2 );
+		tl.fromTo( [ '#lobes-cone0', '#lobes-cone0b' ], { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, ease: 'power1.inOut' }, 4.1 );
+		tl.fromTo( '#lobes-leak', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 5.4 );
+		tl.fromTo( '#lobes-right', { opacity: 0 }, { opacity: 1, duration: 0.4 }, 7.2 );
+		tl.fromTo( [ '#lobes-cone1', '#lobes-cone1b' ], { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, ease: 'power1.inOut' }, 9.6 );
+		tl.fromTo( '#lobes-dark', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 10.3 );
+
+		window.__timelines[ 'lobes' ] = tl;
+	</script>
+</template>

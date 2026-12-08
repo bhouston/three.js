@@ -1,0 +1,729 @@
+{
+	"title": "VXGI: voxel cone tracing",
+	"voice": "Samantha",
+	"rate": 185,
+	"segments": [
+		{
+			"id": "title",
+			"beat": 1,
+			"duration": 2.6,
+			"visuals": [
+				{
+					"type": "title",
+					"text": "Voxel cone tracing",
+					"sub": "VXGI: real-time global illumination in three.js"
+				}
+			]
+		},
+		{
+			"id": "open",
+			"beat": 1,
+			"text": "This is Sponza, lit by one sun and the sky. Everything in shade is lit by light that bounced. Nothing is baked, so the sun can move. The method is voxel cone tracing.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "open"
+				},
+				{
+					"type": "label",
+					"text": "VXGI",
+					"sub": "webgpu_vxgi_sponza",
+					"at": 0.4,
+					"duration": 5
+				}
+			]
+		},
+		{
+			"id": "problem",
+			"beat": 2,
+			"text": "With direct light alone, shade is black. To fill it, every pixel has to gather the light that arrives from all around it. A ray samples that one point at a time, and the result is noisy. A cone takes in a whole bundle of directions at once. For that, the scene has to exist in a form that can be averaged: voxels.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "b-direct",
+					"right": "b-final",
+					"labels": [
+						"Direct light only",
+						"With VXGI"
+					],
+					"duration": 7.8
+				},
+				{
+					"type": "clip",
+					"clip": "raw-ray",
+					"atWord": "A ray samples",
+					"duration": 5.4
+				},
+				{
+					"type": "label",
+					"text": "One thin cone per pixel",
+					"sub": "a single frame, about what a ray sees",
+					"atWord": "A ray samples",
+					"duration": 5.2
+				},
+				{
+					"type": "clip",
+					"clip": "cones-fan",
+					"atWord": "A cone takes",
+					"in": 1
+				}
+			]
+		},
+		{
+			"id": "voxels",
+			"beat": 3,
+			"text": "A compute shader rasterizes every triangle into a grid, conservatively, so that thin geometry leaves no holes. A voxel keeps eight occupancy bits, two by two by two, which give it an opacity along each axis. The triangle closest to its center gives it a color and a normal.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "vox-final",
+					"right": "vox-albedo",
+					"labels": [
+						"Triangles",
+						"Voxels"
+					],
+					"from": 0.9,
+					"to": 0.1,
+					"duration": 7.8
+				},
+				{
+					"type": "clip",
+					"clip": "vox-albedo",
+					"at": 7.8,
+					"in": 7.8
+				},
+				{
+					"type": "tag",
+					"text": "8 occupancy bits \u2192 opacity per axis",
+					"point": [
+						0.05,
+						0.13
+					],
+					"color": "sun",
+					"atWord": "A voxel keeps"
+				},
+				{
+					"type": "tag",
+					"text": "closest triangle \u2192 color and normal",
+					"point": [
+						0.05,
+						0.2
+					],
+					"color": "bounce",
+					"atWord": "The triangle closest"
+				}
+			]
+		},
+		{
+			"id": "levels",
+			"beat": 3,
+			"text": "One grid over a whole scene is either coarse or enormous. So there are six, each 64 voxels on a side, all centered on the camera. The finest has voxels of 12.5 centimeters and spans 8 meters. Each next level doubles the voxel and the span.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "levels"
+				},
+				{
+					"type": "section",
+					"text": "Clipmap",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "Level 0",
+					"sub": "64 \u00d7 64 \u00d7 64 voxels of 12.5 cm",
+					"atWord": "The finest",
+					"duration": 4
+				},
+				{
+					"type": "legend",
+					"items": [
+						[
+							"#ff5d5d",
+							"Level 0 \u00b7 12.5 cm voxels \u00b7 8 m"
+						],
+						[
+							"#ffa64d",
+							"Level 1 \u00b7 25 cm \u00b7 16 m"
+						],
+						[
+							"#ffe14d",
+							"Level 2 \u00b7 50 cm \u00b7 32 m"
+						],
+						[
+							"#6fdc6f",
+							"Level 3 \u00b7 1 m \u00b7 64 m"
+						]
+					],
+					"atWord": "Each next"
+				}
+			]
+		},
+		{
+			"id": "nest",
+			"beat": 3,
+			"text": "Nested, they reach 256 meters: detail near the camera, reach far away. A single grid this fine and this large would hold eight billion voxels. The clipmap holds one and a half million.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "nest"
+				},
+				{
+					"type": "legend",
+					"items": [
+						[
+							"#ff5d5d",
+							"Level 0 \u00b7 12.5 cm voxels \u00b7 8 m"
+						],
+						[
+							"#ffa64d",
+							"Level 1 \u00b7 25 cm \u00b7 16 m"
+						],
+						[
+							"#ffe14d",
+							"Level 2 \u00b7 50 cm \u00b7 32 m"
+						],
+						[
+							"#6fdc6f",
+							"Level 3 \u00b7 1 m \u00b7 64 m"
+						],
+						[
+							"#4db8ff",
+							"Level 4 \u00b7 2 m \u00b7 128 m"
+						],
+						[
+							"#b388ff",
+							"Level 5 \u00b7 4 m \u00b7 256 m"
+						]
+					]
+				},
+				{
+					"type": "tag",
+					"text": "one grid: 2048\u00b3 = 8.6 billion voxels",
+					"point": [
+						0.58,
+						0.16
+					],
+					"color": "warn",
+					"atWord": "A single grid"
+				},
+				{
+					"type": "tag",
+					"text": "clipmap: 6 \u00d7 64\u00b3 = 1.6 million voxels",
+					"point": [
+						0.58,
+						0.23
+					],
+					"color": "bounce",
+					"atWord": "The clipmap holds"
+				}
+			]
+		},
+		{
+			"id": "toroidal",
+			"beat": 3,
+			"text": "When the camera moves, the levels follow it, and nothing is copied. A voxel is stored at its world coordinate modulo 64, so it keeps its texel while the level slides over it. On the right is the texture of the finest level: it stands still. Only the slab that enters is voxelized and lit, into the texels that the leaving slab gave up.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "toroidal"
+				},
+				{
+					"type": "section",
+					"text": "Toroidal addressing",
+					"duration": 3
+				},
+				{
+					"type": "tag",
+					"text": "World, from above",
+					"point": [
+						0.05,
+						0.83
+					]
+				},
+				{
+					"type": "tag",
+					"text": "Texture of level 0",
+					"point": [
+						0.585,
+						0.83
+					]
+				},
+				{
+					"type": "tag",
+					"text": "texel = world voxel mod 64",
+					"point": [
+						0.585,
+						0.075
+					],
+					"color": "bounce",
+					"atWord": "A voxel is stored"
+				},
+				{
+					"type": "tag",
+					"text": "amber: voxelized and lit this frame",
+					"point": [
+						0.05,
+						0.075
+					],
+					"color": "sun",
+					"atWord": "Only the slab"
+				}
+			]
+		},
+		{
+			"id": "mip",
+			"beat": 3,
+			"text": "A level moves in steps of two voxels, so the coarse levels rarely move. And where a finer level exists, the coarser one stores the average of its eight children, which makes the levels a mip chain as well.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "toroidal",
+					"duration": 4.032,
+					"in": 19.565
+				},
+				{
+					"type": "clip",
+					"clip": "mip",
+					"atWord": "And where"
+				},
+				{
+					"type": "label",
+					"text": "One place in levels 0, 1, 2 and 3",
+					"sub": "each voxel is the average of eight finer ones",
+					"atWord": "And where"
+				}
+			]
+		},
+		{
+			"id": "inject",
+			"beat": 4,
+			"text": "Light enters per voxel. Every occupied voxel looks itself up in the shadow maps the renderer has already drawn, and stores the direct light it reflects.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "inject"
+				},
+				{
+					"type": "section",
+					"text": "Light injection",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "Direct radiance of the voxels",
+					"sub": "albedo \u00d7 sun \u00d7 shadow map",
+					"at": 1.5
+				}
+			]
+		},
+		{
+			"id": "cones",
+			"beat": 5,
+			"text": "Now a pixel can gather. Nine cones leave it, spread over the hemisphere. A cone is a march through the voxels.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "cones-fan"
+				},
+				{
+					"type": "section",
+					"text": "Cone tracing",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "9 cones of 15\u00b0 from one pixel",
+					"sub": "each ring is one lookup",
+					"at": 2
+				}
+			]
+		},
+		{
+			"id": "march",
+			"beat": 5,
+			"text": "At every step it compares its width with the voxel size and reads the level that matches, blended with the next coarser one. Near the surface it reads fine voxels. A few meters out it reads coarse ones, in larger steps. One filtered lookup stands in for all the rays inside the cone. Each sample adds its radiance, weighted by how much of the cone is still open, and then closes it a little more. At 98 percent, the cone stops.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "cones-fan",
+					"duration": 7.144,
+					"in": 6.816
+				},
+				{
+					"type": "legend",
+					"text": "Level read by the cone",
+					"items": [
+						[
+							"#ff5d5d",
+							"Level 0 \u00b7 12.5 cm"
+						],
+						[
+							"#ffa64d",
+							"Level 1 \u00b7 25 cm"
+						],
+						[
+							"#ffe14d",
+							"Level 2 \u00b7 50 cm"
+						],
+						[
+							"#6fdc6f",
+							"Level 3 \u00b7 1 m"
+						],
+						[
+							"#4db8ff",
+							"Level 4 \u00b7 2 m"
+						],
+						[
+							"#b388ff",
+							"Level 5 \u00b7 4 m"
+						]
+					],
+					"duration": 6.944
+				},
+				{
+					"type": "diagram",
+					"name": "cone",
+					"atWord": "Near the surface"
+				}
+			]
+		},
+		{
+			"id": "sky",
+			"beat": 5,
+			"text": "A cone that leaves the last level still has some of its opening left. That share sees the sky. This is why the cones here are narrow: only a narrow cone finds its way out through the open roof.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "cones-sky",
+					"duration": 4.971
+				},
+				{
+					"type": "label",
+					"text": "The cones that leave the clipmap",
+					"sub": "sky \u00d7 what is left of the opening",
+					"at": 0.6,
+					"duration": 3.971
+				},
+				{
+					"type": "clip",
+					"clip": "sky-final",
+					"atWord": "This is why"
+				},
+				{
+					"type": "label",
+					"text": "Sky light only",
+					"sub": "the sun is below the roof line",
+					"atWord": "This is why"
+				}
+			]
+		},
+		{
+			"id": "bounces",
+			"beat": 6,
+			"text": "So far, that is one bounce. For more, the voxels gather too. Every frame, each voxel of the finest level traces two wide cones and blends the result into its radiance, five percent at a time. What it gathers already contains the bounce of the frame before, so bounces add up, frame after frame, with no limit to their number.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "bounces"
+				},
+				{
+					"type": "section",
+					"text": "Continuous bounces",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "Radiance of the voxels",
+					"sub": "held at the direct light",
+					"at": 0.5,
+					"duration": 4.2
+				},
+				{
+					"type": "label",
+					"text": "2 cones of 60\u00b0 from one voxel",
+					"sub": "rotated every frame",
+					"atWord": "Every frame",
+					"duration": 5.6
+				},
+				{
+					"type": "label",
+					"text": "Radiance of the voxels",
+					"sub": "each frame adds 5% of a new bounce",
+					"atWord": "What it gathers"
+				}
+			]
+		},
+		{
+			"id": "turns",
+			"beat": 6,
+			"text": "The five coarser levels take turns, each one every fourth frame, so the cost per frame stays flat.",
+			"pad": 0.8,
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "turns"
+				}
+			]
+		},
+		{
+			"id": "noise",
+			"beat": 7,
+			"text": "Why is there so little noise? A ray samples one point, so ray traced methods need many rays, guiding to aim them, and a long accumulation. A cone reads voxels that are already averaged. Nine of them give a usable answer in a single frame, and there is nothing to guide.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "raw-ray",
+					"duration": 7.767
+				},
+				{
+					"type": "section",
+					"text": "Noise",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "One thin cone per pixel",
+					"sub": "a single frame, about what a ray sees",
+					"at": 2.2,
+					"duration": 5.167
+				},
+				{
+					"type": "clip",
+					"clip": "raw-cones",
+					"atWord": "A cone reads"
+				},
+				{
+					"type": "label",
+					"text": "9 cones of 15\u00b0 per pixel",
+					"sub": "a single frame, before any filter",
+					"atWord": "A cone reads"
+				}
+			]
+		},
+		{
+			"id": "resolve",
+			"beat": 7,
+			"text": "What remains is a pattern, because the cones are rotated per pixel and per frame. They are traced at half resolution, averaged over ten frames by temporal reprojection, and upsampled along the depth edges.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "raw-cones",
+					"right": "gi-resolved",
+					"labels": [
+						"Raw trace, half resolution",
+						"Reprojected and upsampled"
+					],
+					"from": 0.85,
+					"to": 0.2
+				}
+			]
+		},
+		{
+			"id": "dynamic",
+			"beat": 8,
+			"text": "Moving objects have a voxel layer of their own. When one moves, only the box it moved through is voxelized again, within a budget of 262,144 voxels per update. Over the budget, the coarse levels wait.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "ball-final",
+					"duration": 3.292
+				},
+				{
+					"type": "section",
+					"text": "Dynamic objects",
+					"duration": 3
+				},
+				{
+					"type": "clip",
+					"clip": "ball-voxels",
+					"atWord": "When one moves",
+					"in": 3.292
+				},
+				{
+					"type": "tag",
+					"text": "cyan: voxelized again this frame",
+					"point": [
+						0.05,
+						0.14
+					],
+					"color": "bounce",
+					"atWord": "When one moves"
+				}
+			]
+		},
+		{
+			"id": "glossy",
+			"beat": 8,
+			"text": "A reflection takes one more cone, along the mirror direction, as wide as the surface is rough.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "glossy"
+				},
+				{
+					"type": "label",
+					"text": "Glossy reflections",
+					"sub": "one cone per pixel, floor polished for this shot",
+					"at": 0.4
+				}
+			]
+		},
+		{
+			"id": "sun",
+			"beat": 8,
+			"text": "When the sun moves, direct light is injected again at once. The bounces follow at five percent per frame, so the indirect light trails by a second or two.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "sun-jump"
+				},
+				{
+					"type": "section",
+					"text": "A moving sun",
+					"duration": 3
+				},
+				{
+					"type": "tag",
+					"text": "the sun jumps",
+					"point": [
+						0.05,
+						0.2
+					],
+					"color": "sun",
+					"at": 2,
+					"duration": 1.6
+				},
+				{
+					"type": "tag",
+					"text": "the sun jumps",
+					"point": [
+						0.05,
+						0.2
+					],
+					"color": "sun",
+					"at": 6.33,
+					"duration": 1.6
+				}
+			]
+		},
+		{
+			"id": "leak",
+			"beat": 9,
+			"text": "The price is accuracy. A voxel holds one color. A wall thinner than a voxel shows its sunlit side to a cone that arrives from the dark side, and light leaks through. As an option, the coarse voxels store six lobes, one per axis direction, which keep the two faces apart.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "far",
+					"duration": 3
+				},
+				{
+					"type": "section",
+					"text": "Where it breaks",
+					"duration": 3
+				},
+				{
+					"type": "diagram",
+					"name": "lobes",
+					"at": 2.4
+				}
+			]
+		},
+		{
+			"id": "limits",
+			"beat": 9,
+			"text": "Everything is blurred to the size of a voxel. Indirect shadows are soft, and far from the camera a voxel is meters wide. Only objects marked as dynamic may move. In the test room of the pull request, VXGI settles first and keeps the largest error: 44 percent against a path tracer.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "far",
+					"duration": 9.622
+				},
+				{
+					"type": "legend",
+					"items": [
+						[
+							"#ff5d5d",
+							"Level 0 \u00b7 12.5 cm voxels \u00b7 8 m"
+						],
+						[
+							"#ffa64d",
+							"Level 1 \u00b7 25 cm \u00b7 16 m"
+						],
+						[
+							"#ffe14d",
+							"Level 2 \u00b7 50 cm \u00b7 32 m"
+						],
+						[
+							"#6fdc6f",
+							"Level 3 \u00b7 1 m \u00b7 64 m"
+						]
+					],
+					"duration": 9.322
+				},
+				{
+					"type": "clip",
+					"clip": "b-final",
+					"atWord": "In the test room"
+				},
+				{
+					"type": "tag",
+					"text": "Error against a path tracer, box room, 2,048 frames",
+					"point": [
+						0.5,
+						0.16
+					],
+					"atWord": "In the test room"
+				},
+				{
+					"type": "tag",
+					"text": "VXGI 44.8%",
+					"point": [
+						0.5,
+						0.23
+					],
+					"color": "warn",
+					"atWord": "In the test room"
+				},
+				{
+					"type": "tag",
+					"text": "VXGI, directional, 96\u00b3, 8 cones 36.1%",
+					"point": [
+						0.5,
+						0.3
+					],
+					"color": "sun",
+					"atWord": "In the test room"
+				},
+				{
+					"type": "tag",
+					"text": "Panels 23.0% \u00b7 Surfels 18.8%",
+					"point": [
+						0.5,
+						0.37
+					],
+					"color": "bounce",
+					"atWord": "In the test room"
+				}
+			]
+		},
+		{
+			"id": "end",
+			"beat": 10,
+			"text": "Six small grids, no rays, little noise, and a fixed cost per frame. That is VXGI in three.js.",
+			"pad": 1.2,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "end"
+				},
+				{
+					"type": "label",
+					"text": "VXGI",
+					"sub": "github.com/bhouston/three.js/pull/267",
+					"at": 0.4
+				}
+			]
+		}
+	]
+}

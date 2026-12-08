@@ -1,0 +1,41 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 60,
+	"frames": 596,
+	"camera": "A",
+	"sun": "noon",
+	"set": {
+		"voxelMode": "radiance",
+		"voxelGain": 12,
+		"holdDirect": true,
+		"coneSpin": true
+	},
+	"events": [
+		{
+			"frame": 0,
+			"pickPixel": [
+				0.5,
+				0.8
+			]
+		},
+		{
+			"frame": 50,
+			"set": {
+				"cones": "bounce"
+			}
+		},
+		{
+			"frame": 226,
+			"set": {
+				"holdDirect": false
+			}
+		},
+		{
+			"frame": 341,
+			"set": {
+				"cones": null
+			}
+		}
+	]
+}

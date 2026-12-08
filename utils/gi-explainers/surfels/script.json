@@ -1,0 +1,675 @@
+{
+	"title": "Surfel GI in three.js",
+	"voice": "Samantha",
+	"rate": 185,
+	"segments": [
+		{
+			"id": "open",
+			"beat": 1,
+			"text": "This is Sponza in three.js, lit by one sun and the sky. Most of what you see is light that has bounced, and it follows the sun in real time. It comes from surfels.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "open"
+				},
+				{
+					"type": "label",
+					"text": "Surfel global illumination",
+					"sub": "webgpu_surfels_sponza · three.js",
+					"at": 0.4,
+					"duration": 5
+				}
+			]
+		},
+		{
+			"id": "problem",
+			"beat": 2,
+			"text": "With direct light alone, everything the sun misses is black. The light that should fill it comes off surfaces that may be off screen, so it has to be cached in the world. A surfel is that cache: a small disc on a surface, that remembers the light arriving there.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "drapes-direct",
+					"right": "drapes-final",
+					"labels": [
+						"Direct light only",
+						"With surfel GI"
+					],
+					"from": 0.9,
+					"to": 0.25,
+					"duration": 7.2
+				},
+				{
+					"type": "section",
+					"text": "The problem",
+					"duration": 3
+				},
+				{
+					"type": "clip",
+					"clip": "discs",
+					"at": 7.2
+				},
+				{
+					"type": "label",
+					"text": "Surfels",
+					"sub": "each disc holds a position, a normal, a radius and its irradiance",
+					"at": 7.6
+				}
+			]
+		},
+		{
+			"id": "pool",
+			"beat": 3,
+			"text": "A fixed pool holds a hundred and thirty-one thousand of them. Nothing is baked. Discs are placed while you look, and they are larger far from the camera.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "discs",
+					"in": 7.2
+				},
+				{
+					"type": "section",
+					"text": "The pool",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "131,072 surfels",
+					"sub": "radius: 4 % of the distance to the camera, at most one grid cell",
+					"at": 0.3
+				}
+			]
+		},
+		{
+			"id": "spawn",
+			"beat": 3,
+			"text": "Placement starts on screen. The frame is cut into tiles of sixteen by sixteen pixels. Each tile finds its least covered pixel and, about one frame in four, spawns a surfel there. Red is uncovered. The dots are the picks.",
+			"pad": 0.8,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "spawn"
+				},
+				{
+					"type": "section",
+					"text": "Placement",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "Spawn per 16 × 16 tile",
+					"sub": "slowed down 18 times, from an empty pool",
+					"at": 0.3
+				},
+				{
+					"type": "tag",
+					"text": "coverage below 1",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "warn",
+					"atWord": "Red"
+				},
+				{
+					"type": "tag",
+					"text": "least covered pixel of a tile",
+					"point": [
+						0.06,
+						0.36
+					],
+					"color": "sun",
+					"atWord": "The dots"
+				}
+			]
+		},
+		{
+			"id": "hits",
+			"beat": 3,
+			"text": "The camera is not the only source. A ray that lands where there are no surfels can spawn one. Amber discs are on screen. The cyan ones were placed by rays, on surfaces the camera never saw, and they bounce light too.",
+			"pad": 0.8,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "hits"
+				},
+				{
+					"type": "label",
+					"text": "Spawn at ray hits",
+					"sub": "the simulation is frozen, the view cut open from above",
+					"at": 5.2
+				},
+				{
+					"type": "callout",
+					"text": "Camera",
+					"anchor": "camera",
+					"at": 5.3
+				},
+				{
+					"type": "tag",
+					"text": "on screen",
+					"point": [
+						0.06,
+						0.08
+					],
+					"color": "sun",
+					"atWord": "Amber"
+				},
+				{
+					"type": "tag",
+					"text": "never seen: spawned where a ray hit",
+					"point": [
+						0.06,
+						0.14
+					],
+					"color": "bounce",
+					"atWord": "The cyan"
+				}
+			]
+		},
+		{
+			"id": "recycle",
+			"beat": 3,
+			"text": "Surfels are recycled where more than six overlap, when they leave the grid, and when the pool is nearly full and they have gone unseen for a hundred and twenty frames.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "recycle"
+				},
+				{
+					"type": "label",
+					"text": "Recycling",
+					"sub": "white and amber: new surfels · cyan: older than 256 frames",
+					"at": 0.3
+				}
+			]
+		},
+		{
+			"id": "grid",
+			"beat": 3,
+			"text": "To find the surfels near a point there is a grid around the camera: four cascades of sixty-four cubed cells. Cells are a quarter of a metre wide near the camera, and double with each cascade.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "cascades"
+				},
+				{
+					"type": "section",
+					"text": "The grid",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "4 cascades of 64³ cells",
+					"sub": "cells of 0.25, 0.5, 1 and 2 m · brighter cells hold more surfels",
+					"at": 0.3
+				}
+			]
+		},
+		{
+			"id": "sort",
+			"beat": 3,
+			"text": "It is rebuilt every frame with a counting sort. Count the surfels in each cell. Hand each cell a slice of one shared list from an atomic cursor, in any order, so there is no prefix sum. Then write the ids.",
+			"duration": 13,
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "sort"
+				}
+			]
+		},
+		{
+			"id": "rays",
+			"beat": 4,
+			"text": "Now the light. Each frame traces about thirty-three thousand rays from the surfels, against a BVH of the triangles. Where a ray hits, the point is lit by the sun through a shadow ray, by its own emission, and by the surfels around it. Those hold the last frame's bounce, so every frame adds a bounce. A ray that misses reads the sky.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "rays"
+				},
+				{
+					"type": "section",
+					"text": "Updates",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "32,768 rays per frame",
+					"sub": "the rays of one surfel, cosine weighted",
+					"at": 0.3,
+					"duration": 6
+				},
+				{
+					"type": "tag",
+					"text": "at a hit:",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "ink",
+					"atWord": "Where a ray"
+				},
+				{
+					"type": "tag",
+					"text": "+ sun, with a shadow ray",
+					"point": [
+						0.06,
+						0.36
+					],
+					"color": "sun",
+					"atWord": "the point is lit"
+				},
+				{
+					"type": "tag",
+					"text": "+ emission",
+					"point": [
+						0.06,
+						0.42
+					],
+					"color": "sun",
+					"atWord": "by its own"
+				},
+				{
+					"type": "tag",
+					"text": "+ the surfels around it = one more bounce",
+					"point": [
+						0.06,
+						0.48
+					],
+					"color": "bounce",
+					"atWord": "and by the surfels"
+				},
+				{
+					"type": "tag",
+					"text": "at a miss: the sky",
+					"point": [
+						0.06,
+						0.54
+					],
+					"color": "ink",
+					"atWord": "A ray that misses"
+				}
+			]
+		},
+		{
+			"id": "budget",
+			"beat": 5,
+			"text": "The rays are not shared evenly. A surfel asks in proportion to its noise: a noisy one gets sixteen times the rays of a quiet one, and one off screen gets an eighth.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "budget"
+				},
+				{
+					"type": "section",
+					"text": "Noise",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "Rays in proportion to noise",
+					"sub": "each disc colored by the rays it asks for",
+					"at": 0.3
+				},
+				{
+					"type": "tag",
+					"text": "quiet: few rays",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "bounce",
+					"at": 2.5
+				},
+				{
+					"type": "tag",
+					"text": "noisy or new: up to 16 × more",
+					"point": [
+						0.06,
+						0.36
+					],
+					"color": "sun",
+					"at": 2.5
+				}
+			]
+		},
+		{
+			"id": "guide",
+			"beat": 5,
+			"text": "Most directions return little light. So each surfel learns where its light comes from: an eight by eight map of its hemisphere, holding the brightness each cell returned. Three quarters of its rays follow the map. One quarter stay cosine weighted, so no direction is forgotten. Each ray is divided by its probability, so the answer is the same, with less noise.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "guide"
+				},
+				{
+					"type": "section",
+					"text": "Ray guiding",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "An 8 × 8 guide per surfel",
+					"sub": "the dome and the inset show the map of this surfel, live",
+					"at": 0.3,
+					"duration": 7
+				},
+				{
+					"type": "tag",
+					"text": "guide map, seen along the normal",
+					"point": [
+						0.735,
+						0.46
+					],
+					"color": "ink",
+					"at": 1.5
+				},
+				{
+					"type": "tag",
+					"text": "75 % of the rays follow the map",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "sun",
+					"atWord": "Three quarters"
+				},
+				{
+					"type": "tag",
+					"text": "25 % stay cosine weighted",
+					"point": [
+						0.06,
+						0.36
+					],
+					"color": "bounce",
+					"atWord": "One quarter"
+				},
+				{
+					"type": "tag",
+					"text": "radiance ÷ probability",
+					"point": [
+						0.06,
+						0.42
+					],
+					"color": "ink",
+					"atWord": "Each ray is divided"
+				}
+			]
+		},
+		{
+			"id": "share",
+			"beat": 5,
+			"text": "A surfel can also borrow part of a neighbour's map, rotated into its own frame. That is optional, and off by default here.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "guide",
+					"in": 20.5
+				},
+				{
+					"type": "label",
+					"text": "Guide sharing",
+					"sub": "switched on here · off by default in this example",
+					"at": 0.3
+				},
+				{
+					"type": "tag",
+					"text": "guide map, seen along the normal",
+					"point": [
+						0.735,
+						0.46
+					],
+					"color": "ink"
+				}
+			]
+		},
+		{
+			"id": "accumulate",
+			"beat": 6,
+			"text": "A frame of rays is still noisy. For its first two hundred and fifty-six frames a surfel takes the plain average. After that it keeps two means. The short one follows the samples. The long one is what you see. It barely moves, until the short mean stays away from it by more than the noise. Then it catches up. Here the sun moves.",
+			"pad": 2.2,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "estimator"
+				},
+				{
+					"type": "section",
+					"text": "Accumulation",
+					"duration": 3
+				},
+				{
+					"type": "label",
+					"text": "Multi-scale mean estimator",
+					"sub": "the irradiance of one surfel over 256 frames",
+					"at": 0.3,
+					"duration": 7
+				},
+				{
+					"type": "callout",
+					"text": "this surfel",
+					"point": [
+						0.35,
+						0.5
+					],
+					"at": 1,
+					"duration": 4.5
+				},
+				{
+					"type": "tag",
+					"text": "samples",
+					"point": [
+						0.615,
+						0.45
+					],
+					"color": "dim"
+				},
+				{
+					"type": "tag",
+					"text": "short mean",
+					"point": [
+						0.705,
+						0.45
+					],
+					"color": "bounce"
+				},
+				{
+					"type": "tag",
+					"text": "long mean: shown",
+					"point": [
+						0.82,
+						0.45
+					],
+					"color": "sun"
+				}
+			]
+		},
+		{
+			"id": "visibility",
+			"beat": 6,
+			"text": "A disc is wider than a thin curtain, so light leaks under it. As an option, each surfel stores the mean and variance of the distance it sees, in four by four directions. A point beyond that distance gets less of its light, like a variance shadow map. The leak shrinks. It does not vanish.",
+			"pad": 0.8,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "leak"
+				},
+				{
+					"type": "section",
+					"text": "Visibility",
+					"duration": 3
+				},
+				{
+					"type": "tag",
+					"text": "Surfel Visibility: off",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "warn",
+					"at": 0.5,
+					"duration": 4.8
+				},
+				{
+					"type": "tag",
+					"text": "Surfel Visibility: on",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "bounce",
+					"at": 5.4
+				},
+				{
+					"type": "callout",
+					"text": "sunlit floor, behind a curtain",
+					"point": [
+						0.3,
+						0.66
+					],
+					"at": 1,
+					"duration": 4
+				}
+			]
+		},
+		{
+			"id": "resolve",
+			"beat": 7,
+			"text": "On screen, each pixel gathers the surfels of its grid cell, weighted by distance, normal and plane. That runs at half resolution. A joint bilateral upsample restores the edges from the full resolution depth, and ambient occlusion adds contact detail below the size of a surfel. There is no temporal filter on screen in this example. The history lives in the surfels.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "res-gather",
+					"right": "res-upsampled",
+					"labels": [
+						"Gather at half resolution, × 4",
+						"Joint bilateral upsample, × 4"
+					],
+					"from": 0.92,
+					"to": 0.3,
+					"duration": 12
+				},
+				{
+					"type": "section",
+					"text": "To the screen",
+					"duration": 3
+				},
+				{
+					"type": "clip",
+					"clip": "move",
+					"at": 12
+				},
+				{
+					"type": "label",
+					"text": "No screen space history",
+					"sub": "the surfels are the temporal filter",
+					"at": 14.6
+				}
+			]
+		},
+		{
+			"id": "dynamics",
+			"beat": 8,
+			"text": "Move the sun, and the direct light moves at once. The bounce follows a little later, as the long means catch up. That lag is the price of a stable image.",
+			"pad": 3,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "dynamics"
+				},
+				{
+					"type": "section",
+					"text": "Dynamics",
+					"duration": 3
+				},
+				{
+					"type": "tag",
+					"text": "samples",
+					"point": [
+						0.615,
+						0.45
+					],
+					"color": "dim"
+				},
+				{
+					"type": "tag",
+					"text": "short mean",
+					"point": [
+						0.705,
+						0.45
+					],
+					"color": "bounce"
+				},
+				{
+					"type": "tag",
+					"text": "long mean: shown",
+					"point": [
+						0.82,
+						0.45
+					],
+					"color": "sun"
+				}
+			]
+		},
+		{
+			"id": "breaks",
+			"beat": 9,
+			"text": "Where it breaks. Changes of light arrive late. Detail smaller than a disc is lost, and discs can show as blotches. Without visibility, light leaks through thin surfaces. And it runs dark: in a test room it settled near eighty percent of the light of a path traced reference.",
+			"pad": 0.8,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "dynamics",
+					"in": 4,
+					"duration": 3.6
+				},
+				{
+					"type": "section",
+					"text": "Where it breaks",
+					"duration": 3
+				},
+				{
+					"type": "clip",
+					"clip": "blotch",
+					"atWord": "Detail smaller",
+					"duration": 4.4
+				},
+				{
+					"type": "label",
+					"text": "Irradiance, under the gallery",
+					"sub": "exposure raised",
+					"atWord": "Detail smaller",
+					"duration": 4.2
+				},
+				{
+					"type": "clip",
+					"clip": "leak",
+					"atWord": "Without visibility",
+					"duration": 3.2
+				},
+				{
+					"type": "clip",
+					"clip": "drapes-final",
+					"atWord": "And it runs dark"
+				},
+				{
+					"type": "label",
+					"text": "81.5 % of the path traced radiance",
+					"sub": "emissive test room · test/benchmarks/gi-comparison/CONVERGENCE.md",
+					"atWord": "in a test room"
+				}
+			]
+		},
+		{
+			"id": "end",
+			"beat": 10,
+			"text": "Surfels: a fixed pool, placed where you look and where the light goes, each one learning where to send its rays.",
+			"pad": 2,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "end"
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,27 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "final",
+	"warmup": 600,
+	"frames": 450,
+	"camera": {
+		"shot": "A"
+	},
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon",
+			"exposure": 0.9
+		},
+		{
+			"frame": 30,
+			"state": "noon",
+			"exposure": 0.9
+		},
+		{
+			"frame": 150,
+			"state": "afternoon",
+			"exposure": 0.9,
+			"ease": "inOut"
+		}
+	]
+}

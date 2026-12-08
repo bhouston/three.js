@@ -1,0 +1,83 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 30,
+	"frames": 363,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"position": [
+				-61.207,
+				157.735,
+				55.207
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		},
+		{
+			"frame": 20,
+			"shot": "A",
+			"position": [
+				-61.207,
+				157.735,
+				55.207
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		},
+		{
+			"frame": 230,
+			"shot": "A",
+			"position": [
+				-244.395,
+				681.128,
+				238.395
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40,
+			"ease": "inOut"
+		},
+		{
+			"frame": 400,
+			"shot": "A",
+			"position": [
+				-244.395,
+				681.128,
+				238.395
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		}
+	],
+	"sun": "noon",
+	"set": {
+		"voxelLevel": -1,
+		"far": 4000,
+		"voxelMode": "albedo",
+		"levelTint": 0.35,
+		"showLevels": true,
+		"clipCenter": [
+			-6,
+			1.7,
+			0
+		],
+		"cutY": 3.2
+	}
+}

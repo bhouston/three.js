@@ -1,0 +1,65 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "rays-cosine",
+	"warmup": 300,
+	"frames": 590,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"fov": 60,
+			"position": [
+				-7,
+				2.4,
+				0.6
+			],
+			"target": [
+				-3,
+				0,
+				-1
+			]
+		},
+		{
+			"frame": 90,
+			"shot": "A",
+			"fov": 60,
+			"position": [
+				-7.4,
+				1.6,
+				0.5
+			],
+			"target": [
+				-3,
+				1.6,
+				-1
+			],
+			"ease": "inOut"
+		},
+		{
+			"frame": 589,
+			"shot": "A",
+			"fov": 60,
+			"position": [
+				-6.6,
+				1.2,
+				0.8
+			],
+			"target": [
+				-2.5,
+				2.4,
+				-1
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 0,
+			"pickPixel": [
+				0.5,
+				0.5
+			]
+		}
+	]
+}

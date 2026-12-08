@@ -1,0 +1,23 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "final",
+	"warmup": 300,
+	"frames": 220,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "B"
+		},
+		{
+			"frame": 219,
+			"shot": "B",
+			"position": [
+				-2.4,
+				2.2,
+				-0.9
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon"
+}

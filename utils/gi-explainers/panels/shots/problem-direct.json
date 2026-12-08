@@ -1,0 +1,23 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "direct",
+	"warmup": 300,
+	"frames": 480,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "B"
+		},
+		{
+			"frame": 479,
+			"ease": "inOut",
+			"shot": "B",
+			"position": [
+				-2.6,
+				2.2,
+				-0.9
+			]
+		}
+	],
+	"sun": "noon"
+}

@@ -127,11 +127,13 @@ function sampleDirectionalRadiance( volume, radianceNode, position, level, uvw, 
  * @param {Object} [options={}] - Options.
  * @param {?TextureNode} [options.radianceNode=null] - The radiance texture node to gather from. If `null`, only occlusion is computed.
  * @param {number} [options.maxSteps=128] - Upper bound of steps per cone.
+ * @param {?Function} [options.onStep=null] - Debug hook, emits code after each sample from `{ position, lod, radiance, alpha }`.
+ * @param {?Function} [options.onEnd=null] - Debug hook, emits code after each cone from `{ direction, escaped, color, alpha }`.
  * @return {Function} A function `( origin, direction, tanHalfAngle, maxDistance, aoDistance = null, minLevel = 0 ) => { color, alpha, ao }`. AO is only computed if `aoDistance` is given.
  */
 export function createConeTracer( volume, options = {} ) {
 
-	const { radianceNode = null, maxSteps = 128 } = options;
+	const { radianceNode = null, maxSteps = 128, onStep = null, onEnd = null } = options;
 
 	const opacityNode = volume.opacityNode;
 	const voxelSize = volume.voxelSizeNode;
@@ -227,6 +229,8 @@ export function createConeTracer( volume, options = {} ) {
 
 			alpha.addAssign( weight );
 
+			if ( onStep !== null ) onStep( { position, lod, radiance, alpha } );
+
 			if ( aoFalloff !== null ) {
 
 				ao.addAssign( a.mul( ao.oneMinus() ).div( t.mul( aoFalloff ).add( 1 ) ) );
@@ -260,6 +264,8 @@ export function createConeTracer( volume, options = {} ) {
 			} );
 
 		}
+
+		if ( onEnd !== null ) onEnd( { direction, escaped, color, alpha } );
 
 		return { color, alpha, ao };
 

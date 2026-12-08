@@ -1,0 +1,132 @@
+{
+	"title": "GI explainers: pipeline sample",
+	"voice": "Samantha",
+	"rate": 185,
+	"segments": [
+		{
+			"id": "title",
+			"beat": 1,
+			"duration": 2,
+			"visuals": [
+				{
+					"type": "title",
+					"text": "Real-time GI in three.js",
+					"sub": "Pipeline sample: surfels, panels, voxels"
+				}
+			]
+		},
+		{
+			"id": "surfels",
+			"beat": 1,
+			"text": "Surfels cache light on small discs in world space.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "surfels-sun"
+				},
+				{
+					"type": "section",
+					"text": "Cold open",
+					"duration": 2.5
+				},
+				{
+					"type": "label",
+					"text": "Surfels",
+					"sub": "webgpu_surfels_sponza",
+					"at": 0.3
+				},
+				{
+					"type": "callout",
+					"text": "Bounce light",
+					"anchor": "lion",
+					"atWord": "light"
+				}
+			]
+		},
+		{
+			"id": "panels",
+			"beat": 1,
+			"text": "Panels cache light in a texture atlas.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "panels-sun"
+				},
+				{
+					"type": "label",
+					"text": "Panels",
+					"sub": "webgpu_panels_sponza",
+					"at": 0.3
+				}
+			]
+		},
+		{
+			"id": "vxgi",
+			"beat": 1,
+			"text": "Voxel cone tracing gathers it from a clipmap.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "vxgi-sun"
+				},
+				{
+					"type": "label",
+					"text": "Voxel cone tracing",
+					"sub": "webgpu_vxgi_sponza",
+					"at": 0.3
+				}
+			]
+		},
+		{
+			"id": "converge",
+			"beat": 8,
+			"text": "From an empty cache, the surfels converge within seconds.",
+			"pad": 0.8,
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "surfels-converge"
+				},
+				{
+					"type": "section",
+					"text": "Dynamics",
+					"duration": 2.5
+				},
+				{
+					"type": "label",
+					"text": "Irradiance view",
+					"sub": "resetHistory() at half a second",
+					"at": 0.3
+				}
+			]
+		},
+		{
+			"id": "wipe",
+			"beat": 2,
+			"text": "Direct light only, against the full result.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "drapes-direct",
+					"right": "drapes-final",
+					"labels": [
+						"Direct only",
+						"With GI"
+					]
+				}
+			]
+		},
+		{
+			"id": "bounce",
+			"beat": 6,
+			"text": "Each bounce feeds the next.",
+			"pad": 1.2,
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "bounce"
+				}
+			]
+		}
+	]
+}

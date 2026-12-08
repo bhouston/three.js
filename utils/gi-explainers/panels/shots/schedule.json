@@ -1,0 +1,27 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "updated+atlas",
+	"warmup": 120,
+	"frames": 480,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 210,
+			"shot": "A"
+		},
+		{
+			"frame": 479,
+			"shot": "A",
+			"target": [
+				2,
+				3,
+				9
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon"
+}

@@ -1,0 +1,12 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "gi-raw",
+	"warmup": 120,
+	"frames": 240,
+	"camera": "A",
+	"sun": "noon",
+	"set": {
+		"coneCount": 1,
+		"coneAngle": 2
+	}
+}

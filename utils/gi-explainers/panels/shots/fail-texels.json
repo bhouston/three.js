@@ -1,0 +1,28 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "surface-cache",
+	"warmup": 600,
+	"frames": 240,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "B",
+			"position": [
+				-1.2,
+				2.3,
+				0.3
+			]
+		},
+		{
+			"frame": 239,
+			"shot": "B",
+			"position": [
+				-0.6,
+				2.4,
+				0.9
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon"
+}

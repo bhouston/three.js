@@ -1,0 +1,14 @@
+{
+	"name": "gi-explainers",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "node tools/build.js",
+		"capture": "node tools/capture.js",
+		"still": "node tools/still.js",
+		"vo": "node tools/vo.js"
+	},
+	"dependencies": {
+		"hyperframes": "^0.10.22"
+	}
+}

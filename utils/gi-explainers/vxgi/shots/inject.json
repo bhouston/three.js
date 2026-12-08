@@ -1,0 +1,27 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 30,
+	"frames": 278,
+	"camera": "A",
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon"
+		},
+		{
+			"frame": 40,
+			"state": "noon"
+		},
+		{
+			"frame": 250,
+			"state": "noon",
+			"elevation": 38,
+			"azimuth": 186,
+			"ease": "inOut"
+		}
+	],
+	"set": {
+		"voxelMode": "direct"
+	}
+}

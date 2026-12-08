@@ -1,0 +1,16 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "updated-inset",
+	"warmup": 600,
+	"frames": 420,
+	"camera": {
+		"shot": "B"
+	},
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 50,
+			"view": "edit"
+		}
+	]
+}

@@ -1,0 +1,37 @@
+{
+	"page": "webgpu_panels_sponza",
+	"view": "panel-tint",
+	"warmup": 30,
+	"frames": 690,
+	"camera": {
+		"shot": "A",
+		"position": [
+			-7,
+			2.2,
+			0
+		]
+	},
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 10,
+			"view": "unfold"
+		},
+		{
+			"frame": 150,
+			"view": "atlas-panels"
+		},
+		{
+			"frame": 225,
+			"view": "atlas-zoom"
+		},
+		{
+			"frame": 400,
+			"view": "atlas-normal"
+		},
+		{
+			"frame": 455,
+			"view": "atlas-albedo"
+		}
+	]
+}

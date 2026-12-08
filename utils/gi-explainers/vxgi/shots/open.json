@@ -1,0 +1,43 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "final",
+	"warmup": 180,
+	"frames": 313,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 320,
+			"shot": "A",
+			"position": [
+				-6.2,
+				1.8,
+				0
+			],
+			"target": [
+				6,
+				3.5,
+				0
+			],
+			"fov": 60,
+			"ease": "inOut"
+		}
+	],
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon"
+		},
+		{
+			"frame": 100,
+			"state": "noon"
+		},
+		{
+			"frame": 320,
+			"state": "afternoon",
+			"ease": "inOut"
+		}
+	]
+}

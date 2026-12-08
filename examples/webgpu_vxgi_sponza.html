@@ -46,9 +46,10 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, velocity, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { pass, mrt, normalView, velocity, roughness, rtt, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
 			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
+			import { createVXGIDebug } from 'three/addons/lighting/vxgi/VXGIDebug.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
@@ -58,10 +59,11 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIExplainer } from 'three/addons/lighting/GIExplainer.js';
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
 			let camera, scene, renderer, renderPipeline, controls, timer;
-			let giSun = null, params = null, invalidateDirectLight = null;
+			let giSun = null, params = null, invalidateDirectLight = null, frozen = false, debugViews = null;
 
 			if ( WebGPU.isAvailable() === false ) {
 
@@ -86,7 +88,6 @@
 				renderer = new THREE.WebGPURenderer();
 				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
-				renderer.setAnimationLoop( animate );
 				renderer.shadowMap.enabled = true;
 				renderer.toneMapping = THREE.NeutralToneMapping;
 				renderer.inspector = new Inspector();
@@ -103,6 +104,10 @@
 				controls.lookSpeed = 0.2;
 				controls.lookAt( 0, 4, 0 );
 
+				// the glossy view of the explainer video polishes the floor and traces a cone along the reflection vector. It is built with the page
+
+				const glossy = new URL( location.href ).searchParams.get( 'view' ) === 'glossy';
+
 				const model = await loadGIScene( { id: 'sponza', name: 'Sponza' } );
 				frameGIScene( camera, controls, model.userData.camera );
 				const embeddedLights = [];
@@ -113,6 +118,14 @@
 
 						child.castShadow = true;
 						child.receiveShadow = true;
+
+						if ( glossy && new THREE.Box3().setFromObject( child ).max.y < 0.3 ) {
+
+							child.material = child.material.clone();
+							child.material.roughness = 0.2;
+							child.material.roughnessMap = null;
+
+						}
 
 					} else if ( child.isLight ) {
 
@@ -150,7 +163,8 @@
 
 				prePass.setMRT( mrt( {
 					output: packNormalToRGB( normalView ),
-					velocity: velocity
+					velocity: velocity,
+					...( glossy && { roughness } )
 				} ) );
 
 				const prePassDepth = prePass.getTextureNode( 'depth' ).toInspector( 'Depth', () => prePass.getLinearDepthNode() );
@@ -163,7 +177,7 @@
 
 				// the cones are traced at a reduced resolution, from downsampled inputs
 
-				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity } );
+				const downsample = depthAwareDownsample( prePassDepth, { normal: prePass.getTextureNode(), velocity: prePassVelocity, ...( glossy && { roughness: prePass.getTextureNode( 'roughness' ) } ) } );
 				const downsampleDepth = downsample.getTextureNode( 'depth' );
 				const downsampleNormal = sample( ( uv ) => {
 
@@ -177,6 +191,8 @@
 
 				const giPass = vxgi( downsampleDepth, downsampleNormal, scene, camera );
 				giPass.continuous = true;
+
+				if ( glossy ) giPass.roughnessNode = downsample.getTextureNode( 'roughness' );
 
 				// the sky lights the scene through the cones that leave the volume
 
@@ -208,7 +224,9 @@
 				const scenePass = pass( scene, camera ).toInspector( 'Color' );
 				// as the cones gather the sky, the GI replaces the diffuse light of the environment, and its reflections as if they were rough
 
-				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 1 ), builtinIndirectSpecularContext( vec4( gi.div( Math.PI ), 1 ) ) ) );
+				const specular = glossy ? upsample( accumulate( giPass.getSpecularNode() ) ).rgb : gi.div( Math.PI );
+				const giContext = builtinAOContext( ao, builtinIndirectDiffuseContext( vec4( gi, 1 ), builtinIndirectSpecularContext( vec4( specular, 1 ) ) ) );
+				const directContext = builtinIndirectDiffuseContext( vec4( 0, 0, 0, 1 ), builtinIndirectSpecularContext( vec4( 0, 0, 0, 1 ) ) );
 				scenePass.contextNode = giContext;
 
 				// traa ( resolves the temporal noise of the cone tracing )
@@ -231,7 +249,7 @@
 
 				};
 
-				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
+				const types = { Combined: 0, 'Combined (no GI)': 3, Direct: 4, AO: 1, GI: 2 };
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
 
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
@@ -298,7 +316,7 @@
 
 						renderPipeline.outputNode = vec4( gi, 1 );
 
-					} else if ( params.output === 3 ) {
+					} else if ( params.output === 3 || params.output === 4 ) {
 
 						renderPipeline.outputNode = scenePass;
 
@@ -308,16 +326,64 @@
 
 					}
 
-					// direct lighting only: render the scene without the GI context
+					// without the GI context the environment lights the scene, and nothing but the lights with the direct one
 
-					scenePass.contextNode = ( params.output === 3 ) ? null : giContext;
+					scenePass.contextNode = ( params.output === 3 ) ? null : ( params.output === 4 ) ? directContext : giContext;
 					scenePass.needsUpdate = true;
+
+					// the views of the explainer video, which leave the output as it is while they are off
+
+					renderPipeline.outputNode = debugViews.compose( renderPipeline.outputNode );
 
 					renderPipeline.needsUpdate = true;
 
 				}
 
 				window.addEventListener( 'resize', onWindowResize );
+
+				const setOutput = ( output, debug ) => {
+
+					params.output = output;
+					params.debug = debug;
+					updatePostprocessing();
+
+				};
+
+				let accumulation = 0;
+
+				debugViews = createVXGIDebug( { renderer, scene, camera, model, giPass, refresh: updatePostprocessing } );
+
+				const explainer = setupGIExplainer( {
+					renderer, camera, controls, giSun, render: animate,
+					setExposure: ( value ) => params.exposure = value,
+					views: { final: [ 0, 0 ], direct: [ 4, 0 ], 'no-gi': [ 3, 0 ], ao: [ 1, 0 ], gi: [ 2, 0 ], 'voxel-radiance': [ 0, 1 ], 'voxel-opacity': [ 0, 2 ], glossy: [ 0, 0 ], ...debugViews.views },
+					setView: ( value ) => {
+
+						debugViews.view = typeof value === 'string' ? value : null;
+						setOutput( ...( typeof value === 'string' ? [ 0, 0 ] : value ) );
+
+					},
+					freezeGI: ( value ) => {
+
+						// the bounces add nothing and the clipmap stays where it is
+
+						if ( value ) accumulation = giPass.continuousAccumulationFactor.value;
+
+						frozen = value;
+						giPass.continuousAccumulationFactor.value = value ? 0 : accumulation;
+						giPass.volume.center = value ? camera.position.clone() : null;
+
+						if ( ! value ) invalidateDirectLight();
+
+					},
+					resetHistory: () => {
+
+						giPass.needsUpdate = true;
+
+					}
+				} );
+
+				debugViews.attach( explainer );
 
 			}
 
@@ -337,11 +403,15 @@
 
 				if ( params === null ) return;
 
-				if ( giSun.update( params.hour ) ) invalidateDirectLight();
+				if ( giSun.update( params.hour ) && ! frozen ) invalidateDirectLight();
 
 				renderer.toneMappingExposure = params.exposure;
 
+				debugViews.before();
+
 				renderPipeline.render();
+
+				return debugViews.after();
 
 			}
 

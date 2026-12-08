@@ -1,0 +1,84 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "guide",
+	"warmup": 420,
+	"frames": 860,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"fov": 50,
+			"position": [
+				-5.6,
+				2.0,
+				0.6
+			],
+			"target": [
+				-3,
+				0,
+				-1
+			]
+		},
+		{
+			"frame": 80,
+			"shot": "A",
+			"fov": 50,
+			"position": [
+				-5.4,
+				1.1,
+				0.8
+			],
+			"target": [
+				-3,
+				0.9,
+				-1
+			],
+			"ease": "inOut"
+		},
+		{
+			"frame": 859,
+			"shot": "A",
+			"fov": 50,
+			"position": [
+				-1.4,
+				1.3,
+				0.5
+			],
+			"target": [
+				-3,
+				0.9,
+				-1
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon"
+		},
+		{
+			"frame": 300,
+			"state": "noon"
+		},
+		{
+			"frame": 480,
+			"state": "afternoon",
+			"exposure": 1.2,
+			"ease": "inOut"
+		}
+	],
+	"events": [
+		{
+			"frame": 0,
+			"pickPixel": [
+				0.5,
+				0.5
+			]
+		},
+		{
+			"frame": 625,
+			"view": "guide-shared"
+		}
+	]
+}

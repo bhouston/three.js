@@ -1,0 +1,38 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 30,
+	"frames": 242,
+	"camera": "A",
+	"sun": "noon",
+	"set": {
+		"voxelMode": "albedo",
+		"voxelLevel": 0
+	},
+	"events": [
+		{
+			"frame": 50,
+			"set": {
+				"voxelLevel": 1
+			}
+		},
+		{
+			"frame": 100,
+			"set": {
+				"voxelLevel": 2
+			}
+		},
+		{
+			"frame": 150,
+			"set": {
+				"voxelLevel": 3
+			}
+		},
+		{
+			"frame": 205,
+			"set": {
+				"voxelLevel": -1
+			}
+		}
+	]
+}

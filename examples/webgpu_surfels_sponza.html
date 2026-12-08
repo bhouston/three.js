@@ -56,6 +56,7 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIExplainer } from 'three/addons/lighting/GIExplainer.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
@@ -66,6 +67,7 @@
 			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelGICache.js';
 
 			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelGITrace.js';
+			import { createSurfelDebug, surfelDebugViews } from './jsm/lighting/surfels/SurfelGIDebug.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -113,7 +115,7 @@
 
 			const GUIDE_SHARE = 0.25;
 
-			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
+			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)', 'Direct' ];
 
 			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
 
@@ -122,9 +124,14 @@
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let giSun, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
+			let frozen = false, resetSurfels;
+
+			// The views of the explainer video, and the frames per step of the simulation while one slows it down
+
+			let debug, slow = 1;
 
 			const viewIndex = uniform( 0, 'uint' );
-			const giAmount = uniform( 1 );
+			const giAmount = uniform( 1 ), giCoverage = uniform( 1 );
 			const emissiveBounce = uniform( 1 );
 			const rayScale = uniform( 1 );
 
@@ -231,7 +238,25 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
-				renderer.setAnimationLoop( animate );
+				debug.pick = setupGIExplainer( {
+					renderer, camera, controls, giSun, render: animate,
+					setExposure: ( value ) => params.exposure = value,
+					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', coverage: 'Coverage', grid: 'Grid', surfels: 'Surfels', ...surfelDebugViews },
+					setView: ( value ) => {
+
+						const options = typeof value === 'string' ? { view: value } : value;
+
+						params.view = options.view;
+						params.sampling = options.sampling ?? 'Guided';
+						params.visibility = options.visibility ?? false;
+						slow = options.slow ?? 1;
+						setView();
+						debug.apply( options );
+
+					},
+					freezeGI: ( value ) => frozen = value,
+					resetHistory: resetSurfels
+				} ).pick;
 
 			}
 
@@ -594,7 +619,8 @@
 
 				gatherTexture.setResolutionScale( 1 / 2 );
 
-				const upsampled = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) ).sample( screenUV );
+				const upsampleTexture = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) );
+				const upsampled = upsampleTexture.sample( screenUV );
 
 				// The G-buffer and the gather that the simulation reads are those of the previous frame
 
@@ -852,6 +878,8 @@
 
 				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
 
+				resetSurfels = () => renderer.compute( reset );
+
 				simulate = () => {
 
 					updateLights();
@@ -897,7 +925,9 @@
 
 					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
 
-					if ( frameCount > 0 && spawn.count > 0 ) {
+					const simulated = frameCount > 0 && spawn.count > 0 && ! frozen && frameCount % slow === 0;
+
+					if ( simulated ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;
@@ -933,6 +963,8 @@
 						renderer.compute( dispatchSurfels );
 
 					}
+
+					debug.update( simulated );
 
 					renderPipeline.render();
 
@@ -974,10 +1006,10 @@
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
 				// Sponza uses the surfel result even where coverage is still building.
-				const amount = giAmount;
+				const amount = giCoverage;
 
 				const beauty = pass( scene, camera );
-				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );
+				const indirect = upsampled.rgb.mul( occlusion ).mul( giAmount );
 
 				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
@@ -1003,6 +1035,10 @@
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
 
+				debug = createSurfelDebug( { renderer, renderPipeline, scene, camera, surfelMesh, capacity: CAPACITY, geometryAttribute, geometryRead, lightRead, gridRead, coordinates,
+					frame, boostFrames, boostRays, guideTarget, gridCenter, tileSize, lowSize, spawnCoverage: SPAWN_COVERAGE,
+					beauty, gatherTexture, upsampleTexture, lowDepthTexture, coverageTexture, prePassDepth, prePassNormal: prePass.getTextureNode(), worldPosition, traceDepth } );
+
 			}
 
 			function setView() {
@@ -1010,7 +1046,8 @@
 				const debugView = params.view === 'Coverage' || params.view === 'Grid';
 
 				viewIndex.value = views.indexOf( params.view );
-				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				giAmount.value = params.view === 'Beauty (no GI)' || params.view === 'Direct' ? 0 : 1;
+				giCoverage.value = params.view === 'Beauty (no GI)' ? 0 : 1;
 				surfelMesh.visible = params.view === 'Surfels';
 				renderer.toneMapping = debugView ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
@@ -1038,11 +1075,13 @@
 
 				// the number of surfels in use, read back now and then
 
+				let readback;
+
 				if ( frameCount % 30 === 0 ) {
 
 					// Convert the accumulated fixed-point ray requests into a budget scale.
 
-					renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
+					readback = renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
 
 						const counters = new Int32Array( buffer );
 
@@ -1055,6 +1094,10 @@
 					status.textContent = `${ alive.toLocaleString() } of ${ CAPACITY.toLocaleString() } surfels`;
 
 				}
+
+				const picking = debug.pending();
+
+				return picking === undefined ? readback : Promise.all( [ readback, picking ] );
 
 			}
 

@@ -62,7 +62,7 @@
 			// the light map casts this many rays per texel, some of them every frame
 
 			const LIGHT_MAP_SIZE = 1024;
-			const LIGHT_MAP_RAYS = 2048;
+			const LIGHT_MAP_RAYS = 1024;
 
 			let camera, scene, renderer, controls;
 			let pendingBake = null;
@@ -357,6 +357,12 @@
 				const stitchedTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false } );
 				const filledTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } );
 
+				// Behind the loading screen no frame reaches the screen, so nothing paces the bake: a
+				// one texel readback waits for the GPU to finish each sample before the next one starts
+
+				const syncTarget = new THREE.RenderTarget( 1, 1 );
+				let gpuBusy = false;
+
 				let radiosity, lightMapper;
 
 				function setLightMap( map ) {
@@ -396,8 +402,16 @@
 
 					updateLightMap = () => {
 
+						if ( gpuBusy ) return;
+
 						lightMapper.update();
 						rays += radiosity.rays;
+
+						gpuBusy = true;
+						renderer.setRenderTarget( syncTarget );
+						renderer.clear();
+						renderer.setRenderTarget( null );
+						renderer.readRenderTargetPixelsAsync( syncTarget, 0, 0, 1, 1 ).then( () => gpuBusy = false );
 
 						status.textContent = `Baking the light map: ${ rays } / ${ LIGHT_MAP_RAYS } rays per texel`;
 

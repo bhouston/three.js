@@ -237,7 +237,7 @@
 				room.traverse( ( object ) => object.receiveIndirectDiffuse = 'lightmap' );
 
 				// Emissive light panel, ray radiosity bakes its direct light with soft shadows. It casts
-				// light by default but receives none, so it takes no light map space
+				// light by default but receives no light map, so it takes no light map space
 				const lightPanel = new THREE.Mesh( new THREE.PlaneGeometry( 2, 2 ), new THREE.MeshStandardNodeMaterial( { color: 0x000000, emissive: 0xffffff, emissiveIntensity: 20 } ) );
 				lightPanel.rotation.x = Math.PI / 2;
 				lightPanel.position.y = 4.99;

@@ -40,7 +40,7 @@ function cacheKey( shot, mode ) {
 	const hash = crypto.createHash( 'sha256' );
 	// keyed on the base of the branch, not HEAD, so a commit keeps the clips; the other methods' sources are left out
 	const base = git( 'merge-base', 'HEAD', 'bhouston/realtime-gi-3' ).trim();
-	const own = { surfels: 'surfels/**', panels: 'PanelGI*', vxgi: 'vxgi/**' };
+	const own = { surfels: 'surfels/**', cards: 'Card*', vxgi: 'vxgi/**' };
 	const others = Object.keys( own ).filter( ( name ) => ! shot.page.includes( name ) ).map( ( name ) => `:(exclude,glob)examples/jsm/lighting/${ own[ name ] }` );
 	const paths = [ '--', 'src', 'examples/jsm', `examples/${ shot.page }.html`, ...others ];
 	const files = [ ...new Set( ( git( 'diff', '--name-only', base, ...paths ) + '\n' + git( 'ls-files', '-o', '--exclude-standard', ...paths ) ).split( '\n' ).filter( Boolean ) ) ];

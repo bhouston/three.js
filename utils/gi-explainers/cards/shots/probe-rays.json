@@ -1,5 +1,5 @@
 {
-	"page": "webgpu_panels_sponza",
+	"page": "webgpu_cards_sponza",
 	"view": "probe-rays",
 	"warmup": 300,
 	"frames": 510,

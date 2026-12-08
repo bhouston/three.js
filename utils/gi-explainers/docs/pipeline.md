@@ -13,7 +13,7 @@ Run them in `utils/gi-explainers/`.
 | `node tools/build.js <video> [--draft] [--force]` | Voiceover, stale clips, edit and render. Writes `<video>/out/draft.mp4` (960×540) or `final.mp4` (1920×1080). |
 | `node tools/capture.js <video>/shots/<clip>.json [--draft] [--force]` | One clip, to `<video>/clips/<draft\|final>/<clip>.mp4`. |
 | `node tools/still.js <page> [--shot A] [--sun noon\|el,az] [--view final] [--camera '<json>'] [--frames 120] [--draft] [--out file.png]` | One frame as a PNG, to look at a pose, a sun or a debug view. Default output: `stills/`. |
-| `node tools/vo.js <video>` | Scratch voiceover of the changed segments, and `audio/durations.json`. |
+| `node tools/vo.js <video>` | Voiceover of the changed segments, and `audio/durations.json`. ElevenLabs when `ELEVENLABS_API_KEY` is set, in the environment or in `.env` of the output root, and a scratch voice from macOS `say` otherwise. |
 | `node tools/edit.js <video> [--draft]` | Only writes the HyperFrames project, `<video>/edit/<draft\|final>/`. |
 | `npx hyperframes check <project>` / `snapshot <project> --at 3,7.5` / `preview <project>` | Lint, stills and the Studio preview of a generated project. |
 
@@ -25,8 +25,8 @@ The pages are served by the three.js dev server, started in the root of the work
 
 ### What is cached
 
-- A clip is captured again when its shot JSON, the resolution, or a source it loads changed: any file below `src/`, `examples/jsm/` or the page itself that differs from the base of the branch (`realtime-gi-3`). The sources of the other two methods (`lighting/surfels/`, `lighting/PanelGI*`, `lighting/vxgi/`) are left out, and a commit changes nothing. Editing a shared file such as `GIExplainer.js` or `GIScenes.js` still invalidates every clip of all three videos: do not, unless there is no other way.
-- A voiceover is generated again when the text, voice or rate of its segment changed. To use a recording, replace `audio/<segment>.wav` and leave `<segment>.key`.
+- A clip is captured again when its shot JSON, the resolution, or a source it loads changed: any file below `src/`, `examples/jsm/` or the page itself that differs from the base of the branch (`realtime-gi-3`). The sources of the other two methods (`lighting/surfels/`, `lighting/CardGI*`, `lighting/vxgi/`) are left out, and a commit changes nothing. Editing a shared file such as `GIExplainer.js` or `GIScenes.js` still invalidates every clip of all three videos: do not, unless there is no other way.
+- A voiceover is generated again when the text or the voice of its segment changed. To use a recording, replace `audio/<segment>.wav` and leave `<segment>.key`.
 - The render runs again when the generated project, a clip or a voiceover changed.
 
 ### The GPU lock
@@ -74,7 +74,7 @@ Azimuth is clockwise from north, and north is +X in Sponza, the direction shot A
 
 ### Adding a debug view
 
-1. Make the page able to show it. In the surfel and panel pages add a name to `views`, an entry to `outputs` (selected by `viewIndex`), or handle the name in `setView()`. In the VXGI page extend `updatePostprocessing()`.
+1. Make the page able to show it. In the surfel and card pages add a name to `views`, an entry to `outputs` (selected by `viewIndex`), or handle the name in `setView()`. In the VXGI page extend `updatePostprocessing()`.
 2. Register its id in the `views` map of the `setupGIExplainer( { … } )` call at the end of `init()`: `{ 'my-view': <the value setView() takes> }`.
 3. Check it: `node tools/still.js webgpu_surfels_sponza --view my-view --draft`.
 
@@ -124,11 +124,13 @@ An anchor is a named 3D point whose screen position is written per frame, so a c
 {
 	"title": "Pipeline sample",
 	"voice": "Samantha",
+	"voiceId": "JBFqnCBsd6RMkjVDRZzb",
 	"rate": 185,
 	"segments": [
 		{
 			"id": "surfels",
 			"beat": 1,
+			"section": "Three methods",
 			"text": "Surfels cache light on small discs in world space.",
 			"pad": 0.4,
 			"visuals": [
@@ -144,19 +146,21 @@ An anchor is a named 3D point whose screen position is written per frame, so a c
 
 A segment is one stretch of voiceover. `id` names its audio file and prefixes the ids of its elements, `beat` is the number of the arc beat in overview.md. The segment lasts as long as its audio plus `pad` (0.4 s by default), or `duration` if that is longer (a segment without `text` needs one). Segments follow each other; nothing else sets the timing.
 
+`voiceId` is the ElevenLabs voice (George by default) and `speed` the tempo its audio is played at (1 by default), with the pitch kept; `voice` and `rate` are those of `say`. The first segment must hold a `title`. A segment with a `section` starts a section of the agenda: a card that lists all the sections, with the earlier ones grey and this one marked, is shown for 2.5 s before it. `brand` (`ben3d.ca` by default) is the mark in the bottom right corner of the whole video.
+
 Every visual starts at `at` seconds into the segment (0 by default) or at `atWord`, the estimated time of a word of the text, and lasts `duration` or to the end of the segment.
 
 | `type` | Fields | Is |
 | --- | --- | --- |
-| `clip` | `clip`, `in` (seconds into the clip) | a captured clip, full frame. A clip shorter than its slot goes black, and the tool warns |
+| `clip` | `clip`, `in`, `out` (seconds into the clip) | a captured clip, full frame, from `in` to `out` or its end. A clip shown in two parts has an `out` on the first that is the `in` of the second. A slot longer than that plays it slower, down to 0.7 of its speed; past that it goes black, and the tool warns |
 | `wipe` | `left`, `right`, `labels`, `from`, `to` (0..1), `in` | two clips of one shot and a line that moves from `from` to `to` |
 | `diagram` | `name` | `diagrams/<name>.html`, full frame |
-| `title` | `text`, `sub` | a full-frame card |
-| `section` | `text` | the beat number and a section name, top left |
+| `title` | `text`, `sub`, `kicker` | a full-frame card: a small line, the title and a line below it |
+| `section` | `text` | the number of the section of the agenda and the name of a topic, top left |
 | `label` | `text`, `sub` | a lower third |
 | `callout` | `text`, and `anchor` (follows the sidecar of the segment's clip, or of `clip`) or `point` (`[ x, y ]` in 0..1) | a ring, a leader and a note |
 
-Captions are made from `text`: lines of about 46 characters, one at a time, timed by their share of the characters. `say` gives no word timings, so `atWord` and the captions are estimates that are good to a few tenths of a second.
+Captions are made from `text`: lines of about 46 characters, one at a time, timed by their share of the characters. The voiceover comes without word timings, so `atWord` and the captions are estimates that are good to a few tenths of a second.
 
 ## HyperFrames conventions
 
@@ -186,7 +190,7 @@ Frames per second of wall time while recording, on the M3 MacBook Air, measured 
 | Page | 960×540 | 1920×1080 |
 | --- | --- | --- |
 | `webgpu_surfels_sponza` | 22 | 7.4 |
-| `webgpu_panels_sponza` | 17 to 19 | 6.5 |
+| `webgpu_cards_sponza` | 17 to 19 | 6.5 |
 | `webgpu_vxgi_sponza` | 21 | 6.1 |
 
 The render of the edit is quick next to the capture: about 13 s for the 21 s sample as a draft.
@@ -197,10 +201,10 @@ The render of the edit is quick next to the capture: about 13 s for the 21 s sam
 - **Manual stepping.** `renderer.compute()` and `render()` restart the internal animation loop, which would advance `nodeFrame.frameId` on its own. `GIExplainer.js` disables it and advances the node frame itself. A page that reads the wall clock or `Math.random()` on the JS side must take its time from the argument of its `animate( timestamp )` instead.
 - **Sponza and three-mesh-bvh load from the network** (GitHub and jsDelivr). Chrome's cache in `.chrome-profile` keeps them after the first load.
 - **Shots C and E are dark** at the exposure of `noon`: they are the indirectly lit places. Raise `exposure` in a sun keyframe to look into them.
-- **Shot D** has the camera outside the building. The VXGI clipmap and the surfel grid are centered on the camera, so their fine levels are not where the atrium is, and what the cut exposes outside the atrium is black in the surfel and panel pages.
+- **Shot D** has the camera outside the building. The VXGI clipmap and the surfel grid are centered on the camera, so their fine levels are not where the atrium is, and what the cut exposes outside the atrium is black in the surfel and card pages.
 - **`direct`** is the sun alone: the GI is replaced by black, not by the environment. `no-gi` is the page's own "Beauty (no GI)", lit by the environment map.
-- **`freezeGI` differs by method.** Surfels stop all their passes. Panels stop the atlas updates and keep tracing the screen probes against it. VXGI stops the accumulation and pins the clipmap; the direct light is injected again when it is released.
-- **`resetHistory()` differs by method.** Surfels start from an empty pool and take a second or two. Panels clear the atlas and fill it again in well under a second. VXGI voxelizes again and has its first bounce at once, so only the further bounces build up: the change is small.
+- **`freezeGI` differs by method.** Surfels stop all their passes. Cards stop the atlas updates and keep tracing the screen probes against it. VXGI stops the accumulation and pins the clipmap; the direct light is injected again when it is released.
+- **`resetHistory()` differs by method.** Surfels start from an empty pool and take a second or two. Cards clear the atlas and fill it again in well under a second. VXGI voxelizes again and has its first bounce at once, so only the further bounces build up: the change is small.
 - **Exposure** belongs to the sun state. A sun keyframe between `noon` and `sky` also blends the exposure from 0.6 to 25.
 - **Renders are quiet about a missing clip.** If a clip was never captured the edit shows black: run `build.js`, not `edit.js` and `hyperframes render` by hand.
 - **Never commit** `build/`, `node_modules/` or anything from the output root.

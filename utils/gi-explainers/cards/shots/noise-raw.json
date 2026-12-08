@@ -1,6 +1,6 @@
 {
-	"page": "webgpu_panels_sponza",
-	"view": "irradiance",
+	"page": "webgpu_cards_sponza",
+	"view": "raw-gather",
 	"warmup": 300,
 	"frames": 420,
 	"camera": {

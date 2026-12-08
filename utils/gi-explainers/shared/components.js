@@ -16,9 +16,9 @@ function fade( tweens, selector, start, duration, from = '' ) {
 
 }
 
-export function clip( { id, src, start, duration, mediaStart = 0, z = 1 } ) {
+export function clip( { id, src, start, duration, mediaStart = 0, rate = 1, z = 1 } ) {
 
-	return `<video id="${ id }" class="clip" src="${ src }" data-start="${ number( start ) }" data-duration="${ number( duration ) }" data-media-start="${ number( mediaStart ) }" data-track-index="${ z }" style="z-index: ${ z }" muted playsinline></video>`;
+	return `<video id="${ id }" class="clip" src="${ src }" data-start="${ number( start ) }" data-duration="${ number( duration ) }" data-media-start="${ number( mediaStart ) }" data-playback-rate="${ number( rate ) }" data-track-index="${ z }" style="z-index: ${ z }" muted playsinline></video>`;
 
 }
 
@@ -28,22 +28,39 @@ export function audio( { id, src, start, duration } ) {
 
 }
 
-// A full-frame card with a title and a line below it.
-export function title( { id, text, sub = '', start, duration }, tweens ) {
+// A full-frame card with a title, a small line above it and a line below it.
+export function title( { id, text, kicker = 'three.js · real-time global illumination', sub = '', start, duration }, tweens ) {
 
-	fade( tweens, `#${ id } h1`, start, duration, ', y: 24 * s' );
-	fade( tweens, `#${ id } p`, start + 0.15, duration - 0.15 );
+	fade( tweens, `#${ id } .card-box`, start, duration, ', x: -24 * s' );
 
-	return `<div ${ timing( id, start, duration, 9 ) }><div class="overlay title"><h1>${ escape( text ) }</h1><p>${ escape( sub ) }</p></div></div>`;
+	return `<div ${ timing( id, start, duration, 9 ) }><div class="overlay card"><div class="card-box title"><h4>${ escape( kicker ) }</h4><h1>${ escape( text ) }</h1><p>${ escape( sub ) }</p></div></div></div>`;
 
 }
 
-// The number of the beat and the name of the section, at the top left.
-export function section( { id, beat, text, start, duration }, tweens ) {
+// A full-frame card with the sections of the video: those before `current` are grey and `current` is marked.
+export function agenda( { id, sections, current, start, duration }, tweens ) {
+
+	fade( tweens, `#${ id } .card-box`, start, duration, ', x: -24 * s' );
+
+	const rows = sections.map( ( text, i ) => `<li${ i < current ? ' class="done"' : i === current ? ' class="now"' : '' }><b>${ i + 1 }</b>${ escape( text ) }</li>` ).join( '' );
+
+	return `<div ${ timing( id, start, duration, 9 ) }><div class="overlay card"><ol class="card-box agenda">${ rows }</ol></div></div>`;
+
+}
+
+// The mark in the bottom right corner, for the whole video.
+export function brand( { text, duration } ) {
+
+	return `<div ${ timing( 'brand', 0, duration, 14 ) }><div class="brand">${ escape( text ) }</div></div>`;
+
+}
+
+// The number of the section of the agenda and the name of the topic, at the top left.
+export function section( { id, number, text, start, duration }, tweens ) {
 
 	fade( tweens, `#${ id } .section-box`, start, duration, ', x: -24 * s' );
 
-	return `<div ${ timing( id, start, duration, 11 ) }><div class="section-box"><b>${ escape( beat ) }</b>${ escape( text ) }</div></div>`;
+	return `<div ${ timing( id, start, duration, 11 ) }><div class="section-box">${ number ? `<b>${ number }</b>` : '' }${ escape( text ) }</div></div>`;
 
 }
 
@@ -78,7 +95,7 @@ export function callout( { id, text, start, duration, positions, width, height }
 }
 
 // Two clips of the same shot with a line that moves between them: `left` shows left of the line.
-export function wipe( { id, left, right, labels = [], start, duration, mediaStart = 0, from = 0.15, to = 0.85, width }, tweens ) {
+export function wipe( { id, left, right, labels = [], start, duration, mediaStart = 0, rate = 1, from = 0.15, to = 0.85, width }, tweens ) {
 
 	const inset = ( split ) => `inset( 0 ${ number( ( 1 - split ) * 100 ) }% 0 0 )`;
 	const time = number( duration - 0.6 );
@@ -87,8 +104,8 @@ export function wipe( { id, left, right, labels = [], start, duration, mediaStar
 	tweens.push( `tl.fromTo( '#${ id }-line', { x: ${ number( from * width ) } }, { x: ${ number( to * width ) }, duration: ${ time }, ease: 'power1.inOut' }, ${ number( start + 0.3 ) } );` );
 
 	return [
-		clip( { id: `${ id }-right`, src: right, start, duration, mediaStart, z: 2 } ),
-		`<div id="${ id }-top" class="wipe-top" style="z-index: 3; clip-path: ${ inset( from ) }">${ clip( { id: `${ id }-left`, src: left, start, duration, mediaStart, z: 3 } ) }</div>`,
+		clip( { id: `${ id }-right`, src: right, start, duration, mediaStart, rate, z: 2 } ),
+		`<div id="${ id }-top" class="wipe-top" style="z-index: 3; clip-path: ${ inset( from ) }">${ clip( { id: `${ id }-left`, src: left, start, duration, mediaStart, rate, z: 3 } ) }</div>`,
 		`<div ${ timing( `${ id }-ui`, start, duration, 10 ) }><div id="${ id }-line" class="wipe-line"></div>`,
 		`<div class="wipe-tag left">${ escape( labels[ 0 ] ?? '' ) }</div><div class="wipe-tag right">${ escape( labels[ 1 ] ?? '' ) }</div></div>`
 	].join( '\n' );

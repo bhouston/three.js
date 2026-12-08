@@ -1,6 +1,8 @@
 {
-	"title": "Panels: real-time GI in three.js",
+	"title": "Cards: real-time GI in three.js",
 	"voice": "Samantha",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
 	"rate": 185,
 	"segments": [
 		{
@@ -10,15 +12,15 @@
 			"visuals": [
 				{
 					"type": "title",
-					"text": "Panels",
-					"sub": "Real-time global illumination in three.js: a surface cache"
+					"text": "Cards",
+					"sub": "A surface cache, after Lumen"
 				}
 			]
 		},
 		{
 			"id": "open",
 			"beat": 1,
-			"text": "This is Sponza in three.js, under a sun that moves. Everything the sun misses is lit by light bouncing off the other surfaces, computed live. The method is a surface cache made of panels, after Lumen in Unreal Engine 5.",
+			"text": "This is Sponza in three.js, under a sun that moves. Everything the sun misses is lit by light bouncing off the other surfaces, computed live. The method is a surface cache made of cards, after Lumen in Unreal Engine 5.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -26,8 +28,8 @@
 				},
 				{
 					"type": "label",
-					"text": "Panel global illumination",
-					"sub": "webgpu_panels_sponza",
+					"text": "Card global illumination",
+					"sub": "webgpu_cards_sponza",
 					"at": 0.4,
 					"duration": 5
 				}
@@ -36,6 +38,7 @@
 		{
 			"id": "problem",
 			"beat": 2,
+			"section": "The problem",
 			"text": "With direct light alone, whatever the sun cannot see is black. To fill it in, a ray that leaves a surface must learn how bright the thing it hits is, even when that thing is off screen. So the light leaving every surface is cached.",
 			"visuals": [
 				{
@@ -44,7 +47,7 @@
 					"right": "problem-final",
 					"labels": [
 						"Direct light only",
-						"With panels"
+						"With cards"
 					],
 					"from": 0.72,
 					"to": 0.28
@@ -52,13 +55,14 @@
 			]
 		},
 		{
-			"id": "panels",
+			"id": "cards",
 			"beat": 3,
-			"text": "The cache is built from the triangles. Each triangle faces one of six axis directions, whichever its normal is closest to. Triangles that face the same way and share a corner are joined into a panel. Where two of them would overlap when flattened along that axis, the panel is split. Sponza makes about twelve thousand panels.",
+			"section": "Cards and the atlas",
+			"text": "The cache is built from the triangles. Each triangle faces one of six axis directions, whichever its normal is closest to. Triangles that face the same way and share a corner are joined into a card. Where two of them would overlap when flattened along that axis, the card is split. Sponza makes about twelve thousand cards.",
 			"visuals": [
 				{
 					"type": "clip",
-					"clip": "panels"
+					"clip": "cards"
 				},
 				{
 					"type": "diagram",
@@ -68,7 +72,7 @@
 				},
 				{
 					"type": "section",
-					"text": "Triangles to panels",
+					"text": "Triangles to cards",
 					"duration": 3
 				},
 				{
@@ -93,8 +97,8 @@
 				},
 				{
 					"type": "label",
-					"text": "12,248 panels",
-					"sub": "one colour per panel, one checker square per texel",
+					"text": "12,248 cards",
+					"sub": "one colour per card, one checker square per texel",
 					"atWord": "Sponza makes"
 				}
 			]
@@ -102,7 +106,7 @@
 		{
 			"id": "atlas",
 			"beat": 3,
-			"text": "Each panel is flattened along its axis and packed on shelves into one atlas, at twenty centimetres per texel. A conservative rasterization fills every texel a triangle touches, so the borders have no holes. Each texel stores a position, a normal, an albedo and an emission. That is the whole scene: 360 thousand texels, in a texture 1024 wide.",
+			"text": "Each card is flattened along its axis and packed on shelves into one atlas, at twenty centimetres per texel. A conservative rasterization fills every texel a triangle touches, so the borders have no holes. Each texel stores a position, a normal, an albedo and an emission. That is the whole scene: 360 thousand texels, in a texture 1024 wide.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -115,7 +119,7 @@
 				},
 				{
 					"type": "tag",
-					"text": "one colour per panel",
+					"text": "one colour per card",
 					"point": [
 						0.045,
 						0.46
@@ -154,6 +158,7 @@
 		{
 			"id": "rays",
 			"beat": 4,
+			"section": "Lighting the atlas",
 			"text": "Now light it. A texel takes the sun through one shadow ray. Then it traces four rays over its hemisphere, cosine weighted. Here is the trick. The ray tracing structure carries the atlas coordinates of every vertex. So a hit is never shaded. The ray just reads the radiance stored in the texel it landed on.",
 			"visuals": [
 				{
@@ -275,6 +280,7 @@
 		{
 			"id": "gather",
 			"beat": 5,
+			"section": "Screen probes",
 			"text": "Read straight onto the screen, the atlas shows its twenty centimetre texels as blocks and streaks. So the screen gets a final gather of its own.",
 			"visuals": [
 				{
@@ -351,6 +357,7 @@
 		{
 			"id": "jitter",
 			"beat": 7,
+			"section": "Noise",
 			"text": "That leaves noise. Three things remove it. The gather runs at half resolution, and its grid of probes shifts every frame.",
 			"visuals": [
 				{
@@ -385,6 +392,7 @@
 		{
 			"id": "edit",
 			"beat": 8,
+			"section": "Dynamics",
 			"text": "Edit the scene, say repaint a drape, and only the charts that changed start from nothing. Every other texel keeps its light. The rebuild itself runs on the CPU, though, and for Sponza it stalls for several seconds.",
 			"visuals": [
 				{
@@ -442,6 +450,7 @@
 		{
 			"id": "fail",
 			"beat": 9,
+			"section": "Where it breaks",
 			"text": "Where it breaks. Detail smaller than a twenty centimetre texel is averaged away, and errors are largest along edges and contacts. Two bands of harmonics blur direction: in a test room the final gather delivered 87 percent of the true first bounce, where the atlas alone gave 97. Against a path tracer the picture stayed about a fifth too dark, and a bigger budget did not fix it. And it is diffuse only.",
 			"visuals": [
 				{
@@ -485,7 +494,7 @@
 		{
 			"id": "close",
 			"beat": 10,
-			"text": "Panels: the scene flattened into an atlas, lit a few texels at a time, and gathered by probes on the screen.",
+			"text": "Cards: the scene flattened into an atlas, lit a few texels at a time, and gathered by probes on the screen.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -493,7 +502,7 @@
 				},
 				{
 					"type": "label",
-					"text": "webgpu_panels_sponza",
+					"text": "webgpu_cards_sponza",
 					"sub": "github.com/bhouston/three.js/pull/267",
 					"at": 0.4
 				}

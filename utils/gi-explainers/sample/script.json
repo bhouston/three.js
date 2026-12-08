@@ -1,6 +1,8 @@
 {
 	"title": "GI explainers: pipeline sample",
 	"voice": "Samantha",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
 	"rate": 185,
 	"segments": [
 		{
@@ -11,13 +13,14 @@
 				{
 					"type": "title",
 					"text": "Real-time GI in three.js",
-					"sub": "Pipeline sample: surfels, panels, voxels"
+					"sub": "Pipeline sample: surfels, cards, voxels"
 				}
 			]
 		},
 		{
 			"id": "surfels",
 			"beat": 1,
+			"section": "Three methods",
 			"text": "Surfels cache light on small discs in world space.",
 			"visuals": [
 				{
@@ -44,18 +47,18 @@
 			]
 		},
 		{
-			"id": "panels",
+			"id": "cards",
 			"beat": 1,
-			"text": "Panels cache light in a texture atlas.",
+			"text": "Cards cache light in a texture atlas.",
 			"visuals": [
 				{
 					"type": "clip",
-					"clip": "panels-sun"
+					"clip": "cards-sun"
 				},
 				{
 					"type": "label",
-					"text": "Panels",
-					"sub": "webgpu_panels_sponza",
+					"text": "Cards",
+					"sub": "webgpu_cards_sponza",
 					"at": 0.3
 				}
 			]
@@ -80,6 +83,7 @@
 		{
 			"id": "converge",
 			"beat": 8,
+			"section": "Dynamics",
 			"text": "From an empty cache, the surfels converge within seconds.",
 			"pad": 0.8,
 			"visuals": [

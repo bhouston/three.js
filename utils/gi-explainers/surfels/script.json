@@ -1,8 +1,22 @@
 {
 	"title": "Surfel GI in three.js",
 	"voice": "Samantha",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
 	"rate": 185,
 	"segments": [
+		{
+			"id": "title",
+			"beat": 1,
+			"duration": 3,
+			"visuals": [
+				{
+					"type": "title",
+					"text": "Surfels",
+					"sub": "Light cached on discs in world space"
+				}
+			]
+		},
 		{
 			"id": "open",
 			"beat": 1,
@@ -24,6 +38,7 @@
 		{
 			"id": "problem",
 			"beat": 2,
+			"section": "The problem",
 			"text": "With direct light alone, everything the sun misses is black. The light that should fill it comes off surfaces that may be off screen, so it has to be cached in the world. A surfel is that cache: a small disc on a surface, that remembers the light arriving there.",
 			"visuals": [
 				{
@@ -46,6 +61,7 @@
 				{
 					"type": "clip",
 					"clip": "discs",
+					"out": 7.2,
 					"at": 7.2
 				},
 				{
@@ -59,6 +75,7 @@
 		{
 			"id": "pool",
 			"beat": 3,
+			"section": "The surfel pool",
 			"text": "A fixed pool holds a hundred and thirty-one thousand of them. Nothing is baked. Discs are placed while you look, and they are larger far from the camera.",
 			"visuals": [
 				{
@@ -220,6 +237,7 @@
 		{
 			"id": "rays",
 			"beat": 4,
+			"section": "Tracing rays",
 			"text": "Now the light. Each frame traces about thirty-three thousand rays from the surfels, against a BVH of the triangles. Where a ray hits, the point is lit by the sun through a shadow ray, by its own emission, and by the surfels around it. Those hold the last frame's bounce, so every frame adds a bounce. A ray that misses reads the sky.",
 			"visuals": [
 				{
@@ -339,7 +357,8 @@
 			"visuals": [
 				{
 					"type": "clip",
-					"clip": "guide"
+					"clip": "guide",
+					"out": 20.5
 				},
 				{
 					"type": "section",
@@ -425,6 +444,7 @@
 		{
 			"id": "accumulate",
 			"beat": 6,
+			"section": "Accumulation",
 			"text": "A frame of rays is still noisy. For its first two hundred and fifty-six frames a surfel takes the plain average. After that it keeps two means. The short one follows the samples. The long one is what you see. It barely moves, until the short mean stays away from it by more than the noise. Then it catches up. Here the sun moves.",
 			"pad": 2.2,
 			"visuals": [
@@ -534,6 +554,7 @@
 		{
 			"id": "resolve",
 			"beat": 7,
+			"section": "To the screen",
 			"text": "On screen, each pixel gathers the surfels of its grid cell, weighted by distance, normal and plane. That runs at half resolution. A joint bilateral upsample restores the edges from the full resolution depth, and ambient occlusion adds contact detail below the size of a surfel. There is no temporal filter on screen in this example. The history lives in the surfels.",
 			"visuals": [
 				{
@@ -569,6 +590,7 @@
 		{
 			"id": "dynamics",
 			"beat": 8,
+			"section": "Dynamics",
 			"text": "Move the sun, and the direct light moves at once. The bounce follows a little later, as the long means catch up. That lag is the price of a stable image.",
 			"pad": 3,
 			"visuals": [
@@ -613,6 +635,7 @@
 		{
 			"id": "breaks",
 			"beat": 9,
+			"section": "Where it breaks",
 			"text": "Where it breaks. Changes of light arrive late. Detail smaller than a disc is lost, and discs can show as blotches. Without visibility, light leaks through thin surfaces. And it runs dark: in a test room it settled near eighty percent of the light of a path traced reference.",
 			"pad": 0.8,
 			"visuals": [

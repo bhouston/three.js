@@ -7,6 +7,9 @@ import { fileURLToPath } from 'url';
 import * as components from '../shared/components.js';
 import { out, parseArgs, root, sizes } from './lib.js';
 
+const AGENDA = 2.5; // seconds an agenda card is shown
+const SLOWEST = 0.7; // the lowest speed a clip is played at to fill its slot
+
 // Breaks a voiceover into caption lines and spreads the time over them by their length.
 function captionLines( text, start, duration ) {
 
@@ -57,12 +60,25 @@ export function edit( video, draft = false ) {
 	const clipSource = ( name ) => `clips/${ name }.mp4`;
 	const clipLength = ( name ) => JSON.parse( fs.readFileSync( path.join( source, 'shots', name + '.json' ), 'utf8' ) ).frames / 30;
 
+	if ( ! script.segments[ 0 ].visuals?.some( ( visual ) => visual.type === 'title' ) ) throw new Error( `${ video }: the first segment has no title card.` );
+
+	// the agenda is the segments that start a section, and each of them is preceded by a card of it
+
+	const sections = script.segments.filter( ( segment ) => segment.section !== undefined ).map( ( segment ) => segment.section );
 	const html = [], tweens = [], diagrams = new Set();
-	let time = 0;
+	let time = 0, current = - 1;
 
 	for ( const segment of script.segments ) {
 
 		const { id, text = '', visuals = [] } = segment;
+
+		if ( segment.section !== undefined ) {
+
+			html.push( components.agenda( { id: `${ id }-agenda`, sections, current: ++ current, start: time, duration: AGENDA }, tweens ) );
+			time += AGENDA;
+
+		}
+
 		const spoken = durations[ id ] ?? 0, length = Math.max( segment.duration ?? 0, spoken + ( segment.pad ?? 0.4 ) );
 
 		html.push( `\n<!-- ${ id }: beat ${ segment.beat }, ${ time.toFixed( 2 ) } to ${ ( time + length ).toFixed( 2 ) } -->` );
@@ -92,16 +108,22 @@ export function edit( video, draft = false ) {
 			const start = time + at, vid = `${ id }-${ visual.type }${ i }`;
 			let duration = visual.duration ?? length - at;
 
-			// a clip shows its frames from `in` on and cannot last longer than it has frames
+			// a clip shows its frames from `in` to `out`, or to its end. A slot longer than that plays them slower, down to SLOWEST
+
+			let rate = 1;
 
 			const footage = ( name ) => {
 
-				const available = clipLength( name ) - ( visual.in ?? 0 );
+				const from = visual.in ?? 0, to = Math.min( clipLength( name ), visual.out ?? Infinity );
 
-				if ( duration > available + 1e-3 ) {
+				rate = Math.min( 1, ( to - from ) / duration );
 
-					console.warn( `${ video }/${ id }: the clip ${ name } is ${ ( duration - available ).toFixed( 2 ) } s shorter than its slot, which goes black.` );
-					duration = available;
+				if ( rate < SLOWEST ) {
+
+					// ponytail: slowing repeats frames. Capture the shot longer if a slot is this far off
+					console.warn( `${ video }/${ id }: the clip ${ name } is ${ ( duration - ( to - from ) / SLOWEST ).toFixed( 2 ) } s shorter than its slot even at ${ SLOWEST } of its speed, which goes black.` );
+					rate = SLOWEST;
+					duration = ( to - from ) / rate;
 
 				}
 
@@ -111,11 +133,11 @@ export function edit( video, draft = false ) {
 
 			if ( visual.type === 'clip' ) {
 
-				html.push( components.clip( { id: vid, src: footage( visual.clip ), start, duration, mediaStart: visual.in } ) );
+				html.push( components.clip( { id: vid, src: footage( visual.clip ), start, duration, mediaStart: visual.in, rate } ) );
 
 			} else if ( visual.type === 'wipe' ) {
 
-				html.push( components.wipe( { ...visual, id: vid, left: footage( visual.left ), right: footage( visual.right ), start, duration, mediaStart: visual.in, width }, tweens ) );
+				html.push( components.wipe( { ...visual, id: vid, left: footage( visual.left ), right: footage( visual.right ), start, duration, mediaStart: visual.in, rate, width }, tweens ) );
 
 			} else if ( visual.type === 'diagram' ) {
 
@@ -132,9 +154,10 @@ export function edit( video, draft = false ) {
 
 					const on = visuals.find( ( other ) => other.type === 'clip' && ( visual.clip === undefined || other.clip === visual.clip ) );
 					const sidecar = JSON.parse( fs.readFileSync( path.join( out, video, 'clips', mode, on.clip + '.anchors.json' ), 'utf8' ) );
-					const first = Math.round( ( ( on.in ?? 0 ) + at - ( on.at ?? 0 ) ) * 30 );
+					const speed = Number( html.findLast( ( line ) => line.includes( `clips/${ on.clip }.mp4` ) ).match( /data-playback-rate="([\d.]+)"/ )[ 1 ] );
+					const first = Math.round( ( ( on.in ?? 0 ) + ( at - ( on.at ?? 0 ) ) * speed ) * 30 );
 
-					positions = sidecar.anchors[ visual.anchor ].slice( first, first + Math.ceil( duration * 30 ) + 1 ).filter( ( position, i ) => i % 2 === 0 );
+					positions = sidecar.anchors[ visual.anchor ].slice( first, first + Math.ceil( duration * speed * 30 ) + 1 ).filter( ( position, i ) => i % 2 === 0 );
 
 				}
 
@@ -142,7 +165,7 @@ export function edit( video, draft = false ) {
 
 			} else if ( visual.type in components ) {
 
-				html.push( components[ visual.type ]( { ...visual, id: vid, beat: segment.beat, start, duration }, tweens ) );
+				html.push( components[ visual.type ]( { ...visual, id: vid, number: current + 1, start, duration }, tweens ) );
 
 			} else {
 
@@ -155,6 +178,8 @@ export function edit( video, draft = false ) {
 		time += length;
 
 	}
+
+	html.push( components.brand( { text: script.brand ?? 'ben3d.ca', duration: time } ) );
 
 	fs.rmSync( target, { recursive: true, force: true } );
 	fs.mkdirSync( path.join( target, 'compositions' ), { recursive: true } );

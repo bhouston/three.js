@@ -44,26 +44,97 @@ html, body {
 	inset: 0;
 }
 
-/* Title card and section header */
+/* Title and agenda cards, and the section header */
 
-.title {
+.card {
 	display: flex;
 	flex-direction: column;
-	align-items: center;
+	align-items: flex-start;
 	justify-content: center;
-	gap: 1.5rem;
+	padding-left: 14rem;
 	background: var( --ground );
 }
 
+.title {
+	padding: 1rem 0 1rem 3rem;
+	border-left: 0.5rem solid var( --sun );
+}
+
+.title h4 {
+	font-family: var( --mono );
+	font-size: 1.5rem;
+	font-weight: 400;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var( --sun );
+}
+
 .title h1 {
-	font-size: 6rem;
+	font-size: 7rem;
 	font-weight: 900;
 	letter-spacing: -0.03em;
+	margin: 1rem 0 1.25rem;
 }
 
 .title p {
 	font-size: 2.25rem;
 	color: var( --dim );
+}
+
+.agenda {
+	list-style: none;
+}
+
+.agenda li {
+	display: flex;
+	align-items: center;
+	gap: 1.5rem;
+	font-size: 2.5rem;
+	padding: 0.875rem 3rem 0.875rem 1.75rem;
+	border-left: 0.5rem solid transparent;
+}
+
+.agenda b {
+	font-family: var( --mono );
+	font-size: 1.75rem;
+	width: 3rem;
+	text-align: center;
+	padding: 0.25rem 0;
+	border-radius: 0.5rem;
+	color: var( --dim );
+}
+
+.agenda .done {
+	color: #5b636c;
+}
+
+.agenda .done b {
+	color: #5b636c;
+}
+
+.agenda .now {
+	font-weight: 700;
+	border-left-color: var( --sun );
+	background: rgb( 244 241 234 / 6% );
+}
+
+.agenda .now b {
+	color: var( --ground );
+	background: var( --sun );
+}
+
+/* The mark in the corner */
+
+.brand {
+	position: absolute;
+	right: 6rem;
+	bottom: 4.5rem;
+	font-family: var( --mono );
+	font-size: 1.5rem;
+	letter-spacing: 0.04em;
+	padding: 0.375rem 0.875rem;
+	border-left: 0.25rem solid var( --sun );
+	background: rgb( 13 15 18 / 78% );
 }
 
 .section-box {

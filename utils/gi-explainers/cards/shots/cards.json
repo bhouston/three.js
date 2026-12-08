@@ -1,5 +1,5 @@
 {
-	"page": "webgpu_panels_sponza",
+	"page": "webgpu_cards_sponza",
 	"view": "final",
 	"warmup": 120,
 	"frames": 600,
@@ -27,7 +27,7 @@
 		},
 		{
 			"frame": 210,
-			"view": "panel-tint"
+			"view": "card-tint"
 		}
 	]
 }

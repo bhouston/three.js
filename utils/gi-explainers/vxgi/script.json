@@ -1,6 +1,8 @@
 {
 	"title": "VXGI: voxel cone tracing",
 	"voice": "Samantha",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
 	"rate": 185,
 	"segments": [
 		{
@@ -11,7 +13,7 @@
 				{
 					"type": "title",
 					"text": "Voxel cone tracing",
-					"sub": "VXGI: real-time global illumination in three.js"
+					"sub": "VXGI: light gathered from a clipmap of voxels"
 				}
 			]
 		},
@@ -36,6 +38,7 @@
 		{
 			"id": "problem",
 			"beat": 2,
+			"section": "The problem",
 			"text": "With direct light alone, shade is black. To fill it, every pixel has to gather the light that arrives from all around it. A ray samples that one point at a time, and the result is noisy. A cone takes in a whole bundle of directions at once. For that, the scene has to exist in a form that can be averaged: voxels.",
 			"visuals": [
 				{
@@ -72,12 +75,14 @@
 		{
 			"id": "voxels",
 			"beat": 3,
+			"section": "The clipmap",
 			"text": "A compute shader rasterizes every triangle into a grid, conservatively, so that thin geometry leaves no holes. A voxel keeps eight occupancy bits, two by two by two, which give it an opacity along each axis. The triangle closest to its center gives it a color and a normal.",
 			"visuals": [
 				{
 					"type": "wipe",
 					"left": "vox-final",
 					"right": "vox-albedo",
+					"out": 7.8,
 					"labels": [
 						"Triangles",
 						"Voxels"
@@ -226,7 +231,8 @@
 			"visuals": [
 				{
 					"type": "clip",
-					"clip": "toroidal"
+					"clip": "toroidal",
+					"out": 19.565
 				},
 				{
 					"type": "section",
@@ -298,6 +304,7 @@
 		{
 			"id": "inject",
 			"beat": 4,
+			"section": "Light injection",
 			"text": "Light enters per voxel. Every occupied voxel looks itself up in the shadow maps the renderer has already drawn, and stores the direct light it reflects.",
 			"visuals": [
 				{
@@ -320,11 +327,13 @@
 		{
 			"id": "cones",
 			"beat": 5,
+			"section": "Cone tracing",
 			"text": "Now a pixel can gather. Nine cones leave it, spread over the hemisphere. A cone is a march through the voxels.",
 			"visuals": [
 				{
 					"type": "clip",
-					"clip": "cones-fan"
+					"clip": "cones-fan",
+					"out": 6.816
 				},
 				{
 					"type": "section",
@@ -421,6 +430,7 @@
 		{
 			"id": "bounces",
 			"beat": 6,
+			"section": "Many bounces",
 			"text": "So far, that is one bounce. For more, the voxels gather too. Every frame, each voxel of the finest level traces two wide cones and blends the result into its radiance, five percent at a time. What it gathers already contains the bounce of the frame before, so bounces add up, frame after frame, with no limit to their number.",
 			"visuals": [
 				{
@@ -469,6 +479,7 @@
 		{
 			"id": "noise",
 			"beat": 7,
+			"section": "Noise",
 			"text": "Why is there so little noise? A ray samples one point, so ray traced methods need many rays, guiding to aim them, and a long accumulation. A cone reads voxels that are already averaged. Nine of them give a usable answer in a single frame, and there is nothing to guide.",
 			"visuals": [
 				{
@@ -522,6 +533,7 @@
 		{
 			"id": "dynamic",
 			"beat": 8,
+			"section": "Dynamics",
 			"text": "Moving objects have a voxel layer of their own. When one moves, only the box it moved through is voxelized again, within a budget of 262,144 voxels per update. Over the budget, the coarse levels wait.",
 			"visuals": [
 				{
@@ -610,6 +622,7 @@
 		{
 			"id": "leak",
 			"beat": 9,
+			"section": "Where it breaks",
 			"text": "The price is accuracy. A voxel holds one color. A wall thinner than a voxel shows its sunlit side to a cone that arrives from the dark side, and light leaks through. As an option, the coarse voxels store six lobes, one per axis direction, which keep the two faces apart.",
 			"visuals": [
 				{
@@ -697,7 +710,7 @@
 				},
 				{
 					"type": "tag",
-					"text": "Panels 23.0% \u00b7 Surfels 18.8%",
+					"text": "Cards 23.0% \u00b7 Surfels 18.8%",
 					"point": [
 						0.5,
 						0.37

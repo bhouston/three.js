@@ -20,7 +20,7 @@ if ( video === undefined ) {
 
 }
 
-vo( video );
+await vo( video );
 
 const shots = path.join( root, video, 'shots' );
 

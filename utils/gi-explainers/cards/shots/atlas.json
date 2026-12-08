@@ -1,6 +1,6 @@
 {
-	"page": "webgpu_panels_sponza",
-	"view": "panel-tint",
+	"page": "webgpu_cards_sponza",
+	"view": "card-tint",
 	"warmup": 30,
 	"frames": 690,
 	"camera": {
@@ -19,7 +19,7 @@
 		},
 		{
 			"frame": 150,
-			"view": "atlas-panels"
+			"view": "atlas-cards"
 		},
 		{
 			"frame": 225,

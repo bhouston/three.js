@@ -1,5 +1,5 @@
 {
-	"title": "VXGI: voxel cone tracing",
+	"title": "Voxel cone tracing in three.js",
 	"voice": "Samantha",
 	"voiceId": "ze51kCvuqfZeHmPy38XW",
 	"speed": 1.25,
@@ -13,7 +13,7 @@
 				{
 					"type": "title",
 					"text": "Voxel cone tracing",
-					"sub": "VXGI: light gathered from a clipmap of voxels"
+					"sub": "Light gathered from a clipmap of voxels"
 				}
 			]
 		},
@@ -28,7 +28,7 @@
 				},
 				{
 					"type": "label",
-					"text": "VXGI",
+					"text": "Voxel cone tracing",
 					"sub": "webgpu_vxgi_sponza",
 					"at": 0.4,
 					"duration": 5
@@ -47,7 +47,7 @@
 					"right": "b-final",
 					"labels": [
 						"Direct light only",
-						"With VXGI"
+						"With voxel cone tracing"
 					],
 					"duration": 7.8
 				},
@@ -328,7 +328,7 @@
 			"id": "cones",
 			"beat": 5,
 			"section": "Cone tracing",
-			"text": "Now a pixel can gather. Nine cones leave it, spread over the hemisphere. A cone is a march through the voxels.",
+			"text": "Now a pixel can gather. A handful of cones leave it, spread over the hemisphere. A cone is a march through the voxels.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -342,7 +342,7 @@
 				},
 				{
 					"type": "label",
-					"text": "9 cones of 15\u00b0 from one pixel",
+					"text": "A handful of narrow cones from one pixel",
 					"sub": "each ring is one lookup",
 					"at": 2
 				}
@@ -351,7 +351,7 @@
 		{
 			"id": "march",
 			"beat": 5,
-			"text": "At every step it compares its width with the voxel size and reads the level that matches, blended with the next coarser one. Near the surface it reads fine voxels. A few meters out it reads coarse ones, in larger steps. One filtered lookup stands in for all the rays inside the cone. Each sample adds its radiance, weighted by how much of the cone is still open, and then closes it a little more. At 98 percent, the cone stops.",
+			"text": "At every step it compares its width with the voxel size and reads the level that matches, blended with the next coarser one. Near the surface it reads fine voxels. A few meters out it reads coarse ones, in larger steps. One filtered lookup stands in for all the rays inside the cone. Each sample adds its radiance, weighted by how much of the cone is still open, and then closes it a little more. Once it is almost closed, the cone stops.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -431,7 +431,7 @@
 			"id": "bounces",
 			"beat": 6,
 			"section": "Many bounces",
-			"text": "So far, that is one bounce. For more, the voxels gather too. Every frame, each voxel of the finest level traces two wide cones and blends the result into its radiance, five percent at a time. What it gathers already contains the bounce of the frame before, so bounces add up, frame after frame, with no limit to their number.",
+			"text": "So far, that is one bounce. For more, the voxels gather too. Every frame, each voxel of the finest level traces a couple of wide cones and blends the result into its radiance, a little at a time. What it gathers already contains the bounce of the frame before, so bounces add up, frame after frame, with no limit to their number.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -451,7 +451,7 @@
 				},
 				{
 					"type": "label",
-					"text": "2 cones of 60\u00b0 from one voxel",
+					"text": "A couple of wide cones from one voxel",
 					"sub": "rotated every frame",
 					"atWord": "Every frame",
 					"duration": 5.6
@@ -459,7 +459,7 @@
 				{
 					"type": "label",
 					"text": "Radiance of the voxels",
-					"sub": "each frame adds 5% of a new bounce",
+					"sub": "each frame adds a little of a new bounce",
 					"atWord": "What it gathers"
 				}
 			]
@@ -467,7 +467,7 @@
 		{
 			"id": "turns",
 			"beat": 6,
-			"text": "The five coarser levels take turns, each one every fourth frame, so the cost per frame stays flat.",
+			"text": "The five coarser levels take turns, each one every few frames, so the cost per frame stays flat.",
 			"pad": 0.8,
 			"visuals": [
 				{
@@ -480,7 +480,7 @@
 			"id": "noise",
 			"beat": 7,
 			"section": "Noise",
-			"text": "Why is there so little noise? A ray samples one point, so ray traced methods need many rays, guiding to aim them, and a long accumulation. A cone reads voxels that are already averaged. Nine of them give a usable answer in a single frame, and there is nothing to guide.",
+			"text": "Why is there so little noise? A ray samples one point, so ray traced methods need many rays, guiding to aim them, and a long accumulation. A cone reads voxels that are already averaged. A handful of them give a usable answer in a single frame, and there is nothing to guide.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -506,7 +506,7 @@
 				},
 				{
 					"type": "label",
-					"text": "9 cones of 15\u00b0 per pixel",
+					"text": "A handful of narrow cones per pixel",
 					"sub": "a single frame, before any filter",
 					"atWord": "A cone reads"
 				}
@@ -515,7 +515,7 @@
 		{
 			"id": "resolve",
 			"beat": 7,
-			"text": "What remains is a pattern, because the cones are rotated per pixel and per frame. They are traced at half resolution, averaged over ten frames by temporal reprojection, and upsampled along the depth edges.",
+			"text": "What remains is a pattern, because the cones are rotated per pixel and per frame. They are traced at half resolution, averaged over a few frames by temporal reprojection, and upsampled along the depth edges.",
 			"visuals": [
 				{
 					"type": "wipe",
@@ -534,7 +534,7 @@
 			"id": "dynamic",
 			"beat": 8,
 			"section": "Dynamics",
-			"text": "Moving objects have a voxel layer of their own. When one moves, only the box it moved through is voxelized again, within a budget of 262,144 voxels per update. Over the budget, the coarse levels wait.",
+			"text": "Moving objects have a voxel layer of their own. When one moves, only the box it moved through is voxelized again, within a fixed budget of voxels per update. Over the budget, the coarse levels wait.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -584,7 +584,7 @@
 		{
 			"id": "sun",
 			"beat": 8,
-			"text": "When the sun moves, direct light is injected again at once. The bounces follow at five percent per frame, so the indirect light trails by a second or two.",
+			"text": "When the sun moves, direct light is injected again at once. The bounces follow a little each frame, so the indirect light trails by a second or two.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -645,7 +645,7 @@
 		{
 			"id": "limits",
 			"beat": 9,
-			"text": "Everything is blurred to the size of a voxel. Indirect shadows are soft, and far from the camera a voxel is meters wide. Only objects marked as dynamic may move. In the test room of the pull request, VXGI settles first and keeps the largest error: 44 percent against a path tracer.",
+			"text": "Everything is blurred to the size of a voxel. Indirect shadows are soft, and far from the camera a voxel is meters wide. Only objects marked as dynamic may move. In the test room of the pull request, voxel cone tracing settles first and keeps the largest error: 44 percent against a path tracer.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -681,7 +681,7 @@
 				},
 				{
 					"type": "tag",
-					"text": "Error against a path tracer, box room, 2,048 frames",
+					"text": "Error against a path tracer, box room",
 					"point": [
 						0.5,
 						0.16
@@ -690,7 +690,7 @@
 				},
 				{
 					"type": "tag",
-					"text": "VXGI 44.8%",
+					"text": "Voxel cone tracing 44.8%",
 					"point": [
 						0.5,
 						0.23
@@ -700,7 +700,7 @@
 				},
 				{
 					"type": "tag",
-					"text": "VXGI, directional, 96\u00b3, 8 cones 36.1%",
+					"text": "Voxel cone tracing, directional 36.1%",
 					"point": [
 						0.5,
 						0.3
@@ -723,7 +723,7 @@
 		{
 			"id": "end",
 			"beat": 10,
-			"text": "Six small grids, no rays, little noise, and a fixed cost per frame. That is VXGI in three.js.",
+			"text": "Six small grids, no rays, little noise, and a fixed cost per frame. That is voxel cone tracing in three.js.",
 			"pad": 1.2,
 			"visuals": [
 				{
@@ -732,7 +732,7 @@
 				},
 				{
 					"type": "label",
-					"text": "VXGI",
+					"text": "Voxel cone tracing",
 					"sub": "github.com/bhouston/three.js/pull/267",
 					"at": 0.4
 				}

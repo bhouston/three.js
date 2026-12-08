@@ -58,7 +58,7 @@
 			"id": "cards",
 			"beat": 3,
 			"section": "Cards and the atlas",
-			"text": "The cache is built from the triangles. Each triangle faces one of six axis directions, whichever its normal is closest to. Triangles that face the same way and share a corner are joined into a card. Where two of them would overlap when flattened along that axis, the card is split. Sponza makes about twelve thousand cards.",
+			"text": "The cache is built from the triangles. Each triangle faces one of six axis directions, whichever its normal is closest to. Triangles that face the same way and share a corner are joined into a card. Where two of them would overlap when flattened along that axis, the card is split. Sponza makes thousands of cards.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -97,7 +97,7 @@
 				},
 				{
 					"type": "label",
-					"text": "12,248 cards",
+					"text": "Thousands of cards",
 					"sub": "one colour per card, one checker square per texel",
 					"atWord": "Sponza makes"
 				}
@@ -106,7 +106,7 @@
 		{
 			"id": "atlas",
 			"beat": 3,
-			"text": "Each card is flattened along its axis and packed on shelves into one atlas, at twenty centimetres per texel. A conservative rasterization fills every texel a triangle touches, so the borders have no holes. Each texel stores a position, a normal, an albedo and an emission. That is the whole scene: 360 thousand texels, in a texture 1024 wide.",
+			"text": "Each card is flattened along its axis and packed on shelves into one atlas, at twenty centimetres per texel. A conservative rasterization fills every texel a triangle touches, so the borders have no holes. Each texel stores a position, a normal, an albedo and an emission. That is the whole scene, in one texture of a few hundred thousand texels.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -149,8 +149,8 @@
 				},
 				{
 					"type": "label",
-					"text": "1024 × 703 atlas",
-					"sub": "359,334 texels of 0.2 m",
+					"text": "The atlas",
+					"sub": "every texel covers 20 cm of surface",
 					"atWord": "That is"
 				}
 			]
@@ -159,7 +159,7 @@
 			"id": "rays",
 			"beat": 4,
 			"section": "Lighting the atlas",
-			"text": "Now light it. A texel takes the sun through one shadow ray. Then it traces four rays over its hemisphere, cosine weighted. Here is the trick. The ray tracing structure carries the atlas coordinates of every vertex. So a hit is never shaded. The ray just reads the radiance stored in the texel it landed on.",
+			"text": "Now light it. A texel takes the sun through one shadow ray. Then it traces a few rays over its hemisphere, cosine weighted. Here is the trick. The ray tracing structure carries the atlas coordinates of every vertex. So a hit is never shaded. The ray just reads the radiance stored in the texel it landed on.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -186,7 +186,7 @@
 						],
 						[
 							"#5ad1e6",
-							"its four rays, and the texels they read"
+							"its rays, and the texels they read"
 						]
 					],
 					"atWord": "Then it"
@@ -219,7 +219,7 @@
 		{
 			"id": "schedule",
 			"beat": 4,
-			"text": "There is no time to light every texel every frame. The budget is 32,768 texels. Half of it goes round all the texels in turn, so surfaces behind you keep passing light on. The other half goes to texels that are new, or in view.",
+			"text": "There is no time to light every texel every frame. Only a fixed budget of texels is lit each frame. Half of it goes round all the texels in turn, so surfaces behind you keep passing light on. The other half goes to texels that are new, or in view.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -236,11 +236,11 @@
 					"items": [
 						[
 							"#ffb84d",
-							"round robin, 16,384"
+							"round robin: half the budget"
 						],
 						[
 							"#5ad1e6",
-							"in view, 16,384"
+							"new or in view: the other half"
 						]
 					],
 					"at": 0.5
@@ -250,7 +250,7 @@
 		{
 			"id": "history",
 			"beat": 7,
-			"text": "Four rays are noisy. So each sample is blended three quarters with the texels beside it, then averaged over time. Each texel keeps a short average next to its long one. While they agree, its history grows, up to 256 updates. When the sun moves, or the two disagree by more than the noise, the history is cut to four updates, and the texel catches up.",
+			"text": "A few rays are noisy. So each sample is blended with the texels beside it, then averaged over time. Each texel keeps a short average next to its long one. While they agree, its history grows, up to a few hundred updates. When the sun moves, or the two disagree by more than the noise, the history is cut to a handful of updates, and the texel catches up.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -270,8 +270,8 @@
 						"#3d8bff"
 					],
 					"ends": [
-						"1",
-						"256"
+						"short",
+						"long"
 					],
 					"at": 0.5
 				}
@@ -299,7 +299,7 @@
 		{
 			"id": "probes",
 			"beat": 5,
-			"text": "A probe sits on the surface under every sixteen pixel tile. Where a tile spans a depth or normal edge, it gets a second probe on the other surface, shown in blue. The total is capped at 262,144 rays per frame, so at 1080p the tiles grow to 28 pixels.",
+			"text": "A probe sits on the surface under every small tile of pixels. Where a tile spans a depth or normal edge, it gets a second probe on the other surface, shown in blue. The number of rays per frame is capped, so at a higher resolution the tiles grow.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -329,7 +329,7 @@
 		{
 			"id": "proberays",
 			"beat": 5,
-			"text": "Each probe traces 64 rays, one through each cell of an eight by eight grid over its hemisphere. Each ray reads the atlas where it lands. The 64 answers are folded into two bands of spherical harmonics: four numbers per colour, a soft picture of the light from each direction.",
+			"text": "Each probe traces one ray through each cell of an eight by eight grid over its hemisphere. Each ray reads the atlas where it lands. The answers are folded into two bands of spherical harmonics: four numbers per colour, a soft picture of the light from each direction.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -338,7 +338,7 @@
 				{
 					"type": "label",
 					"text": "One probe",
-					"sub": "64 rays into the atlas; the ball shows the harmonics it keeps",
+					"sub": "an 8 \u00d7 8 grid of rays into the atlas; the ball shows the harmonics it keeps",
 					"at": 0.4
 				}
 			]
@@ -374,7 +374,7 @@
 		{
 			"id": "resolve",
 			"beat": 7,
-			"text": "Temporal reprojection then blends up to twenty frames, and more when nothing moves. A joint bilateral upsample brings the result to full resolution without bleeding across edges. Ambient occlusion puts back the contact detail.",
+			"text": "Temporal reprojection then blends a short history of frames, and a longer one when nothing moves. A joint bilateral upsample brings the result to full resolution without bleeding across edges. Ambient occlusion puts back the contact detail.",
 			"visuals": [
 				{
 					"type": "wipe",
@@ -425,8 +425,8 @@
 				},
 				{
 					"type": "label",
-					"text": "347,258 of 359,334 texels keep their light",
-					"sub": "the rebuild took 7.8 s on an M3 MacBook Air",
+					"text": "Nearly all texels keep their light",
+					"sub": "the rebuild took several seconds on an M3 MacBook Air",
 					"atWord": "Every other"
 				}
 			]
@@ -434,7 +434,7 @@
 		{
 			"id": "dynamics",
 			"beat": 8,
-			"text": "Move the sun and the direct light follows at once. The bounces follow a few frames behind, as the texels take their turns. But while the light is changing, the screen history restarts every frame, and the bounce light flickers.",
+			"text": "Move the sun and the direct light follows at once. The bounces follow a few frames behind, as the texels take their turns. The screen keeps its history meanwhile, so the picture stays steady while the light changes.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -485,7 +485,7 @@
 				{
 					"type": "label",
 					"text": "Against a path tracer",
-					"sub": "80 % of the reference radiance after 2,048 frames",
+					"sub": "80 % of the reference radiance, once converged",
 					"atWord": "Against",
 					"duration": 6
 				}

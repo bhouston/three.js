@@ -76,7 +76,7 @@
 			"id": "pool",
 			"beat": 3,
 			"section": "The surfel pool",
-			"text": "A fixed pool holds a hundred and thirty-one thousand of them. Nothing is baked. Discs are placed while you look, and they are larger far from the camera.",
+			"text": "A fixed pool holds on the order of a hundred thousand of them. Nothing is baked. Discs are placed while you look, and they are larger far from the camera.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -90,8 +90,8 @@
 				},
 				{
 					"type": "label",
-					"text": "131,072 surfels",
-					"sub": "radius: 4 % of the distance to the camera, at most one grid cell",
+					"text": "A fixed pool of surfels",
+					"sub": "the radius grows with the distance to the camera, up to one grid cell",
 					"at": 0.3
 				}
 			]
@@ -99,7 +99,7 @@
 		{
 			"id": "spawn",
 			"beat": 3,
-			"text": "Placement starts on screen. The frame is cut into tiles of sixteen by sixteen pixels. Each tile finds its least covered pixel and, about one frame in four, spawns a surfel there. Red is uncovered. The dots are the picks.",
+			"text": "Placement starts on screen. The frame is cut into small tiles of pixels. Each tile finds its least covered pixel and, every few frames, spawns a surfel there. Red is uncovered. The dots are the picks.",
 			"pad": 0.8,
 			"visuals": [
 				{
@@ -113,8 +113,8 @@
 				},
 				{
 					"type": "label",
-					"text": "Spawn per 16 × 16 tile",
-					"sub": "slowed down 18 times, from an empty pool",
+					"text": "Spawn per screen tile",
+					"sub": "slowed down, from an empty pool",
 					"at": 0.3
 				},
 				{
@@ -186,7 +186,7 @@
 		{
 			"id": "recycle",
 			"beat": 3,
-			"text": "Surfels are recycled where more than six overlap, when they leave the grid, and when the pool is nearly full and they have gone unseen for a hundred and twenty frames.",
+			"text": "Surfels are recycled where too many overlap, when they leave the grid, and when the pool is nearly full and they have gone unseen for a while.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -195,7 +195,7 @@
 				{
 					"type": "label",
 					"text": "Recycling",
-					"sub": "white and amber: new surfels · cyan: older than 256 frames",
+					"sub": "white and amber: new surfels · cyan: old surfels",
 					"at": 0.3
 				}
 			]
@@ -238,7 +238,7 @@
 			"id": "rays",
 			"beat": 4,
 			"section": "Tracing rays",
-			"text": "Now the light. Each frame traces about thirty-three thousand rays from the surfels, against a BVH of the triangles. Where a ray hits, the point is lit by the sun through a shadow ray, by its own emission, and by the surfels around it. Those hold the last frame's bounce, so every frame adds a bounce. A ray that misses reads the sky.",
+			"text": "Now the light. Each frame traces many thousands of rays from the surfels, against a BVH of the triangles. Where a ray hits, the point is lit by the sun through a shadow ray, by its own emission, and by the surfels around it. Those hold the last frame's bounce, so every frame adds a bounce. A ray that misses reads the sky.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -251,7 +251,7 @@
 				},
 				{
 					"type": "label",
-					"text": "32,768 rays per frame",
+					"text": "Many thousands of rays per frame",
 					"sub": "the rays of one surfel, cosine weighted",
 					"at": 0.3,
 					"duration": 6
@@ -311,7 +311,7 @@
 		{
 			"id": "budget",
 			"beat": 5,
-			"text": "The rays are not shared evenly. A surfel asks in proportion to its noise: a noisy one gets sixteen times the rays of a quiet one, and one off screen gets an eighth.",
+			"text": "The rays are not shared evenly. A surfel asks in proportion to its noise: a noisy one gets many times the rays of a quiet one, and one off screen gets only a fraction.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -340,7 +340,7 @@
 				},
 				{
 					"type": "tag",
-					"text": "noisy or new: up to 16 × more",
+					"text": "noisy or new: many times more",
 					"point": [
 						0.06,
 						0.36
@@ -353,7 +353,7 @@
 		{
 			"id": "guide",
 			"beat": 5,
-			"text": "Most directions return little light. So each surfel learns where its light comes from: an eight by eight map of its hemisphere, holding the brightness each cell returned. Three quarters of its rays follow the map. One quarter stay cosine weighted, so no direction is forgotten. Each ray is divided by its probability, so the answer is the same, with less noise.",
+			"text": "Most directions return little light. So each surfel learns where its light comes from: an eight by eight map of its hemisphere, holding the brightness each cell returned. Most of its rays follow the map. The rest stay cosine weighted, so no direction is forgotten. Each ray is divided by its probability, so the answer is the same, with less noise.",
 			"visuals": [
 				{
 					"type": "clip",
@@ -384,23 +384,23 @@
 				},
 				{
 					"type": "tag",
-					"text": "75 % of the rays follow the map",
+					"text": "most rays follow the map",
 					"point": [
 						0.06,
 						0.3
 					],
 					"color": "sun",
-					"atWord": "Three quarters"
+					"atWord": "Most of its rays"
 				},
 				{
 					"type": "tag",
-					"text": "25 % stay cosine weighted",
+					"text": "the rest stay cosine weighted",
 					"point": [
 						0.06,
 						0.36
 					],
 					"color": "bounce",
-					"atWord": "One quarter"
+					"atWord": "The rest stay"
 				},
 				{
 					"type": "tag",
@@ -445,7 +445,7 @@
 			"id": "accumulate",
 			"beat": 6,
 			"section": "Accumulation",
-			"text": "A frame of rays is still noisy. For its first two hundred and fifty-six frames a surfel takes the plain average. After that it keeps two means. The short one follows the samples. The long one is what you see. It barely moves, until the short mean stays away from it by more than the noise. Then it catches up. Here the sun moves.",
+			"text": "A frame of rays is still noisy. For its first few hundred frames a surfel takes the plain average. After that it keeps two means. The short one follows the samples. The long one is what you see. It barely moves, until the short mean stays away from it by more than the noise. Then it catches up. Here the sun moves.",
 			"pad": 2.2,
 			"visuals": [
 				{
@@ -460,7 +460,7 @@
 				{
 					"type": "label",
 					"text": "Multi-scale mean estimator",
-					"sub": "the irradiance of one surfel over 256 frames",
+					"sub": "the irradiance of one surfel over time",
 					"at": 0.3,
 					"duration": 7
 				},

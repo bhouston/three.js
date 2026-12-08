@@ -64,12 +64,12 @@
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 
-			import { createSurfelGrid, getSurfelSpawnCount, sampleHitMap, spotAttenuation } from './jsm/lighting/surfels/SurfelGIMath.js';
+			import { createSurfelGrid, getSurfelSpawnCount, sampleHitMap, spotAttenuation } from './jsm/lighting/surfels/SurfelMath.js';
 
-			import { createSurfelDispatchArgs, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn, createSurfelHitSpawn } from './jsm/lighting/surfels/SurfelGIPool.js';
-			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelGICache.js';
+			import { createSurfelDispatchArgs, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn, createSurfelHitSpawn } from './jsm/lighting/surfels/SurfelPool.js';
+			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelCache.js';
 
-			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelGITrace.js';
+			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelTrace.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 

@@ -4,7 +4,7 @@ const SH_CONSTANT = 1 / Math.sqrt( 4 * Math.PI );
 const SH_LINEAR = Math.sqrt( 3 / ( 4 * Math.PI ) );
 
 // A uniform hemisphere uses z = cos(theta) as its polar coordinate.
-export function getPanelProbeDirection( normal, tangent, bitangent, index, polarJitter, azimuthJitter, strata ) {
+export function getCardProbeDirection( normal, tangent, bitangent, index, polarJitter, azimuthJitter, strata ) {
 
 	const z = polarJitter.add( index.mod( strata ) ).div( strata );
 	const angle = azimuthJitter.add( index.div( strata ) ).mul( Math.PI * 2 / strata );
@@ -13,32 +13,32 @@ export function getPanelProbeDirection( normal, tangent, bitangent, index, polar
 
 }
 
-export function getPanelCosineDirection( normal, tangent, bitangent, u, angle ) {
+export function getCardCosineDirection( normal, tangent, bitangent, u, angle ) {
 
 	return tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize();
 
 }
 
-export function getPanelOutgoingRadiance( albedo, irradiance, emission ) {
+export function getCardOutgoingRadiance( albedo, irradiance, emission ) {
 
 	return albedo.mul( irradiance ).div( Math.PI ).add( emission );
 
 }
 
-export function getPanelProbeBasis( direction ) {
+export function getCardProbeBasis( direction ) {
 
 	return vec4( SH_CONSTANT, direction.mul( SH_LINEAR ) );
 
 }
 
-export function getPanelIrradianceBasis( normal ) {
+export function getCardIrradianceBasis( normal ) {
 
 	// The zeroth and first cosine-kernel eigenvalues are pi and 2 pi / 3.
 	return vec4( Math.PI * SH_CONSTANT, normal.mul( Math.PI * 2 / 3 * SH_LINEAR ) );
 
 }
 
-export function getPanelAtlasNeighbor( texel, x, y, width, height ) {
+export function getCardAtlasNeighbor( texel, x, y, width, height ) {
 
 	const index = int( texel );
 	const coordinate = x !== 0 ? index.mod( width ).add( x ) : index.div( width ).add( y );
@@ -48,7 +48,7 @@ export function getPanelAtlasNeighbor( texel, x, y, width, height ) {
 
 }
 
-export function getPanelSpotAttenuation( cosine, outer, inner ) {
+export function getCardSpotAttenuation( cosine, outer, inner ) {
 
 	// A hard cone has no transition band. Equal f32 edges are invalid for smoothstep.
 	return Math.fround( outer ) === Math.fround( inner )
@@ -57,19 +57,19 @@ export function getPanelSpotAttenuation( cosine, outer, inner ) {
 
 }
 
-export function getPanelWorldPosition( coordinate, distance, cameraPosition, cameraWorld, projectionInverse ) {
+export function getCardWorldPosition( coordinate, distance, cameraPosition, cameraWorld, projectionInverse ) {
 
 	return cameraPosition.add( cameraWorld.mul( vec4( getViewPosition( coordinate, 0.5, projectionInverse ).normalize(), 0 ) ).xyz.mul( distance ) );
 
 }
 
-export function isPanelPlaceValid( place ) {
+export function isCardPlaceValid( place ) {
 
 	return place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
 
 }
 
-export function createPanelScreenTrace( screenLookupTexture, cameraView, projection, cameraPosition, worldPosition, surfaceNormal ) {
+export function createCardScreenTrace( screenLookupTexture, cameraView, projection, cameraPosition, worldPosition, surfaceNormal ) {
 
 	return Fn( ( [ origin, direction ] ) => {
 
@@ -92,7 +92,7 @@ export function createPanelScreenTrace( screenLookupTexture, cameraView, project
 			const pixel = ivec2( coordinate.mul( vec2( dimensions ) ) ).toVar();
 			const place = textureLoad( screenLookupTexture, pixel ).toVar();
 
-			If( isPanelPlaceValid( place ), () => {
+			If( isCardPlaceValid( place ), () => {
 
 				const depthDelta = point.distance( cameraPosition ).sub( place.w ).toVar();
 
@@ -131,7 +131,7 @@ export function createPanelScreenTrace( screenLookupTexture, cameraView, project
 
 }
 
-export function gatherPanelAtlas( coordinate, lightRead, width, height ) {
+export function gatherCardAtlas( coordinate, lightRead, width, height ) {
 
 	const cache = vec4( 0 ).toVar( 'cache' );
 	const corner = coordinate.sub( 0.5 ).floor().toVar(), fraction = coordinate.sub( 0.5 ).fract().toVar();
@@ -152,7 +152,7 @@ export function gatherPanelAtlas( coordinate, lightRead, width, height ) {
 
 }
 
-export function updatePanelHistory( mean, short, sample, revised, maxUpdates, responsiveUpdates, shortBlendMinimum ) {
+export function updateCardHistory( mean, short, sample, revised, maxUpdates, responsiveUpdates, shortBlendMinimum ) {
 
 	const count = select( revised, mean.w.min( responsiveUpdates - 1 ), mean.w ).toVar();
 	const shortBlend = count.add( 1 ).reciprocal().max( shortBlendMinimum ).toVar();

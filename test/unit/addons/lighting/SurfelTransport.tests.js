@@ -1,8 +1,8 @@
 import { DataUtils, Vector3 } from 'three';
 import { If, bool, float, instanceIndex, instancedArray, mat4, uint, uniform, vec3, vec4 } from 'three/tsl';
-import { DEPTH_ROWS, LIGHT } from '../../../../examples/jsm/lighting/surfels/SurfelGICache.js';
-import { createSurfelGrid } from '../../../../examples/jsm/lighting/surfels/SurfelGIMath.js';
-import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from '../../../../examples/jsm/lighting/surfels/SurfelGITrace.js';
+import { DEPTH_ROWS, LIGHT } from '../../../../examples/jsm/lighting/surfels/SurfelCache.js';
+import { createSurfelGrid } from '../../../../examples/jsm/lighting/surfels/SurfelMath.js';
+import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from '../../../../examples/jsm/lighting/surfels/SurfelTrace.js';
 import { rawComputeTest, readIntBuffer } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 
 const WORKGROUP_SIZE = 64;
@@ -147,7 +147,7 @@ export default QUnit.module( 'Addons', () => {
 
 	QUnit.module( 'Lighting', () => {
 
-		QUnit.module( 'SurfelGI transport', () => {
+		QUnit.module( 'Surfel transport', () => {
 
 			traceTest( 'cosine transport integrates constant RGB environment to π times radiance', {
 				environment: () => vec3( 0.25, 0.5, 2 )

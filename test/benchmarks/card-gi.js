@@ -1,29 +1,29 @@
-// Run with PUPPETEER_EXECUTABLE_PATH=/path/to/Chrome node test/benchmarks/panel-gi.js
-// --stage=reference|quality|single-bounce|timing|all --output=/tmp/panel-gi-study
+// Run with PUPPETEER_EXECUTABLE_PATH=/path/to/Chrome node test/benchmarks/card-gi.js
+// --stage=reference|quality|single-bounce|timing|all --output=/tmp/card-gi-study
 // Run separately on an idle hardware GPU. The CPU reference can be cached between runs.
 import puppeteer from 'puppeteer';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../../utils/server.js';
-import { traceReference } from './panel-gi/reference.js';
+import { traceReference } from './card-gi/reference.js';
 import { replaceSource, sceneSelection, roomModule, scoreReference } from './gi-comparison/fixture.js';
 
 const option = ( name, fallback ) => process.argv.find( value => value.startsWith( `--${ name }=` ) )?.slice( name.length + 3 ) ?? fallback;
 const stage = option( 'stage', 'all' );
-const output = resolve( option( 'output', '/tmp/panel-gi-study' ) );
+const output = resolve( option( 'output', '/tmp/card-gi-study' ) );
 const frames = Number( option( 'frames', 850 ) );
 const stabilityFrames = Number( option( 'stability-frames', 0 ) );
 const seconds = Number( option( 'seconds', 5 ) );
 const rounds = Number( option( 'rounds', 2 ) );
 const filter = option( 'cases', '' ).split( ',' ).filter( Boolean );
-const room = JSON.parse( await readFile( new URL( './panel-gi/room.json', import.meta.url ), 'utf8' ) );
+const room = JSON.parse( await readFile( new URL( './card-gi/room.json', import.meta.url ), 'utf8' ) );
 const singleBounce = stage === 'single-bounce';
 const fixture = singleBounce ? { ...room, boxes: room.boxes.map( box => ( { ...box, albedo: [ 0, 0, 0 ] } ) ) } : room;
 const referenceFile = resolve( output, singleBounce ? 'reference-single-bounce.json' : 'reference.json' );
 const referenceSamples = singleBounce ? 8192 : 256;
 const qualityWidth = 320, qualityHeight = 180;
-const demo = '/examples/webgpu_panels_dynamic.html';
+const demo = '/examples/webgpu_cards_dynamic.html';
 
 if ( ! [ 'reference', 'quality', 'single-bounce', 'timing', 'all' ].includes( stage ) ) throw new Error( 'Unknown benchmark stage.' );
 if ( ! ( Number.isInteger( frames ) && frames > 0 && seconds > 0 && Number.isInteger( rounds ) && rounds > 0 ) ) throw new Error( 'Frame count, duration and round count must be positive.' );
@@ -54,8 +54,8 @@ const probeOnly = [
 	[ 'vec4( gather.rgb.div( Math.PI ), 1 )', 'vec4( gather.rgb.div( Math.PI ), gather.a )' ],
 ];
 const cosineProjection = [
-	[ 'getPanelProbeBasis( direction )', 'vec4( dot( direction, normal ), 0, 0, 0 )' ],
-	[ 'getPanelIrradianceBasis( normal )', 'vec4( 1, 0, 0, 0 )' ],
+	[ 'getCardProbeBasis( direction )', 'vec4( dot( direction, normal ), 0, 0, 0 )' ],
+	[ 'getCardIrradianceBasis( normal )', 'vec4( 1, 0, 0, 0 )' ],
 ];
 const defaultProbes = adaptive( 262144 );
 const singleBounceCases = [
@@ -97,7 +97,7 @@ async function run() {
 
 	const root = fileURLToPath( new URL( '../../', import.meta.url ) );
 	const server = createServer( { root } );
-	const source = await readFile( resolve( root, 'examples/webgpu_panels_dynamic.html' ), 'utf8' );
+	const source = await readFile( resolve( root, 'examples/webgpu_cards_dynamic.html' ), 'utf8' );
 	await new Promise( resolve => server.listen( 0, '127.0.0.1', resolve ) );
 	const origin = `http://127.0.0.1:${ server.address().port }`;
 	let browser;
@@ -148,7 +148,7 @@ async function run() {
 
 				} );
 				await page.goto( url, { waitUntil: 'domcontentloaded' } );
-				await page.waitForFunction( 'window.panelStudy !== undefined', { timeout: 60000 } );
+				await page.waitForFunction( 'window.cardStudy !== undefined', { timeout: 60000 } );
 				const readCoverage = settings.readCoverage === true;
 				const result = await page.evaluate( measure, { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels, readCoverage } );
 				if ( errors.length > 0 ) throw new Error( errors.join( '\n' ) );
@@ -207,9 +207,9 @@ async function run() {
 
 function patch( source, quality, { params, edits = [] } ) {
 
-	const load = 'panelRoot = await loadGIScene( preset );';
+	const load = 'cardRoot = await loadGIScene( preset );';
 	const replacements = [
-		[ 'renderer.setAnimationLoop( animate );', 'window.panelStudy = { renderer, animate, THREE };' ],
+		[ 'renderer.setAnimationLoop( animate );', 'window.cardStudy = { renderer, animate, THREE };' ],
 		[ 'const detailCounter = new THREE.StorageBufferAttribute', `window.readStudyProbes = async () => {
 			if ( ! finalGather.value ) return { primary: 0, detail: 0, rays: 0 };
 			const tile = probeTile.value;
@@ -237,7 +237,7 @@ function patch( source, quality, { params, edits = [] } ) {
 
 	const settings = singleBounce ? { ...params } : { atlasUpdateBudget: 0, ...params };
 	if ( quality ) settings.view = 'Irradiance';
-	replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( settings ) } ); ${ quality ? 'panelRoot = createLightingRoom();' : load }` ] );
+	replacements.push( [ load, `Object.assign( params, ${ JSON.stringify( settings ) } ); ${ quality ? 'cardRoot = createLightingRoom();' : load }` ] );
 
 	const html = source.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' ).replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' );
 	return replaceSource( html, replacements );
@@ -246,7 +246,7 @@ function patch( source, quality, { params, edits = [] } ) {
 
 async function measure( { quality, frames, seconds, rounds, width, height, stabilityFrames, receiverPixels, readCoverage } ) {
 
-	const { renderer, animate, THREE } = window.panelStudy;
+	const { renderer, animate, THREE } = window.cardStudy;
 	const device = renderer.backend.device;
 	const { vendor, architecture, description, isFallbackAdapter } = device?.adapterInfo ?? {};
 	if ( ! vendor || isFallbackAdapter || /swiftshader|llvmpipe|lavapipe|software/i.test( `${ vendor } ${ architecture } ${ description }` ) ) throw new Error( 'Hardware WebGPU is required.' );

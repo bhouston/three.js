@@ -1,9 +1,9 @@
-# Panel GI quality and throughput
+# Card GI quality and throughput
 
-Run the benchmark from a Three.js checkout with the panel GI example and the usual development dependencies installed.
+Run the benchmark from a Three.js checkout with the card GI example and the usual development dependencies installed.
 
 ```sh
-PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/panel-gi.js
+PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/card-gi.js
 ```
 
 Run `--stage=reference` to compute the reference separately, `--stage=quality` to capture the room, or `--stage=timing` to measure Sponza. Use `--output=/path/to/results` to share the reference between stages. The runner saves linear RGB images and per-region errors for the room, along with timing data and screenshots for Sponza.
@@ -51,4 +51,4 @@ The screen-first variant adds about 0.37–0.67 ms per completed frame at the te
 
 Use `--stage=single-bounce --frames=2048 --stability-frames=24` to compare the atlas-only and final-gather outputs against the same emission-only CPU reference. The runner preserves the box geometry and emitter radiance and sets the diffuse albedo to black to cut indirect feedback. Both outputs show incoming irradiance divided by π before applying the receiver albedo.
 
-This stage also measures probe-only diagnostics with the atlas fallback disabled. The linear probe captures include the filtered probe blend factor in their alpha channel. The summary includes scores over all receivers and over a common mask of pixels where that factor is at least 0.99. See the [single-bounce report](../gi-comparison/PANEL-SINGLE-BOUNCE.md) for commands and results.
+This stage also measures probe-only diagnostics with the atlas fallback disabled. The linear probe captures include the filtered probe blend factor in their alpha channel. The summary includes scores over all receivers and over a common mask of pixels where that factor is at least 0.99. See the [single-bounce report](../gi-comparison/CARD-SINGLE-BOUNCE.md) for commands and results.

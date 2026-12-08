@@ -1,5 +1,5 @@
 import { Break, Fn, If, Loop, Return, all, array, atomicAdd, atomicExchange, atomicLoad, atomicStore, bool, float, instanceIndex, int, ivec3, mix, select, uint, vec3, vec4 } from 'three/tsl';
-import { depthCoordinates, depthWeight, luminance, overlapsSurfelCell, tangentOf, weightOf } from './SurfelGIMath.js';
+import { depthCoordinates, depthWeight, luminance, overlapsSurfelCell, tangentOf, weightOf } from './SurfelMath.js';
 
 const FADE_START = 4, FADE_END = 32;
 export const LIGHT = 5, DEPTH_BINS = 4, DEPTH_ROWS = DEPTH_BINS * 2, RAY_BIAS = 0.02;

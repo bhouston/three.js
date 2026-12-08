@@ -1,6 +1,6 @@
 import { DataArrayTexture, DataUtils, LinearFilter } from 'three';
 import { Fn, array, bool, float, instanceIndex, instancedArray, mat3, sampler, texture, uint, vec2, vec3, vec4 } from 'three/tsl';
-import { createSurfelGrid, depthCoordinates, depthWeight, getSurfelSpawnCount, guideSample, hasDepth, momentVisibility, overlapsSurfelCell, packGuide, reorientGuide, sampleHitMap, spotAttenuation, surfelRadius, tangentOf, unpackGuide, updateDepth, weightOf, wrapHitUV } from '../../../../examples/jsm/lighting/surfels/SurfelGIMath.js';
+import { createSurfelGrid, depthCoordinates, depthWeight, getSurfelSpawnCount, guideSample, hasDepth, momentVisibility, overlapsSurfelCell, packGuide, reorientGuide, sampleHitMap, spotAttenuation, surfelRadius, tangentOf, unpackGuide, updateDepth, weightOf, wrapHitUV } from '../../../../examples/jsm/lighting/surfels/SurfelMath.js';
 import { rawComputeTest } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 
 async function runCases( renderer, count, outputOf ) {
@@ -57,7 +57,7 @@ export default QUnit.module( 'Addons', () => {
 
 	QUnit.module( 'Lighting', () => {
 
-		QUnit.module( 'SurfelGI', () => {
+		QUnit.module( 'SurfelMath', () => {
 
 			const normal = vec3( 0, 0, 1 );
 

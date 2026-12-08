@@ -1,8 +1,8 @@
 import { Color, DoubleSide, Matrix4, Mesh, MeshBasicNodeMaterial, NeutralToneMapping, PlaneGeometry, SRGBColorSpace, SphereGeometry, StorageBufferAttribute, Vector3 } from 'three/webgpu';
 import { Fn, If, Loop, array, atan, bool, cameraPosition, cos, cross, dot, float, fwidth, hash, instanceIndex, int, ivec2, max, min, mix, positionLocal, renderOutput, sRGBTransferOETF, screenCoordinate, screenSize, screenUV, select, sin, storage, textureLoad, toneMappingExposure, uint, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { guideSample, luminance, tangentOf, unpackGuide } from './SurfelGIMath.js';
-import { LIGHT, RAY_BIAS } from './SurfelGICache.js';
-import { GUIDE, GUIDE_FRAMES, GUIDE_UNIFORM } from './SurfelGITrace.js';
+import { guideSample, luminance, tangentOf, unpackGuide } from './SurfelMath.js';
+import { LIGHT, RAY_BIAS } from './SurfelCache.js';
+import { GUIDE, GUIDE_FRAMES, GUIDE_UNIFORM } from './SurfelTrace.js';
 
 // The rays drawn for the picked surfel, how far they reach, the frames the plot holds and the magnification of the gather
 const RAYS = 48, REACH = 40, PLOT = 256, ZOOM = 4;

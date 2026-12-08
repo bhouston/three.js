@@ -1,12 +1,12 @@
 import { BufferGeometry, CanvasTexture, DataTexture, Float32BufferAttribute, Group, InstancedMesh, InterleavedBuffer, InterleavedBufferAttribute, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, SRGBColorSpace } from 'three';
-import { ATLAS, INTERVAL, SURFACE_STRIDE, collectPanelHistory, createPanelAtlasScheduler, createPanels, getPanelProbeTile, needsCapture } from '../../../../examples/jsm/lighting/PanelGIAtlas.js';
+import { ATLAS, INTERVAL, SURFACE_STRIDE, collectCardHistory, createCardAtlasScheduler, createCards, getCardProbeTile, needsCapture } from '../../../../examples/jsm/lighting/CardAtlas.js';
 
 const floatsPerTexel = SURFACE_STRIDE * 4;
 
 function capture( root, previous = new Map() ) {
 
 	root.updateWorldMatrix( true, true );
-	return createPanels( root, previous );
+	return createCards( root, previous );
 
 }
 
@@ -19,9 +19,9 @@ function triangle( positions ) {
 
 }
 
-function stored( panels, offset, pixel = panels.occupied[ 0 ] ) {
+function stored( cards, offset, pixel = cards.occupied[ 0 ] ) {
 
-	return Array.from( panels.texels.slice( pixel * floatsPerTexel + offset, pixel * floatsPerTexel + offset + 3 ) );
+	return Array.from( cards.texels.slice( pixel * floatsPerTexel + offset, pixel * floatsPerTexel + offset + 3 ) );
 
 }
 
@@ -35,16 +35,16 @@ export default QUnit.module( 'Addons', () => {
 
 	QUnit.module( 'Lighting', () => {
 
-		QUnit.module( 'PanelGI', () => {
+		QUnit.module( 'CardAtlas', () => {
 
 			QUnit.test( 'Edge-sharing triangles fit a single chart and have continuous atlas coordinates', assert => {
 
 				const plane = new Mesh( new PlaneGeometry( 1, 1 ), new MeshStandardMaterial() );
-				const panels = capture( plane );
-				const atlas = panels.geometry.getAttribute( 'atlas' );
-				const [ chart ] = panels.charts.values();
+				const cards = capture( plane );
+				const atlas = cards.geometry.getAttribute( 'atlas' );
+				const [ chart ] = cards.charts.values();
 
-				assert.strictEqual( panels.count, 1 );
+				assert.strictEqual( cards.count, 1 );
 				assert.deepEqual( [ chart.width, chart.height, chart.indices.length ], [ 6, 6, 36 ] );
 				assert.deepEqual( [ atlas.getX( 0 ), atlas.getY( 0 ), atlas.getZ( 0 ) ], [ 0.5, 5.5, 0 ] );
 				assert.deepEqual( [ atlas.getX( 4 ), atlas.getY( 4 ), atlas.getZ( 4 ) ], [ 5.5, 0.5, 0 ] );
@@ -56,11 +56,11 @@ export default QUnit.module( 'Addons', () => {
 			QUnit.test( 'Connected co-facing triangles split when their projected interiors overlap', assert => {
 
 				const mesh = new Mesh( triangle( [ 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.25, 0, 1, 0.25 ] ), new MeshStandardMaterial() );
-				const panels = capture( mesh );
-				const atlas = panels.geometry.getAttribute( 'atlas' );
-				const [ first, second ] = panels.charts.values();
+				const cards = capture( mesh );
+				const atlas = cards.geometry.getAttribute( 'atlas' );
+				const [ first, second ] = cards.charts.values();
 
-				assert.strictEqual( panels.count, 2 );
+				assert.strictEqual( cards.count, 2 );
 				assert.deepEqual( [ atlas.getZ( 0 ), atlas.getZ( 3 ) ], [ 0, 1 ] );
 				assert.strictEqual( first.x + first.width + 1, second.x, 'A blank texel separates the charts' );
 
@@ -69,23 +69,23 @@ export default QUnit.module( 'Addons', () => {
 			QUnit.test( 'Coincident back-to-back triangles have separate oriented charts', assert => {
 
 				const mesh = new Mesh( triangle( [ 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0 ] ), new MeshStandardMaterial() );
-				const panels = capture( mesh );
-				const [ first, second ] = panels.charts.values();
+				const cards = capture( mesh );
+				const [ first, second ] = cards.charts.values();
 
-				assert.strictEqual( panels.count, 2 );
-				assert.deepEqual( stored( panels, 4, first.indices[ 0 ] ), [ 0, 0, 1 ] );
-				assert.deepEqual( stored( panels, 4, second.indices[ 0 ] ), [ 0, 0, - 1 ] );
+				assert.strictEqual( cards.count, 2 );
+				assert.deepEqual( stored( cards, 4, first.indices[ 0 ] ), [ 0, 0, 1 ] );
+				assert.deepEqual( stored( cards, 4, second.indices[ 0 ] ), [ 0, 0, - 1 ] );
 
 			} );
 
 			QUnit.test( 'Degenerate triangles have neither atlas coordinates nor occupied texels', assert => {
 
 				const mesh = new Mesh( triangle( [ 0, 0, 0, 1, 0, 0, 2, 0, 0 ] ), new MeshStandardMaterial() );
-				const panels = capture( mesh );
+				const cards = capture( mesh );
 
-				assert.strictEqual( panels.count, 0 );
-				assert.strictEqual( panels.occupied.length, 0 );
-				assert.deepEqual( Array.from( panels.geometry.getAttribute( 'atlas' ).array ), new Array( 9 ).fill( - 1 ) );
+				assert.strictEqual( cards.count, 0 );
+				assert.strictEqual( cards.occupied.length, 0 );
+				assert.deepEqual( Array.from( cards.geometry.getAttribute( 'atlas' ).array ), new Array( 9 ).fill( - 1 ) );
 
 			} );
 
@@ -101,11 +101,11 @@ export default QUnit.module( 'Addons', () => {
 				parent.position.set( 4, - 1, 1 );
 				parent.add( mesh );
 
-				const panels = capture( parent );
-				closeVector( assert, stored( panels, 0 ), [ 6, 3, 7 ], 'transformed chart origin' );
-				closeVector( assert, stored( panels, 4 ), [ - 1 / Math.sqrt( 5 ), 0, 2 / Math.sqrt( 5 ) ], 'normal orthogonal to both transformed edges' );
-				closeVector( assert, stored( panels, 8 ), [ 0.9, 0.5, 0.25 ], 'albedo limited for convergence' );
-				closeVector( assert, stored( panels, 12 ), [ 1, 0.5, 2 ], 'uncapped linear radiance' );
+				const cards = capture( parent );
+				closeVector( assert, stored( cards, 0 ), [ 6, 3, 7 ], 'transformed chart origin' );
+				closeVector( assert, stored( cards, 4 ), [ - 1 / Math.sqrt( 5 ), 0, 2 / Math.sqrt( 5 ) ], 'normal orthogonal to both transformed edges' );
+				closeVector( assert, stored( cards, 8 ), [ 0.9, 0.5, 0.25 ], 'albedo limited for convergence' );
+				closeVector( assert, stored( cards, 12 ), [ 1, 0.5, 2 ], 'uncapped linear radiance' );
 
 			} );
 
@@ -123,10 +123,10 @@ export default QUnit.module( 'Addons', () => {
 				instances.setMatrixAt( 1, new Matrix4().makeTranslation( 5, 0, 8 ) );
 				root.add( instances );
 
-				const panels = capture( root );
-				const [ first, second ] = panels.charts.values();
-				assert.strictEqual( panels.capturedMeshes.size, 1 );
-				assert.strictEqual( panels.count, 2 );
+				const cards = capture( root );
+				const [ first, second ] = cards.charts.values();
+				assert.strictEqual( cards.capturedMeshes.size, 1 );
+				assert.strictEqual( cards.count, 2 );
 				assert.deepEqual( first.bounds.min.toArray(), [ 3.5, 2.5, 2 ] );
 				assert.deepEqual( second.bounds.max.toArray(), [ 9.5, 3.5, 8 ] );
 
@@ -136,27 +136,27 @@ export default QUnit.module( 'Addons', () => {
 
 				const mesh = new Mesh( new PlaneGeometry(), new MeshStandardMaterial() );
 				mesh.updateMatrixWorld();
-				const panels = createPanels( mesh, new Map(), 0.25 );
-				const [ chart ] = panels.charts.values();
+				const cards = createCards( mesh, new Map(), 0.25 );
+				const [ chart ] = cards.charts.values();
 
 				assert.deepEqual( [ chart.width, chart.height ], [ 5, 5 ] );
-				assert.strictEqual( panels.occupied.length, 25 );
-				assert.deepEqual( stored( panels, 0, ATLAS + 3 ), [ 0.25, - 0.25, 0 ] );
+				assert.strictEqual( cards.occupied.length, 25 );
+				assert.deepEqual( stored( cards, 0, ATLAS + 3 ), [ 0.25, - 0.25, 0 ] );
 
 			} );
 
 			QUnit.test( 'Atlas occupancy and packed schedule never overlap', assert => {
 
-				const panels = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
-				const texelCount = ATLAS * panels.height;
+				const cards = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
+				const texelCount = ATLAS * cards.height;
 				const start = texelCount * floatsPerTexel;
-				const scheduleCount = panels.texels.length - start;
-				const occupied = Array.from( { length: texelCount }, ( _, i ) => i ).filter( i => panels.texels[ i * floatsPerTexel + 3 ] === 1 );
+				const scheduleCount = cards.texels.length - start;
+				const occupied = Array.from( { length: texelCount }, ( _, i ) => i ).filter( i => cards.texels[ i * floatsPerTexel + 3 ] === 1 );
 
-				assert.deepEqual( Array.from( panels.occupied ), occupied );
+				assert.deepEqual( Array.from( cards.occupied ), occupied );
 				assert.true( scheduleCount >= Math.ceil( texelCount / INTERVAL ) );
 				assert.strictEqual( scheduleCount % 4, 0, 'Whole vec4 records' );
-				assert.true( panels.texels.subarray( start ).every( value => value === 0 ) );
+				assert.true( cards.texels.subarray( start ).every( value => value === 0 ) );
 
 			} );
 
@@ -224,36 +224,36 @@ export default QUnit.module( 'Addons', () => {
 				const material = new MeshStandardMaterial( {
 					map: base, emissiveMap: emissive, emissive: 0xffffff, emissiveIntensity: 2
 				} );
-				const panels = capture( new Mesh( new PlaneGeometry(), material ) );
+				const cards = capture( new Mesh( new PlaneGeometry(), material ) );
 
 				const linear = value => ( ( value / 255 + 0.055 ) / 1.055 ) ** 2.4;
-				closeVector( assert, stored( panels, 8 ), [ linear( 128 ), linear( 64 ), linear( 32 ) ], 'sRGB base color decodes once' );
-				closeVector( assert, stored( panels, 12 ), [ 0, 256 / 255, 2 ], 'linear emissive texel times intensity' );
+				closeVector( assert, stored( cards, 8 ), [ linear( 128 ), linear( 64 ), linear( 32 ) ], 'sRGB base color decodes once' );
+				closeVector( assert, stored( cards, 12 ), [ 0, 256 / 255, 2 ], 'linear emissive texel times intensity' );
 
 			} );
 
 			QUnit.test( 'Border texels use the closest point on a slanted triangle edge', assert => {
 
 				const mesh = new Mesh( triangle( [ 0, 0, 0, 4, 0, 0, 0, 1.25, 0 ] ), new MeshStandardMaterial() );
-				const panels = capture( mesh );
+				const cards = capture( mesh );
 				const pixel = ATLAS + 18; // Center at (3.6, 0.2). The hypotenuse is 5x + 16y = 20.
 				const delta = ( 5 * 3.6 + 16 * 0.2 - 20 ) / ( 5 * 5 + 16 * 16 );
 
-				assert.strictEqual( panels.texels[ pixel * floatsPerTexel + 3 ], 1, 'The edge passes through the texel' );
-				closeVector( assert, stored( panels, 0, pixel ), [ 3.6 - 5 * delta, 0.2 - 16 * delta, 0 ], 'Orthogonal projection onto the edge' );
+				assert.strictEqual( cards.texels[ pixel * floatsPerTexel + 3 ], 1, 'The edge passes through the texel' );
+				closeVector( assert, stored( cards, 0, pixel ), [ 3.6 - 5 * delta, 0.2 - 16 * delta, 0 ], 'Orthogonal projection onto the edge' );
 
 			} );
 
 			QUnit.test( 'A chart wider than the atlas still addresses valid nonaliased texels', assert => {
 
 				const mesh = new Mesh( triangle( [ 0, 0, 0, 256, 0, 0, 0, 0.5, 0 ] ), new MeshStandardMaterial() );
-				const panels = capture( mesh );
-				const [ chart ] = panels.charts.values();
-				const atlas = panels.geometry.getAttribute( 'atlas' );
+				const cards = capture( mesh );
+				const [ chart ] = cards.charts.values();
+				const atlas = cards.geometry.getAttribute( 'atlas' );
 
 				assert.ok( chart.x + chart.width <= ATLAS, 'The entire chart fits the shelf' );
 				assert.ok( atlas.getX( 1 ) < ATLAS, 'The far vertex uses an in-bounds atlas column' );
-				assert.strictEqual( new Set( panels.occupied ).size, panels.occupied.length, 'No two columns alias an adjacent row' );
+				assert.strictEqual( new Set( cards.occupied ).size, cards.occupied.length, 'No two columns alias an adjacent row' );
 
 			} );
 
@@ -265,9 +265,9 @@ export default QUnit.module( 'Addons', () => {
 				geometry.setDrawRange( 3, 3 );
 
 				assert.true( needsCapture( mesh, initial.capturedMeshes.get( mesh ) ), 'The visible triangle set changed' );
-				const panels = capture( mesh, initial.capturedMeshes );
-				assert.strictEqual( panels.geometry.getIndex().count, 3 );
-				assert.strictEqual( panels.texels[ ( 4 * ATLAS + 1 ) * floatsPerTexel + 3 ], 0, 'The omitted triangle leaves no cache texel' );
+				const cards = capture( mesh, initial.capturedMeshes );
+				assert.strictEqual( cards.geometry.getIndex().count, 3 );
+				assert.strictEqual( cards.texels[ ( 4 * ATLAS + 1 ) * floatsPerTexel + 3 ], 0, 'The omitted triangle leaves no cache texel' );
 
 			} );
 
@@ -280,9 +280,9 @@ export default QUnit.module( 'Addons', () => {
 				red.color.setRGB( 0.5, 0, 0 );
 				blue.color.setRGB( 0, 0, 0.5 );
 
-				const panels = capture( new Mesh( geometry, [ red, blue ] ) );
-				assert.deepEqual( stored( panels, 8, 4 * ATLAS + 1 ), [ 0.5, 0, 0 ] );
-				assert.deepEqual( stored( panels, 8, ATLAS + 4 ), [ 0, 0, 0.5 ] );
+				const cards = capture( new Mesh( geometry, [ red, blue ] ) );
+				assert.deepEqual( stored( cards, 8, 4 * ATLAS + 1 ), [ 0.5, 0, 0 ] );
+				assert.deepEqual( stored( cards, 8, ATLAS + 4 ), [ 0, 0, 0.5 ] );
 
 			} );
 
@@ -297,7 +297,7 @@ export default QUnit.module( 'Addons', () => {
 				root.add( added );
 
 				const next = capture( root, previous.capturedMeshes );
-				const { dirty, pairs } = collectPanelHistory( next.occupied, next.charts, previous );
+				const { dirty, pairs } = collectCardHistory( next.occupied, next.charts, previous );
 				const [ old ] = previous.charts.values();
 				const [ moved, newChart ] = next.charts.values();
 
@@ -326,7 +326,7 @@ export default QUnit.module( 'Addons', () => {
 
 				first.position.z = 0.5;
 				const next = capture( root, previous.capturedMeshes );
-				const { dirty, pairs } = collectPanelHistory( next.occupied, next.charts, previous );
+				const { dirty, pairs } = collectCardHistory( next.occupied, next.charts, previous );
 				const [ changed, unchanged ] = next.charts.values();
 
 				assert.deepEqual( Array.from( dirty ), Array.from( changed.indices ) );
@@ -345,7 +345,7 @@ export default QUnit.module( 'Addons', () => {
 				const { height, occupied, charts } = capture( root );
 				const schedule = new Float32Array( occupied.length ), stats = {};
 				const camera = new PerspectiveCamera( 60, 1, 0.1, 1000 );
-				const update = createPanelAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
+				const update = createCardAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
 				const budget = 8;
 				const frames = Math.ceil( occupied.length / Math.ceil( budget / 2 ) );
 				const seen = new Set();
@@ -380,7 +380,7 @@ export default QUnit.module( 'Addons', () => {
 				const dirty = Uint32Array.of( hiddenChart.indices[ 0 ], hiddenChart.indices[ 10 ], hiddenChart.indices[ 11 ] );
 				const schedule = new Float32Array( occupied.length ), stats = {};
 				const camera = new PerspectiveCamera( 60, 1, 0.1, 1000 );
-				const update = createPanelAtlasScheduler( height, occupied, charts, dirty, schedule, stats );
+				const update = createCardAtlasScheduler( height, occupied, charts, dirty, schedule, stats );
 
 				assert.strictEqual( update( camera, 8, 0 ), 8 );
 				assert.deepEqual( Array.from( schedule.subarray( 0, 8 ) ), [
@@ -402,7 +402,7 @@ export default QUnit.module( 'Addons', () => {
 				const { height, occupied, charts } = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
 				const schedule = new Float32Array( occupied.length ), stats = {};
 				const camera = new PerspectiveCamera();
-				const update = createPanelAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
+				const update = createCardAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
 
 				for ( let i = 0; i < INTERVAL; i ++ ) {
 
@@ -412,7 +412,7 @@ export default QUnit.module( 'Addons', () => {
 				}
 
 				assert.strictEqual( update( camera, 10000, 0 ), Math.ceil( occupied.length / INTERVAL ) );
-				assert.strictEqual( createPanelAtlasScheduler( 0, Uint32Array.of(), new Map(), Uint32Array.of(), Float32Array.of(), {} )( camera, 100, 0 ), 0 );
+				assert.strictEqual( createCardAtlasScheduler( 0, Uint32Array.of(), new Map(), Uint32Array.of(), Float32Array.of(), {} )( camera, 100, 0 ), 0 );
 
 			} );
 
@@ -426,7 +426,7 @@ export default QUnit.module( 'Addons', () => {
 					[ 400, 300, 2, 1, 400 ]
 				] ) {
 
-					const tile = getPanelProbeTile( width, height, minimum, limit );
+					const tile = getCardProbeTile( width, height, minimum, limit );
 					assert.strictEqual( tile, expected, `${ width }x${ height } with ${ limit } primary probes` );
 					assert.ok( Math.ceil( width / tile ) * Math.ceil( height / tile ) <= limit );
 
@@ -444,9 +444,9 @@ export default QUnit.module( 'Addons', () => {
 					c[ v ] += 0.5;
 					const vertices = sign > 0 ? [ ...a, ...b, ...c ] : [ ...a, ...c, ...b ];
 					const mesh = new Mesh( triangle( vertices ), new MeshStandardMaterial() );
-					const panels = createPanels( mesh, new Map(), 0.25 );
-					const [ chart ] = panels.charts.values();
-					const atlas = panels.geometry.getAttribute( 'atlas' );
+					const cards = createCards( mesh, new Map(), 0.25 );
+					const [ chart ] = cards.charts.values();
+					const atlas = cards.geometry.getAttribute( 'atlas' );
 					const expectedNormal = [ 0, 0, 0 ];
 					expectedNormal[ axis ] = sign;
 
@@ -456,7 +456,7 @@ export default QUnit.module( 'Addons', () => {
 						[ atlas.getX( 1 ), atlas.getY( 1 ) ],
 						[ atlas.getX( 2 ), atlas.getY( 2 ) ]
 					], sign > 0 ? [[ 4.5, 0.5 ], [ 0.5, 2.5 ]] : [[ 0.5, 2.5 ], [ 4.5, 0.5 ]] );
-					closeVector( assert, stored( panels, 4 ), expectedNormal, 'Winding determines the oriented normal' );
+					closeVector( assert, stored( cards, 4 ), expectedNormal, 'Winding determines the oriented normal' );
 					closeVector( assert, chart.bounds.min.toArray(), a, 'World-space minimum of the triangle' );
 					closeVector( assert, chart.bounds.max.toArray(), a.map( ( value, i ) => Math.max( value, b[ i ], c[ i ] ) ), 'World-space maximum of the triangle' );
 
@@ -484,11 +484,11 @@ export default QUnit.module( 'Addons', () => {
 					new Mesh( triangle( [ 0, 0, 0, 1, 0, 0, 0, 1, 0 ] ), new MeshStandardMaterial( { color: 0xff0000 } ) ),
 					new Mesh( triangle( [ 0, 0, 0, - 1, 0, 0, 0, - 1, 0 ] ), new MeshStandardMaterial( { color: 0x0000ff } ) )
 				);
-				const panels = createPanels( root, new Map(), 0.25 );
+				const cards = createCards( root, new Map(), 0.25 );
 
-				assert.strictEqual( panels.count, 1 );
-				closeVector( assert, stored( panels, 8, 5 * ATLAS + 5 ), [ 0.9, 0, 0 ], 'Positive quadrant' );
-				closeVector( assert, stored( panels, 8, 3 * ATLAS + 3 ), [ 0, 0, 0.9 ], 'Negative quadrant' );
+				assert.strictEqual( cards.count, 1 );
+				closeVector( assert, stored( cards, 8, 5 * ATLAS + 5 ), [ 0.9, 0, 0 ], 'Positive quadrant' );
+				closeVector( assert, stored( cards, 8, 3 * ATLAS + 3 ), [ 0, 0, 0.9 ], 'Negative quadrant' );
 
 			} );
 
@@ -500,13 +500,13 @@ export default QUnit.module( 'Addons', () => {
 				const far = new Mesh( near.geometry, material );
 				far.position.z = 0.125;
 				root.add( near, far );
-				const panels = capture( root );
-				const [ first, second ] = panels.charts.values();
+				const cards = capture( root );
+				const [ first, second ] = cards.charts.values();
 
-				assert.strictEqual( panels.count, 2 );
+				assert.strictEqual( cards.count, 2 );
 				assert.strictEqual( new Set( [ ...first.indices, ...second.indices ] ).size, 72 );
-				assert.true( first.indices.every( id => stored( panels, 0, id )[ 2 ] === 0 ) );
-				assert.true( second.indices.every( id => stored( panels, 0, id )[ 2 ] === 0.125 ) );
+				assert.true( first.indices.every( id => stored( cards, 0, id )[ 2 ] === 0 ) );
+				assert.true( second.indices.every( id => stored( cards, 0, id )[ 2 ] === 0.125 ) );
 
 			} );
 
@@ -518,13 +518,13 @@ export default QUnit.module( 'Addons', () => {
 				const second = new Mesh( new PlaneGeometry( 160, 0.25 ), material );
 				second.position.z = 1;
 				root.add( first, second );
-				const panels = createPanels( root, new Map(), 0.25 );
-				const [ upper, lower ] = panels.charts.values();
+				const cards = createCards( root, new Map(), 0.25 );
+				const [ upper, lower ] = cards.charts.values();
 
 				assert.deepEqual( [ upper.x, upper.y, upper.width, upper.height ], [ 0, 0, 641, 3 ] );
 				assert.deepEqual( [ lower.x, lower.y, lower.width, lower.height ], [ 0, 4, 641, 2 ] );
-				assert.true( panels.occupied.every( id => Math.floor( id / ATLAS ) !== 3 ) );
-				assert.strictEqual( panels.height, 6 );
+				assert.true( cards.occupied.every( id => Math.floor( id / ATLAS ) !== 3 ) );
+				assert.strictEqual( cards.height, 6 );
 
 			} );
 
@@ -536,9 +536,9 @@ export default QUnit.module( 'Addons', () => {
 
 				for ( const vertices of [[ ...closer, ...farther ], [ ...farther, ...closer ]] ) {
 
-					const panels = createPanels( new Mesh( triangle( vertices ), material ), new Map(), 0.25 );
-					assert.strictEqual( panels.count, 1, 'Only the padding overlaps' );
-					closeVector( assert, stored( panels, 0, ATLAS + 1 ), point, 'Nearest projected edge' );
+					const cards = createCards( new Mesh( triangle( vertices ), material ), new Map(), 0.25 );
+					assert.strictEqual( cards.count, 1, 'Only the padding overlaps' );
+					closeVector( assert, stored( cards, 0, ATLAS + 1 ), point, 'Nearest projected edge' );
 
 				}
 
@@ -552,12 +552,12 @@ export default QUnit.module( 'Addons', () => {
 				const mesh = new Mesh( geometry, [ new MeshStandardMaterial(), new MeshStandardMaterial( { color: 0xff0000 } ) ] );
 				const previous = capture( mesh );
 				mesh.material[ 0 ].visible = false;
-				const panels = capture( mesh, previous.capturedMeshes );
+				const cards = capture( mesh, previous.capturedMeshes );
 
 				assert.true( needsCapture( mesh, previous.capturedMeshes.get( mesh ) ) );
-				assert.strictEqual( panels.geometry.getIndex().count, 3 );
-				assert.strictEqual( panels.texels[ ( 4 * ATLAS + 1 ) * floatsPerTexel + 3 ], 0 );
-				closeVector( assert, stored( panels, 8, ATLAS + 4 ), [ 0.9, 0, 0 ], 'Visible material' );
+				assert.strictEqual( cards.geometry.getIndex().count, 3 );
+				assert.strictEqual( cards.texels[ ( 4 * ATLAS + 1 ) * floatsPerTexel + 3 ], 0 );
+				closeVector( assert, stored( cards, 8, ATLAS + 4 ), [ 0.9, 0, 0 ], 'Visible material' );
 
 			} );
 
@@ -605,8 +605,8 @@ export default QUnit.module( 'Addons', () => {
 				const map = new DataTexture( new Uint8Array( [ 255, 0, 0, 255, 0, 0, 255, 255 ] ), 2, 1 );
 				map.wrapS = RepeatWrapping;
 
-				const panels = capture( new Mesh( geometry, new MeshStandardMaterial( { map } ) ) );
-				closeVector( assert, stored( panels, 8 ), [ 0.9, 0, 0 ], 'U = 1 wraps to U = 0 for a nearest-filtered repeating map' );
+				const cards = capture( new Mesh( geometry, new MeshStandardMaterial( { map } ) ) );
+				closeVector( assert, stored( cards, 8 ), [ 0.9, 0, 0 ], 'U = 1 wraps to U = 0 for a nearest-filtered repeating map' );
 
 			} );
 
@@ -618,8 +618,8 @@ export default QUnit.module( 'Addons', () => {
 				map.wrapT = RepeatWrapping;
 				map.flipY = true;
 
-				const panels = capture( new Mesh( geometry, new MeshStandardMaterial( { map } ) ) );
-				closeVector( assert, stored( panels, 8 ), [ 0, 0.9, 0 ], 'V repeats to zero, then the flipped upload selects the last source row' );
+				const cards = capture( new Mesh( geometry, new MeshStandardMaterial( { map } ) ) );
+				closeVector( assert, stored( cards, 8 ), [ 0, 0.9, 0 ], 'V repeats to zero, then the flipped upload selects the last source row' );
 
 			} );
 
@@ -628,9 +628,9 @@ export default QUnit.module( 'Addons', () => {
 				const map = new DataTexture( new Uint8Array( [ 128, 0, 255, 255 ] ), 1, 1 );
 				const material = new MeshStandardMaterial( { map } );
 				material.color.setRGB( 0.5, 0.75, 0.25 );
-				const panels = capture( new Mesh( new PlaneGeometry(), material ) );
+				const cards = capture( new Mesh( new PlaneGeometry(), material ) );
 
-				closeVector( assert, stored( panels, 8 ), [ 64 / 255, 0, 0.25 ], 'Linear per-channel product' );
+				closeVector( assert, stored( cards, 8 ), [ 64 / 255, 0, 0.25 ], 'Linear per-channel product' );
 
 			} );
 
@@ -682,7 +682,7 @@ export default QUnit.module( 'Addons', () => {
 				const next = capture( mesh, previous.capturedMeshes );
 				const missing = previous.occupied[ 2 ];
 				previous.texels[ missing * floatsPerTexel + 3 ] = 0;
-				const { dirty, pairs } = collectPanelHistory( next.occupied, next.charts, previous );
+				const { dirty, pairs } = collectCardHistory( next.occupied, next.charts, previous );
 
 				assert.deepEqual( Array.from( dirty ), [ missing ] );
 				assert.deepEqual( Array.from( pairs ).filter( ( _, i ) => i % 2 === 0 ), Array.from( previous.occupied ).filter( id => id !== missing ) );
@@ -700,7 +700,7 @@ export default QUnit.module( 'Addons', () => {
 				const previous = capture( root );
 				root.remove( first );
 				const next = capture( root, previous.capturedMeshes );
-				const { dirty, pairs } = collectPanelHistory( next.occupied, next.charts, previous );
+				const { dirty, pairs } = collectCardHistory( next.occupied, next.charts, previous );
 				const [ , oldChart ] = previous.charts.values();
 
 				assert.strictEqual( next.count, 1 );
@@ -715,7 +715,7 @@ export default QUnit.module( 'Addons', () => {
 				const { height, occupied, charts } = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
 				const schedule = new Float32Array( 1 ), stats = {};
 				const camera = new PerspectiveCamera();
-				const update = createPanelAtlasScheduler( height, occupied, charts, occupied, schedule, stats );
+				const update = createCardAtlasScheduler( height, occupied, charts, occupied, schedule, stats );
 
 				for ( let frame = 0; frame <= occupied.length; frame ++ ) {
 
@@ -733,7 +733,7 @@ export default QUnit.module( 'Addons', () => {
 				const { height, occupied, charts } = capture( new Mesh( new PlaneGeometry(), new MeshStandardMaterial() ) );
 				const schedule = new Float32Array( 1 ), stats = {};
 				const camera = new PerspectiveCamera();
-				const update = createPanelAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
+				const update = createCardAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
 
 				update( camera, 1, 0 );
 				assert.strictEqual( schedule[ 0 ], occupied[ 0 ] );
@@ -751,7 +751,7 @@ export default QUnit.module( 'Addons', () => {
 				const { height, occupied, charts } = capture( mesh );
 				const schedule = new Float32Array( 8 ), stats = {};
 				const camera = new PerspectiveCamera();
-				const update = createPanelAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
+				const update = createCardAtlasScheduler( height, occupied, charts, Uint32Array.of(), schedule, stats );
 
 				assert.strictEqual( update( camera, 8, 0 ), 8 );
 				assert.strictEqual( stats.visible, 0 );

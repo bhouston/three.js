@@ -56,6 +56,7 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIExplainer } from 'three/addons/lighting/GIExplainer.js';
 			import { getPanelProbeDirection, getPanelProbeBasis, getPanelIrradianceBasis, getPanelAtlasNeighbor, getPanelSpotAttenuation, getPanelCosineDirection, getPanelOutgoingRadiance, createPanelScreenTrace, getPanelWorldPosition, isPanelPlaceValid, gatherPanelAtlas, updatePanelHistory } from 'three/addons/lighting/PanelGILighting.js';
 			import { ATLAS, INTERVAL, SURFACE_STRIDE, TEXEL as DEFAULT_TEXEL, collectPanelHistory, createPanelAtlasScheduler, createPanels, getPanelProbeTile, needsCapture } from 'three/addons/lighting/PanelGIAtlas.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -97,7 +98,7 @@
 			const HISTORY = 20, STABLE_HISTORY = 128, LIGHT_RECOVERY = 256;
 			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
 
-			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
+			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)', 'Direct' ];
 
 			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, exposure: 0.6, hour: 10.5 };
 
@@ -105,10 +106,10 @@
 			let giSun, panelRoot, panelCache;
 			let capturedMeshes = new Map();
 			const atlasStats = { packed: 0, occupied: 0, preserved: 0, updated: 0, dirty: 0, visible: 0 };
-			let simulate, frameCount = 0;
+			let simulate, frameCount = 0, frozen = false;
 
 			const viewIndex = uniform( 0, 'uint' );
-			const giAmount = uniform( 1 );
+			const giAmount = uniform( 1 ), directOnly = uniform( 0 );
 			const sunIrradiance = uniform( new THREE.Color() ), lightRevision = uniform( 0 );
 			const atlasSampleSharing = uniform( ATLAS_SAMPLE_SHARING );
 
@@ -190,7 +191,19 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
-				renderer.setAnimationLoop( animate );
+				setupGIExplainer( {
+					renderer, camera, controls, giSun, render: animate,
+					setExposure: ( value ) => params.exposure = value,
+					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', 'surface-cache': 'Surface Cache', panels: 'Panels', 'cache-history': 'Cache History' },
+					setView: ( value ) => {
+
+						params.view = value;
+						setView();
+
+					},
+					freezeGI: ( value ) => frozen = value,
+					resetHistory: () => panelCache.reset()
+				} );
 
 			}
 
@@ -860,8 +873,12 @@
 
 						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
 
-						scheduleAtlas();
-						renderer.compute( updatePanels, atlasUpdateCount.value );
+						if ( ! frozen ) {
+
+							scheduleAtlas();
+							renderer.compute( updatePanels, atlasUpdateCount.value );
+
+						}
 
 						if ( finalGather.value ) {
 
@@ -975,7 +992,7 @@
 
 				const aoNode = ao( prePassDepth, null, camera );
 				const occlusion = aoNode.getTextureNode().sample( screenUV ).r;
-				const amount = gather.a.mul( giAmount );
+				const amount = gather.a.mul( giAmount ).max( directOnly );
 
 				const beauty = pass( scene, camera );
 				const indirect = gather.rgb.mul( occlusion ).mul( giAmount );
@@ -1000,18 +1017,36 @@
 
 					for ( const resource of [ pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
 						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updatePanels, traceProbes,
-						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter ] ) resource.dispose();
+						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter, clear ] ) resource.dispose();
 
 				};
 
-				return { charts, texels, lightRead, radianceRead, dispose };
+				// The light of every texel goes back to its emission, and the screen history restarts.
+
+				const clear = Fn( () => {
+
+					light.element( instanceIndex.mul( 2 ) ).assign( vec4( 0 ) );
+					light.element( instanceIndex.mul( 2 ).add( 1 ) ).assign( vec4( 0 ) );
+					radiance.element( instanceIndex ).assign( vec4( surface.element( instanceIndex.mul( SURFACE_STRIDE ).add( 3 ) ).rgb, 0 ) );
+
+				} )().compute( TEXELS ).setName( 'Clear panel light' );
+
+				const reset = () => {
+
+					renderer.compute( clear );
+					lightRevision.value ++;
+
+				};
+
+				return { charts, texels, lightRead, radianceRead, dispose, reset };
 
 			}
 
 			function setView() {
 
 				viewIndex.value = views.indexOf( params.view );
-				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				giAmount.value = params.view === 'Beauty (no GI)' || params.view === 'Direct' ? 0 : 1;
+				directOnly.value = params.view === 'Direct' ? 1 : 0;
 				renderer.toneMapping = params.view === 'Panels' || params.view === 'Cache History' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
 			}

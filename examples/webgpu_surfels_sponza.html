@@ -56,6 +56,7 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIExplainer } from 'three/addons/lighting/GIExplainer.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
@@ -113,7 +114,7 @@
 
 			const GUIDE_SHARE = 0.25;
 
-			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)' ];
+			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Surfels', 'Beauty', 'Beauty (no GI)', 'Direct' ];
 
 			const samplingModes = [ 'Cosine', 'Guided', 'Guided + Sharing' ];
 
@@ -122,9 +123,10 @@
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let giSun, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
+			let frozen = false, resetSurfels;
 
 			const viewIndex = uniform( 0, 'uint' );
-			const giAmount = uniform( 1 );
+			const giAmount = uniform( 1 ), giCoverage = uniform( 1 );
 			const emissiveBounce = uniform( 1 );
 			const rayScale = uniform( 1 );
 
@@ -231,7 +233,19 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
-				renderer.setAnimationLoop( animate );
+				setupGIExplainer( {
+					renderer, camera, controls, giSun, render: animate,
+					setExposure: ( value ) => params.exposure = value,
+					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', coverage: 'Coverage', grid: 'Grid', surfels: 'Surfels' },
+					setView: ( value ) => {
+
+						params.view = value;
+						setView();
+
+					},
+					freezeGI: ( value ) => frozen = value,
+					resetHistory: resetSurfels
+				} );
 
 			}
 
@@ -852,6 +866,8 @@
 
 				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
 
+				resetSurfels = () => renderer.compute( reset );
+
 				simulate = () => {
 
 					updateLights();
@@ -897,7 +913,7 @@
 
 					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
 
-					if ( frameCount > 0 && spawn.count > 0 ) {
+					if ( frameCount > 0 && spawn.count > 0 && ! frozen ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;
@@ -974,10 +990,10 @@
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
 				// Sponza uses the surfel result even where coverage is still building.
-				const amount = giAmount;
+				const amount = giCoverage;
 
 				const beauty = pass( scene, camera );
-				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );
+				const indirect = upsampled.rgb.mul( occlusion ).mul( giAmount );
 
 				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
@@ -1010,7 +1026,8 @@
 				const debugView = params.view === 'Coverage' || params.view === 'Grid';
 
 				viewIndex.value = views.indexOf( params.view );
-				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				giAmount.value = params.view === 'Beauty (no GI)' || params.view === 'Direct' ? 0 : 1;
+				giCoverage.value = params.view === 'Beauty (no GI)' ? 0 : 1;
 				surfelMesh.visible = params.view === 'Surfels';
 				renderer.toneMapping = debugView ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
@@ -1038,11 +1055,13 @@
 
 				// the number of surfels in use, read back now and then
 
+				let readback;
+
 				if ( frameCount % 30 === 0 ) {
 
 					// Convert the accumulated fixed-point ray requests into a budget scale.
 
-					renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
+					readback = renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
 
 						const counters = new Int32Array( buffer );
 
@@ -1055,6 +1074,8 @@
 					status.textContent = `${ alive.toLocaleString() } of ${ CAPACITY.toLocaleString() } surfels`;
 
 				}
+
+				return readback;
 
 			}
 

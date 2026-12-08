@@ -1,0 +1,39 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="bounce" data-width="1920" data-height="1080">
+		<svg class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<path class="dg-fill" d="M 360 820 H 1560 V 880 H 360 Z" />
+			<path class="dg-fill" d="M 1500 240 H 1560 V 820 H 1500 Z" />
+			<path id="bounce-ray0" class="dg-sun" pathLength="1" stroke-dasharray="1" d="M 520 200 L 900 820" />
+			<path id="bounce-ray1" class="dg-bounce" pathLength="1" stroke-dasharray="1" d="M 900 820 L 1500 520" />
+			<path id="bounce-ray2" class="dg-bounce" pathLength="1" stroke-dasharray="1" d="M 1500 520 L 1140 820" />
+			<circle id="bounce-dot0" class="dg-dot" cx="900" cy="820" r="14" />
+			<circle id="bounce-dot1" class="dg-dot" cx="1500" cy="520" r="14" />
+			<circle id="bounce-dot2" class="dg-dot" cx="1140" cy="820" r="14" />
+			<text id="bounce-text0" class="dg-text" x="560" y="180">Direct light</text>
+			<text id="bounce-text1" class="dg-text" x="1040" y="600">First bounce</text>
+			<text id="bounce-text2" class="dg-note" x="1200" y="930">and the next</text>
+		</svg>
+	</div>
+	<script>
+		/* global gsap */
+
+		const tl = gsap.timeline( { paused: true } );
+
+		for ( let i = 0; i < 3; i ++ ) {
+
+			tl.fromTo( `#bounce-ray${ i }`, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, ease: 'power1.inOut' }, 0.2 + i * 0.7 );
+			tl.fromTo( `#bounce-dot${ i }`, { opacity: 0 }, { opacity: 1, duration: 0.15 }, 0.75 + i * 0.7 );
+			tl.fromTo( `#bounce-text${ i }`, { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.3 + i * 0.7 );
+
+		}
+
+		window.__timelines[ 'bounce' ] = tl;
+	</script>
+</template>

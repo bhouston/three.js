@@ -1,0 +1,21 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "irradiance",
+	"warmup": 60,
+	"frames": 135,
+	"camera": "C",
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 15,
+			"resetHistory": true
+		}
+	],
+	"anchors": {
+		"column": [
+			-3.4,
+			5.6,
+			2.3
+		]
+	}
+}

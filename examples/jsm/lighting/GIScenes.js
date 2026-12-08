@@ -189,6 +189,14 @@ export function setupGISun( scene, renderer, root, north, declination ) {
 	scene.environment = cubeCamera.renderTarget.texture;
 
 	const direction = new Vector3(), captured = new Vector3();
+	let angles = null;
+
+	// Overrides the time of day with an elevation and an azimuth clockwise from north, in degrees. Pass null to follow the hour again.
+	function setAngles( elevation, azimuth ) {
+
+		angles = elevation === null ? null : [ MathUtils.degToRad( elevation ), MathUtils.degToRad( azimuth ) ];
+
+	}
 
 	// Returns whether the sun moved.
 	function update( hour ) {
@@ -196,9 +204,17 @@ export function setupGISun( scene, renderer, root, north, declination ) {
 		// the hour angle is zero at noon and turns by 15 degrees per hour
 
 		const angle = MathUtils.degToRad( ( hour - 12 ) * 15 );
-		const toEast = - Math.cos( tilt ) * Math.sin( angle );
-		const toNorth = Math.cos( latitude ) * Math.sin( tilt ) - Math.sin( latitude ) * Math.cos( tilt ) * Math.cos( angle );
-		const toZenith = Math.sin( latitude ) * Math.sin( tilt ) + Math.cos( latitude ) * Math.cos( tilt ) * Math.cos( angle );
+		let toEast = - Math.cos( tilt ) * Math.sin( angle );
+		let toNorth = Math.cos( latitude ) * Math.sin( tilt ) - Math.sin( latitude ) * Math.cos( tilt ) * Math.cos( angle );
+		let toZenith = Math.sin( latitude ) * Math.sin( tilt ) + Math.cos( latitude ) * Math.cos( tilt ) * Math.cos( angle );
+
+		if ( angles !== null ) {
+
+			toEast = Math.cos( angles[ 0 ] ) * Math.sin( angles[ 1 ] );
+			toNorth = Math.cos( angles[ 0 ] ) * Math.cos( angles[ 1 ] );
+			toZenith = Math.sin( angles[ 0 ] );
+
+		}
 
 		direction.set( 0, 0, 0 ).addScaledVector( east, toEast ).addScaledVector( north, toNorth ).addScaledVector( up, toZenith );
 
@@ -224,6 +240,6 @@ export function setupGISun( scene, renderer, root, north, declination ) {
 
 	}
 
-	return { sky, sun, direction, environment: cubeCamera.renderTarget.texture, update };
+	return { sky, sun, direction, environment: cubeCamera.renderTarget.texture, update, setAngles };
 
 }

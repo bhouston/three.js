@@ -360,6 +360,7 @@
 		"webgpu_layers",
 		"webgpu_lensflares",
 		"webgpu_lightmap_baking",
+		"webgpu_lightmap_baking_instancing",
 		"webgpu_lightprobes",
 		"webgpu_lightprobes_complex",
 		"webgpu_lightprobes_sponza",

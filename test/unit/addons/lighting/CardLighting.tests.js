@@ -1,6 +1,6 @@
 import { DataTexture, FloatType, PerspectiveCamera, RGBAFormat, Vector3, WebGPUCoordinateSystem } from 'three';
 import { Fn, Loop, bool, dot, float, instancedArray, texture, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
-import { getPanelProbeDirection, getPanelProbeBasis, getPanelIrradianceBasis, getPanelAtlasNeighbor, getPanelSpotAttenuation, getPanelCosineDirection, getPanelOutgoingRadiance, createPanelScreenTrace, gatherPanelAtlas, getPanelWorldPosition, updatePanelHistory } from '../../../../examples/jsm/lighting/PanelGILighting.js';
+import { getCardProbeDirection, getCardProbeBasis, getCardIrradianceBasis, getCardAtlasNeighbor, getCardSpotAttenuation, getCardCosineDirection, getCardOutgoingRadiance, createCardScreenTrace, gatherCardAtlas, getCardWorldPosition, updateCardHistory } from '../../../../examples/jsm/lighting/CardLighting.js';
 import { rawComputeTest } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 
 const strata = 8;
@@ -29,7 +29,7 @@ async function readCompute( renderer, output, write ) {
 
 export default QUnit.module( 'Addons', () => {
 
-	QUnit.module( 'Panel GI lighting', () => {
+	QUnit.module( 'Card GI lighting', () => {
 
 		rawComputeTest( 'atlas filtering uses only in-bounds cardinal neighbors', {}, async ( { assert, renderer } ) => {
 
@@ -40,10 +40,10 @@ export default QUnit.module( 'Addons', () => {
 
 					const texel = uint( i );
 					output.element( i ).assign( vec4(
-						getPanelAtlasNeighbor( texel, - 1, 0, 4, 3 ),
-						getPanelAtlasNeighbor( texel, 1, 0, 4, 3 ),
-						getPanelAtlasNeighbor( texel, 0, - 1, 4, 3 ),
-						getPanelAtlasNeighbor( texel, 0, 1, 4, 3 )
+						getCardAtlasNeighbor( texel, - 1, 0, 4, 3 ),
+						getCardAtlasNeighbor( texel, 1, 0, 4, 3 ),
+						getCardAtlasNeighbor( texel, 0, - 1, 4, 3 ),
+						getCardAtlasNeighbor( texel, 0, 1, 4, 3 )
 					) );
 
 				} );
@@ -74,7 +74,7 @@ export default QUnit.module( 'Addons', () => {
 
 						Loop( 4, ( { i } ) => {
 
-							output.element( i ).assign( vec4( getPanelSpotAttenuation( input.element( i ), outer, inner ), 0, 0, 0 ) );
+							output.element( i ).assign( vec4( getCardSpotAttenuation( input.element( i ), outer, inner ), 0, 0, 0 ) );
 
 						} );
 
@@ -106,7 +106,7 @@ export default QUnit.module( 'Addons', () => {
 
 					Loop( sampleCount, ( { i } ) => {
 
-						const direction = getPanelProbeDirection( normal, tangent, bitangent, i, float( polar ), float( azimuth ), strata );
+						const direction = getCardProbeDirection( normal, tangent, bitangent, i, float( polar ), float( azimuth ), strata );
 						output.element( i ).assign( vec4( direction, 0 ) );
 
 					} );
@@ -142,7 +142,7 @@ export default QUnit.module( 'Addons', () => {
 				Loop( sampleCount, ( { i } ) => {
 
 					const u = float( i ).add( 0.5 ).div( sampleCount );
-					const direction = getPanelCosineDirection( tangent, bitangent, normal, u, float( Math.PI / 2 ) );
+					const direction = getCardCosineDirection( tangent, bitangent, normal, u, float( Math.PI / 2 ) );
 					output.element( i ).assign( vec4( direction, 0 ) );
 
 				} );
@@ -170,8 +170,8 @@ export default QUnit.module( 'Addons', () => {
 			const data = await readCompute( renderer, output, () => {
 
 				const irradiance = vec3( 2, 3, 4 ).mul( Math.PI );
-				output.element( 0 ).assign( vec4( getPanelOutgoingRadiance( vec3( 1, 0.5, 0 ), irradiance, vec3( 0, 0, 8 ) ), 0 ) );
-				output.element( 1 ).assign( vec4( getPanelOutgoingRadiance( vec3( 1 ), vec3( 0 ), vec3( 2, 4, 8 ) ), 0 ) );
+				output.element( 0 ).assign( vec4( getCardOutgoingRadiance( vec3( 1, 0.5, 0 ), irradiance, vec3( 0, 0, 8 ) ), 0 ) );
+				output.element( 1 ).assign( vec4( getCardOutgoingRadiance( vec3( 1 ), vec3( 0 ), vec3( 2, 4, 8 ) ), 0 ) );
 
 			} );
 
@@ -192,12 +192,12 @@ export default QUnit.module( 'Addons', () => {
 				const coefficients = vec4( 0 ).toVar();
 				Loop( sampleCount, ( { i } ) => {
 
-					const direction = getPanelProbeDirection( normal, tangent, bitangent, i, float( 0.5 ), float( 0.5 ), strata );
-					coefficients.addAssign( getPanelProbeBasis( direction ) );
+					const direction = getCardProbeDirection( normal, tangent, bitangent, i, float( 0.5 ), float( 0.5 ), strata );
+					coefficients.addAssign( getCardProbeBasis( direction ) );
 
 				} );
 
-				const irradiance = dot( coefficients.mul( 2 * Math.PI / sampleCount ), getPanelIrradianceBasis( normal ) );
+				const irradiance = dot( coefficients.mul( 2 * Math.PI / sampleCount ), getCardIrradianceBasis( normal ) );
 				output.element( 0 ).assign( vec4( irradiance.mul( vec3( 0.25, 2, 4 ) ), 0 ) );
 
 			} );
@@ -222,14 +222,14 @@ export default QUnit.module( 'Addons', () => {
 				// at most two exactly, including radiance times each first-band basis.
 				for ( const [ x, y, z ] of [[ 1, 0, 0 ], [ - 1, 0, 0 ], [ 0, 1, 0 ], [ 0, - 1, 0 ], [ 0, 0, 1 ], [ 0, 0, - 1 ]] ) {
 
-					coefficients.addAssign( getPanelProbeBasis( vec3( x, y, z ) ).mul( ( 1 + 0.75 * z ) * 4 * Math.PI / 6 ) );
+					coefficients.addAssign( getCardProbeBasis( vec3( x, y, z ) ).mul( ( 1 + 0.75 * z ) * 4 * Math.PI / 6 ) );
 
 				}
 
 				output.element( 0 ).assign( vec4(
-					dot( coefficients, getPanelIrradianceBasis( normal ) ),
-					dot( coefficients, getPanelIrradianceBasis( normal.negate() ) ),
-					dot( coefficients, getPanelIrradianceBasis( tangent ) ), 0
+					dot( coefficients, getCardIrradianceBasis( normal ) ),
+					dot( coefficients, getCardIrradianceBasis( normal.negate() ) ),
+					dot( coefficients, getCardIrradianceBasis( tangent ) ), 0
 				) );
 
 			} );
@@ -258,7 +258,7 @@ export default QUnit.module( 'Addons', () => {
 				const output = instancedArray( 2, 'vec4' );
 				const data = await readCompute( renderer, output, () => {
 
-					const next = updatePanelHistory( vec4( ...mean ), vec4( ...short ), vec3( ...sample ), bool( revised ), 256, 4, 0.25 );
+					const next = updateCardHistory( vec4( ...mean ), vec4( ...short ), vec3( ...sample ), bool( revised ), 256, 4, 0.25 );
 					output.element( 0 ).assign( next.mean );
 					output.element( 1 ).assign( next.short );
 
@@ -299,7 +299,7 @@ export default QUnit.module( 'Addons', () => {
 
 					const data = await readCompute( renderer, output, () => {
 
-						const gathered = gatherPanelAtlas( vec2( ...uv ), light, 4, 2 ).toVar();
+						const gathered = gatherCardAtlas( vec2( ...uv ), light, 4, 2 ).toVar();
 						output.element( 0 ).assign( vec4( gathered.rgb.div( gathered.a.max( 1e-6 ) ), gathered.a ) );
 
 					} );
@@ -357,8 +357,8 @@ export default QUnit.module( 'Addons', () => {
 
 					const data = await readCompute( renderer, output, () => {
 
-						const trace = createPanelScreenTrace( texture( lookup ), uniform( camera.matrixWorldInverse ), uniform( camera.projectionMatrix ), cameraPosition,
-							( uv, distance ) => getPanelWorldPosition( uv, distance, cameraPosition, cameraWorld, projectionInverse ),
+						const trace = createCardScreenTrace( texture( lookup ), uniform( camera.matrixWorldInverse ), uniform( camera.projectionMatrix ), cameraPosition,
+							( uv, distance ) => getCardWorldPosition( uv, distance, cameraPosition, cameraWorld, projectionInverse ),
 							() => vec3( new Vector3( 0, 0, facing ).transformDirection( camera.matrixWorld ) ) );
 						const origin = new Vector3( ...xyz ).applyMatrix4( camera.matrixWorld );
 						const direction = new Vector3( 0, 0, - 1 ).transformDirection( camera.matrixWorld );

@@ -112,7 +112,7 @@ for ( let aisle = 0; aisle < 6; aisle ++ ) {
 
 for ( const [ name, fixture ] of Object.entries( {
 	room: lightingRoom,
-	emissive: await readJSON( '../test/benchmarks/panel-gi/room.json' ),
+	emissive: await readJSON( '../test/benchmarks/card-gi/room.json' ),
 	divider: await readJSON( '../test/benchmarks/gi-comparison/divider.json' ),
 	cornell,
 	window: await readJSON( '../test/benchmarks/gi-comparison/window.json' ),

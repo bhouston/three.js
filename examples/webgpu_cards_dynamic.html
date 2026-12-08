@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<title>three.js webgpu - dynamic panel global illumination, Cornell box</title>
+		<title>three.js webgpu - dynamic card global illumination</title>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-		<meta property="og:title" content="three.js webgpu - dynamic panel global illumination, Cornell box">
+		<meta property="og:title" content="three.js webgpu - dynamic card global illumination">
 		<meta property="og:type" content="website">
-		<meta property="og:url" content="https://threejs.org/examples/webgpu_panels_cornell.html">
-		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_panels_cornell.jpg">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_cards_dynamic.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_cards_dynamic.jpg">
 		<link type="text/css" rel="stylesheet" href="example.css">
 	</head>
 	<body>
@@ -16,11 +16,13 @@
 			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
 
 			<div class="title-wrapper">
-				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Panel Global Illumination · Cornell Box</span>
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Card Global Illumination</span>
 			</div>
 
 			<small>
-				Real-time multi-bounce diffuse GI from a surface cache of panels, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
+				Real-time multi-bounce diffuse GI from a surface cache of cards, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
+				<span class="gi-scene-controls"><label for="gi-scene">Scene</label> <select id="gi-scene"></select> <button id="gi-reveal" type="button" hidden>Reveal view</button></span><br/>
+				<span id="gi-description"></span><br/>
 				<span id="status"></span>
 			</small>
 		</div>
@@ -55,9 +57,11 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { createCornellBox, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
-			import { getPanelProbeDirection, getPanelProbeBasis, getPanelIrradianceBasis, getPanelAtlasNeighbor, getPanelSpotAttenuation, getPanelCosineDirection, getPanelOutgoingRadiance, createPanelScreenTrace, getPanelWorldPosition, isPanelPlaceValid, gatherPanelAtlas, updatePanelHistory } from 'three/addons/lighting/PanelGILighting.js';
-			import { ATLAS, INTERVAL, SURFACE_STRIDE, TEXEL as DEFAULT_TEXEL, collectPanelHistory, createPanelAtlasScheduler, createPanels, getPanelProbeTile, needsCapture } from 'three/addons/lighting/PanelGIAtlas.js';
+			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { getCardProbeDirection, getCardProbeBasis, getCardIrradianceBasis, getCardAtlasNeighbor, getCardSpotAttenuation, getCardCosineDirection, getCardOutgoingRadiance, createCardScreenTrace, getCardWorldPosition, isCardPlaceValid, gatherCardAtlas, updateCardHistory } from 'three/addons/lighting/CardLighting.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
+			import { ATLAS, INTERVAL, SURFACE_STRIDE, TEXEL as DEFAULT_TEXEL, collectCardHistory, createCardAtlasScheduler, createCards, getCardProbeTile, needsCapture } from 'three/addons/lighting/CardAtlas.js';
+			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
@@ -73,8 +77,11 @@
 
 			}
 
-			// A panel is a rectangle along one of the six axis directions that the triangles facing it are
-			// projected onto. Triangles that face the same direction and share a corner are of one panel
+			const preset = selectGIScene();
+			const fixtureScene = preset.id !== 'sponza';
+
+			// A card is a rectangle along one of the six axis directions that the triangles facing it are
+			// projected onto. Triangles that face the same direction and share a corner are of one card
 
 			// The nominal size of an atlas texel in world units.
 
@@ -97,15 +104,20 @@
 			const HISTORY = 20, STABLE_HISTORY = 128, LIGHT_RECOVERY = 256;
 			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
 
-			const views = [ 'Irradiance', 'Surface Cache', 'Panels', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
+			const views = [ 'Irradiance', 'Surface Cache', 'Cards', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, exposure: 0.15, hour: 8.5 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
 
-			let camera, scene, renderer, renderPipeline, controls, timer, status;
-			let giSun, panelRoot, panelCache;
+			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
+			let sky, sun, cubeCamera, bounds, cardRoot, emitter, cardCache, fixtureLights;
 			let capturedMeshes = new Map();
 			const atlasStats = { packed: 0, occupied: 0, preserved: 0, updated: 0, dirty: 0, visible: 0 };
 			let simulate, frameCount = 0;
+
+			const sunDirection = new THREE.Vector3();
+			const environmentSunDirection = new THREE.Vector3();
+			const sunColor = new THREE.Color( 0xfff2dc );
+			const horizonColor = new THREE.Color( 0xff8a3c );
 
 			const viewIndex = uniform( 0, 'uint' );
 			const giAmount = uniform( 1 );
@@ -123,7 +135,7 @@
 				scene = new THREE.Scene();
 
 				renderer = new THREE.WebGPURenderer();
-				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setPixelRatio( fixtureScene ? 1 : window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
 				renderer.inspector = new Inspector();
@@ -144,30 +156,76 @@
 
 				status = document.getElementById( 'status' );
 
+				// The sky is on layer 1
+
+				sky = new SkyMesh();
+				sky.scale.setScalar( 450 );
+				sky.rayleigh.value = 2;
+				sky.mieCoefficient.value = 0.025;
+				sky.cloudSpeed.value = 0;
+				sky.showSunDisc.value = false;
+				sky.layers.set( 1 );
+				sky.visible = ! fixtureScene;
+				scene.add( sky );
+
+				sun = new THREE.DirectionalLight();
+				sun.castShadow = true;
+				sun.visible = ! fixtureScene;
+				sun.shadow.mapSize.setScalar( 2048 );
+				scene.add( sun, sun.target );
+
+				cubeCamera = new THREE.CubeCamera( 1, 1000, new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } ) );
+				cubeCamera.layers.set( 1 );
+				scene.environment = cubeCamera.renderTarget.texture;
+
 				// Scene
 
-				panelRoot = createCornellBox();
-				frameGIScene( camera, controls, panelRoot.userData.camera );
+				status.textContent = `Loading ${ preset.name }…`;
 
-				panelRoot.traverse( ( object ) => {
+				cardRoot = await loadGIScene( preset );
+				fixtureLights = fixtureScene ? setupGILights( cardRoot ) : [];
+				setupGIViews( cardRoot, camera, controls );
 
-					if ( object.isLight ) object.visible = false;
+				cardRoot.traverse( ( object ) => {
+
+					if ( ! fixtureScene && object.isLight ) object.visible = false;
 					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
 
 				} );
 
-				scene.add( panelRoot );
+				scene.add( cardRoot );
 
-				// The sky is on layer 1
+				if ( ! fixtureScene ) {
 
-				const { north, declination } = panelRoot.userData.sun;
-				giSun = setupGISun( scene, renderer, panelRoot, north, declination );
+					emitter = new THREE.Mesh( new THREE.SphereGeometry( 0.55, 16, 12 ), new THREE.MeshStandardMaterial( {
+						color: 0x252525,
+						emissive: 0xff690a,
+						emissiveIntensity: 8
+					} ) );
+					emitter.position.set( - 7, 5, params.emitterOffset );
+					emitter.visible = params.emitter;
+					cardRoot.add( emitter );
 
-				updatePanels();
+				}
+
+				bounds = new THREE.Box3().setFromObject( cardRoot ).getBoundingSphere( new THREE.Sphere() );
+
+				const shadowCamera = sun.shadow.camera;
+
+				shadowCamera.left = shadowCamera.bottom = - bounds.radius;
+				shadowCamera.right = shadowCamera.top = bounds.radius;
+				shadowCamera.near = bounds.radius * 0.1;
+				shadowCamera.far = bounds.radius * 4;
+				shadowCamera.updateProjectionMatrix();
+
+				sun.shadow.normalBias = bounds.radius * 0.004;
+				sun.target.position.copy( bounds.center );
+
+				updateCards();
 
 				// GUI
 
-				const gui = renderer.inspector.createParameters( 'Panel GI' );
+				const gui = renderer.inspector.createParameters( 'Card GI' );
 				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
 				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				gui.add( params, 'finalGather' ).name( 'Final Gather' );
@@ -178,11 +236,38 @@
 				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 
-				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+				if ( fixtureScene ) {
+
+					for ( const light of fixtureLights ) {
+
+						gui.add( light, 'visible' ).name( light.name ).onChange( () => lightRevision.value ++ );
+
+					}
+
+				} else {
+
+					gui.add( params, 'emitter' ).name( 'Emissive Demo' );
+					gui.add( params, 'emitterOffset', { Left: - 1.9, Center: 0, Right: 1.9 } ).name( 'Emitter Position' );
+					gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+					gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				}
 
 				gui.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
 
 				setView();
+
+				giReference = setupGIReference( {
+					renderer, camera, root: cardRoot, lights: [ sun ],
+					getEnvironment: () => fixtureScene ? null : cubeCamera.renderTarget.texture,
+					isBeauty: () => params.view === 'Beauty',
+					onEnable: () => {
+
+						params.view = 'Beauty';
+						setView();
+
+					}
+				} );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -190,13 +275,13 @@
 
 			}
 
-			function updatePanels() {
+			function updateCards() {
 
-				panelRoot.updateWorldMatrix( true, true );
+				cardRoot.updateWorldMatrix( true, true );
 
 				let dirty = false, count = 0;
 
-				panelRoot.traverseVisible( ( mesh ) => {
+				cardRoot.traverseVisible( ( mesh ) => {
 
 					if ( ! mesh.isMesh ) return;
 
@@ -207,25 +292,25 @@
 
 				if ( ! dirty && count === capturedMeshes.size ) return;
 
-				const panels = createPanels( panelRoot, capturedMeshes, TEXEL );
-				const bvh = new BVHComputeData( panels.geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
+				const cards = createCards( cardRoot, capturedMeshes, TEXEL );
+				const bvh = new BVHComputeData( cards.geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
 				bvh.update();
 
-				capturedMeshes = panels.capturedMeshes;
-				const previous = panelCache;
+				capturedMeshes = cards.capturedMeshes;
+				const previous = cardCache;
 
 				// A changed mesh can affect lighting elsewhere. Reuse unedited chart data as
 				// a starting point with a fresh light revision, and discard screen history.
 				if ( previous !== undefined ) lightRevision.value ++;
-				panelCache = setupPanels( { ...panels, bvh }, previous );
+				cardCache = setupCards( { ...cards, bvh }, previous );
 				previous?.dispose();
 				frameCount = 0;
 
-				status.textContent = `${ panels.count.toLocaleString() } panels, ${ panels.occupied.length.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ panels.height }`;
+				status.textContent = `${ cards.count.toLocaleString() } cards, ${ cards.occupied.length.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ cards.height }`;
 
 			}
 
-			function setupPanels( { geometry, bvh, texels, height, occupied, charts }, previous ) {
+			function setupCards( { geometry, bvh, texels, height, occupied, charts }, previous ) {
 
 				// Each texel stores its surface properties, accumulated indirect irradiance, and outgoing radiance.
 
@@ -265,7 +350,7 @@
 				atlasStats.occupied = occupied.length;
 				atlasStats.preserved = 0;
 
-				const { dirty, pairs } = collectPanelHistory( occupied, charts, previous );
+				const { dirty, pairs } = collectCardHistory( occupied, charts, previous );
 
 				if ( pairs.length > 0 ) {
 
@@ -280,7 +365,7 @@
 						light.element( target.add( 1 ) ).assign( previous.lightRead.element( source.add( 1 ) ) );
 						radiance.element( mapping.y ).assign( previous.radianceRead.element( mapping.x ) );
 
-					} )().compute( pairs.length / 2 ).setName( 'Restore panel light' );
+					} )().compute( pairs.length / 2 ).setName( 'Restore card light' );
 
 					renderer.compute( transfer );
 					transfer.dispose();
@@ -289,7 +374,7 @@
 
 				}
 
-				const scheduleUpdates = createPanelAtlasScheduler( height, occupied, charts, dirty, schedule, atlasStats );
+				const scheduleUpdates = createCardAtlasScheduler( height, occupied, charts, dirty, schedule, atlasStats );
 
 				function scheduleAtlas() {
 
@@ -314,7 +399,7 @@
 
 				const visibility = wgslTagFn/* wgsl */`
 					// fn
-					fn panelVisibility( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
+					fn cardVisibility( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
 
 						var ray: ${ rayStruct };
 						ray.origin = origin;
@@ -330,7 +415,7 @@
 
 				const trace = wgslTagFn/* wgsl */`
 					// fn
-					fn panelTrace( origin: vec3f, direction: vec3f ) -> vec3f {
+					fn cardTrace( origin: vec3f, direction: vec3f ) -> vec3f {
 
 						var ray: ${ rayStruct };
 						ray.origin = origin;
@@ -357,10 +442,10 @@
 				// cosine distribution. A hit returns the radiance of its texel, which adds a bounce per update,
 				// and a miss sees the sky
 
-				const skyTexture = giSun.environment;
-				const sunDirectionNode = uniform( giSun.direction );
+				const skyTexture = cubeCamera.renderTarget.texture;
+				const sunDirectionNode = uniform( sunDirection );
 
-				const roomLights = [].map( ( light ) => {
+				const roomLights = fixtureLights.map( ( light ) => {
 
 					return {
 						location: uniform( light.getWorldPosition( new THREE.Vector3() ) ),
@@ -422,7 +507,7 @@
 							if ( light.target !== null ) {
 
 								const axis = light.location.sub( light.target ).normalize();
-								weight.mulAssign( getPanelSpotAttenuation( dot( axis, direction ), ...light.angles ) );
+								weight.mulAssign( getCardSpotAttenuation( dot( axis, direction ), ...light.angles ) );
 
 							}
 
@@ -443,7 +528,7 @@
 
 						const seed = texel.mul( RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
 						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
-						const direction = getPanelCosineDirection( normal, tangent, bitangent, u, angle ).toVar();
+						const direction = getCardCosineDirection( normal, tangent, bitangent, u, angle ).toVar();
 						const hit = trace( origin, direction ).toVar();
 
 						If( hit.z.equal( 0 ), () => {
@@ -476,7 +561,7 @@
 
 						for ( const sign of [ 1, - 1 ] ) {
 
-							const neighbor = getPanelAtlasNeighbor( texel, x * sign, y * sign, ATLAS, height ).toVar();
+							const neighbor = getCardAtlasNeighbor( texel, x * sign, y * sign, ATLAS, height ).toVar();
 
 							If( neighbor.greaterThanEqual( 0 ), () => {
 
@@ -510,15 +595,15 @@
 					const mean = lightRead.element( history ).toVar();
 					const short = lightRead.element( history.add( 1 ) ).toVar();
 					const revised = radianceRead.element( texel ).w.notEqual( lightRevision ).toVar();
-					const next = updatePanelHistory( mean, short, sample, revised, MAX_UPDATES, RESPONSIVE_UPDATES, SHORT_BLEND );
+					const next = updateCardHistory( mean, short, sample, revised, MAX_UPDATES, RESPONSIVE_UPDATES, SHORT_BLEND );
 
 					const update = instanceIndex.mul( 3 );
 
 					staged.element( update ).assign( next.mean );
 					staged.element( update.add( 1 ) ).assign( next.short );
-					staged.element( update.add( 2 ) ).assign( vec4( getPanelOutgoingRadiance( albedo, direct.add( next.mean.rgb ), surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
+					staged.element( update.add( 2 ) ).assign( vec4( getCardOutgoingRadiance( albedo, direct.add( next.mean.rgb ), surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
 
-				} )().computeKernel().setName( 'Panel light' );
+				} )().computeKernel().setName( 'Card light' );
 
 				// Complete all cache reads before publishing the updates from this phase.
 
@@ -538,11 +623,11 @@
 					light.element( history.add( 1 ) ).assign( stagedRead.element( update.add( 1 ) ) );
 					radiance.element( texel ).assign( stagedRead.element( update.add( 2 ) ) );
 
-				} )().computeKernel().setName( 'Publish panel light' );
+				} )().computeKernel().setName( 'Publish card light' );
 
-				const updatePanels = [ integrate, publish ];
+				const updateCards = [ integrate, publish ];
 
-				// Screen: the triangles are drawn with their place in the atlas, their panel and their distance to the
+				// Screen: the triangles are drawn with their place in the atlas, their card and their distance to the
 				// camera, which finds the texels and the position of each pixel
 
 				const lookupScene = new THREE.Scene();
@@ -550,7 +635,7 @@
 				lookupScene.add( new THREE.Mesh( geometry, lookupMaterial ) );
 
 				const prePass = pass( lookupScene, camera, { samples: 0 } );
-				prePass.name = 'Panel Lookup';
+				prePass.name = 'Card Lookup';
 				prePass.setMRT( mrt( {
 					output: vec4( attribute( 'atlas', 'vec3' ), positionView.length() ),
 					normal: packNormalToRGB( normalViewGeometry ),
@@ -587,14 +672,14 @@
 
 				// the world position of a pixel from its distance to the camera
 
-				const worldPosition = ( coordinate, distance ) => getPanelWorldPosition( coordinate, distance, cameraPosition, cameraWorld, projectionInverse );
+				const worldPosition = ( coordinate, distance ) => getCardWorldPosition( coordinate, distance, cameraPosition, cameraWorld, projectionInverse );
 
 				const surfaceNormal = ( place ) => surface.element( texelOf( place.xy ).mul( SURFACE_STRIDE ).add( 1 ) ).xyz;
 
 				// Check short, front-to-back depth crossings first. An off-screen, back-facing, or
 				// poorly aligned crossing falls through to the full scene BVH.
 
-				const traceScreen = createPanelScreenTrace( screenLookupTexture, cameraView, projection, cameraPosition, worldPosition, surfaceNormal );
+				const traceScreen = createCardScreenTrace( screenLookupTexture, cameraView, projection, cameraPosition, worldPosition, surfaceNormal );
 
 				// Every tile retains a primary probe. When a tile crosses a depth or normal
 				// discontinuity, a second probe can use the remaining global budget.
@@ -635,7 +720,7 @@
 						const primaryPosition = worldPosition( vec2( pixel ).add( 0.5 ).div( screenSize ), primary.w ).toVar();
 						const primaryNormal = vec3( 0 ).toVar();
 
-						If( isPanelPlaceValid( primary ), () => {
+						If( isCardPlaceValid( primary ), () => {
 
 							primaryNormal.assign( surfaceNormal( primary ) );
 
@@ -647,13 +732,13 @@
 							const tap = firstPixel.add( ivec2( vec2( ...corner ).mul( probeTile.sub( 1 ) ) ) ).min( lastPixel ).toVar();
 							const candidate = textureLoad( lookupTexture, tap ).toVar();
 
-							If( isPanelPlaceValid( candidate ), () => {
+							If( isCardPlaceValid( candidate ), () => {
 
 								const candidateNormal = surfaceNormal( candidate ).toVar();
 								const position = worldPosition( vec2( tap ).add( 0.5 ).div( screenSize ), candidate.w );
 								const plane = dot( position.sub( primaryPosition ), primaryNormal ).abs().div( primary.w.mul( 0.025 ).max( 0.08 ) );
 								const angle = dot( primaryNormal, candidateNormal ).oneMinus().mul( 4 );
-								const score = select( isPanelPlaceValid( primary ), plane.max( angle ), 2 ).toVar();
+								const score = select( isCardPlaceValid( primary ), plane.max( angle ), 2 ).toVar();
 
 								If( score.greaterThan( best ).and( dot( candidateNormal, candidateNormal ).greaterThan( 0.5 ) ), () => {
 
@@ -674,7 +759,7 @@
 
 					} );
 
-					If( isPanelPlaceValid( place ).not(), () => Return() );
+					If( isCardPlaceValid( place ).not(), () => Return() );
 
 					const normal = surfaceNormal( place ).toVar();
 
@@ -692,7 +777,7 @@
 						// a ray in each cell of the square that maps to the hemisphere, evenly
 
 						const seed = instanceIndex.mul( RAYS_PER_PROBE ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
-						const direction = getPanelProbeDirection( normal, tangent, bitangent, i,
+						const direction = getCardProbeDirection( normal, tangent, bitangent, i,
 							hash( seed ), hash( seed.bitXor( uint( 0xA511E9B3 ) ) ), PROBE_RAYS ).toVar();
 						const hit = vec3( 0 ).toVar();
 
@@ -726,7 +811,7 @@
 
 						} );
 
-						const basis = getPanelProbeBasis( direction ).toVar();
+						const basis = getCardProbeBasis( direction ).toVar();
 
 						red.addAssign( basis.mul( seen.r ) );
 						green.addAssign( basis.mul( seen.g ) );
@@ -742,7 +827,7 @@
 					probes.element( id.add( 3 ) ).assign( green.mul( scale ) );
 					probes.element( id.add( 4 ) ).assign( blue.mul( scale ) );
 
-				} )().computeKernel().setName( 'Panel Probes' );
+				} )().computeKernel().setName( 'Card Probes' );
 
 				// Gather: a pixel takes the irradiance of the four probes around it that are of its plane, for
 				// its own normal. Where it has no probes it takes the irradiance of the four texels around it.
@@ -759,14 +844,14 @@
 					const place = lookupTexture.sample( uv() ).toVar();
 					const result = vec4( 0 ).toVar();
 
-					If( isPanelPlaceValid( place ), () => {
+					If( isCardPlaceValid( place ), () => {
 
 						const position = worldPosition( uv(), place.w ).toVar();
 						const normal = surface.element( texelOf( place.xy ).mul( SURFACE_STRIDE ).add( 1 ) ).xyz.toVar();
 
 						// the texels
 
-						const cache = gatherPanelAtlas( place.xy, lightRead, ATLAS, height );
+						const cache = gatherCardAtlas( place.xy, lightRead, ATLAS, height );
 
 						const irradiance = cache.rgb.div( cache.a.max( 1e-6 ) ).toVar();
 
@@ -794,7 +879,7 @@
 
 									// Evaluate the two irradiance bands for the receiving normal.
 
-									const band = getPanelIrradianceBasis( normal ).toVar();
+									const band = getCardIrradianceBasis( normal ).toVar();
 									const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 );
 
 									return vec4( light.mul( weight ), weight );
@@ -836,7 +921,7 @@
 
 				// The probes and the gather are updated once per frame, after the pre-pass and before the nodes that read them
 
-				class PanelGatherNode extends THREE.Node {
+				class CardGatherNode extends THREE.Node {
 
 					constructor() {
 
@@ -857,13 +942,13 @@
 						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
 
 						scheduleAtlas();
-						renderer.compute( updatePanels, atlasUpdateCount.value );
+						renderer.compute( updateCards, atlasUpdateCount.value );
 
 						if ( finalGather.value ) {
 
 							const limit = Math.floor( params.probeRayBudget / RAYS_PER_PROBE );
 							const primaryLimit = adaptive.value ? Math.floor( limit * 0.75 ) : limit;
-							const tile = getPanelProbeTile( width, height, PROBE_TILE >> downsample.level, primaryLimit );
+							const tile = getCardProbeTile( width, height, PROBE_TILE >> downsample.level, primaryLimit );
 							const count = Math.ceil( width / tile ) * Math.ceil( height / tile );
 
 							probeTile.value = tile;
@@ -900,7 +985,7 @@
 
 				}
 
-				const gathered = new PanelGatherNode().textureNode;
+				const gathered = new CardGatherNode().textureNode;
 
 				// The gather is blended over time, where the frames before saw the same surface. The light of
 				// the cache is steady, so the history is not clamped to the frame
@@ -915,7 +1000,7 @@
 					const place = lookupTexture.sample( uv() ).toVar();
 					const frames = float( HISTORY ).toVar();
 
-					If( isPanelPlaceValid( place ), () => {
+					If( isCardPlaceValid( place ), () => {
 
 						const historyLength = lightRead.element( texelOf( place.xy ).mul( 2 ) ).w;
 						frames.assign( historyLength.mul( 2 ).clamp( 3, HISTORY ) );
@@ -961,7 +1046,7 @@
 
 				// Views
 
-				// The panels replace the diffuse light of the environment, and its reflections as if they were
+				// The cards replace the diffuse light of the environment, and its reflections as if they were
 				// rough. Ambient occlusion adds the detail that is below the size of a tile of the probes
 
 				const place = prePassLookup.sample( screenUV );
@@ -978,7 +1063,7 @@
 
 				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
-				// the surface cache as the rays see it, and the panels in a color each with their texels as a checker
+				// the surface cache as the rays see it, and the cards in a color each with their texels as a checker
 
 				const cache = select( covered, radianceRead.element( texelOf( place.xy ) ).rgb, vec3( 0 ) );
 				const id = uint( place.z );
@@ -995,7 +1080,7 @@
 				const dispose = () => {
 
 					for ( const resource of [ pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
-						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updatePanels, traceProbes,
+						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updateCards, traceProbes,
 						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter ] ) resource.dispose();
 
 				};
@@ -1008,17 +1093,39 @@
 
 				viewIndex.value = views.indexOf( params.view );
 				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
-				renderer.toneMapping = params.view === 'Panels' || params.view === 'Cache History' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+				renderer.toneMapping = params.view === 'Cards' || params.view === 'Cache History' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
 			}
 
 			function updateSun() {
 
+				// the azimuth turns from +x towards +z, the altitude rises from the horizon
+
+				const azimuth = THREE.MathUtils.degToRad( params.azimuth ), altitude = THREE.MathUtils.degToRad( params.altitude );
+
+				sunDirection.set( Math.cos( altitude ) * Math.cos( azimuth ), Math.sin( altitude ), Math.cos( altitude ) * Math.sin( azimuth ) );
+
+				// a low sun is warmer and fades out at the horizon
+
+				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
+				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
+				sunIrradiance.value.copy( sun.color ).multiplyScalar( fixtureScene ? 0 : sun.intensity );
+				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
+
 				// Each interleaved texel sees the new sun revision on its next update.
 
-				if ( giSun.update( params.hour ) ) lightRevision.value ++;
+				if ( sky.sunPosition.value.equals( sunDirection ) === false ) lightRevision.value ++;
 
-				sunIrradiance.value.copy( giSun.sun.color ).multiplyScalar( giSun.sun.intensity );
+				sky.sunPosition.value.copy( sunDirection );
+
+				// capture the environment again when the sun moved by more than half a degree
+
+				if ( sunDirection.angleTo( environmentSunDirection ) > 0.0087 ) {
+
+					environmentSunDirection.copy( sunDirection );
+					cubeCamera.update( renderer, scene );
+
+				}
 
 			}
 
@@ -1040,6 +1147,13 @@
 
 				renderer.toneMappingExposure = params.exposure;
 
+				if ( emitter !== undefined ) {
+
+					emitter.visible = params.emitter;
+					emitter.position.z = params.emitterOffset;
+
+				}
+
 				if ( atlasSampleSharing.value !== params.atlasSampleSharing ) {
 
 					atlasSampleSharing.value = params.atlasSampleSharing;
@@ -1047,8 +1161,9 @@
 
 				}
 
-				updatePanels();
+				updateCards();
 				simulate();
+				giReference.update( params.emitter ? params.emitterOffset : '' );
 
 			}
 

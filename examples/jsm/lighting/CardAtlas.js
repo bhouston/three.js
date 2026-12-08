@@ -103,11 +103,11 @@ export function needsCapture( mesh, previous ) {
 
 }
 
-// Places the panels and captures the surface into their texels: the scene as world space triangles
+// Places the cards and captures the surface into their texels: the scene as world space triangles
 // with the place of each vertex in the atlas, and per texel the position, the normal and the albedo.
 // Split connected surfaces where their projections would compete for the same atlas texels.
 
-export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
+export function createCards( root, capturedMeshes, texelSize = TEXEL ) {
 
 	const samplers = new Map();
 	const albedo = new Color(), emission = new Color();
@@ -313,8 +313,8 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 	}
 
-	// Panels: a triangle faces the axis direction its normal is closest to, and the triangles that are
-	// joined by corners and face the same direction make a panel
+	// Cards: a triangle faces the axis direction its normal is closest to, and the triangles that are
+	// joined by corners and face the same direction make a card
 
 	const a = new Vector3(), b = new Vector3(), c = new Vector3();
 	const facing = new Int8Array( count / 3 ).fill( - 1 ), parent = new Int32Array( count / 3 ).map( ( value, i ) => i );
@@ -352,7 +352,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 	}
 
-	const components = new Map(), panelOf = new Int32Array( count / 3 ).fill( - 1 );
+	const components = new Map(), cardOf = new Int32Array( count / 3 ).fill( - 1 );
 
 	for ( let t = 0; t < count / 3; t ++ ) {
 
@@ -432,7 +432,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 					for ( const other of candidates ) {
 
-						const chart = panelOf[ other ];
+						const chart = cardOf[ other ];
 						if ( blocked.has( chart ) || visited.has( other ) ) continue;
 
 						visited.add( other );
@@ -447,44 +447,44 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 			}
 
-			let panel = charts.find( ( chart ) => ! blocked.has( chart.id ) );
+			let card = charts.find( ( chart ) => ! blocked.has( chart.id ) );
 
-			if ( panel === undefined ) {
+			if ( card === undefined ) {
 
-				panel = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0, members: [], dirty: false };
-				list.push( panel );
-				charts.push( panel );
+				card = { id: list.length, u, v, minU, minV, maxU, maxV, x: 0, y: 0, width: 0, height: 0, members: [], dirty: false };
+				list.push( card );
+				charts.push( card );
 
 			}
 
-			panel.minU = Math.min( panel.minU, minU );
-			panel.maxU = Math.max( panel.maxU, maxU );
-			panel.minV = Math.min( panel.minV, minV );
-			panel.maxV = Math.max( panel.maxV, maxV );
-			panelOf[ t ] = panel.id;
-			panel.members.push( triangleKeys[ t ] );
-			panel.dirty ||= changedTriangles[ t ] !== 0;
+			card.minU = Math.min( card.minU, minU );
+			card.maxU = Math.max( card.maxU, maxU );
+			card.minV = Math.min( card.minV, minV );
+			card.maxV = Math.max( card.maxV, maxV );
+			cardOf[ t ] = card.id;
+			card.members.push( triangleKeys[ t ] );
+			card.dirty ||= changedTriangles[ t ] !== 0;
 
 		}
 
 	}
 
-	// Atlas: the panels on shelves, the tallest first, with an empty texel between them
+	// Atlas: the cards on shelves, the tallest first, with an empty texel between them
 
-	for ( const panel of list ) {
+	for ( const card of list ) {
 
-		const span = panel.maxU - panel.minU;
-		panel.texelSize = Math.max( texelSize, span / ( ATLAS - 1 ) );
-		panel.width = Math.min( ATLAS, Math.ceil( span / panel.texelSize ) + 1 );
-		panel.height = Math.ceil( ( panel.maxV - panel.minV ) / panel.texelSize ) + 1;
+		const span = card.maxU - card.minU;
+		card.texelSize = Math.max( texelSize, span / ( ATLAS - 1 ) );
+		card.width = Math.min( ATLAS, Math.ceil( span / card.texelSize ) + 1 );
+		card.height = Math.ceil( ( card.maxV - card.minV ) / card.texelSize ) + 1;
 
 	}
 
 	let x = 0, y = 0, shelf = 0;
 
-	for ( const panel of [ ...list ].sort( ( a, b ) => b.height - a.height ) ) {
+	for ( const card of [ ...list ].sort( ( a, b ) => b.height - a.height ) ) {
 
-		if ( x + panel.width > ATLAS ) {
+		if ( x + card.width > ATLAS ) {
 
 			x = 0;
 			y += shelf + 1;
@@ -492,32 +492,32 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 		}
 
-		panel.x = x;
-		panel.y = y;
+		card.x = x;
+		card.y = y;
 
-		x += panel.width + 1;
-		shelf = Math.max( shelf, panel.height );
+		x += card.width + 1;
+		shelf = Math.max( shelf, card.height );
 
 	}
 
 	const height = y + shelf;
 
-	// the place of the vertices in the atlas, with the center of a texel at its half, and their panel
+	// the place of the vertices in the atlas, with the center of a texel at its half, and their card
 
 	for ( let i = 0; i < count; i ++ ) {
 
-		const panel = list[ panelOf[ Math.floor( i / 3 ) ] ];
+		const card = list[ cardOf[ Math.floor( i / 3 ) ] ];
 
-		if ( panel === undefined ) continue;
+		if ( card === undefined ) continue;
 
-		atlas[ i * 3 ] = panel.x + ( positions[ i * 3 + panel.u ] - panel.minU ) / panel.texelSize + 0.5;
-		atlas[ i * 3 + 1 ] = panel.y + ( positions[ i * 3 + panel.v ] - panel.minV ) / panel.texelSize + 0.5;
-		atlas[ i * 3 + 2 ] = panel.id;
+		atlas[ i * 3 ] = card.x + ( positions[ i * 3 + card.u ] - card.minU ) / card.texelSize + 0.5;
+		atlas[ i * 3 + 1 ] = card.y + ( positions[ i * 3 + card.v ] - card.minV ) / card.texelSize + 0.5;
+		atlas[ i * 3 + 2 ] = card.id;
 
 	}
 
 	// Capture: the triangles are rasterized into the atlas. A texel that a triangle only touches takes the
-	// closest point of it, so the texels along the borders of a panel are filled as well
+	// closest point of it, so the texels along the borders of a card are filled as well
 
 	const texelCount = ATLAS * height;
 	// Pack the uploaded schedule behind the surface properties to stay within the
@@ -530,9 +530,9 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 	for ( let t = 0; t < count / 3; t ++ ) {
 
-		const panel = list[ panelOf[ t ] ];
+		const card = list[ cardOf[ t ] ];
 
-		if ( panel === undefined ) continue;
+		if ( card === undefined ) continue;
 
 		const i = t * 3;
 		const ax = atlas[ i * 3 ], ay = atlas[ i * 3 + 1 ], bx = atlas[ i * 3 + 3 ], by = atlas[ i * 3 + 4 ], cx = atlas[ i * 3 + 6 ], cy = atlas[ i * 3 + 7 ];
@@ -544,8 +544,8 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 		const dx = [ bx - ax, cx - bx, ax - cx ], dy = [ by - ay, cy - by, ay - cy ];
 		const inverseLengthSquared = dx.map( ( edge, k ) => 1 / ( edge * edge + dy[ k ] * dy[ k ] ) );
 
-		const x0 = Math.max( Math.floor( Math.min( ax, bx, cx ) - 1 ), panel.x ), x1 = Math.min( Math.floor( Math.max( ax, bx, cx ) + 1 ), panel.x + panel.width - 1 );
-		const y0 = Math.max( Math.floor( Math.min( ay, by, cy ) - 1 ), panel.y ), y1 = Math.min( Math.floor( Math.max( ay, by, cy ) + 1 ), panel.y + panel.height - 1 );
+		const x0 = Math.max( Math.floor( Math.min( ax, bx, cx ) - 1 ), card.x ), x1 = Math.min( Math.floor( Math.max( ax, bx, cx ) + 1 ), card.x + card.width - 1 );
+		const y0 = Math.max( Math.floor( Math.min( ay, by, cy ) - 1 ), card.y ), y1 = Math.min( Math.floor( Math.max( ay, by, cy ) + 1 ), card.y + card.height - 1 );
 
 		for ( let py = y0; py <= y1; py ++ ) {
 
@@ -640,9 +640,9 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 	const charts = new Map();
 	let cursor = 0;
 
-	for ( const panel of list ) {
+	for ( const card of list ) {
 
-		const { x, y, width, height, dirty } = panel;
+		const { x, y, width, height, dirty } = card;
 		const bounds = new Box3();
 		const start = cursor;
 
@@ -664,7 +664,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 
 		if ( cursor === start ) continue;
 
-		const key = panel.members.join( ',' );
+		const key = card.members.join( ',' );
 		const indices = occupied.subarray( start, cursor );
 		charts.set( key, { x, y, width, height, bounds, dirty, indices } );
 
@@ -680,7 +680,7 @@ export function createPanels( root, capturedMeshes, texelSize = TEXEL ) {
 }
 
 
-export function collectPanelHistory( occupied, charts, previous ) {
+export function collectCardHistory( occupied, charts, previous ) {
 
 	const dirty = new Uint32Array( occupied.length );
 	let dirtyCount = 0;
@@ -736,7 +736,7 @@ export function collectPanelHistory( occupied, charts, previous ) {
 
 }
 
-export function createPanelAtlasScheduler( height, occupied, charts, dirty, schedule, stats ) {
+export function createCardAtlasScheduler( height, occupied, charts, dirty, schedule, stats ) {
 
 	const texelCount = ATLAS * height;
 	const inFrustum = new Uint32Array( occupied.length ), scheduled = new Uint32Array( texelCount );
@@ -840,7 +840,7 @@ export function createPanelAtlasScheduler( height, occupied, charts, dirty, sche
 
 }
 
-export function getPanelProbeTile( width, height, minimum, limit ) {
+export function getCardProbeTile( width, height, minimum, limit ) {
 
 	let tile = Math.max( 1, minimum, Math.ceil( Math.sqrt( width * height / limit ) ) );
 

@@ -1,8 +1,8 @@
-# Panel atlas and final gather against single-bounce truth
+# Card atlas and final gather against single-bounce truth
 
 **In this room, the atlas-only estimate is more accurate and steadier than the default final gather. Replacing two-band projection with probe-normal cosine weighting recovers most of the difference on the same probe-covered interiors.**
 
-The panel demo has two ways to estimate incoming diffuse light at a receiver. **Atlas only** interpolates the irradiance accumulated by cosine rays at nearby world-space atlas texels. **Final gather** traces new rays from screen probes, stores two spherical harmonic bands, and interpolates the probes in screen space. It falls back to the atlas where probe weights are low. Both paths use the same atlas when a ray hits a surface, and both run the same screen reprojection and reconstruction.
+The card demo has two ways to estimate incoming diffuse light at a receiver. **Atlas only** interpolates the irradiance accumulated by cosine rays at nearby world-space atlas texels. **Final gather** traces new rays from screen probes, stores two spherical harmonic bands, and interpolates the probes in screen space. It falls back to the atlas where probe weights are low. Both paths use the same atlas when a ray hits a surface, and both run the same screen reprojection and reconstruction.
 
 ## Reference and controls
 
@@ -31,7 +31,7 @@ The common full-probe-coverage mask contains **98.30% of interior pixels** and *
 
 Edge errors remain large with every option. Only 223 of the 2,742 scored edge pixels touch an emitter in the reference surface labels, yet those pixels account for 60.0% of the edge reference signal. The 2,048- and 8,192-sample references differ by 2.17% on interiors and 26.21% on all edges. Without emitter-adjacent pixels the reference edge difference falls to 1.17%. These close emitter and receiver boundaries are sensitive to atlas texel size, ray origin offset, probe spacing, and screen reconstruction. Excluding that group changes edge errors to 30.34% for atlas-only and 38.72% for the default gather. This fixture isolates first-hit emissive transport on planar surfaces. The result can differ with additional bounces, different materials, or motion.
 
-![Single-bounce irradiance, atlas only, default final gather, and the cosine diagnostic](results/panel-single-bounce.webp)
+![Single-bounce irradiance, atlas only, default final gather, and the cosine diagnostic](results/card-single-bounce.webp)
 
 The captures share an exposure. Directly visible emitters use a common gray in the images and are excluded from scoring.
 
@@ -42,9 +42,9 @@ Use a probe-normal cosine term for closely aligned receivers and test a higher-o
 ## Reproduce
 
 ```sh
-PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/panel-gi.js \
+PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/card-gi.js \
   --stage=single-bounce --frames=2048 --stability-frames=24 \
-  --output=/tmp/three-panel-single-bounce
+  --output=/tmp/three-card-single-bounce
 ```
 
 The runner saves the CPU reference, linear GPU captures for each setting, and `single-bounce.json` with per-surface, interior, and edge scores. Probe-only images record the reconstructed probe blend factor as coverage. The common mask uses a factor of at least 0.99 so every estimator is scored on the same pixels wherever the production gather can rely on probes alone.

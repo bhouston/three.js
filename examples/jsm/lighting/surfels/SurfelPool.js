@@ -1,6 +1,6 @@
 import { Fn, If, Loop, Return, atomicAdd, atomicLoad, atomicMax, atomicStore, atomicSub, float, getViewPosition, instanceIndex, int, ivec2, max, mix, select, storage, textureLoad, uint, unpackRGBToNormal, vec2, vec3, vec4 } from 'three/tsl';
-import { DEPTH_ROWS, LIGHT } from './SurfelGICache.js';
-import { surfelRadius } from './SurfelGIMath.js';
+import { DEPTH_ROWS, LIGHT } from './SurfelCache.js';
+import { surfelRadius } from './SurfelMath.js';
 
 export function createSurfelDispatchArgs( attribute, count ) {
 

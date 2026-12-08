@@ -1,4 +1,4 @@
-import { Box3, BoxGeometry, Color, CubeCamera, CubeRenderTarget, DirectionalLight, Group, HalfFloatType, MathUtils, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Sphere, SphereGeometry, Vector3 } from 'three/webgpu';
+import { Box3, BoxGeometry, Color, CubeCamera, CubeRenderTarget, DefaultLoadingManager, DirectionalLight, Group, HalfFloatType, MathUtils, Mesh, MeshStandardNodeMaterial, PlaneGeometry, Sphere, SphereGeometry, Vector3 } from 'three/webgpu';
 import { GLTFLoader } from '../loaders/GLTFLoader.js';
 import { SkyMesh } from '../objects/SkyMesh.js';
 
@@ -52,6 +52,28 @@ export async function loadGIScene( preset ) {
 
 		document.getElementById( 'gi-description' ).textContent = `Could not load ${ preset.name }. Choose another scene to continue.`;
 		throw error;
+
+	}
+
+}
+
+// Lists a costly setup step in the loading screen, which follows the default loading manager.
+
+export async function reportGISetup( name, step ) {
+
+	DefaultLoadingManager.itemStart( name );
+
+	// the step blocks the page, so the loading screen draws first
+
+	await new Promise( ( resolve ) => setTimeout( resolve, 30 ) );
+
+	try {
+
+		return step();
+
+	} finally {
+
+		DefaultLoadingManager.itemEnd( name );
 
 	}
 

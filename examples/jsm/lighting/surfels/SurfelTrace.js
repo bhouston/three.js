@@ -1,6 +1,6 @@
 import { Fn, If, Loop, Return, array, atomicAdd, bool, cos, cross, dot, float, hash, instanceIndex, int, mat3, mix, select, sin, uint, vec2, vec3, vec4 } from 'three/tsl';
-import { guideSample, hasDepth, luminance, packGuide, reorientGuide, tangentOf, unpackGuide, updateDepth, weightOf } from './SurfelGIMath.js';
-import { DEPTH_BINS, DEPTH_ROWS, LIGHT, RAY_BIAS } from './SurfelGICache.js';
+import { guideSample, hasDepth, luminance, packGuide, reorientGuide, tangentOf, unpackGuide, updateDepth, weightOf } from './SurfelMath.js';
+import { DEPTH_BINS, DEPTH_ROWS, LIGHT, RAY_BIAS } from './SurfelCache.js';
 
 export const MAX_RAYS = 16;
 

@@ -55,17 +55,17 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { loadGIScene, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { loadGIScene, frameGIScene, setupGISun, reportGISetup } from 'three/addons/lighting/GIScenes.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
 
-			import { createSurfelGrid, getSurfelSpawnCount, sampleHitMap, spotAttenuation } from './jsm/lighting/surfels/SurfelGIMath.js';
+			import { createSurfelGrid, getSurfelSpawnCount, sampleHitMap, spotAttenuation } from './jsm/lighting/surfels/SurfelMath.js';
 
-			import { createSurfelDispatchArgs, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn, createSurfelHitSpawn } from './jsm/lighting/surfels/SurfelGIPool.js';
-			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelGICache.js';
+			import { createSurfelDispatchArgs, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn, createSurfelHitSpawn } from './jsm/lighting/surfels/SurfelPool.js';
+			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelCache.js';
 
-			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelGITrace.js';
+			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelTrace.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -185,21 +185,32 @@
 
 				status.textContent = 'Building the BVH...';
 
-				setupSurfels( createBVH( root ) );
+				setupSurfels( await reportGISetup( 'BVH', () => createBVH( root ) ) );
 
 				// GUI
 
 				const gui = renderer.inspector.createParameters( 'Surfel GI' );
-				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
-				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
-				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
-				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
-				gui.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
-				gui.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
-				gui.add( params, 'visibility' ).name( 'Surfel Visibility' );
-				gui.add( params, 'depthProbes' ).name( 'Depth Probes' );
-				gui.add( params, 'filterDepth' ).name( 'Filter Depth Bins' );
-				gui.add( params, 'fourMoments' ).name( 'Four Depth Moments' );
+
+				const sceneFolder = gui.addFolder( 'Scene' );
+				sceneFolder.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
+				sceneFolder.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
+				sceneFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				sceneFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+
+				const surfelFolder = gui.addFolder( 'Surfels' );
+				surfelFolder.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
+
+				const rayFolder = gui.addFolder( 'Rays' );
+				rayFolder.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
+				rayFolder.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
+				rayFolder.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
+				rayFolder.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
+
+				const visibilityFolder = gui.addFolder( 'Visibility' );
+				visibilityFolder.add( params, 'visibility' ).name( 'Surfel Visibility' );
+				visibilityFolder.add( params, 'depthProbes' ).name( 'Depth Probes' );
+				visibilityFolder.add( params, 'filterDepth' ).name( 'Filter Depth Bins' );
+				visibilityFolder.add( params, 'fourMoments' ).name( 'Four Depth Moments' );
 
 				const experiments = gui.addFolder( 'Surfel Experiments' );
 				experiments.add( params, 'cascades' ).name( 'Grid Cascades' );
@@ -222,10 +233,6 @@
 				// surfel keeps to the average of this many frames and the estimator of the mean never takes over
 
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
-				gui.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
-
-				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
 
 				setView();
 

@@ -7,12 +7,12 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { createServer } from '../../utils/server.js';
-import { traceReference } from './panel-gi/reference.js';
+import { traceReference } from './card-gi/reference.js';
 import { replaceSource, sceneSelection, roomModule, scoreReference, revealMask } from './gi-comparison/fixture.js';
 
 const { values: options } = parseArgs( { options: {
 	stage: { type: 'string', default: 'all' },
-	cases: { type: 'string', default: 'surfels,panels,vxgi,vxgi-directional' },
+	cases: { type: 'string', default: 'surfels,cards,vxgi,vxgi-directional' },
 	scenarios: { type: 'string', default: 'reveal,light,move' },
 	output: { type: 'string', default: '/tmp/three-gi-comparison' },
 	width: { type: 'string', default: '320' },
@@ -33,7 +33,7 @@ const { values: options } = parseArgs( { options: {
 
 const methods = {
 	surfels: 'webgpu_surfels_dynamic.html',
-	panels: 'webgpu_panels_dynamic.html',
+	cards: 'webgpu_cards_dynamic.html',
 	vxgi: 'webgpu_vxgi_dynamic.html'
 };
 const variants = {
@@ -51,10 +51,10 @@ const variants = {
 	'surfels-vertex-textures': { method: 'surfels', params: { hitTextures: false } },
 	'surfels-coarse-guide': { method: 'surfels', params: { fineGuide: false } },
 	'surfels-frame-history': { method: 'surfels', params: { rayWeightedHistory: false } },
-	panels: { method: 'panels', params: { probeRayBudget: 16384 } },
-	'panels-no-sharing': { method: 'panels', params: { atlasSampleSharing: 0 } },
-	'panels-interleaved': { method: 'panels', params: { probeRayBudget: 16384, atlasUpdateBudget: 0 } },
-	'panels-atlas': { method: 'panels', params: { finalGather: false } },
+	cards: { method: 'cards', params: { probeRayBudget: 16384 } },
+	'cards-no-sharing': { method: 'cards', params: { atlasSampleSharing: 0 } },
+	'cards-interleaved': { method: 'cards', params: { probeRayBudget: 16384, atlasUpdateBudget: 0 } },
+	'cards-atlas': { method: 'cards', params: { finalGather: false } },
 	vxgi: { method: 'vxgi', params: { directionalRadiance: false } },
 	'vxgi-directional': { method: 'vxgi', params: { directionalRadiance: true } }
 };
@@ -95,8 +95,8 @@ if ( ! Number.isInteger( stabilityFrames ) || stabilityFrames < 0 || ( stability
 
 }
 
-const room = JSON.parse( await readFile( options.room ?? new URL( './panel-gi/room.json', import.meta.url ), 'utf8' ) );
-const referenceSource = await readFile( new URL( './panel-gi/reference.js', import.meta.url ) );
+const room = JSON.parse( await readFile( options.room ?? new URL( './card-gi/room.json', import.meta.url ), 'utf8' ) );
+const referenceSource = await readFile( new URL( './card-gi/reference.js', import.meta.url ) );
 const revealCamera = { ...room.camera, target: [ room.camera.target[ 0 ] - 3, room.camera.target[ 1 ], room.camera.target[ 2 ] ] };
 const revealed = revealMask( room.camera, revealCamera, width, height );
 const pointLight = { name: 'Step light', color: [ 1, 0.55, 0.22 ], position: [ - 2.75, 2.4, - 2.85 ], intensity: 12, cutoff: 8 };
@@ -248,7 +248,7 @@ async function run() {
 		for ( const name of cases ) {
 
 			const { method, params } = variants[ name ];
-			const defaults = ( scene !== undefined || convergence ) && name === 'panels' ? {} : params;
+			const defaults = ( scene !== undefined || convergence ) && name === 'cards' ? {} : params;
 			const overrides = { ...defaults, ...settings[ name ] };
 			validateBudget( method, overrides );
 			const filename = methods[ method ];
@@ -390,7 +390,7 @@ function patch( source, method, settings, fixture ) {
 	let expose = 'window.giComparison = { renderer, animate, THREE, preset: preset.id';
 	if ( convergence ) {
 
-		const model = { panels: 'panelRoot', surfels: 'root', vxgi: 'model' }[ method ];
+		const model = { cards: 'cardRoot', surfels: 'root', vxgi: 'model' }[ method ];
 		expose += `, camera, model: ${ model }`;
 		replacements.push( [ 'import * as THREE from \'three/webgpu\';', 'import * as THREE from \'three/webgpu\'; import { createGIPathTracer } from \'three/addons/lighting/GIReference.js\';' ] );
 		expose += ', createGIPathTracer';
@@ -412,9 +412,9 @@ function patch( source, method, settings, fixture ) {
 
 	} else {
 
-		const exposesRoom = method === 'surfels' ? 'root' : 'panelRoot';
+		const exposesRoom = method === 'surfels' ? 'root' : 'cardRoot';
 		expose += `, parameters: { ...params }, object: name => ${ exposesRoom }.getObjectByName( name )`;
-		if ( method === 'panels' ) expose += ', lightChanged: () => lightRevision.value ++, stats: () => typeof atlasStats === "undefined" ? null : atlasStats';
+		if ( method === 'cards' ) expose += ', lightChanged: () => lightRevision.value ++, stats: () => typeof atlasStats === "undefined" ? null : atlasStats';
 
 		if ( fixture ) replacements.push(
 			[ 'renderPipeline = new THREE.RenderPipeline( renderer );', 'renderPipeline = new THREE.RenderPipeline( renderer ); renderPipeline.outputColorTransform = false;' ]
@@ -443,11 +443,11 @@ function validateBudget( method, settings ) {
 
 	const positive = value => Number.isInteger( value ) && value > 0;
 	if ( method === 'surfels' && settings.rays !== undefined && ! positive( settings.rays ) ) throw new Error( 'The surfel ray budget must be a positive integer.' );
-	if ( method === 'panels' ) {
+	if ( method === 'cards' ) {
 
 		const { atlasUpdateBudget, probeRayBudget } = settings;
 		if ( atlasUpdateBudget !== undefined && atlasUpdateBudget !== 0 && ! positive( atlasUpdateBudget ) ) throw new Error( 'The atlas update budget must be a non-negative integer.' );
-		if ( probeRayBudget !== undefined && ( ! Number.isInteger( probeRayBudget ) || probeRayBudget < 128 || probeRayBudget > ( 1 << 20 ) ) ) throw new Error( 'The panel probe ray budget must be in [128, 1048576].' );
+		if ( probeRayBudget !== undefined && ( ! Number.isInteger( probeRayBudget ) || probeRayBudget < 128 || probeRayBudget > ( 1 << 20 ) ) ) throw new Error( 'The card probe ray budget must be in [128, 1048576].' );
 
 	}
 

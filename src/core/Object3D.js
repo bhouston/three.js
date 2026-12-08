@@ -327,9 +327,8 @@ class Object3D extends EventDispatcher {
 		/**
 		 * Where the 3D object gets its baked indirect diffuse light from: `'lightmap'`
 		 * makes light bakers unwrap it and bake it into a light map, `'probes'` lights it
-		 * with the light probe grids of the scene, `'none'` with neither. Only
-		 * `WebGPURenderer` restricts light probe grids to `'probes'` receivers.
-		 * Not inherited from parents.
+		 * with the light probe grids of the scene, `'none'` with neither. Light probe
+		 * grids only light `'probes'` receivers. Not inherited from parents.
 		 *
 		 * @type {('lightmap'|'probes'|'none')}
 		 * @default 'probes'

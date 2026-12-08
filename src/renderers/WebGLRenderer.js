@@ -2208,7 +2208,9 @@ class WebGLRenderer {
 
 		}
 
-		function countLightProbeGrids( grids ) {
+		function countLightProbeGrids( grids, object ) {
+
+			if ( object.receiveIndirectDiffuse !== 'probes' ) return 0;
 
 			let count = 0;
 
@@ -2332,7 +2334,7 @@ class WebGLRenderer {
 
 			}
 
-			materialProperties.numLightProbeGrids = countLightProbeGrids( currentRenderState.state.lightProbeGridArray );
+			materialProperties.numLightProbeGrids = countLightProbeGrids( currentRenderState.state.lightProbeGridArray, object );
 
 			materialProperties.currentProgram = program;
 			materialProperties.uniformsList = null;
@@ -2553,7 +2555,7 @@ class WebGLRenderer {
 
 					needsProgramChange = true;
 
-				} else if ( materialProperties.numLightProbeGrids !== countLightProbeGrids( currentRenderState.state.lightProbeGridArray ) ) {
+				} else if ( materialProperties.numLightProbeGrids !== countLightProbeGrids( currentRenderState.state.lightProbeGridArray, object ) ) {
 
 					needsProgramChange = true;
 

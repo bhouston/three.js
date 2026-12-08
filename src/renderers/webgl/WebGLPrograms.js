@@ -360,7 +360,7 @@ function WebGLPrograms( renderer, environments, extensions, capabilities, bindin
 			numSpotLightShadows: lights.spotShadowMap.length,
 			numSpotLightShadowsWithMaps: lights.numSpotLightShadowsWithMaps,
 
-			numLightProbeGrids: lightProbeGrids.filter( grid => grid.texture !== null ).length,
+			numLightProbeGrids: object.receiveIndirectDiffuse === 'probes' ? lightProbeGrids.filter( grid => grid.texture !== null ).length : 0,
 
 			numClippingPlanes: clipping.numPlanes,
 			numClipIntersection: clipping.numIntersection,

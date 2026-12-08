@@ -49,16 +49,6 @@
 			import { SeamStitchGenerator } from 'three/addons/utils/SeamStitchGenerator.js';
 			import { GutterFillGenerator } from 'three/addons/utils/GutterFillGenerator.js';
 
-			import WebGPU from 'three/addons/capabilities/WebGPU.js';
-
-			if ( WebGPU.isAvailable() === false ) {
-
-				document.body.appendChild( WebGPU.getErrorMessage() );
-
-				throw new Error( 'No WebGPU support' );
-
-			}
-
 			// the light map casts this many rays per texel, some of them every frame
 
 			const LIGHT_MAP_SIZE = 1024;
@@ -348,6 +338,17 @@
 				const status = document.getElementById( 'status' );
 				const lightMapMaterials = new Set( lightMapped.map( ( mesh ) => mesh.material ) );
 
+				// The light map bake traces rays in compute shaders. Without a WebGPU backend the walls
+				// are lit by the light probes like the props, with a few bounce passes
+
+				const hasLightMap = renderer.backend.isWebGPUBackend === true;
+
+				if ( hasLightMap === false ) {
+
+					for ( const mesh of lightMapped ) mesh.receiveIndirectDiffuse = 'probes';
+
+				}
+
 				unwrapUVs( scene, { resolution: LIGHT_MAP_SIZE, padding: 3, filter: ( mesh ) => mesh.receiveIndirectDiffuse === 'lightmap' } );
 
 				const seamStitch = new SeamStitchGenerator( renderer );
@@ -382,6 +383,17 @@
 					coolLight.intensity = params.lightIntensity;
 
 					removeProbes();
+
+					if ( hasLightMap === false ) {
+
+						bake( params.resolution );
+						baked = true;
+
+						status.textContent = 'WebGPU is not available: the light probes light the walls instead of a light map.';
+
+						return;
+
+					}
 
 					lightMapper?.dispose();
 					radiosity?.dispose();
@@ -486,13 +498,24 @@
 					if ( probesHelperLeft ) probesHelperLeft.visible = probesHelperRight.visible = false;
 
 					// The grids do not light the walls: the captures see their light map instead, with all
-					// of its bounces, so one pass is enough.
+					// of its bounces, so one pass is enough. Without a light map, each further pass adds
+					// a bounce off the walls.
 
-					probesLeft.bake( renderer, scene, { cubemapSize: 32, near: 0.05, far: 20 } );
-					probesRight.bake( renderer, scene, { cubemapSize: 32, near: 0.05, far: 20 } );
+					const bounces = hasLightMap ? 0 : 3;
 
-					scene.add( probesLeft );
-					scene.add( probesRight );
+					for ( let pass = 0; pass <= bounces; pass ++ ) {
+
+						probesLeft.bake( renderer, scene, { cubemapSize: 32, near: 0.05, far: 20, pass } );
+						probesRight.bake( renderer, scene, { cubemapSize: 32, near: 0.05, far: 20, pass } );
+
+						if ( pass === 0 ) {
+
+							scene.add( probesLeft );
+							scene.add( probesRight );
+
+						}
+
+					}
 
 					probesLeft.visible = params.enabled;
 					probesRight.visible = params.enabled;
@@ -546,7 +569,7 @@
 
 				const gui = renderer.inspector.createParameters( 'Light Probes' );
 				gui.add( params, 'animate' ).name( 'Animate' ).onChange( ( value ) => animateProps = value );
-				gui.add( params, 'lightMaps' ).name( 'Light Maps' ).onChange( ( value ) => {
+				if ( hasLightMap ) gui.add( params, 'lightMaps' ).name( 'Light Maps' ).onChange( ( value ) => {
 
 					for ( const material of lightMapMaterials ) material.lightMapIntensity = value ? 1 : 0;
 

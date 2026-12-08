@@ -12,7 +12,8 @@ import { Break, If, Loop, bool, float, int, isDepthInFront, projectionDepth, vec
  * @param {Node<float>} options.near - The camera's near value.
  * @param {Node<float>} options.far - The camera's far value.
  * @param {Function} [options.acceptHit] - TSL predicate accepting (UV, parameter, raw depth). With `refine` it also
- * receives the parameter of the previous sample, to widen its tolerance to the step, and tests the refined hit without it.
+ * receives the parameter of the previous sample and whether the ray was in front there, to widen its tolerance to the step,
+ * and tests the refined hit without them.
  * @param {boolean} [options.refine=false] - Whether a hit is bisected towards the sample before it, where the ray was in front.
  * @param {Function} [options.refineHit] - TSL predicate (UV, parameter, raw depth): whether the ray can hit the surface it is behind at a bisection sample.
  * @return {Object} Hit flag, UV, raw depth and parameter.
@@ -53,7 +54,7 @@ export function traceLinear( depthNode, origin, end, { steps, parameter, near, f
 		previousS.assign( s );
 		previousInFront.assign( inFront );
 
-		If( inFront.not().and( refine ? acceptHit( sampleUV, s, raw, lastS ) : acceptHit( sampleUV, s, raw ) ), () => {
+		If( inFront.not().and( refine ? acceptHit( sampleUV, s, raw, lastS, lastInFront ) : acceptHit( sampleUV, s, raw ) ), () => {
 
 			hit.assign( true );
 			hitUV.assign( sampleUV );

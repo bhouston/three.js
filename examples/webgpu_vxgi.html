@@ -283,31 +283,39 @@
 				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
 
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
-				gui.add( params, 'output', types ).onChange( updatePostprocessing );
-				gui.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				gui.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
-				gui.add( giPass.debugLevel, 'value', 0, 2, 1 ).name( 'voxel view level' );
+
+				const sceneFolder = gui.addFolder( 'Scene' );
+				sceneFolder.add( params, 'output', types ).name( 'Output' ).onChange( updatePostprocessing );
+				sceneFolder.add( downsample, 'level', 0, 3, 1 ).name( 'Downsample Level' );
+				sceneFolder.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight ).listen();
+				sceneFolder.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' ).onChange( invalidateDirectLight );
+				sceneFolder.add( params, 'animate' ).name( 'Animate Light' );
+
+				const voxelFolder = gui.addFolder( 'Voxels' );
+				voxelFolder.add( params, 'debug', debugTypes ).name( 'Voxel View' ).onChange( updatePostprocessing );
+				voxelFolder.add( giPass.debugLevel, 'value', 0, 2, 1 ).name( 'Voxel View Level' );
 
 				const levelsHelper = new VXGIVolumeHelper( giPass.volume );
 				levelsHelper.visible = false;
 				scene.add( levelsHelper );
 
-				gui.add( levelsHelper, 'visible' ).name( 'show levels' );
-				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
-				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
-				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
-				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
-				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				gui.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
-				gui.add( giPass, 'continuous' ).name( 'continuous' );
-				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
-				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
-				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
-				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight ).listen();
-				gui.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' ).onChange( invalidateDirectLight );
-				gui.add( params, 'animate' ).name( 'animate light' );
+				voxelFolder.add( levelsHelper, 'visible' ).name( 'Show Levels' );
+				voxelFolder.add( giPass.volume, 'directionalRadiance' ).name( 'Directional Radiance' );
+
+				const coneFolder = gui.addFolder( 'Cones' );
+				coneFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'Cone Count' );
+				coneFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'Cone Angle' );
+				coneFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'Step Scale' ).onChange( invalidateDirectLight );
+				coneFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'Max Distance' ).onChange( invalidateDirectLight );
+				coneFolder.add( giPass.normalOffset, 'value', 0, 4 ).name( 'Normal Offset' );
+				coneFolder.add( giPass, 'useTemporalFiltering' ).name( 'Temporal Filtering' ).onChange( updatePostprocessing );
+
+				const bounceFolder = gui.addFolder( 'Bounces' );
+				bounceFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI Intensity' );
+				bounceFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'Bounces' );
+				bounceFolder.add( giPass, 'continuous' ).name( 'Continuous' );
+				bounceFolder.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'Continuous Traces/Bounce' );
+				bounceFolder.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'Continuous Accumulation' );
 
 				animateLight = ( time ) => {
 

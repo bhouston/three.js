@@ -57,7 +57,7 @@
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { loadGIScene, selectGIScene, setupGILights, setupGIViews } from 'three/addons/lighting/GIScenes.js';
+			import { loadGIScene, selectGIScene, setupGILights, setupGIViews, reportGISetup } from 'three/addons/lighting/GIScenes.js';
 			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
@@ -227,21 +227,50 @@
 
 				status.textContent = 'Building the BVH...';
 
-				setupSurfels( createBVH( root ) );
+				setupSurfels( await reportGISetup( 'BVH', () => createBVH( root ) ) );
 
 				// GUI
 
 				const gui = renderer.inspector.createParameters( 'Surfel GI' );
-				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
-				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
-				gui.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
-				gui.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
-				gui.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
-				gui.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
-				gui.add( params, 'visibility' ).name( 'Surfel Visibility' );
-				gui.add( params, 'depthProbes' ).name( 'Depth Probes' );
-				gui.add( params, 'filterDepth' ).name( 'Filter Depth Bins' );
-				gui.add( params, 'fourMoments' ).name( 'Four Depth Moments' );
+
+				const sceneFolder = gui.addFolder( 'Scene' );
+				sceneFolder.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
+				sceneFolder.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
+				sceneFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+
+				if ( fixtureScene ) {
+
+					sceneFolder.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
+					for ( const light of fixtureLights ) sceneFolder.add( light, 'visible' ).name( light.name );
+
+					if ( fixtureEmitter !== undefined ) {
+
+						const start = fixtureEmitter.position.z;
+						sceneFolder.add( fixtureEmitter.position, 'z', start, start + 3, 0.01 ).name( 'Emitter Position' );
+
+					}
+
+				} else {
+
+					sceneFolder.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+					sceneFolder.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				}
+
+				const surfelFolder = gui.addFolder( 'Surfels' );
+				surfelFolder.add( params, 'surfelSize', 0.02, 0.1, 0.001 ).name( 'Surfel Size' );
+
+				const rayFolder = gui.addFolder( 'Rays' );
+				rayFolder.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
+				rayFolder.add( params, 'sampling', samplingModes ).name( 'Ray Sampling' );
+				rayFolder.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
+				rayFolder.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
+
+				const visibilityFolder = gui.addFolder( 'Visibility' );
+				visibilityFolder.add( params, 'visibility' ).name( 'Surfel Visibility' );
+				visibilityFolder.add( params, 'depthProbes' ).name( 'Depth Probes' );
+				visibilityFolder.add( params, 'filterDepth' ).name( 'Filter Depth Bins' );
+				visibilityFolder.add( params, 'fourMoments' ).name( 'Four Depth Moments' );
 
 				const experiments = gui.addFolder( 'Surfel Experiments' );
 				experiments.add( params, 'cascades' ).name( 'Grid Cascades' );
@@ -264,27 +293,6 @@
 				// surfel keeps to the average of this many frames and the estimator of the mean never takes over
 
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
-				gui.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
-
-				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				if ( fixtureScene ) {
-
-					gui.add( params, 'emissiveBounce' ).name( 'Emissive Bounce' );
-					for ( const light of fixtureLights ) gui.add( light, 'visible' ).name( light.name );
-
-					if ( fixtureEmitter !== undefined ) {
-
-						const start = fixtureEmitter.position.z;
-						gui.add( fixtureEmitter.position, 'z', start, start + 3, 0.01 ).name( 'Emitter Position' );
-
-					}
-
-				} else {
-
-					gui.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
-					gui.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
-
-				}
 
 				setView();
 

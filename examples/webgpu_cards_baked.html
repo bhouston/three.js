@@ -50,14 +50,14 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, getDistanceAttenuation, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, storage, texture, textureLoad, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+			import { Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, getDistanceAttenuation, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, storage, texture, textureLoad, toneMappingExposure, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
-			import { createCornellBox, frameGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+			import { createCornellBox, frameGIScene, setupGISun, reportGISetup } from 'three/addons/lighting/GIScenes.js';
 			import { getCardProbeDirection, getCardProbeBasis, getCardIrradianceBasis, getCardAtlasNeighbor, getCardSpotAttenuation, getCardCosineDirection, getCardOutgoingRadiance, createCardScreenTrace, getCardWorldPosition, isCardPlaceValid, gatherCardAtlas, updateCardHistory } from 'three/addons/lighting/CardLighting.js';
 			import { ATLAS, INTERVAL, SURFACE_STRIDE, TEXEL as DEFAULT_TEXEL, collectCardHistory, createCardAtlasScheduler, createCards, getCardProbeTile, needsCapture } from 'three/addons/lighting/CardAtlas.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -101,7 +101,7 @@
 
 			const views = [ 'Irradiance', 'Surface Cache', 'Cards', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
 
-			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, screenTraces: false, exposure: 0.15, hour: 8.5 };
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, showAtlas: false, showProbes: false, screenTraces: false, exposure: 0.15, hour: 8.5 };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status;
 			let giSun, cardRoot, cardCache;
@@ -172,24 +172,30 @@
 				const { north, declination } = cardRoot.userData.sun;
 				giSun = setupGISun( scene, renderer, cardRoot, north, declination );
 
-				updateCards();
+				await reportGISetup( 'Card Atlas', updateCards );
 
 				// GUI
 
 				const gui = renderer.inspector.createParameters( 'Card GI' );
-				gui.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
-				gui.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
-				gui.add( params, 'finalGather' ).name( 'Final Gather' );
-				gui.add( params, 'atlasUpdateBudget', { Legacy: 0, '8K': 8192, '16K': 16384, '32K': 32768, '64K': 65536, '128K': 131072 } ).name( 'Atlas Texel Budget' );
-				gui.add( params, 'atlasSampleSharing', 0, 1, 0.05 ).name( 'Atlas Sample Sharing' );
-				gui.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
-				gui.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
-				gui.add( params, 'screenTraces' ).name( 'Screen Traces' );
-				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 
-				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+				const sceneFolder = gui.addFolder( 'Scene' );
+				sceneFolder.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
+				sceneFolder.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
+				sceneFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				sceneFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
 
-				gui.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
+				const atlasFolder = gui.addFolder( 'Atlas' );
+				atlasFolder.add( params, 'atlasUpdateBudget', { Legacy: 0, '8K': 8192, '16K': 16384, '32K': 32768, '64K': 65536, '128K': 131072 } ).name( 'Atlas Texel Budget' );
+				atlasFolder.add( params, 'atlasSampleSharing', 0, 1, 0.05 ).name( 'Atlas Sample Sharing' );
+				atlasFolder.add( params, 'showAtlas' ).name( 'Show Atlas' );
+				atlasFolder.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
+
+				const probeFolder = gui.addFolder( 'Probes' );
+				probeFolder.add( params, 'finalGather' ).name( 'Final Gather' );
+				probeFolder.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
+				probeFolder.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
+				probeFolder.add( params, 'showProbes' ).name( 'Show Probes' );
+				probeFolder.add( params, 'screenTraces' ).name( 'Screen Traces' );
 
 				setView();
 
@@ -952,6 +958,8 @@
 					previousGather = finalGather.value = params.finalGather;
 					previousBudget = params.probeRayBudget;
 					adaptive.value = params.adaptiveProbes;
+					showProbes.value = params.showProbes;
+					showAtlas.value = params.showAtlas;
 					useScreenTraces.value = params.screenTraces;
 					const lightingChanged = previousLightRevision !== lightRevision.value;
 					resetHistory.value = gatherChanged || downsample.level !== params.downsample;
@@ -1002,8 +1010,87 @@
 				const historyView = select( covered, mix( vec3( 1, 0.18, 0.05 ), vec3( 0.08, 0.7, 1 ), history ), vec3( 0 ) );
 				const outputs = [ vec4( gather.rgb.div( Math.PI ), 1 ), vec4( cache, 1 ), vec4( tint, 1 ), vec4( historyView, 1 ) ];
 
+				// the probes of the final gather as discs of their irradiance, ringed in white, or in orange for the second probe of a tile
+
+				const showProbes = uniform( false, 'bool' );
+				const probeOverlay = Fn( ( [ color ] ) => {
+
+					const result = color.toVar();
+
+					If( showProbes.and( finalGather ), () => {
+
+						const grid = probeGrid().toVar(), count = uint( grid.x.mul( grid.y ) ).toVar();
+						const pixel = screenUV.mul( screenSize ).toVar();
+						const radius = probeTile.mul( 0.22 ).max( 1.5 ).toVar();
+
+						Loop( { start: - 1, end: 1, condition: '<=', name: 'y' }, { start: - 1, end: 1, condition: '<=', name: 'x' }, ( { x, y } ) => {
+
+							const tile = ivec2( pixel.div( probeTile ) ).add( ivec2( x, y ) ).toVar();
+
+							If( tile.x.greaterThanEqual( 0 ).and( tile.y.greaterThanEqual( 0 ) ).and( tile.x.lessThan( grid.x ) ).and( tile.y.lessThan( grid.y ) ), () => {
+
+								Loop( 2, ( { i } ) => {
+
+									const id = uint( tile.y.mul( grid.x ).add( tile.x ) ).add( count.mul( uint( i ) ) ).mul( 5 ).toVar();
+									const probe = probesRead.element( id ).toVar();
+
+									If( probe.w.greaterThan( 0 ).and( i.equal( 0 ).or( adaptive ) ), () => {
+
+										const clip = projection.mul( cameraView.mul( vec4( probe.xyz, 1 ) ) ).toVar();
+										const center = clip.xy.div( clip.w ).mul( vec2( 0.5, - 0.5 ) ).add( 0.5 ).mul( screenSize );
+										const distance = center.distance( pixel ).div( radius ).toVar();
+
+										If( distance.lessThan( 1 ), () => {
+
+											const band = getCardIrradianceBasis( probesRead.element( id.add( 1 ) ).xyz ).toVar();
+											const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 ).div( Math.PI );
+											const ring = select( i.equal( 1 ), vec3( 1, 0.4, 0 ), vec3( 1 ) ).div( toneMappingExposure );
+
+											result.assign( vec4( select( distance.greaterThan( 0.65 ), ring, light ), 1 ) );
+
+										} );
+
+									} );
+
+								} );
+
+							} );
+
+						} );
+
+					} );
+
+					return result;
+
+				} );
+
+				// the radiance of the atlas over the lower left quarter of the screen, a texel at its aspect
+
+				const showAtlas = uniform( false, 'bool' );
+				const atlasOverlay = Fn( ( [ color ] ) => {
+
+					const result = color.toVar();
+
+					If( showAtlas.and( screenUV.x.lessThan( 0.5 ) ).and( screenUV.y.greaterThan( 0.5 ) ), () => {
+
+						const scale = screenSize.div( vec2( ATLAS, height ) ).toVar();
+						const offset = vec2( screenUV.x, screenUV.y.oneMinus() ).mul( 2 ).mul( screenSize ).div( scale.x.min( scale.y ) ).toVar();
+						const coordinate = vec2( offset.x, float( height ).sub( offset.y ) ).toVar();
+
+						If( coordinate.x.lessThan( ATLAS ).and( coordinate.y.greaterThanEqual( 0 ) ), () => {
+
+							result.assign( vec4( radianceRead.element( texelOf( coordinate ) ).rgb, 1 ) );
+
+						} );
+
+					} );
+
+					return result;
+
+				} );
+
 				const pipeline = renderPipeline = new THREE.RenderPipeline( renderer );
-				pipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
+				pipeline.outputNode = atlasOverlay( probeOverlay( outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty ) ) );
 
 				const dispose = () => {
 

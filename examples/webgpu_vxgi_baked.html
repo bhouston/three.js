@@ -232,48 +232,53 @@
 
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 
-				const effectFolder = gui.addFolder( 'Effect Settings' );
-				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing ).listen();
-				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing ).listen();
-				effectFolder.add( downsample, 'level', 0, 3, 1 ).name( 'downsample level' );
-				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
+				const sceneFolder = gui.addFolder( 'Scene' );
+				sceneFolder.add( params, 'output', types ).name( 'Output' ).onChange( updatePostprocessing ).listen();
+				sceneFolder.add( downsample, 'level', 0, 3, 1 ).name( 'Downsample Level' );
+				sceneFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+				sceneFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+
+				const voxelFolder = gui.addFolder( 'Voxels' );
+				voxelFolder.add( params, 'debug', debugTypes ).name( 'Voxel View' ).onChange( updatePostprocessing ).listen();
+				voxelFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'Voxel View Level' );
 
 				const levelsHelper = new VXGIVolumeHelper( giPass.volume );
 				levelsHelper.visible = false;
 				scene.add( levelsHelper );
 
-				effectFolder.add( levelsHelper, 'visible' ).name( 'show levels' ).listen();
+				voxelFolder.add( levelsHelper, 'visible' ).name( 'Show Levels' ).listen();
 
 				// seen from their center the levels cover each other, a frozen clipmap can be seen from outside
 
-				effectFolder.add( { freeze: false }, 'freeze' ).name( 'freeze levels' ).onChange( ( value ) => {
+				voxelFolder.add( { freeze: false }, 'freeze' ).name( 'Freeze Levels' ).onChange( ( value ) => {
 
 					giPass.volume.center = value ? camera.position.clone() : null;
 
 				} );
-				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
-				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
-				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
-				effectFolder.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
-				effectFolder.add( giPass.aoDistance, 'value', 0.1, 10 ).name( 'AO distance' );
-				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
-				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
-				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bounces', 0, 8, 1 ).name( 'bounces' );
-				effectFolder.add( giPass.volume, 'directionalRadiance' ).name( 'directional radiance' );
-				effectFolder.add( params, 'sampleEnvmap' ).name( 'sample envmap' ).onChange( ( value ) => {
+				voxelFolder.add( giPass.volume, 'directionalRadiance' ).name( 'Directional Radiance' );
+
+				const coneFolder = gui.addFolder( 'Cones' );
+				coneFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'Cone Count' );
+				coneFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'Cone Angle' );
+				coneFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'Step Scale' ).onChange( invalidateDirectLight );
+				coneFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'Max Distance' ).onChange( invalidateDirectLight );
+				coneFolder.add( giPass.normalOffset, 'value', 0, 4 ).name( 'Normal Offset' );
+				coneFolder.add( giPass, 'useTemporalFiltering' ).name( 'Temporal Filtering' ).onChange( updatePostprocessing );
+
+				const aoFolder = gui.addFolder( 'Ambient Occlusion' );
+				aoFolder.add( giPass.aoDistance, 'value', 0.1, 10 ).name( 'AO Distance' );
+				aoFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO Intensity' );
+				aoFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO Min Visibility' );
+
+				const bounceFolder = gui.addFolder( 'Bounces' );
+				bounceFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI Intensity' );
+				bounceFolder.add( giPass, 'bounces', 0, 8, 1 ).name( 'Bounces' );
+				bounceFolder.add( params, 'sampleEnvmap' ).name( 'Sample Envmap' ).onChange( ( value ) => {
 
 					giPass.volume.environment = value ? giSun.environment : null;
 
 				} );
-				effectFolder.add( giPass.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky lighting' );
-				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
-
-				const lightingFolder = gui.addFolder( 'Light Settings' );
-
-				lightingFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
-				lightingFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
+				bounceFolder.add( giPass.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'Sky Lighting' );
 
 				function updatePostprocessing() {
 

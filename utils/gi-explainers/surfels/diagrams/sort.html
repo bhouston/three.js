@@ -1,0 +1,117 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="sort" data-width="1920" data-height="1080">
+		<svg class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<text class="dg-text" x="140" y="120">The grid is rebuilt every frame: a counting sort</text>
+			<text class="dg-note" x="140" y="242">surfels, by cell</text>
+			<text id="sort-step0" class="dg-text" x="140" y="422">1 · Count</text>
+			<text id="sort-step1" class="dg-text" x="140" y="632">2 · Hand out slices</text>
+			<text id="sort-note1" class="dg-note" x="140" y="680">atomic cursor, any order:</text>
+			<text id="sort-note2" class="dg-note" x="140" y="720">no prefix sum</text>
+			<text id="sort-step2" class="dg-text" x="140" y="800">3 · Scatter the ids</text>
+			<circle id="sort-dot0" cx="570" cy="230" r="26" fill="#b48cff" />
+			<circle id="sort-dot1" cx="688" cy="230" r="26" fill="#ffb84d" />
+			<circle id="sort-dot2" cx="806" cy="230" r="26" fill="#9aa3ad" />
+			<circle id="sort-dot3" cx="924" cy="230" r="26" fill="#b48cff" />
+			<circle id="sort-dot4" cx="1042" cy="230" r="26" fill="#5ad1e6" />
+			<circle id="sort-dot5" cx="1160" cy="230" r="26" fill="#ffb84d" />
+			<circle id="sort-dot6" cx="1278" cy="230" r="26" fill="#b48cff" />
+			<circle id="sort-dot7" cx="1396" cy="230" r="26" fill="#9aa3ad" />
+			<circle id="sort-dot8" cx="1514" cy="230" r="26" fill="#ffb84d" />
+			<circle id="sort-dot9" cx="1632" cy="230" r="26" fill="#b48cff" />
+			<rect id="sort-cell0" class="dg-fill" x="520" y="350" width="230" height="120" rx="10" style="stroke: #ffb84d" />
+			<text class="dg-note" x="542" y="422">cell A</text>
+			<text id="sort-count0" class="dg-text" x="690" y="426" style="fill: #ffb84d">0</text>
+			<text id="sort-start0" class="dg-note" x="542" y="514">starts at 4</text>
+			<rect id="sort-cell1" class="dg-fill" x="820" y="350" width="230" height="120" rx="10" style="stroke: #5ad1e6" />
+			<text class="dg-note" x="842" y="422">cell B</text>
+			<text id="sort-count1" class="dg-text" x="990" y="426" style="fill: #5ad1e6">0</text>
+			<text id="sort-start1" class="dg-note" x="842" y="514">starts at 9</text>
+			<rect id="sort-cell2" class="dg-fill" x="1120" y="350" width="230" height="120" rx="10" style="stroke: #b48cff" />
+			<text class="dg-note" x="1142" y="422">cell C</text>
+			<text id="sort-count2" class="dg-text" x="1290" y="426" style="fill: #b48cff">0</text>
+			<text id="sort-start2" class="dg-note" x="1142" y="514">starts at 0</text>
+			<rect id="sort-cell3" class="dg-fill" x="1420" y="350" width="230" height="120" rx="10" style="stroke: #9aa3ad" />
+			<text class="dg-note" x="1442" y="422">cell D</text>
+			<text id="sort-count3" class="dg-text" x="1590" y="426" style="fill: #9aa3ad">0</text>
+			<text id="sort-start3" class="dg-note" x="1442" y="514">starts at 7</text>
+			<rect class="dg-fill" x="520" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="638" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="756" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="874" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="992" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="1110" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="1228" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="1346" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="1464" y="590" width="100" height="100" rx="8" />
+			<rect class="dg-fill" x="1582" y="590" width="100" height="100" rx="8" />
+			<rect id="sort-slice0" x="514" y="584" width="466" height="112" rx="12" fill="#b48cff" fill-opacity="0.22" stroke="#b48cff" stroke-width="4" />
+			<rect id="sort-slice1" x="986" y="584" width="348" height="112" rx="12" fill="#ffb84d" fill-opacity="0.22" stroke="#ffb84d" stroke-width="4" />
+			<rect id="sort-slice2" x="1340" y="584" width="230" height="112" rx="12" fill="#9aa3ad" fill-opacity="0.22" stroke="#9aa3ad" stroke-width="4" />
+			<rect id="sort-slice3" x="1576" y="584" width="112" height="112" rx="12" fill="#5ad1e6" fill-opacity="0.22" stroke="#5ad1e6" stroke-width="4" />
+			<path id="sort-cursor" class="dg-dot" d="M 514 730 l -16 30 h 32 Z" />
+			<circle id="sort-id0" cx="570" cy="230" r="26" fill="#b48cff" />
+			<circle id="sort-id1" cx="688" cy="230" r="26" fill="#ffb84d" />
+			<circle id="sort-id2" cx="806" cy="230" r="26" fill="#9aa3ad" />
+			<circle id="sort-id3" cx="924" cy="230" r="26" fill="#b48cff" />
+			<circle id="sort-id4" cx="1042" cy="230" r="26" fill="#5ad1e6" />
+			<circle id="sort-id5" cx="1160" cy="230" r="26" fill="#ffb84d" />
+			<circle id="sort-id6" cx="1278" cy="230" r="26" fill="#b48cff" />
+			<circle id="sort-id7" cx="1396" cy="230" r="26" fill="#9aa3ad" />
+			<circle id="sort-id8" cx="1514" cy="230" r="26" fill="#ffb84d" />
+			<circle id="sort-id9" cx="1632" cy="230" r="26" fill="#b48cff" />
+		</svg>
+	</div>
+	<script>
+		/* global gsap */
+
+		const tl = gsap.timeline( { paused: true } );
+		const cells = 'CADCBACDAC', order = 'CADB', counts = [4, 3, 2, 1], starts = [0, 4, 7, 9], moves = [[0, 410], [354, 410], [590, 410], [-236, 410], [590, 410], [0, 410], [-472, 410], [118, 410], [-236, 410], [-708, 410]];
+		const seen = [ 0, 0, 0, 0 ];
+
+		// count: each surfel adds one to its cell
+
+		for ( let i = 0; i < cells.length; i ++ ) {
+
+			const k = 'ABCD'.indexOf( cells[ i ] ), time = 1 + i * 0.28;
+
+			tl.fromTo( `#sort-dot${ i }`, { attr: { r: 26 } }, { attr: { r: 36 }, duration: 0.12, yoyo: true, repeat: 1 }, time );
+			tl.set( `#sort-count${ k }`, { textContent: ++ seen[ k ] }, time + 0.12 );
+			tl.set( `#sort-id${ i }`, { opacity: 0 }, 0 );
+
+		}
+
+		// allocate: the cursor moves on by the count of each cell, in the order the cells arrive
+
+		tl.fromTo( '#sort-step1, #sort-note1, #sort-note2', { opacity: 0.25 }, { opacity: 1, duration: 0.3 }, 4.6 );
+
+		for ( let n = 0; n < 4; n ++ ) {
+
+			const k = 'ABCD'.indexOf( order[ n ] ), time = 5 + n * 0.9;
+
+			tl.fromTo( `#sort-slice${ n }`, { opacity: 0 }, { opacity: 1, duration: 0.3 }, time );
+			tl.fromTo( `#sort-start${ k }`, { opacity: 0 }, { opacity: 1, duration: 0.3 }, time );
+			tl.to( '#sort-cursor', { x: ( starts[ n ] + counts[ n ] ) * 118, duration: 0.5, ease: 'power2.inOut' }, time + 0.2 );
+
+		}
+
+		// scatter: each surfel writes its id into the slice of its cell
+
+		tl.fromTo( '#sort-step2', { opacity: 0.25 }, { opacity: 1, duration: 0.3 }, 9 );
+
+		for ( let i = 0; i < cells.length; i ++ ) {
+
+			tl.set( `#sort-id${ i }`, { opacity: 1 }, 9.4 + i * 0.22 );
+			tl.fromTo( `#sort-id${ i }`, { x: 0, y: 0 }, { x: moves[ i ][ 0 ], y: moves[ i ][ 1 ], duration: 0.6, ease: 'power2.inOut' }, 9.4 + i * 0.22 );
+
+		}
+
+		window.__timelines[ 'sort' ] = tl;
+	</script>
+</template>

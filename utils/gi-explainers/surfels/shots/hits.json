@@ -1,0 +1,63 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "surfels-seen",
+	"warmup": 420,
+	"frames": 400,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 149,
+			"shot": "A",
+			"position": [
+				-7.4,
+				1.7,
+				0
+			]
+		},
+		{
+			"frame": 150,
+			"shot": "D",
+			"position": [
+				-1.5,
+				21,
+				0.01
+			],
+			"target": [
+				-1.5,
+				0,
+				0
+			]
+		},
+		{
+			"frame": 399,
+			"shot": "D",
+			"position": [
+				0.5,
+				21,
+				0.01
+			],
+			"target": [
+				0.5,
+				0,
+				0
+			]
+		}
+	],
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 149,
+			"freezeGI": true
+		}
+	],
+	"anchors": {
+		"camera": [
+			-7.4,
+			1.7,
+			0
+		]
+	}
+}

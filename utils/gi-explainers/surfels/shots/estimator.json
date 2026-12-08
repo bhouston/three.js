@@ -1,0 +1,45 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "estimator",
+	"warmup": 420,
+	"frames": 620,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 619,
+			"shot": "A",
+			"position": [
+				-7.2,
+				1.75,
+				0
+			]
+		}
+	],
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon"
+		},
+		{
+			"frame": 330,
+			"state": "noon"
+		},
+		{
+			"frame": 420,
+			"state": "afternoon",
+			"ease": "inOut"
+		}
+	],
+	"events": [
+		{
+			"frame": 0,
+			"pickPixel": [
+				0.35,
+				0.5
+			]
+		}
+	]
+}

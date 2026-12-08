@@ -67,6 +67,7 @@
 			import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelGICache.js';
 
 			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelGITrace.js';
+			import { createSurfelDebug, surfelDebugViews } from './jsm/lighting/surfels/SurfelGIDebug.js';
 
 			import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
@@ -124,6 +125,10 @@
 			let giSun, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
 			let frozen = false, resetSurfels;
+
+			// The views of the explainer video, and the frames per step of the simulation while one slows it down
+
+			let debug, slow = 1;
 
 			const viewIndex = uniform( 0, 'uint' );
 			const giAmount = uniform( 1 ), giCoverage = uniform( 1 );
@@ -233,19 +238,25 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
-				setupGIExplainer( {
+				debug.pick = setupGIExplainer( {
 					renderer, camera, controls, giSun, render: animate,
 					setExposure: ( value ) => params.exposure = value,
-					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', coverage: 'Coverage', grid: 'Grid', surfels: 'Surfels' },
+					views: { final: 'Beauty', direct: 'Direct', 'no-gi': 'Beauty (no GI)', irradiance: 'Irradiance', coverage: 'Coverage', grid: 'Grid', surfels: 'Surfels', ...surfelDebugViews },
 					setView: ( value ) => {
 
-						params.view = value;
+						const options = typeof value === 'string' ? { view: value } : value;
+
+						params.view = options.view;
+						params.sampling = options.sampling ?? 'Guided';
+						params.visibility = options.visibility ?? false;
+						slow = options.slow ?? 1;
 						setView();
+						debug.apply( options );
 
 					},
 					freezeGI: ( value ) => frozen = value,
 					resetHistory: resetSurfels
-				} );
+				} ).pick;
 
 			}
 
@@ -608,7 +619,8 @@
 
 				gatherTexture.setResolutionScale( 1 / 2 );
 
-				const upsampled = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) ).sample( screenUV );
+				const upsampleTexture = rtt( jointBilateralUpsample( gatherTexture, lowDepth, prePassDepth, camera, { depthTolerance: 0.03 } ).sample( screenUV ) );
+				const upsampled = upsampleTexture.sample( screenUV );
 
 				// The G-buffer and the gather that the simulation reads are those of the previous frame
 
@@ -913,7 +925,9 @@
 
 					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
 
-					if ( frameCount > 0 && spawn.count > 0 && ! frozen ) {
+					const simulated = frameCount > 0 && spawn.count > 0 && ! frozen && frameCount % slow === 0;
+
+					if ( simulated ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;
@@ -949,6 +963,8 @@
 						renderer.compute( dispatchSurfels );
 
 					}
+
+					debug.update( simulated );
 
 					renderPipeline.render();
 
@@ -1019,6 +1035,10 @@
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
 
+				debug = createSurfelDebug( { renderer, renderPipeline, scene, camera, surfelMesh, capacity: CAPACITY, geometryAttribute, geometryRead, lightRead, gridRead, coordinates,
+					frame, boostFrames, boostRays, guideTarget, gridCenter, tileSize, lowSize, spawnCoverage: SPAWN_COVERAGE,
+					beauty, gatherTexture, upsampleTexture, lowDepthTexture, coverageTexture, prePassDepth, prePassNormal: prePass.getTextureNode(), worldPosition, traceDepth } );
+
 			}
 
 			function setView() {
@@ -1075,7 +1095,9 @@
 
 				}
 
-				return readback;
+				const picking = debug.pending();
+
+				return picking === undefined ? readback : Promise.all( [ readback, picking ] );
 
 			}
 

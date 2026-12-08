@@ -1,0 +1,14 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "tiles",
+	"warmup": 30,
+	"frames": 440,
+	"camera": "A",
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 6,
+			"resetHistory": true
+		}
+	]
+}

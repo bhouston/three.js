@@ -1,0 +1,28 @@
+{
+	"page": "webgpu_surfels_sponza",
+	"view": "surfels-age",
+	"warmup": 420,
+	"frames": 280,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 279,
+			"shot": "A",
+			"position": [
+				-1,
+				1.7,
+				0.5
+			],
+			"target": [
+				5,
+				1.6,
+				7
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon"
+}

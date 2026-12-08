@@ -11,7 +11,8 @@ const GUIDE_ROWS = 16;
 export const GUIDE = GUIDE_ROWS / 2;
 
 const OFFSCREEN_SHARE = 1 / 8;
-const GUIDE_UNIFORM = 0.25, GUIDE_BLEND = 0.2, GUIDE_FRAMES = 16;
+export const GUIDE_UNIFORM = 0.25, GUIDE_FRAMES = 16;
+const GUIDE_BLEND = 0.2;
 
 export function createSurfelTracePasses( {
 	geometryRead, light, gridRead, rayRequest, coordinates, listSize, listBase,

@@ -366,7 +366,7 @@ export default QUnit.module( 'Addons', () => {
 
 					} );
 
-					const expected = distance > 0 ? [ atlasX, 5, distance ] : [ 0, 0, 0 ];
+					const expected = distance > 0 ? [ atlasX, 5, distance ] : [ 0, 0, - 1 ];
 					for ( const [ i, value ] of expected.entries() ) {
 
 						assert.ok( Math.abs( data[ i ] - value ) < 2e-6, `component ${ i }: ${ data[ i ] } instead of ${ value }` );

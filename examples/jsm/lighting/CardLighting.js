@@ -74,7 +74,7 @@ export function createCardScreenTrace( screenLookupTexture, cameraView, projecti
 	return Fn( ( [ origin, direction ] ) => {
 
 		const dimensions = textureSize( screenLookupTexture ).toVar();
-		const hit = vec3( 0 ).toVar();
+		const hit = vec3( 0, 0, - 1 ).toVar();
 		const inFront = bool( false ).toVar();
 
 		Loop( 9, ( { i } ) => {

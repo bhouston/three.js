@@ -332,7 +332,7 @@
 					}
 				`;
 
-				// the place of the hit in the atlas and its distance, which is zero for a miss
+				// the place of the hit in the atlas and its distance, which is negative for a miss
 
 				const trace = wgslTagFn/* wgsl */`
 					// fn
@@ -348,7 +348,7 @@
 
 						if ( ! hit.didHit ) {
 
-							return vec3f( 0.0 );
+							return vec3f( 0.0, 0.0, - 1.0 );
 
 						}
 
@@ -452,7 +452,7 @@
 						const direction = getCardCosineDirection( normal, tangent, bitangent, u, angle ).toVar();
 						const hit = trace( origin, direction ).toVar();
 
-						If( hit.z.equal( 0 ), () => {
+						If( hit.z.lessThan( 0 ), () => {
 
 							sum.addAssign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
 
@@ -700,7 +700,7 @@
 						const seed = instanceIndex.mul( RAYS_PER_PROBE ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
 						const direction = getCardProbeDirection( normal, tangent, bitangent, i,
 							hash( seed ), hash( seed.bitXor( uint( 0xA511E9B3 ) ) ), PROBE_RAYS ).toVar();
-						const hit = vec3( 0 ).toVar();
+						const hit = vec3( 0, 0, - 1 ).toVar();
 
 						If( useScreenTraces, () => {
 
@@ -708,7 +708,7 @@
 
 						} );
 
-						If( hit.z.equal( 0 ), () => {
+						If( hit.z.lessThan( 0 ), () => {
 
 							hit.assign( trace( origin, direction ) );
 
@@ -716,7 +716,7 @@
 
 						const seen = vec3( 0, 0, 0 ).toVar( 'seen' );
 
-						If( hit.z.equal( 0 ), () => {
+						If( hit.z.lessThan( 0 ), () => {
 
 							seen.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
 

@@ -1,7 +1,7 @@
 import { DataTexture, FloatType, IndirectStorageBufferAttribute, Matrix4, PerspectiveCamera, RGBAFormat, StorageBufferAttribute, Vector3, WebGPUCoordinateSystem } from 'three/webgpu';
 import { Fn, bool, float, instanceIndex, int, storage, texture, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
-import { DEPTH_ROWS, LIGHT } from '../../../../examples/jsm/lighting/surfels/SurfelGICache.js';
-import { createSurfelDispatchArgs, createSurfelHitSpawn, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn } from '../../../../examples/jsm/lighting/surfels/SurfelGIPool.js';
+import { DEPTH_ROWS, LIGHT } from '../../../../examples/jsm/lighting/surfels/SurfelCache.js';
+import { createSurfelDispatchArgs, createSurfelHitSpawn, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn } from '../../../../examples/jsm/lighting/surfels/SurfelPool.js';
 import { rawComputeTest } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 
 function createFixture( renderer, capacity ) {
@@ -121,7 +121,7 @@ export default QUnit.module( 'Addons', () => {
 
 	QUnit.module( 'Lighting', () => {
 
-		QUnit.module( 'Surfel GI pool', () => {
+		QUnit.module( 'Surfel pool', () => {
 
 			poolTest( 'oversubscribed allocation assigns each slot once and restores the free count to zero', 8, async ( assert, fixture ) => {
 

@@ -1,7 +1,7 @@
 import { DataUtils } from 'three';
 import { Fn, array, bool, float, instanceIndex, instancedArray, storage, uint, vec3, vec4 } from 'three/tsl';
-import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from '../../../../examples/jsm/lighting/surfels/SurfelGICache.js';
-import { createSurfelGrid } from '../../../../examples/jsm/lighting/surfels/SurfelGIMath.js';
+import { createSurfelAccumulation, createSurfelGather, createSurfelGridPasses, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from '../../../../examples/jsm/lighting/surfels/SurfelCache.js';
+import { createSurfelGrid } from '../../../../examples/jsm/lighting/surfels/SurfelMath.js';
 import { rawComputeTest, readIntBuffer, readUintBuffer } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 
 const SIZE = 8;
@@ -195,7 +195,7 @@ export default QUnit.module( 'Addons', () => {
 
 	QUnit.module( 'Lighting', () => {
 
-		QUnit.module( 'SurfelGI cache lifecycle', () => {
+		QUnit.module( 'Surfel cache lifecycle', () => {
 
 			const fixtureSurfel = { position: [ 0.5, 0.5, 0.5 ], radius: 0.25 };
 			const cold = [ 0, 0, 0, 0, 0, 0, 0, 1, ...new Array( 12 ).fill( 0 ) ];

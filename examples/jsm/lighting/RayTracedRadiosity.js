@@ -1,4 +1,4 @@
-import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, EquirectangularReflectionMapping, EquirectangularRefractionMapping, FloatType, FrontSide, Matrix4, NodeMaterial, QuadMesh, RendererUtils, RenderTarget, StorageBufferAttribute, Vector3 } from 'three/webgpu';
+import { BackSide, BufferGeometry, Color, DoubleSide, EquirectangularReflectionMapping, EquirectangularRefractionMapping, FloatType, FrontSide, InstancedMesh, Matrix4, NodeMaterial, QuadMesh, RendererUtils, RenderTarget, StorageBufferAttribute, Vector3 } from 'three/webgpu';
 import { Fn, If, Loop, abs, asin, atan, cos, cross, dFdx, dFdy, dot, float, fract, hash, instanceIndex, int, length, luminance, mix, normalize, pmremTexture, screenCoordinate, select, sin, smoothstep, sqrt, storage, texture, textureLoad, uint, uniform, uvec2, vec2, vec3, vec4 } from 'three/tsl';
 import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -6,8 +6,9 @@ import { LightMapper } from './LightMapper.js';
 
 const _a = /*@__PURE__*/ new Vector3();
 const _b = /*@__PURE__*/ new Vector3();
-const _c = /*@__PURE__*/ new Vector3();
 const _normal = /*@__PURE__*/ new Vector3();
+const _matrix = /*@__PURE__*/ new Matrix4();
+const _range = { start: 0, count: 0, vertexStart: 0, vertexCount: 0 };
 
 let _rendererState;
 const _color = /*@__PURE__*/ new Color();
@@ -37,13 +38,16 @@ const LIGHT_STRIDE = 4;
  * {@link LightMapper}. Every sample casts cosine-distributed rays from each point through a
  * {@link https://github.com/gkjohnson/three-mesh-bvh three-mesh-bvh} BVH of the scene, and looks up
  * the light leaving the hit surfaces in a light map of the bounces. Emissive surfaces and the sky are
- * also sampled directly with shadow rays, so small area lights and suns converge quickly.
+ * also sampled directly with shadow rays, so small area lights and suns converge quickly. The BVH has
+ * two levels: the triangles and the BVH of a geometry are stored once, for all the meshes and the
+ * instances of an {@link InstancedMesh} that share it.
  *
  * Meshes with {@link Object3D#castIndirectDiffuse} set to `false` are left out of the BVH: they neither
  * block nor emit light. The bounces are cached in a light map that `update()` solves iteratively, so
  * only meshes that receive a light map reflect light: {@link Object3D#receiveIndirectDiffuse} set to
  * `'lightmap'`, with light map UVs in `uv1`, e.g. generated with {@link unwrapUVs}. Other casters block
- * and emit light but do not reflect it.
+ * and emit light but do not reflect it, like the instances of an {@link InstancedMesh}, which can not
+ * have light map UVs of their own.
  *
  * ```js
  * const radiosity = new RayTracedRadiosity();
@@ -58,11 +62,11 @@ const LIGHT_STRIDE = 4;
  * rays, so their indirect light is baked. The light of emissive surfaces is baked, since materials do
  * not light each other, and so is the light of an equirectangular or cube texture in `scene.background`,
  * scaled by `scene.backgroundIntensity`; background colors are ignored. Only the colors of the
- * materials are used, texture maps are ignored and all surfaces are opaque. Other lights, and skinned,
- * instanced and batched meshes are ignored.
+ * materials are used, texture maps and instance colors are ignored and all surfaces are opaque. Other
+ * lights, and skinned and batched meshes are ignored.
  *
  * This class can only be used with {@link WebGPURenderer} and a WebGPU backend.
- * Requires `three-mesh-bvh` 0.9.18 or later.
+ * Requires `three-mesh-bvh` 0.9.18.
  *
  * @three_import import { RayTracedRadiosity, rayTracedRadiosityIrradiance } from 'three/addons/lighting/RayTracedRadiosity.js';
  */
@@ -121,11 +125,8 @@ class RayTracedRadiosity {
 		this.bias = 0.001;
 
 		this._bvh = null;
-		this._geometry = null;
 		this._trace = null;
-		this._surface = null;
 		this._visibility = null;
-		this._triangles = null;
 		this._materials = null;
 		this._lights = null;
 		this._lightCount = 0;
@@ -201,16 +202,13 @@ class RayTracedRadiosity {
 		if ( this._bvh !== null ) {
 
 			this._bvh.dispose();
-			this._geometry.dispose();
-
 			this._bvh = null;
-			this._geometry = null;
 
 		}
 
-		for ( const buffer of [ this._triangles, this._materials, this._lights, this._emitters, this._sky ] ) buffer?.value.dispose();
+		for ( const buffer of [ this._materials, this._lights, this._emitters, this._sky ] ) buffer?.value.dispose();
 
-		this._triangles = this._materials = this._lights = this._emitters = this._sky = null;
+		this._materials = this._lights = this._emitters = this._sky = null;
 
 		if ( this._cache !== null ) {
 
@@ -222,8 +220,7 @@ class RayTracedRadiosity {
 	}
 
 	/**
-	 * Merges the visible meshes into one world space geometry, builds its BVH and stores the
-	 * materials, emissive triangles and lights.
+	 * Builds the BVH of the visible meshes and stores the materials, emissive triangles and lights.
 	 *
 	 * @private
 	 * @param {Scene} scene - The scene.
@@ -249,14 +246,42 @@ class RayTracedRadiosity {
 
 		}
 
-		const positions = [];
-		const uvs = [];
-		const triangles = [];
+		const casters = [];
+		const views = new Map();
 		const materials = [];
 		const lights = [];
 		const emitters = [];
 		const entries = new Map();
 		const lightMapMeshes = [];
+
+		// the BVH is built from a view of each geometry, since building it sorts the index. The meshes that
+		// share a geometry share its view, and so its triangles and BVH. That includes the light map UVs,
+		// which belong to the geometry: whether an instance uses them is up to its material entry. Material
+		// arrays need a view of their own, with the groups
+
+		const getView = ( geometry, useGroups ) => {
+
+			if ( views.has( geometry ) === false ) views.set( geometry, [ null, null ] );
+
+			const cache = views.get( geometry );
+			const slot = useGroups ? 1 : 0;
+
+			if ( cache[ slot ] === null ) {
+
+				const view = new BufferGeometry();
+				view.setAttribute( 'position', geometry.getAttribute( 'position' ) );
+				if ( geometry.hasAttribute( 'uv1' ) ) view.setAttribute( 'uv1', geometry.getAttribute( 'uv1' ) );
+				if ( geometry.getIndex() !== null ) view.setIndex( geometry.getIndex().clone() );
+				view.setDrawRange( geometry.drawRange.start, geometry.drawRange.count );
+				if ( useGroups ) view.groups = geometry.groups;
+
+				cache[ slot ] = view;
+
+			}
+
+			return cache[ slot ];
+
+		};
 
 		// one entry per material and light map availability: the diffuse color and front side visibility,
 		// then the emitted radiance and back side visibility. Without light map UVs the color is zero, since
@@ -332,67 +357,86 @@ class RayTracedRadiosity {
 
 			}
 
-			if ( object.isMesh !== true || object.isSkinnedMesh === true || object.isInstancedMesh === true || object.isBatchedMesh === true ) return;
+			if ( object.isMesh !== true || object.isSkinnedMesh === true || object.isBatchedMesh === true ) return;
 
 			if ( object.castIndirectDiffuse === false ) return;
 
 			const geometry = object.geometry;
 			const position = geometry.getAttribute( 'position' );
-			const uv1 = object.receiveIndirectDiffuse === 'lightmap' ? geometry.getAttribute( 'uv1' ) : undefined;
 			const index = geometry.getIndex();
 
-			if ( uv1 !== undefined ) lightMapMeshes.push( object );
+			// the instances of an instanced mesh would share their light map texels
 
-			// mirrored transforms flip the winding of the world space triangles
+			const hasLightMapUV = object.receiveIndirectDiffuse === 'lightmap' && object.isInstancedMesh !== true && geometry.hasAttribute( 'uv1' );
 
-			const order = object.matrixWorld.determinant() < 0 ? [ 0, 2, 1 ] : [ 0, 1, 2 ];
+			if ( hasLightMapUV ) lightMapMeshes.push( object );
 
 			const count = index !== null ? index.count : position.count;
 			const drawStart = Math.max( 0, geometry.drawRange.start );
 			const drawEnd = Math.min( count, geometry.drawRange.start + geometry.drawRange.count );
+
 			// geometry groups only apply to material arrays
 
-			const groups = Array.isArray( object.material ) ? geometry.groups : [ { start: 0, count: Infinity, materialIndex: 0 } ];
+			const useGroups = Array.isArray( object.material );
+			const groups = useGroups ? geometry.groups : [ { start: 0, count: Infinity, materialIndex: 0 } ];
+			const groupMaterials = [];
+
+			// the BVH is built from proxies of the meshes, without their children. Every proxy is an instanced
+			// mesh, a mesh has one instance, so the top level BVH gets one leaf per instance
+
+			const caster = new InstancedMesh( getView( geometry, useGroups ), object.material, 1 );
+
+			if ( object.isInstancedMesh === true ) {
+
+				caster.instanceMatrix = object.instanceMatrix;
+				caster.count = object.count;
+
+			}
+
+			caster.matrixWorld.copy( object.matrixWorld );
+			caster.userData.groupMaterials = groupMaterials;
 
 			for ( const group of groups ) {
 
-				const material = Array.isArray( object.material ) ? object.material[ group.materialIndex ] : object.material;
+				const material = useGroups ? object.material[ group.materialIndex ] : object.material;
 
-				if ( material === undefined || material.visible === false ) continue;
+				if ( material === undefined || material.visible === false ) {
 
-				const entry = getEntry( material, uv1 !== undefined );
-				const emissive = entry.emission.r + entry.emission.g + entry.emission.b > 0;
+					groupMaterials.push( - 1 );
+					continue;
+
+				}
+
+				const entry = getEntry( material, hasLightMapUV );
+
+				groupMaterials.push( entry.index );
+
+				// emissive triangles are sampled with shadow rays
+
+				if ( entry.emission.r + entry.emission.g + entry.emission.b === 0 ) continue;
 
 				const start = Math.max( drawStart, group.start );
 				const end = Math.min( drawEnd, group.start + group.count );
 
-				for ( let i = start; i + 2 < end; i += 3 ) {
+				for ( let instance = 0; instance < caster.count; instance ++ ) {
 
-					for ( const v of order ) {
+					caster.getMatrixAt( instance, _matrix );
+					_matrix.premultiply( caster.matrixWorld );
 
-						const vertex = index !== null ? index.getX( i + v ) : i + v;
+					// mirrored transforms flip the winding of the world space triangles
 
-						_a.fromBufferAttribute( position, vertex ).applyMatrix4( object.matrixWorld );
-						positions.push( _a.x, _a.y, _a.z );
-						uvs.push( uv1 !== undefined ? uv1.getX( vertex ) : 0, uv1 !== undefined ? uv1.getY( vertex ) : 0 );
+					const order = _matrix.determinant() < 0 ? [ 0, 2, 1 ] : [ 0, 1, 2 ];
 
-					}
+					for ( let i = start; i + 2 < end; i += 3 ) {
 
-					triangles.push( entry.index );
+						const [ a, b, c ] = order.map( ( v ) => new Vector3().fromBufferAttribute( position, index !== null ? index.getX( i + v ) : i + v ).applyMatrix4( _matrix ) );
 
-					// emissive triangles are sampled with shadow rays
+						b.sub( a );
+						c.sub( a );
 
-					if ( emissive ) {
+						const area = _normal.crossVectors( b, c ).length() / 2;
 
-						const p = positions.length - 9;
-
-						_a.fromArray( positions, p );
-						_b.fromArray( positions, p + 3 ).sub( _a );
-						_c.fromArray( positions, p + 6 ).sub( _a );
-
-						const area = _normal.crossVectors( _b, _c ).length() / 2;
-
-						if ( area > 0 ) emitters.push( { a: _a.clone(), e1: _b.clone(), e2: _c.clone(), area, emission: entry.emission, side: entry.side } );
+						if ( area > 0 ) emitters.push( { a, e1: b, e2: c, area, emission: entry.emission, side: entry.side } );
 
 					}
 
@@ -400,28 +444,17 @@ class RayTracedRadiosity {
 
 			}
 
+			if ( groupMaterials.some( ( material ) => material !== - 1 ) ) casters.push( caster );
+
 		} );
 
-		// the triangles are not shared, so each one carries its light map UVs
+		// the triangles and the BVH of each view are stored once
 
-		const geometry = new BufferGeometry();
-		geometry.setAttribute( 'position', new BufferAttribute( new Float32Array( positions ), 3 ) );
-		geometry.setAttribute( 'uv1', new BufferAttribute( new Float32Array( uvs ), 2 ) );
-		geometry.setIndex( new BufferAttribute( new Uint32Array( positions.length / 3 ).map( ( value, i ) => i ), 1 ) );
-
-		const bvh = new BVHComputeData( geometry, { attributes: { position: 'vec4f', uv1: 'vec2f' } } );
+		const bvh = new RadiosityBVHComputeData( casters, { attributes: { position: 'vec4f', uv1: 'vec2f' } } );
 		bvh.update();
 
-		// the material of each triangle. The BVH sorts the triangles of its index but the vertices keep
-		// their order, so the first vertex of a hit gives its triangle
-
-		const triangleMaterials = new Uint32Array( Math.max( triangles.length, 1 ) );
-		triangleMaterials.set( triangles );
-
-		this._geometry = geometry;
 		this._bvh = bvh;
 		this._lightMapMeshes = lightMapMeshes;
-		this._triangles = storage( new StorageBufferAttribute( triangleMaterials, 1 ), 'uint' ).toReadOnly();
 		this._materials = vec4Storage( materials );
 		this._lights = vec4Storage( lights );
 		this._lightCount = lights.length / ( LIGHT_STRIDE * 4 );
@@ -556,9 +589,10 @@ class RayTracedRadiosity {
 	_createTrace() {
 
 		const { raycastFirstHit, raycastAnyHit, sampleTrianglePoint } = this._bvh.fns;
+		const { transforms } = this._bvh.storage;
 
-		// traces a ray and returns the barycentric coordinates of the closest hit and its triangle plus
-		// one, negated for back faces, or zeros if nothing is hit
+		// traces a ray and returns the light map UV of the closest hit and its material plus one, negated
+		// for back faces, or zeros if nothing is hit
 
 		this._trace = wgslTagFn/* wgsl */`
 			// fn
@@ -578,20 +612,9 @@ class RayTracedRadiosity {
 
 				}
 
-				return vec3f( hit.barycoord.yz, hit.side * ( f32( hit.indices.x / 3u ) + 1.0 ) );
+				let material = ${ transforms }[ hit.objectIndex ]._alignment0;
 
-			}
-		`;
-
-		// the light map UV of a hit
-
-		this._surface = wgslTagFn/* wgsl */`
-			// fn
-			fn rayTracedRadiositySurface( hit: vec3f ) -> vec2f {
-
-				let vertex = ( u32( abs( hit.z ) ) - 1u ) * 3u;
-
-				return ${ sampleTrianglePoint }( vec3f( 1.0 - hit.x - hit.y, hit.xy ), vec3u( vertex, vertex + 1u, vertex + 2u ) ).uv1;
+				return vec3f( ${ sampleTrianglePoint }( hit.barycoord, hit.indices.xyz ).uv1, hit.side * ( f32( material ) + 1.0 ) );
 
 			}
 		`;
@@ -661,7 +684,6 @@ class RayTracedRadiosity {
 			const trace = this._trace;
 			const visibility = this._visibility;
 			const materials = this._materials;
-			const triangles = this._triangles;
 			const lights = this._lights;
 			const emitters = this._emitters;
 			const emitterCount = this._emitterCount;
@@ -767,11 +789,11 @@ class RayTracedRadiosity {
 
 						if ( cache !== null ) {
 
-							const base = int( triangles.element( int( abs( hit.z ) ).sub( 1 ) ) ).mul( MATERIAL_STRIDE ).toVar();
+							const base = int( abs( hit.z ) ).sub( 1 ).mul( MATERIAL_STRIDE ).toVar();
 							const front = materials.element( base ).toVar();
 							const facing = select( hit.z.lessThan( 0 ), materials.element( base.add( 1 ) ).w, front.w );
 
-							gathered.addAssign( front.rgb.mul( cache.sample( this._surface( hit ) ).level( 0 ).rgb ).mul( facing ) );
+							gathered.addAssign( front.rgb.mul( cache.sample( hit.xy ).level( 0 ).rgb ).mul( facing ) );
 
 						}
 
@@ -950,6 +972,48 @@ class RayTracedRadiosity {
 function rayTracedRadiosityIrradiance( radiosity, { analyticLights = false } = {} ) {
 
 	return ( position, normal ) => radiosity._gather( position, normal, analyticLights );
+
+}
+
+/**
+ * The two level BVH of the casters. The transform of each instance of a BVH root also stores the
+ * material of the root, in the padding of the transform, or hides the root without a material. So
+ * the materials need no storage buffer of their own: the shaders stay within the default limit of
+ * eight storage buffers per stage.
+ *
+ * @private
+ */
+class RadiosityBVHComputeData extends BVHComputeData {
+
+	writeTransformData( info, premultiplyMatrix, writeOffset, targetBuffer ) {
+
+		super.writeTransformData( info, premultiplyMatrix, writeOffset, targetBuffer );
+
+		const { object, root } = info;
+		const { groupMaterials } = object.userData;
+
+		// a BVH has a root per range of triangles in the same geometry groups, the first group of a range
+		// gives its material
+
+		if ( groupMaterials.length > 1 && object.userData.rootMaterials === undefined ) {
+
+			object.userData.rootMaterials = this.getBVH( object, info.instanceId, _range ).getRootRanges().map( ( { offset } ) => {
+
+				return groupMaterials[ object.geometry.groups.findIndex( ( group ) => group.start <= offset * 3 && offset * 3 < group.start + group.count ) ];
+
+			} );
+
+		}
+
+		const material = groupMaterials.length > 1 ? object.userData.rootMaterials[ root ] : groupMaterials[ 0 ];
+
+		const data = new Uint32Array( targetBuffer );
+		const offset = writeOffset * this.structs.transform.getLength();
+
+		if ( material === - 1 ) data[ offset + 32 ] = 0;
+		else data[ offset + 33 ] = material;
+
+	}
 
 }
 

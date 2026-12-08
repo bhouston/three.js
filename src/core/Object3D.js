@@ -315,6 +315,16 @@ class Object3D extends EventDispatcher {
 		this.receiveShadow = false;
 
 		/**
+		 * Scales the light map resolution of the 3D object relative to the texels per world
+		 * unit of the light baker, e.g. `0.25` for surfaces with flat lighting or `2` for a
+		 * hero floor. Not inherited from parents.
+		 *
+		 * @type {number}
+		 * @default 1
+		 */
+		this.lightMapScale = 1;
+
+		/**
 		 * When set to `true`, the 3D object is honored by view frustum culling.
 		 *
 		 * @type {boolean}
@@ -1354,6 +1364,7 @@ class Object3D extends EventDispatcher {
 		object.name = this.name;
 		object.castShadow = this.castShadow;
 		object.receiveShadow = this.receiveShadow;
+		if ( this.lightMapScale !== 1 ) object.lightMapScale = this.lightMapScale;
 		object.visible = this.visible;
 		object.frustumCulled = this.frustumCulled;
 		object.renderOrder = this.renderOrder;
@@ -1660,6 +1671,8 @@ class Object3D extends EventDispatcher {
 
 		this.castShadow = source.castShadow;
 		this.receiveShadow = source.receiveShadow;
+
+		this.lightMapScale = source.lightMapScale;
 
 		this.frustumCulled = source.frustumCulled;
 		this.renderOrder = source.renderOrder;

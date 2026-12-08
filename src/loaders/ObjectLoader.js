@@ -1180,6 +1180,7 @@ class ObjectLoader extends Loader {
 
 		if ( data.castShadow !== undefined ) object.castShadow = data.castShadow;
 		if ( data.receiveShadow !== undefined ) object.receiveShadow = data.receiveShadow;
+		if ( data.lightMapScale !== undefined ) object.lightMapScale = data.lightMapScale;
 
 		if ( data.shadow ) {
 

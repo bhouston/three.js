@@ -1,0 +1,55 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 90,
+	"frames": 156,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"position": [
+				-10.2,
+				6.6,
+				0.9
+			],
+			"target": [
+				-2,
+				2.2,
+				0
+			],
+			"fov": 60
+		},
+		{
+			"frame": 150,
+			"shot": "A",
+			"position": [
+				-10.4,
+				3.5,
+				0.9
+			],
+			"target": [
+				-3,
+				9,
+				0
+			],
+			"fov": 65,
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon",
+	"set": {
+		"coneFilter": "escaped",
+		"voxelMode": "albedo",
+		"levelTint": 0.15,
+		"dim": 0.5,
+		"cones": "pixel",
+		"conePoint": [
+			-5,
+			0.02,
+			0.8,
+			0,
+			1,
+			0
+		]
+	}
+}

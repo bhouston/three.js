@@ -1,0 +1,8 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "direct",
+	"warmup": 120,
+	"frames": 240,
+	"camera": "B",
+	"sun": "noon"
+}

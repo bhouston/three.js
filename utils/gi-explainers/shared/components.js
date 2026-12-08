@@ -101,3 +101,24 @@ export function diagram( { name, start, duration, width, height } ) {
 	return `<div id="${ name }" class="clip" data-composition-id="${ name }" data-composition-src="compositions/${ name }.html" data-start="${ number( start ) }" data-duration="${ number( duration ) }" data-track-index="8" data-track-kind="graphics" data-width="${ width }" data-height="${ height }" style="z-index: 8"></div>`;
 
 }
+
+// A line of text at a point of the picture, `point` in 0..1 from the top left, in one of the colors of the look: a legend or a note without a leader.
+export function tag( { id, text, point, color = 'ink', start, duration }, tweens ) {
+
+	fade( tweens, `#${ id } .tag`, start, duration );
+
+	return `<div ${ timing( id, start, duration, 13 ) }><div class="tag" style="left: ${ number( point[ 0 ] * 100 ) }%; top: ${ number( point[ 1 ] * 100 ) }%; color: var( --${ color } )">${ escape( text ) }</div></div>`;
+
+}
+
+// A key at the top left, below the section: `items` are [ color, text ] swatches, and `ramp` a list of CSS colors drawn as a gradient between the two `ends`.
+export function legend( { id, text = '', items = [], ramp, ends = [], start, duration }, tweens ) {
+
+	fade( tweens, `#${ id } .legend-box`, start, duration, ', x: -24 * s' );
+
+	const rows = items.map( ( [ color, name ] ) => `<p><i style="background: ${ color }"></i>${ escape( name ) }</p>` ).join( '' );
+	const bar = ramp ? `<p>${ escape( ends[ 0 ] ?? '' ) }<u style="background: linear-gradient( 90deg, ${ ramp.join( ', ' ) } )"></u>${ escape( ends[ 1 ] ?? '' ) }</p>` : '';
+
+	return `<div ${ timing( id, start, duration, 12 ) }><div class="legend-box">${ text ? `<h3>${ escape( text ) }</h3>` : '' }${ rows }${ bar }</div></div>`;
+
+}

@@ -1,0 +1,187 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 30,
+	"frames": 467,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"position": [
+				-14.156,
+				23.302,
+				8.156
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		},
+		{
+			"frame": 354,
+			"shot": "A",
+			"position": [
+				-12.901,
+				19.717,
+				6.901
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		},
+		{
+			"frame": 378,
+			"shot": "A",
+			"position": [
+				-19.802,
+				39.434,
+				13.802
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40,
+			"ease": "inOut"
+		},
+		{
+			"frame": 384,
+			"shot": "A",
+			"position": [
+				-19.802,
+				39.434,
+				13.802
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		},
+		{
+			"frame": 408,
+			"shot": "A",
+			"position": [
+				-33.604,
+				78.867,
+				27.604
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40,
+			"ease": "inOut"
+		},
+		{
+			"frame": 414,
+			"shot": "A",
+			"position": [
+				-33.604,
+				78.867,
+				27.604
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		},
+		{
+			"frame": 438,
+			"shot": "A",
+			"position": [
+				-61.207,
+				157.735,
+				55.207
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40,
+			"ease": "inOut"
+		},
+		{
+			"frame": 566,
+			"shot": "A",
+			"position": [
+				-61.207,
+				157.735,
+				55.207
+			],
+			"target": [
+				-6,
+				0,
+				0
+			],
+			"fov": 40
+		}
+	],
+	"sun": "noon",
+	"set": {
+		"voxelLevel": 0,
+		"voxelMode": "albedo",
+		"levelTint": 0.35,
+		"showLevels": [
+			0
+		],
+		"clipCenter": [
+			-6,
+			1.7,
+			0
+		],
+		"cutY": 3.2
+	},
+	"events": [
+		{
+			"frame": 366,
+			"set": {
+				"voxelLevel": 1,
+				"showLevels": [
+					1
+				]
+			}
+		},
+		{
+			"frame": 396,
+			"set": {
+				"voxelLevel": 2,
+				"showLevels": [
+					2
+				]
+			}
+		},
+		{
+			"frame": 426,
+			"set": {
+				"voxelLevel": 3,
+				"showLevels": [
+					3
+				]
+			}
+		},
+		{
+			"frame": 450,
+			"set": {
+				"voxelLevel": -1,
+				"showLevels": [
+					0,
+					1,
+					2,
+					3
+				]
+			}
+		}
+	]
+}

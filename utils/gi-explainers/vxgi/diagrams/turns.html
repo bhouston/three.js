@@ -1,0 +1,164 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="turns" data-width="1920" data-height="1080">
+		<svg class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<text class="dg-text" x="160" y="190">One bounce per frame, two cones per voxel</text>
+			<text class="dg-note" x="160" y="240">The finest level every frame, each coarser level every fourth</text>
+			<rect x="160" y="314" width="44" height="44" rx="6" fill="#ff5d5d" />
+			<text class="dg-text" x="226" y="350">Level 0</text>
+			<text class="dg-note" x="420" y="348">12.5 cm</text>
+			<rect class="dg-fill" x="640" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f1" x="640" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="736" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f2" x="736" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="832" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f3" x="832" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="928" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f4" x="928" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1024" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f5" x="1024" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1120" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f6" x="1120" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1216" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f7" x="1216" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1312" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f8" x="1312" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1408" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f9" x="1408" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1504" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f10" x="1504" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1600" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f11" x="1600" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect class="dg-fill" x="1696" y="308" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f12" x="1696" y="308" width="84" height="68" rx="8" fill="#ff5d5d" />
+			<rect x="160" y="406" width="44" height="44" rx="6" fill="#ffa64d" />
+			<text class="dg-text" x="226" y="442">Level 1</text>
+			<text class="dg-note" x="420" y="440">25 cm</text>
+			<rect class="dg-fill" x="640" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="736" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="832" y="400" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f3" x="832" y="400" width="84" height="68" rx="8" fill="#ffa64d" />
+			<rect class="dg-fill" x="928" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1024" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1120" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1216" y="400" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f7" x="1216" y="400" width="84" height="68" rx="8" fill="#ffa64d" />
+			<rect class="dg-fill" x="1312" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1408" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1504" y="400" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1600" y="400" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f11" x="1600" y="400" width="84" height="68" rx="8" fill="#ffa64d" />
+			<rect class="dg-fill" x="1696" y="400" width="84" height="68" rx="8" />
+			<rect x="160" y="498" width="44" height="44" rx="6" fill="#ffe14d" />
+			<text class="dg-text" x="226" y="534">Level 2</text>
+			<text class="dg-note" x="420" y="532">50 cm</text>
+			<rect class="dg-fill" x="640" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="736" y="492" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f2" x="736" y="492" width="84" height="68" rx="8" fill="#ffe14d" />
+			<rect class="dg-fill" x="832" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="928" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1024" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1120" y="492" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f6" x="1120" y="492" width="84" height="68" rx="8" fill="#ffe14d" />
+			<rect class="dg-fill" x="1216" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1312" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1408" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1504" y="492" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f10" x="1504" y="492" width="84" height="68" rx="8" fill="#ffe14d" />
+			<rect class="dg-fill" x="1600" y="492" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1696" y="492" width="84" height="68" rx="8" />
+			<rect x="160" y="590" width="44" height="44" rx="6" fill="#6fdc6f" />
+			<text class="dg-text" x="226" y="626">Level 3</text>
+			<text class="dg-note" x="420" y="624">1 m</text>
+			<rect class="dg-fill" x="640" y="584" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f1" x="640" y="584" width="84" height="68" rx="8" fill="#6fdc6f" />
+			<rect class="dg-fill" x="736" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="832" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="928" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1024" y="584" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f5" x="1024" y="584" width="84" height="68" rx="8" fill="#6fdc6f" />
+			<rect class="dg-fill" x="1120" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1216" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1312" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1408" y="584" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f9" x="1408" y="584" width="84" height="68" rx="8" fill="#6fdc6f" />
+			<rect class="dg-fill" x="1504" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1600" y="584" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1696" y="584" width="84" height="68" rx="8" />
+			<rect x="160" y="682" width="44" height="44" rx="6" fill="#4db8ff" />
+			<text class="dg-text" x="226" y="718">Level 4</text>
+			<text class="dg-note" x="420" y="716">2 m</text>
+			<rect class="dg-fill" x="640" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="736" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="832" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="928" y="676" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f4" x="928" y="676" width="84" height="68" rx="8" fill="#4db8ff" />
+			<rect class="dg-fill" x="1024" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1120" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1216" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1312" y="676" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f8" x="1312" y="676" width="84" height="68" rx="8" fill="#4db8ff" />
+			<rect class="dg-fill" x="1408" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1504" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1600" y="676" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1696" y="676" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f12" x="1696" y="676" width="84" height="68" rx="8" fill="#4db8ff" />
+			<rect x="160" y="774" width="44" height="44" rx="6" fill="#b388ff" />
+			<text class="dg-text" x="226" y="810">Level 5</text>
+			<text class="dg-note" x="420" y="808">4 m</text>
+			<rect class="dg-fill" x="640" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="736" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="832" y="768" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f3" x="832" y="768" width="84" height="68" rx="8" fill="#b388ff" />
+			<rect class="dg-fill" x="928" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1024" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1120" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1216" y="768" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f7" x="1216" y="768" width="84" height="68" rx="8" fill="#b388ff" />
+			<rect class="dg-fill" x="1312" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1408" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1504" y="768" width="84" height="68" rx="8" />
+			<rect class="dg-fill" x="1600" y="768" width="84" height="68" rx="8" />
+			<rect class="turns-cell turns-f11" x="1600" y="768" width="84" height="68" rx="8" fill="#b388ff" />
+			<rect class="dg-fill" x="1696" y="768" width="84" height="68" rx="8" />
+			<text class="dg-note" x="682" y="888" text-anchor="middle">1</text>
+			<text class="dg-note" x="778" y="888" text-anchor="middle">2</text>
+			<text class="dg-note" x="874" y="888" text-anchor="middle">3</text>
+			<text class="dg-note" x="970" y="888" text-anchor="middle">4</text>
+			<text class="dg-note" x="1066" y="888" text-anchor="middle">5</text>
+			<text class="dg-note" x="1162" y="888" text-anchor="middle">6</text>
+			<text class="dg-note" x="1258" y="888" text-anchor="middle">7</text>
+			<text class="dg-note" x="1354" y="888" text-anchor="middle">8</text>
+			<text class="dg-note" x="1450" y="888" text-anchor="middle">9</text>
+			<text class="dg-note" x="1546" y="888" text-anchor="middle">10</text>
+			<text class="dg-note" x="1642" y="888" text-anchor="middle">11</text>
+			<text class="dg-note" x="1738" y="888" text-anchor="middle">12</text>
+			<text class="dg-note" x="530" y="888">frame</text>
+			<rect id="turns-cursor" x="634" y="296" width="96" height="552" rx="12" fill="none" stroke="#f4f1ea" stroke-width="4" />
+		</svg>
+	</div>
+	<script>
+		/* global gsap */
+
+		const tl = gsap.timeline( { paused: true } );
+
+		// a frame every 0.4 s: its cells light up as the cursor reaches it
+
+		for ( let f = 1; f <= 12; f ++ ) {
+
+			const time = 0.4 + ( f - 1 ) * 0.4;
+
+			tl.fromTo( `.turns-f${ f }`, { opacity: 0 }, { opacity: 1, duration: 0.15 }, time );
+			if ( f > 1 ) tl.to( '#turns-cursor', { x: ( f - 1 ) * 96, duration: 0.15, ease: 'power2.out' }, time );
+
+		}
+
+		window.__timelines[ 'turns' ] = tl;
+	</script>
+</template>

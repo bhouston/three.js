@@ -1,0 +1,51 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 60,
+	"frames": 430,
+	"camera": {
+		"shot": "A",
+		"position": [
+			-9.2,
+			2.3,
+			0.4
+		],
+		"target": [
+			-2.5,
+			0.9,
+			0
+		],
+		"fov": 55
+	},
+	"sun": "noon",
+	"tracks": {
+		"ball": [
+			{
+				"frame": 0,
+				"value": [
+					-5.2,
+					1.0,
+					-0.4
+				]
+			},
+			{
+				"frame": 429,
+				"value": [
+					-1.2,
+					1.0,
+					0.5
+				]
+			}
+		]
+	},
+	"set": {
+		"ball": [
+			-5.2,
+			1.0,
+			-0.4
+		],
+		"voxelMode": "albedo",
+		"showSlabs": true,
+		"levelTint": 0.15
+	}
+}

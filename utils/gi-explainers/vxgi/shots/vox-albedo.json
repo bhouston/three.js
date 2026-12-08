@@ -1,0 +1,31 @@
+{
+	"page": "webgpu_vxgi_sponza",
+	"view": "voxels",
+	"warmup": 30,
+	"frames": 513,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 539,
+			"shot": "A",
+			"position": [
+				-5,
+				1.8,
+				0
+			],
+			"target": [
+				6,
+				3.5,
+				0
+			],
+			"fov": 60
+		}
+	],
+	"sun": "noon",
+	"set": {
+		"voxelMode": "albedo"
+	}
+}

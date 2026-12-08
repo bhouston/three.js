@@ -100,12 +100,14 @@ export async function capture( file, { draft = false, force = false } = {} ) {
 			const stateAt = ( frame ) => ( {
 				camera: sample( shot.camera ?? 'A', frame, camera ),
 				sun: sample( shot.sun ?? 'noon', frame, sun ),
+				// further properties of the contract, as keyframes of a `value`
+				tracks: Object.fromEntries( Object.entries( shot.tracks ?? {} ).map( ( [ name, track ] ) => [ name, sample( track, frame, ( key ) => key ).value ] ) ),
 				events: ( shot.events ?? [] ).filter( ( event ) => event.frame === frame )
 			} );
 
 			// applies the state of a frame and renders it
 
-			const render = ( state, frames ) => page.evaluate( async ( { camera, sun, events }, frames, [ width, height ] ) => {
+			const render = ( state, frames ) => page.evaluate( async ( { camera, sun, events, tracks }, frames, [ width, height ] ) => {
 
 				const explainer = window.__explainer;
 
@@ -113,6 +115,7 @@ export async function capture( file, { draft = false, force = false } = {} ) {
 				explainer.sunElevationDeg = sun.elevation;
 				explainer.sunAzimuthDeg = sun.azimuth;
 				explainer.exposure = sun.exposure;
+				Object.assign( explainer, tracks );
 
 				for ( const event of events ) {
 
@@ -120,6 +123,7 @@ export async function capture( file, { draft = false, force = false } = {} ) {
 					if ( event.freezeGI !== undefined ) explainer.freezeGI = event.freezeGI;
 					if ( event.pickPixel !== undefined ) explainer.pickPixel( event.pickPixel[ 0 ] * width, event.pickPixel[ 1 ] * height );
 					if ( event.resetHistory === true ) explainer.resetHistory();
+					if ( event.set !== undefined ) Object.assign( explainer, event.set );
 
 				}
 
@@ -129,11 +133,14 @@ export async function capture( file, { draft = false, force = false } = {} ) {
 
 			}, state, frames, [ width, height ] );
 
-			await page.evaluate( ( anchors ) => {
+			await page.evaluate( ( anchors, set ) => {
 
 				for ( const name in anchors ) window.__explainer.addAnchor( name, anchors[ name ] );
 
-			}, shot.anchors ?? {} );
+				// properties of the contract the clip starts with, before the warm-up
+				Object.assign( window.__explainer, set );
+
+			}, shot.anchors ?? {}, shot.set ?? {} );
 
 			// the caches settle on the first frame before the recording starts
 

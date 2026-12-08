@@ -1,0 +1,454 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "three.js generateGIScenes.js"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"nodes": [
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8,
+				9,
+				10
+			],
+			"extras": {
+				"camera": {
+					"eye": [
+						0,
+						2.65,
+						7.25
+					],
+					"target": [
+						0,
+						2.1,
+						-2
+					],
+					"fov": 50
+				}
+			}
+		}
+	],
+	"nodes": [
+		{
+			"name": "Floor",
+			"mesh": 0,
+			"translation": [
+				0,
+				-0.1,
+				-1
+			],
+			"scale": [
+				9,
+				0.2,
+				8
+			]
+		},
+		{
+			"name": "Ceiling",
+			"mesh": 1,
+			"translation": [
+				0,
+				5.1,
+				-1
+			],
+			"scale": [
+				9,
+				0.20000000000000018,
+				8
+			]
+		},
+		{
+			"name": "Back wall",
+			"mesh": 1,
+			"translation": [
+				0,
+				2.5,
+				-5.1
+			],
+			"scale": [
+				9,
+				5,
+				0.20000000000000018
+			]
+		},
+		{
+			"name": "Left wall",
+			"mesh": 0,
+			"translation": [
+				-4.6,
+				2.5,
+				-1
+			],
+			"scale": [
+				0.20000000000000018,
+				5,
+				8
+			]
+		},
+		{
+			"name": "Right wall",
+			"mesh": 0,
+			"translation": [
+				4.6,
+				2.5,
+				-1
+			],
+			"scale": [
+				0.20000000000000018,
+				5,
+				8
+			]
+		},
+		{
+			"name": "Tall block",
+			"mesh": 2,
+			"translation": [
+				-1.1,
+				1,
+				-2.7
+			],
+			"scale": [
+				1.4,
+				2,
+				1.4
+			]
+		},
+		{
+			"name": "Short block",
+			"mesh": 3,
+			"translation": [
+				1.75,
+				0.425,
+				-2.05
+			],
+			"scale": [
+				1.5999999999999999,
+				0.85,
+				1.4
+			]
+		},
+		{
+			"name": "Mint emitter",
+			"mesh": 4,
+			"translation": [
+				-2.75,
+				2.8,
+				-4.88
+			],
+			"scale": [
+				1.5999999999999999,
+				0.8000000000000003,
+				0.09999999999999964
+			]
+		},
+		{
+			"name": "Point Light",
+			"translation": [
+				-2.5,
+				2.1,
+				-1.4
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 0
+				}
+			}
+		},
+		{
+			"name": "Spot Light",
+			"translation": [
+				2.9,
+				4.65,
+				-0.35
+			],
+			"extensions": {
+				"KHR_lights_punctual": {
+					"light": 1
+				}
+			},
+			"rotation": [
+				-0.40652562978901374,
+				0.15056504807000506,
+				0,
+				0.9011476452969972
+			]
+		},
+		{
+			"name": "Start view",
+			"camera": 0,
+			"translation": [
+				0,
+				2.65,
+				7.25
+			],
+			"rotation": [
+				-0.029690404250181084,
+				0,
+				0,
+				0.9995591427701818
+			]
+		}
+	],
+	"meshes": [
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 1
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 2
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 3
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 4
+				}
+			]
+		}
+	],
+	"materials": [
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.37626212298046485,
+					0.37626212298046485,
+					0.37626212298046485,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.46207699964472876,
+					0.46207699964472876,
+					0.46207699964472876,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.43415363616478553,
+					0.43415363616478553,
+					0.43415363616478553,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.55201140150344,
+					0.55201140150344,
+					0.55201140150344,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.015996293361446288,
+					0.015996293361446288,
+					0.015996293361446288,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			},
+			"emissiveFactor": [
+				0.054480276435339814,
+				1,
+				0.6514056374127929
+			],
+			"extensions": {
+				"KHR_materials_emissive_strength": {
+					"emissiveStrength": 3
+				}
+			}
+		}
+	],
+	"cameras": [
+		{
+			"name": "Start view",
+			"type": "perspective",
+			"perspective": {
+				"yfov": 0.8726646259971648,
+				"znear": 0.1,
+				"zfar": 500
+			}
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 840,
+			"uri": "data:application/octet-stream;base64,AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAPwAAAL8AAAA/AAAAPwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAvwAAAL8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUA"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteOffset": 0,
+			"byteLength": 288,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 288,
+			"byteLength": 288,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 576,
+			"byteLength": 192,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 768,
+			"byteLength": 72,
+			"target": 34963
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3",
+			"min": [
+				-0.5,
+				-0.5,
+				-0.5
+			],
+			"max": [
+				0.5,
+				0.5,
+				0.5
+			]
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 36,
+			"type": "SCALAR"
+		}
+	],
+	"extensions": {
+		"KHR_lights_punctual": {
+			"lights": [
+				{
+					"name": "Point Light",
+					"type": "point",
+					"color": [
+						1,
+						0.31854677811435356,
+						0.09084171117479915
+					],
+					"intensity": 50,
+					"range": 9
+				},
+				{
+					"name": "Spot Light",
+					"type": "spot",
+					"color": [
+						0.12213877222015301,
+						0.171441100722554,
+						1
+					],
+					"intensity": 150,
+					"range": 10,
+					"spot": {
+						"innerConeAngle": 0.37699111843077515,
+						"outerConeAngle": 0.6283185307179586
+					}
+				}
+			]
+		}
+	},
+	"extensionsUsed": [
+		"KHR_materials_emissive_strength",
+		"KHR_lights_punctual"
+	]
+}

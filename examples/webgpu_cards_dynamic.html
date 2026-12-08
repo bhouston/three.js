@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - dynamic card global illumination</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - dynamic card global illumination">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_cards_dynamic.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_cards_dynamic.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Dynamic Card Global Illumination</span>
+			</div>
+
+			<small>
+				Real-time multi-bounce diffuse GI from a surface cache of cards, as in the Lumen of Unreal Engine 5, by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
+				<span class="gi-scene-controls"><label for="gi-scene">Scene</label> <select id="gi-scene"></select> <button id="gi-reveal" type="button" hidden>Reveal view</button></span><br/>
+				<span id="gi-description"></span><br/>
+				<span id="status"></span>
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three/examples/jsm/": "./jsm/",
+					"three-gpu-pathtracer/webgpu": "https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/src/webgpu/index.js",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.9.18/src/webgpu/index.js"
+				},
+				"scopes": {
+					"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.30/": {
+						"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/index.js",
+						"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+					}
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { Fn, If, Loop, Return, atomicAdd, atomicStore, attribute, float, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, getDistanceAttenuation, hash, instanceIndex, int, ivec2, mix, mrt, NodeUpdateType, normalViewGeometry, packNormalToRGB, pass, passTexture, positionView, reference, rtt, screenUV, select, storage, texture, textureLoad, toneMappingExposure, uint, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+
+			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { loadGIScene, selectGIScene, setupGILights, setupGIViews, reportGISetup } from 'three/addons/lighting/GIScenes.js';
+			import { getCardProbeDirection, getCardProbeBasis, getCardIrradianceBasis, getCardAtlasNeighbor, getCardSpotAttenuation, getCardCosineDirection, getCardOutgoingRadiance, createCardScreenTrace, getCardWorldPosition, isCardPlaceValid, gatherCardAtlas, updateCardHistory } from 'three/addons/lighting/CardLighting.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
+			import { ATLAS, INTERVAL, SURFACE_STRIDE, TEXEL as DEFAULT_TEXEL, collectCardHistory, createCardAtlasScheduler, createCards, getCardProbeTile, needsCapture } from 'three/addons/lighting/CardAtlas.js';
+			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { ao } from 'three/addons/tsl/display/GTAONode.js';
+			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			const preset = selectGIScene();
+			const fixtureScene = preset.id !== 'sponza';
+
+			// A card is a rectangle along one of the six axis directions that the triangles facing it are
+			// projected onto. Triangles that face the same direction and share a corner are of one card
+
+			// The nominal size of an atlas texel in world units.
+
+			const TEXEL = DEFAULT_TEXEL;
+
+			// Each texel learns how long it can retain its irradiance history from the stability of its samples.
+
+			const RAYS = 4, MAX_UPDATES = 256, RESPONSIVE_UPDATES = 4;
+			const SHORT_BLEND = 1 / RESPONSIVE_UPDATES;
+
+			// The part of its sample that a texel takes from the texels beside it
+
+			const ATLAS_SAMPLE_SHARING = 0.75;
+
+			// Final gather, at a reduced resolution: a probe on every tile of this many pixels of the screen traces this
+			// many rays over its hemisphere, squared, and a pixel blends the probes around it over this many frames,
+			// or over a few while the light changes
+
+			const PROBE_TILE = 16, PROBE_RAYS = 8, MAX_PROBE_RAYS = 1 << 20;
+			const HISTORY = 20, STABLE_HISTORY = 128, LIGHT_RECOVERY = 256;
+			const RAYS_PER_PROBE = PROBE_RAYS ** 2, MAX_PROBES = MAX_PROBE_RAYS / RAYS_PER_PROBE;
+
+			const views = [ 'Irradiance', 'Surface Cache', 'Cards', 'Cache History', 'Beauty', 'Beauty (no GI)' ];
+
+			const params = { view: 'Beauty', downsample: 1, finalGather: true, atlasUpdateBudget: 32768, atlasSampleSharing: ATLAS_SAMPLE_SHARING, probeRayBudget: 1 << 18, adaptiveProbes: true, showAtlas: false, showProbes: false, screenTraces: false, emitter: false, emitterOffset: 0, exposure: 0.6, azimuth: 206, altitude: 72 };
+
+			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
+			let sky, sun, cubeCamera, bounds, cardRoot, emitter, cardCache, fixtureLights;
+			let capturedMeshes = new Map();
+			const atlasStats = { packed: 0, occupied: 0, preserved: 0, updated: 0, dirty: 0, visible: 0 };
+			let simulate, frameCount = 0;
+
+			const sunDirection = new THREE.Vector3();
+			const environmentSunDirection = new THREE.Vector3();
+			const sunColor = new THREE.Color( 0xfff2dc );
+			const horizonColor = new THREE.Color( 0xff8a3c );
+
+			const viewIndex = uniform( 0, 'uint' );
+			const giAmount = uniform( 1 );
+			const sunIrradiance = uniform( new THREE.Color() ), lightRevision = uniform( 0 );
+			const atlasSampleSharing = uniform( ATLAS_SAMPLE_SHARING );
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 );
+
+				scene = new THREE.Scene();
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( fixtureScene ? 1 : window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.inspector = new Inspector();
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				timer = new THREE.Timer();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
+
+				status = document.getElementById( 'status' );
+
+				// The sky is on layer 1
+
+				sky = new SkyMesh();
+				sky.scale.setScalar( 450 );
+				sky.rayleigh.value = 2;
+				sky.mieCoefficient.value = 0.025;
+				sky.cloudSpeed.value = 0;
+				sky.showSunDisc.value = false;
+				sky.layers.set( 1 );
+				sky.visible = ! fixtureScene;
+				scene.add( sky );
+
+				sun = new THREE.DirectionalLight();
+				sun.castShadow = true;
+				sun.visible = ! fixtureScene;
+				sun.shadow.mapSize.setScalar( 2048 );
+				scene.add( sun, sun.target );
+
+				cubeCamera = new THREE.CubeCamera( 1, 1000, new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } ) );
+				cubeCamera.layers.set( 1 );
+				scene.environment = cubeCamera.renderTarget.texture;
+
+				// Scene
+
+				status.textContent = `Loading ${ preset.name }…`;
+
+				cardRoot = await loadGIScene( preset );
+				fixtureLights = fixtureScene ? setupGILights( cardRoot ) : [];
+				setupGIViews( cardRoot, camera, controls );
+
+				cardRoot.traverse( ( object ) => {
+
+					if ( ! fixtureScene && object.isLight ) object.visible = false;
+					if ( object.isMesh ) object.castShadow = object.receiveShadow = true;
+
+				} );
+
+				scene.add( cardRoot );
+
+				if ( ! fixtureScene ) {
+
+					emitter = new THREE.Mesh( new THREE.SphereGeometry( 0.55, 16, 12 ), new THREE.MeshStandardMaterial( {
+						color: 0x252525,
+						emissive: 0xff690a,
+						emissiveIntensity: 8
+					} ) );
+					emitter.position.set( - 7, 5, params.emitterOffset );
+					emitter.visible = params.emitter;
+					cardRoot.add( emitter );
+
+				}
+
+				bounds = new THREE.Box3().setFromObject( cardRoot ).getBoundingSphere( new THREE.Sphere() );
+
+				const shadowCamera = sun.shadow.camera;
+
+				shadowCamera.left = shadowCamera.bottom = - bounds.radius;
+				shadowCamera.right = shadowCamera.top = bounds.radius;
+				shadowCamera.near = bounds.radius * 0.1;
+				shadowCamera.far = bounds.radius * 4;
+				shadowCamera.updateProjectionMatrix();
+
+				sun.shadow.normalBias = bounds.radius * 0.004;
+				sun.target.position.copy( bounds.center );
+
+				await reportGISetup( 'Card Atlas', updateCards );
+
+				// GUI
+
+				const gui = renderer.inspector.createParameters( 'Card GI' );
+
+				const sceneFolder = gui.addFolder( 'Scene' );
+				sceneFolder.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
+				sceneFolder.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
+				sceneFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
+
+				if ( fixtureScene ) {
+
+					for ( const light of fixtureLights ) {
+
+						sceneFolder.add( light, 'visible' ).name( light.name ).onChange( () => lightRevision.value ++ );
+
+					}
+
+				} else {
+
+					sceneFolder.add( params, 'emitter' ).name( 'Emissive Demo' );
+					sceneFolder.add( params, 'emitterOffset', { Left: - 1.9, Center: 0, Right: 1.9 } ).name( 'Emitter Position' );
+					sceneFolder.add( params, 'azimuth', 0, 360, 1 ).name( 'Sun Azimuth' );
+					sceneFolder.add( params, 'altitude', 0, 90, 1 ).name( 'Sun Altitude' );
+
+				}
+
+				const atlasFolder = gui.addFolder( 'Atlas' );
+				atlasFolder.add( params, 'atlasUpdateBudget', { Legacy: 0, '8K': 8192, '16K': 16384, '32K': 32768, '64K': 65536, '128K': 131072 } ).name( 'Atlas Texel Budget' );
+				atlasFolder.add( params, 'atlasSampleSharing', 0, 1, 0.05 ).name( 'Atlas Sample Sharing' );
+				atlasFolder.add( params, 'showAtlas' ).name( 'Show Atlas' );
+				atlasFolder.add( { refresh: () => capturedMeshes.clear() }, 'refresh' ).name( 'Rebuild Cache' );
+
+				const probeFolder = gui.addFolder( 'Probes' );
+				probeFolder.add( params, 'finalGather' ).name( 'Final Gather' );
+				probeFolder.add( params, 'probeRayBudget', 16384, MAX_PROBE_RAYS, 16384 ).name( 'Probe Ray Budget' );
+				probeFolder.add( params, 'adaptiveProbes' ).name( 'Adaptive Probes' );
+				probeFolder.add( params, 'showProbes' ).name( 'Show Probes' );
+				probeFolder.add( params, 'screenTraces' ).name( 'Screen Traces' );
+
+				setView();
+
+				giReference = setupGIReference( {
+					renderer, camera, root: cardRoot, lights: [ sun ],
+					getEnvironment: () => fixtureScene ? null : cubeCamera.renderTarget.texture,
+					isBeauty: () => params.view === 'Beauty',
+					onEnable: () => {
+
+						params.view = 'Beauty';
+						setView();
+
+					}
+				} );
+
+				window.addEventListener( 'resize', onWindowResize );
+
+				renderer.setAnimationLoop( animate );
+
+			}
+
+			function updateCards() {
+
+				cardRoot.updateWorldMatrix( true, true );
+
+				let dirty = false, count = 0;
+
+				cardRoot.traverseVisible( ( mesh ) => {
+
+					if ( ! mesh.isMesh ) return;
+
+					count ++;
+					dirty ||= needsCapture( mesh, capturedMeshes.get( mesh ) );
+
+				} );
+
+				if ( ! dirty && count === capturedMeshes.size ) return;
+
+				const cards = createCards( cardRoot, capturedMeshes, TEXEL );
+				const bvh = new BVHComputeData( cards.geometry, { attributes: { position: 'vec4f', atlas: 'vec4f' } } );
+				bvh.update();
+
+				capturedMeshes = cards.capturedMeshes;
+				const previous = cardCache;
+
+				// A changed mesh can affect lighting elsewhere. Reuse unedited chart data as
+				// a starting point with a fresh light revision, and discard screen history.
+				if ( previous !== undefined ) lightRevision.value ++;
+				cardCache = setupCards( { ...cards, bvh }, previous );
+				previous?.dispose();
+				frameCount = 0;
+
+				status.textContent = `${ cards.count.toLocaleString() } cards, ${ cards.occupied.length.toLocaleString() } texels in an atlas of ${ ATLAS } by ${ cards.height }`;
+
+			}
+
+			function setupCards( { geometry, bvh, texels, height, occupied, charts }, previous ) {
+
+				// Each texel stores its surface properties, accumulated indirect irradiance, and outgoing radiance.
+
+				const TEXELS = ATLAS * height;
+				const UPDATE_COUNT = Math.ceil( TEXELS / INTERVAL );
+
+				const surfaceAttribute = new THREE.StorageBufferAttribute( texels, 4 );
+				// Keep the long mean and effective sample count beside the short mean and its residual variance.
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( TEXELS * 8 ), 4 );
+				const initialRadiance = new Float32Array( TEXELS * 4 );
+
+				for ( let i = 0; i < TEXELS; i ++ ) {
+
+					const start = i * SURFACE_STRIDE * 4 + 12;
+					initialRadiance[ i * 4 ] = texels[ start ];
+					initialRadiance[ i * 4 + 1 ] = texels[ start + 1 ];
+					initialRadiance[ i * 4 + 2 ] = texels[ start + 2 ];
+
+				}
+
+				const radianceAttribute = new THREE.StorageBufferAttribute( initialRadiance, 4 );
+
+				const stagedAttribute = new THREE.StorageBufferAttribute( new Float32Array( UPDATE_COUNT * 12 ), 4 );
+
+				const surface = storage( surfaceAttribute, 'vec4' ).toReadOnly();
+				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
+				const radiance = storage( radianceAttribute, 'vec4' ), radianceRead = storage( radianceAttribute, 'vec4' ).toReadOnly();
+
+				const staged = storage( stagedAttribute, 'vec4' ), stagedRead = storage( stagedAttribute, 'vec4' ).toReadOnly();
+
+				const frame = uniform( 0 );
+				const legacyAtlas = uniform( false, 'bool' ), atlasUpdateCount = uniform( 0, 'uint' );
+				const scheduleOffset = TEXELS * SURFACE_STRIDE;
+				const schedule = texels.subarray( scheduleOffset * 4 );
+
+				atlasStats.packed = TEXELS;
+				atlasStats.occupied = occupied.length;
+				atlasStats.preserved = 0;
+
+				const { dirty, pairs } = collectCardHistory( occupied, charts, previous );
+
+				if ( pairs.length > 0 ) {
+
+					const pairAttribute = new THREE.StorageBufferAttribute( pairs, 2 );
+					const pair = storage( pairAttribute, 'uvec2' ).toReadOnly();
+					const transfer = Fn( () => {
+
+						const mapping = pair.element( instanceIndex ).toVar();
+						const source = mapping.x.mul( 2 ), target = mapping.y.mul( 2 );
+
+						light.element( target ).assign( previous.lightRead.element( source ) );
+						light.element( target.add( 1 ) ).assign( previous.lightRead.element( source.add( 1 ) ) );
+						radiance.element( mapping.y ).assign( previous.radianceRead.element( mapping.x ) );
+
+					} )().compute( pairs.length / 2 ).setName( 'Restore card light' );
+
+					renderer.compute( transfer );
+					transfer.dispose();
+					pairAttribute.dispose();
+					atlasStats.preserved = pairs.length / 2;
+
+				}
+
+				const scheduleUpdates = createCardAtlasScheduler( height, occupied, charts, dirty, schedule, atlasStats );
+
+				function scheduleAtlas() {
+
+					const budget = params.atlasUpdateBudget;
+					legacyAtlas.value = budget === 0;
+					atlasUpdateCount.value = scheduleUpdates( camera, budget, frame.value );
+
+					if ( ! legacyAtlas.value ) {
+
+						surfaceAttribute.addUpdateRange( scheduleOffset * 4, atlasUpdateCount.value );
+						surfaceAttribute.needsUpdate = true;
+
+					}
+
+				}
+
+				const texelOf = ( place ) => uint( place.y ).mul( ATLAS ).add( uint( place.x ) );
+
+				// Rays
+
+				const { raycastFirstHit, raycastAnyHit, sampleTrianglePoint } = bvh.fns;
+
+				const visibility = wgslTagFn/* wgsl */`
+					// fn
+					fn cardVisibility( origin: vec3f, direction: vec3f, distance: f32 ) -> f32 {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = distance;
+
+						return select( 1.0, 0.0, ${ raycastAnyHit }( ray ) );
+
+					}
+				`;
+
+				// the place of the hit in the atlas and its distance, which is negative for a miss
+
+				const trace = wgslTagFn/* wgsl */`
+					// fn
+					fn cardTrace( origin: vec3f, direction: vec3f ) -> vec3f {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = direction;
+						ray.maxDist = 0.0;
+
+						var hit: ${ rayIntersectionResultStruct };
+						${ raycastFirstHit }( ray, &hit );
+
+						if ( ! hit.didHit ) {
+
+							return vec3f( 0.0, 0.0, - 1.0 );
+
+						}
+
+						let vertex = ( hit.indices.x / 3u ) * 3u;
+
+						return vec3f( ${ sampleTrianglePoint }( hit.barycoord, vec3u( vertex, vertex + 1u, vertex + 2u ) ).atlas.xy, hit.dist );
+
+					}
+				`;
+
+				// Light: a texel is lit by the sun, with a shadow ray, and traces rays over its hemisphere with a
+				// cosine distribution. A hit returns the radiance of its texel, which adds a bounce per update,
+				// and a miss sees the sky
+
+				const skyTexture = cubeCamera.renderTarget.texture;
+				const sunDirectionNode = uniform( sunDirection );
+
+				const roomLights = fixtureLights.map( ( light ) => {
+
+					return {
+						location: uniform( light.getWorldPosition( new THREE.Vector3() ) ),
+						color: reference( 'color', 'color', light ),
+						intensity: reference( 'intensity', 'float', light ),
+						visible: reference( 'visible', 'bool', light ),
+						distance: light.distance,
+						decay: light.decay,
+						angles: light.isSpotLight ? [ Math.cos( light.angle ), Math.cos( light.angle * ( 1 - light.penumbra ) ) ] : null,
+						target: light.isSpotLight ? uniform( light.target.getWorldPosition( new THREE.Vector3() ) ) : null
+					};
+
+				} );
+
+
+				const updateTexel = () => select( legacyAtlas,
+					instanceIndex.mul( INTERVAL ).add( uint( frame ).mod( INTERVAL ) ),
+					uint( surface.element( uint( scheduleOffset ).add( instanceIndex.div( 4 ) ) ).element( instanceIndex.mod( 4 ) ) )
+				);
+
+				const integrate = Fn( () => {
+
+					If( instanceIndex.greaterThanEqual( atlasUpdateCount ), () => Return() );
+
+					const texel = updateTexel().toVar();
+
+					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
+
+					const position = surface.element( texel.mul( SURFACE_STRIDE ) ).toVar();
+
+					If( position.w.equal( 0 ), () => Return() );
+
+					const normal = surface.element( texel.mul( SURFACE_STRIDE ).add( 1 ) ).xyz.toVar();
+					const albedo = surface.element( texel.mul( SURFACE_STRIDE ).add( 2 ) ).rgb;
+					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const bitangent = cross( normal, tangent ).toVar();
+					const origin = position.xyz.add( normal.mul( 0.02 ) ).toVar();
+
+					const direct = vec3( 0 ).toVar();
+					const cosine = dot( normal, sunDirectionNode ).toVar();
+
+					If( cosine.greaterThan( 0 ).and( sunIrradiance.r.greaterThan( 0 ) ), () => {
+
+						direct.assign( sunIrradiance.mul( cosine ).mul( visibility( origin, sunDirectionNode, float( 0 ) ) ) );
+
+					} );
+
+					for ( const light of roomLights ) {
+
+						If( light.visible, () => {
+
+							const offset = light.location.sub( position.xyz ).toVar();
+							const distance = offset.length().max( 1e-5 ).toVar();
+							const direction = offset.div( distance ).toVar();
+							const weight = dot( direction, normal ).max( 0 ).mul( getDistanceAttenuation( {
+								lightDistance: distance, cutoffDistance: light.distance, decayExponent: light.decay
+							} ) ).toVar();
+
+							if ( light.target !== null ) {
+
+								const axis = light.location.sub( light.target ).normalize();
+								weight.mulAssign( getCardSpotAttenuation( dot( axis, direction ), ...light.angles ) );
+
+							}
+
+							If( weight.greaterThan( 0 ), () => {
+
+								const ray = light.location.sub( origin ).toVar();
+								direct.addAssign( light.color.mul( light.intensity, weight, visibility( origin, ray.normalize(), ray.length().sub( 0.001 ).max( 1e-5 ) ) ) );
+
+							} );
+
+						} );
+
+					}
+
+					const sum = vec3( 0, 0, 0 ).toVar();
+
+					Loop( RAYS, ( { i } ) => {
+
+						const seed = texel.mul( RAYS ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+						const u = hash( seed ).toVar(), angle = hash( seed.bitXor( uint( 0xA511E9B3 ) ) ).mul( Math.PI * 2 ).toVar();
+						const direction = getCardCosineDirection( normal, tangent, bitangent, u, angle ).toVar();
+						const hit = trace( origin, direction ).toVar();
+
+						If( hit.z.lessThan( 0 ), () => {
+
+							sum.addAssign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+
+						} ).ElseIf( hit.x.greaterThanEqual( 0 ), () => {
+
+							// the back of a surface is inside of the geometry, which is dark
+
+							const hitTexel = texelOf( hit.xy ).toVar();
+
+							If( dot( surface.element( hitTexel.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
+
+								sum.addAssign( radianceRead.element( hitTexel ).rgb );
+
+							} );
+
+						} );
+
+					} );
+
+					// the sample takes a part of the light of the texels beside it that are of the same surface,
+					// which settles the noise over a few texels
+
+					const sample = sum.mul( Math.PI / RAYS ).toVar();
+					const beside = vec4( 0 ).toVar();
+
+					for ( const [ x, y ] of [[ 1, 0 ], [ 0, 1 ]] ) {
+
+						for ( const sign of [ 1, - 1 ] ) {
+
+							const neighbor = getCardAtlasNeighbor( texel, x * sign, y * sign, ATLAS, height ).toVar();
+
+							If( neighbor.greaterThanEqual( 0 ), () => {
+
+								const id = uint( neighbor ).toVar();
+								const otherPosition = surface.element( id.mul( SURFACE_STRIDE ) ).toVar();
+								const same = otherPosition.w.greaterThan( 0 ).and( otherPosition.xyz.distance( position.xyz ).lessThan( TEXEL * 2 ) ).and( dot( surface.element( id.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, normal ).greaterThan( 0.9 ) );
+								const otherLight = lightRead.element( id.mul( 2 ) ).toVar();
+
+								If( same.and( otherLight.w.greaterThan( 0 ) ), () => {
+
+									beside.addAssign( vec4( otherLight.rgb, 1 ) );
+
+								} );
+
+							} );
+
+						}
+
+					}
+
+					If( beside.a.greaterThan( 0 ), () => {
+
+						sample.assign( mix( sample, beside.rgb.div( beside.a ), atlasSampleSharing ) );
+
+					} );
+
+					// A persistent difference between the short and long means signals a change only
+					// when it exceeds the noise of the short mean. Stable texels accumulate from their first sample.
+
+					const history = texel.mul( 2 );
+					const mean = lightRead.element( history ).toVar();
+					const short = lightRead.element( history.add( 1 ) ).toVar();
+					const revised = radianceRead.element( texel ).w.notEqual( lightRevision ).toVar();
+					const next = updateCardHistory( mean, short, sample, revised, MAX_UPDATES, RESPONSIVE_UPDATES, SHORT_BLEND );
+
+					const update = instanceIndex.mul( 3 );
+
+					staged.element( update ).assign( next.mean );
+					staged.element( update.add( 1 ) ).assign( next.short );
+					staged.element( update.add( 2 ) ).assign( vec4( getCardOutgoingRadiance( albedo, direct.add( next.mean.rgb ), surface.element( texel.mul( SURFACE_STRIDE ).add( 3 ) ).rgb ), lightRevision ) );
+
+				} )().computeKernel().setName( 'Card light' );
+
+				// Complete all cache reads before publishing the updates from this phase.
+
+				const publish = Fn( () => {
+
+					If( instanceIndex.greaterThanEqual( atlasUpdateCount ), () => Return() );
+
+					const texel = updateTexel().toVar();
+
+					If( texel.greaterThanEqual( uint( TEXELS ) ), () => Return() );
+					If( surface.element( texel.mul( SURFACE_STRIDE ) ).w.equal( 0 ), () => Return() );
+
+					const update = instanceIndex.mul( 3 );
+					const history = texel.mul( 2 );
+
+					light.element( history ).assign( stagedRead.element( update ) );
+					light.element( history.add( 1 ) ).assign( stagedRead.element( update.add( 1 ) ) );
+					radiance.element( texel ).assign( stagedRead.element( update.add( 2 ) ) );
+
+				} )().computeKernel().setName( 'Publish card light' );
+
+				const updateCards = [ integrate, publish ];
+
+				// Screen: the triangles are drawn with their place in the atlas, their card and their distance to the
+				// camera, which finds the texels and the position of each pixel
+
+				const lookupScene = new THREE.Scene();
+				const lookupMaterial = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide } );
+				lookupScene.add( new THREE.Mesh( geometry, lookupMaterial ) );
+
+				const prePass = pass( lookupScene, camera, { samples: 0 } );
+				prePass.name = 'Card Lookup';
+				prePass.setMRT( mrt( {
+					output: vec4( attribute( 'atlas', 'vec3' ), positionView.length() ),
+					normal: packNormalToRGB( normalViewGeometry ),
+					velocity: velocity
+				} ) );
+				prePass.getTexture( 'normal' ).type = THREE.UnsignedByteType;
+
+				// two channels, so the attachments of the downsample stay within the bytes a sample can hold
+
+				prePass.getTexture( 'velocity' ).format = THREE.RGFormat;
+
+				const lookupMap = prePass.getTexture( 'output' );
+				lookupMap.type = THREE.FloatType;
+				lookupMap.minFilter = lookupMap.magFilter = THREE.NearestFilter;
+
+				const prePassLookup = prePass.getTextureNode(), prePassDepth = prePass.getTextureNode( 'depth' );
+
+				// the probes and the gather work at a reduced resolution, and read the lookup as it is when they are updated
+
+				const downsample = depthAwareDownsample( prePassDepth, { lookup: prePassLookup, normal: prePass.getTextureNode( 'normal' ), velocity: prePass.getTextureNode( 'velocity' ) } );
+				const downsampleDepth = downsample.getTextureNode( 'depth' ), downsampleLookup = downsample.getTextureNode( 'lookup' );
+
+				const lookupTexture = texture( downsampleLookup.value ), screenLookupTexture = texture( prePassLookup.value );
+
+				const screenSize = uniform( new THREE.Vector2( 1, 1 ) ), probeJitter = uniform( new THREE.Vector2() );
+
+				// the size of a tile of the probes in pixels of the gather
+
+				const probeTile = uniform( PROBE_TILE / 2 );
+				const cameraWorld = uniform( camera.matrixWorld ), projectionInverse = uniform( camera.projectionMatrixInverse );
+				const cameraPosition = uniform( camera.position );
+				const cameraView = uniform( camera.matrixWorldInverse ), projection = uniform( camera.projectionMatrix );
+				const adaptive = uniform( params.adaptiveProbes, 'bool' ), useScreenTraces = uniform( params.screenTraces, 'bool' );
+
+				// the world position of a pixel from its distance to the camera
+
+				const worldPosition = ( coordinate, distance ) => getCardWorldPosition( coordinate, distance, cameraPosition, cameraWorld, projectionInverse );
+
+				const surfaceNormal = ( place ) => surface.element( texelOf( place.xy ).mul( SURFACE_STRIDE ).add( 1 ) ).xyz;
+
+				// Check short, front-to-back depth crossings first. An off-screen, back-facing, or
+				// poorly aligned crossing falls through to the full scene BVH.
+
+				const traceScreen = createCardScreenTrace( screenLookupTexture, cameraView, projection, cameraPosition, worldPosition, surfaceNormal );
+
+				// Every tile retains a primary probe. When a tile crosses a depth or normal
+				// discontinuity, a second probe can use the remaining global budget.
+
+				const probeAttribute = new THREE.StorageBufferAttribute( new Float32Array( MAX_PROBES * 2 * 20 ), 4 );
+				const probes = storage( probeAttribute, 'vec4' ), probesRead = storage( probeAttribute, 'vec4' ).toReadOnly();
+				const detailCounter = new THREE.StorageBufferAttribute( new Uint32Array( 1 ), 1 );
+				const probeCounters = storage( detailCounter, 'uint' ).toAtomic();
+				const detailCount = probeCounters.element( 0 );
+				const detailLimit = uniform( 0, 'uint' );
+				const clearDetailCount = Fn( () => {
+
+					atomicStore( detailCount, uint( 0 ) );
+
+				} )().compute( 1 ).setName( 'Clear Detail Probe Count' );
+
+				const probeGrid = () => ivec2( screenSize.add( probeTile ).sub( 1 ).div( probeTile ) );
+
+				const traceProbes = Fn( () => {
+
+					const grid = probeGrid().toVar(), count = uint( grid.x.mul( grid.y ) ).toVar();
+					const tileIndex = instanceIndex.mod( count ).toVar(), detail = instanceIndex.greaterThanEqual( count ).toVar();
+					const tile = ivec2( int( tileIndex ).mod( grid.x ), int( tileIndex ).div( grid.x ) ).toVar();
+					const firstPixel = tile.mul( int( probeTile ) ).toVar();
+					const lastPixel = ivec2( screenSize ).sub( 1 ).toVar();
+
+					If( instanceIndex.greaterThanEqual( count.mul( select( adaptive, 2, 1 ) ) ), () => Return() );
+
+					const id = instanceIndex.mul( 5 ).toVar();
+					const pixel = firstPixel.add( ivec2( probeJitter ) ).min( lastPixel ).toVar();
+					const place = textureLoad( lookupTexture, pixel ).toVar();
+
+					probes.element( id ).assign( vec4( 0 ) );
+
+					If( detail, () => {
+
+						const primary = place.toVar();
+						const primaryPosition = worldPosition( vec2( pixel ).add( 0.5 ).div( screenSize ), primary.w ).toVar();
+						const primaryNormal = vec3( 0 ).toVar();
+
+						If( isCardPlaceValid( primary ), () => {
+
+							primaryNormal.assign( surfaceNormal( primary ) );
+
+						} );
+						const best = float( 1 ).toVar();
+
+						for ( const corner of [[ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ]] ) {
+
+							const tap = firstPixel.add( ivec2( vec2( ...corner ).mul( probeTile.sub( 1 ) ) ) ).min( lastPixel ).toVar();
+							const candidate = textureLoad( lookupTexture, tap ).toVar();
+
+							If( isCardPlaceValid( candidate ), () => {
+
+								const candidateNormal = surfaceNormal( candidate ).toVar();
+								const position = worldPosition( vec2( tap ).add( 0.5 ).div( screenSize ), candidate.w );
+								const plane = dot( position.sub( primaryPosition ), primaryNormal ).abs().div( primary.w.mul( 0.025 ).max( 0.08 ) );
+								const angle = dot( primaryNormal, candidateNormal ).oneMinus().mul( 4 );
+								const score = select( isCardPlaceValid( primary ), plane.max( angle ), 2 ).toVar();
+
+								If( score.greaterThan( best ).and( dot( candidateNormal, candidateNormal ).greaterThan( 0.5 ) ), () => {
+
+									best.assign( score );
+									pixel.assign( tap );
+									place.assign( candidate );
+
+								} );
+
+							} );
+
+						}
+
+						If( best.lessThanEqual( 1 ), () => Return() );
+
+						const slot = atomicAdd( detailCount, uint( 1 ) ).toVar();
+						If( slot.greaterThanEqual( detailLimit ), () => Return() );
+
+					} );
+
+					If( isCardPlaceValid( place ).not(), () => Return() );
+
+					const normal = surfaceNormal( place ).toVar();
+
+					If( dot( normal, normal ).lessThan( 0.5 ), () => Return() );
+
+					const position = worldPosition( vec2( pixel ).add( 0.5 ).div( screenSize ), place.w ).toVar();
+					const tangent = cross( normal, select( normal.y.abs().lessThan( 0.9 ), vec3( 0, 1, 0 ), vec3( 1, 0, 0 ) ) ).normalize().toVar();
+					const bitangent = cross( normal, tangent ).toVar();
+					const origin = position.add( normal.mul( 0.02 ) ).toVar();
+
+					const red = vec4( 0 ).toVar( 'red' ), green = vec4( 0 ).toVar( 'green' ), blue = vec4( 0 ).toVar( 'blue' );
+
+					Loop( RAYS_PER_PROBE, ( { i } ) => {
+
+						// a ray in each cell of the square that maps to the hemisphere, evenly
+
+						const seed = instanceIndex.mul( RAYS_PER_PROBE ).add( uint( i ) ).add( uint( frame ).mul( 0x9E3779B1 ) ).toVar();
+						const direction = getCardProbeDirection( normal, tangent, bitangent, i,
+							hash( seed ), hash( seed.bitXor( uint( 0xA511E9B3 ) ) ), PROBE_RAYS ).toVar();
+						const hit = vec3( 0, 0, - 1 ).toVar();
+
+						If( useScreenTraces, () => {
+
+							hit.assign( traceScreen( origin, direction ) );
+
+						} );
+
+						If( hit.z.lessThan( 0 ), () => {
+
+							hit.assign( trace( origin, direction ) );
+
+						} );
+
+						const seen = vec3( 0, 0, 0 ).toVar( 'seen' );
+
+						If( hit.z.lessThan( 0 ), () => {
+
+							seen.assign( cubeTexture( skyTexture, direction ).level( 0 ).rgb );
+
+						} ).ElseIf( hit.x.greaterThanEqual( 0 ), () => {
+
+							const hitTexel = texelOf( hit.xy ).toVar();
+
+							If( dot( surface.element( hitTexel.mul( SURFACE_STRIDE ).add( 1 ) ).xyz, direction ).lessThan( 0 ), () => {
+
+								seen.assign( radianceRead.element( hitTexel ).rgb );
+
+							} );
+
+						} );
+
+						const basis = getCardProbeBasis( direction ).toVar();
+
+						red.addAssign( basis.mul( seen.r ) );
+						green.addAssign( basis.mul( seen.g ) );
+						blue.addAssign( basis.mul( seen.b ) );
+
+					} );
+
+					const scale = Math.PI * 2 / ( RAYS_PER_PROBE );
+
+					probes.element( id ).assign( vec4( position, 1 ) );
+					probes.element( id.add( 1 ) ).assign( vec4( normal, 0 ) );
+					probes.element( id.add( 2 ) ).assign( red.mul( scale ) );
+					probes.element( id.add( 3 ) ).assign( green.mul( scale ) );
+					probes.element( id.add( 4 ) ).assign( blue.mul( scale ) );
+
+				} )().computeKernel().setName( 'Card Probes' );
+
+				// Gather: a pixel takes the irradiance of the four probes around it that are of its plane, for
+				// its own normal. Where it has no probes it takes the irradiance of the four texels around it.
+				// The alpha is the coverage
+
+				const finalGather = uniform( true, 'bool' );
+
+				const gatherTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false } );
+
+				const gatherMaterial = new THREE.NodeMaterial();
+
+				gatherMaterial.fragmentNode = Fn( () => {
+
+					const place = lookupTexture.sample( uv() ).toVar();
+					const result = vec4( 0 ).toVar();
+
+					If( isCardPlaceValid( place ), () => {
+
+						const position = worldPosition( uv(), place.w ).toVar();
+						const normal = surface.element( texelOf( place.xy ).mul( SURFACE_STRIDE ).add( 1 ) ).xyz.toVar();
+
+						// the texels
+
+						const cache = gatherCardAtlas( place.xy, lightRead, ATLAS, height );
+
+						const irradiance = cache.rgb.div( cache.a.max( 1e-6 ) ).toVar();
+
+						// the probes
+
+						If( finalGather, () => {
+
+							const grid = probeGrid().toVar();
+							const cell = uv().mul( screenSize ).sub( 0.5 ).sub( probeJitter ).div( probeTile ).toVar();
+							const tolerance = place.w.mul( 0.02 ).add( 0.02 );
+							const sum = vec4( 0 ).toVar( 'sum' );
+
+							for ( let i = 0; i < 4; i ++ ) {
+
+								const x = i & 1, y = i >> 1;
+								const tile = ivec2( cell.floor() ).add( ivec2( x, y ) ).clamp( ivec2( 0 ), grid.sub( 1 ) ).toVar();
+								const primaryId = uint( tile.y.mul( grid.x ).add( tile.x ) ).mul( 5 ).toVar();
+								const blend = ( x === 1 ? cell.x.fract() : cell.x.fract().oneMinus() ).mul( y === 1 ? cell.y.fract() : cell.y.fract().oneMinus() ).add( 1e-3 ).toVar();
+								const gatherProbe = ( id ) => {
+
+									const probe = probesRead.element( id ).toVar();
+									const plane = dot( probe.xyz.sub( position ), normal ).div( tolerance );
+									const facing = dot( probesRead.element( id.add( 1 ) ).xyz, normal ).max( 0 ).pow2().pow2();
+									const weight = blend.mul( probe.w ).mul( facing ).mul( plane.mul( plane ).negate().exp() ).toVar();
+
+									// Evaluate the two irradiance bands for the receiving normal.
+
+									const band = getCardIrradianceBasis( normal ).toVar();
+									const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 );
+
+									return vec4( light.mul( weight ), weight );
+
+								};
+
+								const contribution = gatherProbe( primaryId ).toVar();
+
+								If( adaptive, () => {
+
+									const detail = gatherProbe( primaryId.add( uint( grid.x.mul( grid.y ) ).mul( 5 ) ) ).toVar();
+									If( detail.w.greaterThan( contribution.w ), () => {
+
+										contribution.assign( detail );
+
+									} );
+
+								} );
+
+								sum.addAssign( contribution );
+
+							}
+
+							irradiance.assign( mix( irradiance, sum.rgb.div( sum.a.max( 1e-6 ) ), sum.a.mul( 8 ).min( 1 ) ) );
+
+						} );
+
+						result.assign( vec4( irradiance, 1 ) );
+
+					} );
+
+					return result;
+
+				} )();
+
+				const gatherMesh = new THREE.QuadMesh( gatherMaterial );
+
+				let rendererState, jitter = 1;
+
+				// The probes and the gather are updated once per frame, after the pre-pass and before the nodes that read them
+
+				class CardGatherNode extends THREE.Node {
+
+					constructor() {
+
+						super( 'vec4' );
+
+						this.updateBeforeType = NodeUpdateType.FRAME;
+						this.textureNode = passTexture( this, gatherTarget.texture );
+
+					}
+
+					updateBefore( { renderer } ) {
+
+						const { width, height } = downsampleLookup.value.image;
+
+						screenSize.value.set( width, height );
+						gatherTarget.setSize( width, height );
+
+						rendererState = THREE.RendererUtils.resetRendererState( renderer, rendererState );
+
+						scheduleAtlas();
+						renderer.compute( updateCards, atlasUpdateCount.value );
+
+						if ( finalGather.value ) {
+
+							const limit = Math.floor( params.probeRayBudget / RAYS_PER_PROBE );
+							const primaryLimit = adaptive.value ? Math.floor( limit * 0.75 ) : limit;
+							const tile = getCardProbeTile( width, height, PROBE_TILE >> downsample.level, primaryLimit );
+							const count = Math.ceil( width / tile ) * Math.ceil( height / tile );
+
+							probeTile.value = tile;
+							jitter = ( jitter * 1103515245 + 12345 ) >>> 0;
+							probeJitter.value.set( ( jitter >>> 8 ) % tile, ( jitter >>> 16 ) % tile );
+
+							if ( adaptive.value ) {
+
+								detailLimit.value = limit - count;
+								renderer.compute( clearDetailCount );
+
+							}
+
+							renderer.compute( traceProbes, adaptive.value ? count * 2 : count );
+
+						}
+
+						renderer.setRenderTarget( gatherTarget );
+						gatherMesh.render( renderer );
+
+						THREE.RendererUtils.restoreRendererState( renderer, rendererState );
+
+					}
+
+					setup( builder ) {
+
+						// the lookup must be updated before this node
+
+						builder.getNodeProperties( this ).lookupNode = downsampleLookup;
+
+						return this.textureNode;
+
+					}
+
+				}
+
+				const gathered = new CardGatherNode().textureNode;
+
+				// The gather is blended over time, where the frames before saw the same surface. The light of
+				// the cache is steady, so the history is not clamped to the frame
+
+				const accumulated = temporalReproject( gathered, downsampleDepth, downsample.getTextureNode( 'normal' ), downsample.getTextureNode( 'velocity' ), camera, { accumulate: true } );
+				accumulated.clampIntensity.value = 0;
+
+				const resetHistory = uniform( false, 'bool' );
+				const stableHistory = uniform( 0 );
+				accumulated.maxFrames = Fn( () => {
+
+					const place = lookupTexture.sample( uv() ).toVar();
+					const frames = float( HISTORY ).toVar();
+
+					If( isCardPlaceValid( place ), () => {
+
+						const historyLength = lightRead.element( texelOf( place.xy ).mul( 2 ) ).w;
+						frames.assign( historyLength.mul( 2 ).clamp( 3, HISTORY ) );
+
+					} );
+
+					return select( resetHistory, 1, frames.max( stableHistory ) );
+
+				} )();
+
+				let previousGather = params.finalGather, previousBudget = params.probeRayBudget, previousLightRevision = lightRevision.value;
+				const previousPosition = camera.position.clone(), previousOrientation = camera.quaternion.clone();
+				let stableFrames = 0, lightRecovery = previous === undefined ? 0 : LIGHT_RECOVERY;
+
+				simulate = () => {
+
+					frame.value = frameCount ++;
+
+					const gatherChanged = previousGather !== params.finalGather || previousBudget !== params.probeRayBudget || adaptive.value !== params.adaptiveProbes || useScreenTraces.value !== params.screenTraces;
+
+					previousGather = finalGather.value = params.finalGather;
+					previousBudget = params.probeRayBudget;
+					adaptive.value = params.adaptiveProbes;
+					showProbes.value = params.showProbes;
+					showAtlas.value = params.showAtlas;
+					useScreenTraces.value = params.screenTraces;
+					const lightingChanged = previousLightRevision !== lightRevision.value;
+					resetHistory.value = gatherChanged || downsample.level !== params.downsample;
+					previousLightRevision = lightRevision.value;
+					if ( lightingChanged && frameCount > 1 ) lightRecovery = LIGHT_RECOVERY;
+					downsample.level = params.downsample;
+
+					// Longer history settles the screen probes in a fixed view. Give atlas
+					// lighting time to propagate after a revision before growing it again.
+					const cameraMoved = ! camera.position.equals( previousPosition ) || ! camera.quaternion.equals( previousOrientation );
+					previousPosition.copy( camera.position );
+					previousOrientation.copy( camera.quaternion );
+					stableFrames = cameraMoved || resetHistory.value || lightRecovery > 0 ? 0 : Math.min( stableFrames + 1, STABLE_HISTORY );
+					lightRecovery = Math.max( 0, lightRecovery - 1 );
+					stableHistory.value = stableFrames;
+
+					renderPipeline.render();
+
+				};
+
+				// Views
+
+				// The cards replace the diffuse light of the environment, and its reflections as if they were
+				// rough. Ambient occlusion adds the detail that is below the size of a tile of the probes
+
+				const place = prePassLookup.sample( screenUV );
+				const covered = place.w.greaterThan( 0 ).and( place.x.greaterThanEqual( 0 ) );
+				const upsample = rtt( jointBilateralUpsample( accumulated.getTextureNode(), downsampleDepth, prePassDepth, camera ).sample( screenUV ) );
+				const gather = upsample.sample( screenUV );
+
+				const aoNode = ao( prePassDepth, null, camera );
+				const occlusion = aoNode.getTextureNode().sample( screenUV ).r;
+				const amount = gather.a.mul( giAmount );
+
+				const beauty = pass( scene, camera );
+				const indirect = gather.rgb.mul( occlusion ).mul( giAmount );
+
+				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
+
+				// the surface cache as the rays see it, and the cards in a color each with their texels as a checker
+
+				const cache = select( covered, radianceRead.element( texelOf( place.xy ) ).rgb, vec3( 0 ) );
+				const id = uint( place.z );
+				const checker = place.x.floor().add( place.y.floor() ).mod( 2 ).mul( 0.25 ).add( 0.75 );
+				const tint = select( covered, vec3( hash( id ), hash( id.add( 7919 ) ), hash( id.add( 104729 ) ) ).mul( checker ), vec3( 0 ) );
+
+				const history = lightRead.element( texelOf( place.xy ).mul( 2 ) ).w.add( 1 ).log2().div( Math.log2( MAX_UPDATES + 1 ) );
+				const historyView = select( covered, mix( vec3( 1, 0.18, 0.05 ), vec3( 0.08, 0.7, 1 ), history ), vec3( 0 ) );
+				const outputs = [ vec4( gather.rgb.div( Math.PI ), 1 ), vec4( cache, 1 ), vec4( tint, 1 ), vec4( historyView, 1 ) ];
+
+				// the probes of the final gather as discs of their irradiance, ringed in white, or in orange for the second probe of a tile
+
+				const showProbes = uniform( false, 'bool' );
+				const probeOverlay = Fn( ( [ color ] ) => {
+
+					const result = color.toVar();
+
+					If( showProbes.and( finalGather ), () => {
+
+						const grid = probeGrid().toVar(), count = uint( grid.x.mul( grid.y ) ).toVar();
+						const pixel = screenUV.mul( screenSize ).toVar();
+						const radius = probeTile.mul( 0.22 ).max( 1.5 ).toVar();
+
+						Loop( { start: - 1, end: 1, condition: '<=', name: 'y' }, { start: - 1, end: 1, condition: '<=', name: 'x' }, ( { x, y } ) => {
+
+							const tile = ivec2( pixel.div( probeTile ) ).add( ivec2( x, y ) ).toVar();
+
+							If( tile.x.greaterThanEqual( 0 ).and( tile.y.greaterThanEqual( 0 ) ).and( tile.x.lessThan( grid.x ) ).and( tile.y.lessThan( grid.y ) ), () => {
+
+								Loop( 2, ( { i } ) => {
+
+									const id = uint( tile.y.mul( grid.x ).add( tile.x ) ).add( count.mul( uint( i ) ) ).mul( 5 ).toVar();
+									const probe = probesRead.element( id ).toVar();
+
+									If( probe.w.greaterThan( 0 ).and( i.equal( 0 ).or( adaptive ) ), () => {
+
+										const clip = projection.mul( cameraView.mul( vec4( probe.xyz, 1 ) ) ).toVar();
+										const center = clip.xy.div( clip.w ).mul( vec2( 0.5, - 0.5 ) ).add( 0.5 ).mul( screenSize );
+										const distance = center.distance( pixel ).div( radius ).toVar();
+
+										If( distance.lessThan( 1 ), () => {
+
+											const band = getCardIrradianceBasis( probesRead.element( id.add( 1 ) ).xyz ).toVar();
+											const light = vec3( dot( probesRead.element( id.add( 2 ) ), band ), dot( probesRead.element( id.add( 3 ) ), band ), dot( probesRead.element( id.add( 4 ) ), band ) ).max( 0 ).div( Math.PI );
+											const ring = select( i.equal( 1 ), vec3( 1, 0.4, 0 ), vec3( 1 ) ).div( toneMappingExposure );
+
+											result.assign( vec4( select( distance.greaterThan( 0.65 ), ring, light ), 1 ) );
+
+										} );
+
+									} );
+
+								} );
+
+							} );
+
+						} );
+
+					} );
+
+					return result;
+
+				} );
+
+				// the radiance of the atlas over the lower left quarter of the screen, a texel at its aspect
+
+				const showAtlas = uniform( false, 'bool' );
+				const atlasOverlay = Fn( ( [ color ] ) => {
+
+					const result = color.toVar();
+
+					If( showAtlas.and( screenUV.x.lessThan( 0.5 ) ).and( screenUV.y.greaterThan( 0.5 ) ), () => {
+
+						const scale = screenSize.div( vec2( ATLAS, height ) ).toVar();
+						const offset = vec2( screenUV.x, screenUV.y.oneMinus() ).mul( 2 ).mul( screenSize ).div( scale.x.min( scale.y ) ).toVar();
+						const coordinate = vec2( offset.x, float( height ).sub( offset.y ) ).toVar();
+
+						If( coordinate.x.lessThan( ATLAS ).and( coordinate.y.greaterThanEqual( 0 ) ), () => {
+
+							result.assign( vec4( radianceRead.element( texelOf( coordinate ) ).rgb, 1 ) );
+
+						} );
+
+					} );
+
+					return result;
+
+				} );
+
+				const pipeline = renderPipeline = new THREE.RenderPipeline( renderer );
+				pipeline.outputNode = atlasOverlay( probeOverlay( outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty ) ) );
+
+				const dispose = () => {
+
+					for ( const resource of [ pipeline, prePass, beauty, downsample, accumulated, upsample, aoNode,
+						gatherTarget, gatherMaterial, lookupMaterial, geometry, bvh, ...updateCards, traceProbes,
+						surfaceAttribute, lightAttribute, radianceAttribute, stagedAttribute, probeAttribute, clearDetailCount, detailCounter ] ) resource.dispose();
+
+				};
+
+				return { charts, texels, lightRead, radianceRead, dispose };
+
+			}
+
+			function setView() {
+
+				viewIndex.value = views.indexOf( params.view );
+				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				renderer.toneMapping = params.view === 'Cards' || params.view === 'Cache History' ? THREE.NoToneMapping : THREE.NeutralToneMapping;
+
+			}
+
+			function updateSun() {
+
+				// the azimuth turns from +x towards +z, the altitude rises from the horizon
+
+				const azimuth = THREE.MathUtils.degToRad( params.azimuth ), altitude = THREE.MathUtils.degToRad( params.altitude );
+
+				sunDirection.set( Math.cos( altitude ) * Math.cos( azimuth ), Math.sin( altitude ), Math.cos( altitude ) * Math.sin( azimuth ) );
+
+				// a low sun is warmer and fades out at the horizon
+
+				sun.color.lerpColors( horizonColor, sunColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
+				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
+				sunIrradiance.value.copy( sun.color ).multiplyScalar( fixtureScene ? 0 : sun.intensity );
+				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
+
+				// Each interleaved texel sees the new sun revision on its next update.
+
+				if ( sky.sunPosition.value.equals( sunDirection ) === false ) lightRevision.value ++;
+
+				sky.sunPosition.value.copy( sunDirection );
+
+				// capture the environment again when the sun moved by more than half a degree
+
+				if ( sunDirection.angleTo( environmentSunDirection ) > 0.0087 ) {
+
+					environmentSunDirection.copy( sunDirection );
+					cubeCamera.update( renderer, scene );
+
+				}
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate( timestamp ) {
+
+				timer.update( timestamp );
+				controls.update( timer.getDelta() );
+
+				updateSun();
+
+				renderer.toneMappingExposure = params.exposure;
+
+				if ( emitter !== undefined ) {
+
+					emitter.visible = params.emitter;
+					emitter.position.z = params.emitterOffset;
+
+				}
+
+				if ( atlasSampleSharing.value !== params.atlasSampleSharing ) {
+
+					atlasSampleSharing.value = params.atlasSampleSharing;
+					lightRevision.value ++;
+
+				}
+
+				updateCards();
+				simulate();
+				giReference.update( params.emitter ? params.emitterOffset : '' );
+
+			}
+
+		</script>
+	</body>
+</html>

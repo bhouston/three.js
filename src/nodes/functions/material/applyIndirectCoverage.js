@@ -13,12 +13,14 @@ export const applyIndirectCoverage = ( value, source ) => source !== null ? valu
  * @param {NodeBuilder} builder - The current node builder.
  * @return {?Node<vec4>} The indirect diffuse source, or `null` for none.
  */
-export const getIndirectDiffuseNode = ( { context, material } ) => context.indirectDiffuse && material.transparent !== true ? context.indirectDiffuse.toVar() : null;
+export const getIndirectDiffuseNode = ( { context, material } ) => {
 
-/**
- * Returns the indirect specular source of the context, see `builtinIndirectSpecularContext()`. Materials with `transparent` enabled are skipped.
- *
- * @param {NodeBuilder} builder - The current node builder.
- * @return {?Node<vec4>} The indirect specular source, or `null` for none.
- */
-export const getIndirectSpecularNode = ( { context, material } ) => context.indirectSpecular && material.transparent !== true ? context.indirectSpecular.toVar() : null;
+	// the sources of `builtinIndirectContext()`, resolved by `IndirectLightingNode`
+
+	if ( context.resolvedIndirectDiffuse ) return context.resolvedIndirectDiffuse;
+
+	const source = context.indirectDiffuse;
+
+	return source && source.isNode === true && material.transparent !== true ? source.toVar() : null;
+
+};

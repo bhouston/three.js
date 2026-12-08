@@ -300,6 +300,30 @@ export function builtinIndirectSpecularContext( specularNode, node = null ) {
 }
 
 /**
+ * TSL function for defining the sources of indirect light of the materials of a given node,
+ * e.g. of a pass. The sources are asked in order, in front of the environment and of what
+ * the lights reflect.
+ *
+ * @tsl
+ * @function
+ * @param {Object} sources - The source lists.
+ * @param {Array<IndirectLightSource>} [sources.specular] - The indirect specular sources, in order.
+ * @param {Array<IndirectLightSource>} [sources.diffuse] - The indirect diffuse sources, in order.
+ * @param {Node} [node=null] - The node whose context should be modified.
+ * @returns {ContextNode}
+ */
+export function builtinIndirectContext( { specular, diffuse }, node = null ) {
+
+	const value = {};
+
+	if ( specular !== undefined ) value.indirectSpecular = specular;
+	if ( diffuse !== undefined ) value.indirectDiffuse = diffuse;
+
+	return context( node, value );
+
+}
+
+/**
  * TSL function for defining a label context value for a given node.
  *
  * @tsl
@@ -323,5 +347,6 @@ addMethodChaining( 'uniformFlow', uniformFlow );
 addMethodChaining( 'setName', setName );
 addMethodChaining( 'builtinShadowContext', ( node, shadowNode, light ) => builtinShadowContext( shadowNode, light, node ) );
 addMethodChaining( 'builtinAOContext', ( node, aoValue ) => builtinAOContext( aoValue, node ) );
+addMethodChaining( 'builtinIndirectContext', ( node, sources ) => builtinIndirectContext( sources, node ) );
 addMethodChaining( 'builtinIndirectDiffuseContext', ( node, diffuseValue ) => builtinIndirectDiffuseContext( diffuseValue, node ) );
 addMethodChaining( 'builtinIndirectSpecularContext', ( node, specularValue ) => builtinIndirectSpecularContext( specularValue, node ) );

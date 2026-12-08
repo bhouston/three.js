@@ -1,0 +1,362 @@
+{
+	"asset": {
+		"version": "2.0",
+		"generator": "three.js generateGIScenes.js"
+	},
+	"scene": 0,
+	"scenes": [
+		{
+			"nodes": [
+				0,
+				1,
+				2,
+				3,
+				4,
+				5,
+				6,
+				7,
+				8
+			],
+			"extras": {
+				"camera": {
+					"eye": [
+						0,
+						1.65,
+						5.8
+					],
+					"target": [
+						0,
+						1.55,
+						-1
+					],
+					"fov": 50
+				}
+			}
+		}
+	],
+	"nodes": [
+		{
+			"name": "Floor",
+			"mesh": 0,
+			"translation": [
+				0,
+				-0.1,
+				-0.5
+			],
+			"scale": [
+				5,
+				0.2,
+				5
+			]
+		},
+		{
+			"name": "Ceiling",
+			"mesh": 0,
+			"translation": [
+				0,
+				3.3,
+				-0.5
+			],
+			"scale": [
+				5,
+				0.19999999999999973,
+				5
+			]
+		},
+		{
+			"name": "Back wall",
+			"mesh": 0,
+			"translation": [
+				0,
+				1.6,
+				-3.1
+			],
+			"scale": [
+				5,
+				3.2,
+				0.20000000000000018
+			]
+		},
+		{
+			"name": "Red wall",
+			"mesh": 1,
+			"translation": [
+				-2.575,
+				1.6,
+				-0.5
+			],
+			"scale": [
+				0.1499999999999999,
+				3.2,
+				5
+			]
+		},
+		{
+			"name": "Green wall",
+			"mesh": 2,
+			"translation": [
+				2.575,
+				1.6,
+				-0.5
+			],
+			"scale": [
+				0.1499999999999999,
+				3.2,
+				5
+			]
+		},
+		{
+			"name": "Tall block",
+			"mesh": 0,
+			"translation": [
+				-0.7000000000000001,
+				0.775,
+				-1.475
+			],
+			"scale": [
+				1.2,
+				1.55,
+				1.25
+			]
+		},
+		{
+			"name": "Low block",
+			"mesh": 0,
+			"translation": [
+				1.15,
+				0.36,
+				-0.44999999999999996
+			],
+			"scale": [
+				1.2,
+				0.72,
+				1.4
+			]
+		},
+		{
+			"name": "Ceiling emitter",
+			"mesh": 3,
+			"translation": [
+				0,
+				3.135,
+				-0.8
+			],
+			"scale": [
+				1.36,
+				0.0900000000000003,
+				1.1
+			]
+		},
+		{
+			"name": "Start view",
+			"camera": 0,
+			"translation": [
+				0,
+				1.65,
+				5.8
+			],
+			"rotation": [
+				-0.00735234494639166,
+				0,
+				0,
+				0.9999729711466152
+			]
+		}
+	],
+	"meshes": [
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 0
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 1
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 2
+				}
+			]
+		},
+		{
+			"primitives": [
+				{
+					"attributes": {
+						"POSITION": 0,
+						"NORMAL": 1,
+						"TEXCOORD_0": 2
+					},
+					"indices": 3,
+					"material": 3
+				}
+			]
+		}
+	],
+	"materials": [
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.66,
+					0.66,
+					0.66,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.76,
+					0.055,
+					0.035,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0.06,
+					0.57,
+					0.15,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			}
+		},
+		{
+			"pbrMetallicRoughness": {
+				"baseColorFactor": [
+					0,
+					0,
+					0,
+					1
+				],
+				"metallicFactor": 0,
+				"roughnessFactor": 1
+			},
+			"emissiveFactor": [
+				1,
+				0.925,
+				0.8375
+			],
+			"extensions": {
+				"KHR_materials_emissive_strength": {
+					"emissiveStrength": 8
+				}
+			}
+		}
+	],
+	"cameras": [
+		{
+			"name": "Start view",
+			"type": "perspective",
+			"perspective": {
+				"yfov": 0.8726646259971648,
+				"znear": 0.1,
+				"zfar": 500
+			}
+		}
+	],
+	"buffers": [
+		{
+			"byteLength": 840,
+			"uri": "data:application/octet-stream;base64,AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAPwAAAL8AAAA/AAAAPwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAvwAAAL8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAIA/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AACAPwAAgD8AAAAAAAAAAAAAgD8AAAAAAAACAAEAAgADAAEABAAGAAUABgAHAAUACAAKAAkACgALAAkADAAOAA0ADgAPAA0AEAASABEAEgATABEAFAAWABUAFgAXABUA"
+		}
+	],
+	"bufferViews": [
+		{
+			"buffer": 0,
+			"byteOffset": 0,
+			"byteLength": 288,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 288,
+			"byteLength": 288,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 576,
+			"byteLength": 192,
+			"target": 34962
+		},
+		{
+			"buffer": 0,
+			"byteOffset": 768,
+			"byteLength": 72,
+			"target": 34963
+		}
+	],
+	"accessors": [
+		{
+			"bufferView": 0,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3",
+			"min": [
+				-0.5,
+				-0.5,
+				-0.5
+			],
+			"max": [
+				0.5,
+				0.5,
+				0.5
+			]
+		},
+		{
+			"bufferView": 1,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC3"
+		},
+		{
+			"bufferView": 2,
+			"componentType": 5126,
+			"count": 24,
+			"type": "VEC2"
+		},
+		{
+			"bufferView": 3,
+			"componentType": 5123,
+			"count": 36,
+			"type": "SCALAR"
+		}
+	],
+	"extensionsUsed": [
+		"KHR_materials_emissive_strength"
+	]
+}

@@ -1,5 +1,5 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, CustomBlending, DoubleSide, EquirectangularReflectionMapping, EquirectangularRefractionMapping, FloatType, FrontSide, HalfFloatType, Matrix4, Mesh, NearestFilter, NoBlending, NodeMaterial, OneFactor, OrthographicCamera, QuadMesh, RedFormat, RGFormat, RendererUtils, RenderTarget, Scene, StorageBufferAttribute, Vector2, Vector3, warnOnce } from 'three/webgpu';
-import { Fn, If, Loop, abs, asin, atan, attribute, cos, cross, dFdx, dFdy, dot, float, fract, hash, instanceIndex, int, ivec2, length, luminance, mix, mrt, normalize, normalWorldGeometry, pmremTexture, positionWorld, round, screenCoordinate, select, sin, smoothstep, sqrt, storage, texture, textureLoad, uint, uniform, uv, uvec2, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, abs, asin, atan, attribute, cos, cross, dFdx, dFdy, dot, float, fract, hash, instanceIndex, int, ivec2, length, luminance, mix, mrt, normalize, normalWorldGeometry, orthonormalBasis, pmremTexture, positionWorld, round, screenCoordinate, select, sin, smoothstep, sqrt, storage, texture, textureLoad, uint, uniform, uv, uvec2, vec2, vec3, vec4 } from 'three/tsl';
 import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 // half float sums keep their rounding error small up to this many samples, and their weights are scaled
@@ -1630,26 +1630,6 @@ function createEmitters( emitters ) {
 	}
 
 	return data;
-
-}
-
-/**
- * Returns a tangent and bitangent around a unit vector, see "Building an Orthonormal Basis,
- * Revisited" (Duff et al., 2017).
- *
- * @private
- * @param {Node<vec3>} normal - The unit vector.
- * @return {Array<Node<vec3>>} The tangent and bitangent.
- */
-function orthonormalBasis( normal ) {
-
-	const signZ = select( normal.z.greaterThanEqual( 0 ), float( 1 ), float( - 1 ) );
-	const a = float( - 1 ).div( signZ.add( normal.z ) );
-	const b = normal.x.mul( normal.y ).mul( a );
-	const tangent = vec3( normal.x.mul( normal.x ).mul( a ).mul( signZ ).add( 1 ), b.mul( signZ ), normal.x.mul( signZ ).negate() ).toVar();
-	const bitangent = vec3( b, normal.y.mul( normal.y ).mul( a ).add( signZ ), normal.y.negate() ).toVar();
-
-	return [ tangent, bitangent ];
 
 }
 

@@ -9,6 +9,13 @@
 		<meta property="og:url" content="https://threejs.org/examples/webgpu_pmrem_scene.html">
 		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_pmrem_scene.jpg">
 		<link type="text/css" rel="stylesheet" href="example.css">
+		<style>
+			#labels span, #status { padding: .45rem .7rem; border: 1px solid #ffffff48; border-radius: .35rem; background: #141922ee; color: #fff; }
+			#labels, #status { position: fixed; z-index: 100; pointer-events: none; text-align: center; font: 14px system-ui, sans-serif; }
+			#labels { inset: auto 0 1rem; display: flex; justify-content: space-around; }
+			#status { inset: 50% auto auto 50%; transform: translate( -50%, -50% ); margin: 0; }
+			#labels[hidden], #status[hidden] { display: none; }
+		</style>
 	</head>
 	<body>
 
@@ -20,9 +27,16 @@
 			</div>
 
 			<small>
-				PMREM generated from Scene.
+				Compare PMREM sampling patterns in the Inspector. Drag to orbit and scroll to zoom.
 			</small>
 		</div>
+
+		<div id="labels" hidden>
+			<span>Original · 256</span>
+			<span>Duff · 256</span>
+			<span id="reference-label">Hammersley reference · 4096</span>
+		</div>
+		<p id="status" role="status">Generating PMREM comparisons…</p>
 
 		<script type="importmap">
 			{
@@ -43,10 +57,19 @@
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { PMREMComparisonGenerator } from 'three/addons/lighting/PMREMComparisonGenerator.js';
 
-			let camera, scene, renderer;
+			let camera, scene, renderer, sphere, materials;
+			const compareOnLoad = new URLSearchParams( window.location.search ).has( 'compare' );
+			const parameters = { view: compareOnLoad ? - 1 : 0, referenceSamples: 4096 };
+			const pmremRoughness = uniform( compareOnLoad ? 0.2 : 0.5 );
 
-			init();
+			init().catch( ( error ) => {
+
+				document.getElementById( 'status' ).textContent = error.message;
+				console.error( error );
+
+			} );
 
 			async function init() {
 
@@ -58,19 +81,16 @@
 
 				scene = new THREE.Scene();
 
-				const forceWebGL = false;
-
-				renderer = new THREE.WebGPURenderer( { antialias: true, forceWebGL } );
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
 				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
-				renderer.setAnimationLoop( render );
 				renderer.inspector = new Inspector();
 				container.appendChild( renderer.domElement );
 
 				await renderer.init();
 
 				const controls = new OrbitControls( camera, renderer.domElement );
-				controls.addEventListener( 'change', render ); // use if there is no animation loop
+				controls.addEventListener( 'change', render );
 				controls.minDistance = 2;
 				controls.maxDistance = 10;
 				controls.update();
@@ -106,33 +126,93 @@
 				model.position.y += 1;
 				scene.add( model );
 
-				//while ( scene.children.length > 0 ) scene.remove( scene.children[ 0 ] );
+				const generator = new PMREMComparisonGenerator( renderer );
+				const original = generator.fromScene( scene );
+				const createMaterial = ( target ) => new THREE.MeshBasicNodeMaterial( {
+					colorNode: pmremTexture( target.texture, normalWorld, pmremRoughness )
+				} );
+				materials = [ createMaterial( original ) ];
+				sphere = new THREE.Mesh( new THREE.SphereGeometry( 0.5, 64, 64 ), materials[ 0 ] );
+				scene.add( sphere );
 
-				const sceneRT = new THREE.PMREMGenerator( renderer ).fromScene( scene );
+				const status = document.getElementById( 'status' );
+				const referenceLabel = document.getElementById( 'reference-label' );
+				let reference, renderedSamples;
+				let updating = false;
 
+				async function updateComparison() {
 
-				//
+					if ( parameters.view === 0 || renderedSamples === parameters.referenceSamples ) {
 
-				const pmremRoughness = uniform( .5 );
-				const pmremNode = pmremTexture( sceneRT.texture, normalWorld, pmremRoughness );
+						render();
+						return;
 
-				scene.add( new THREE.Mesh( new THREE.SphereGeometry( .5, 64, 64 ), new THREE.MeshBasicNodeMaterial( { colorNode: pmremNode } ) ) );
+					}
 
-				// gui
+					if ( updating ) return;
+					updating = true;
+					status.hidden = false;
 
-				const gui = renderer.inspector.createParameters( 'Settings' );
-				gui.add( pmremRoughness, 'value', 0, 1, 0.001 ).name( 'roughness' ).onChange( () => render() );
+					try {
 
+						let samples;
+
+						do {
+
+							samples = parameters.referenceSamples;
+							status.textContent = 'Generating Hammersley reference…';
+							await new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+
+							if ( reference === undefined ) {
+
+								materials.push( createMaterial( generator.generateComparison( 256, 0 ) ) );
+								reference = generator.generateComparison( samples, 0.37 );
+								materials.push( createMaterial( reference ) );
+
+							} else {
+
+								generator.generateComparison( samples, 0.37, reference );
+
+							}
+
+							if ( renderer.backend.isWebGPUBackend ) await renderer.backend.device.queue.onSubmittedWorkDone();
+							renderedSamples = samples;
+							referenceLabel.textContent = `Hammersley reference · ${ samples }`;
+							render();
+
+						} while ( parameters.view !== 0 && samples !== parameters.referenceSamples );
+
+						status.hidden = true;
+
+					} catch ( error ) {
+
+						status.textContent = error.message;
+						console.error( error );
+
+					} finally {
+
+						updating = false;
+
+					}
+
+				}
+
+				const gui = renderer.inspector.createParameters( 'PMREM comparison' );
+				gui.add( parameters, 'view', { Compare: - 1, Original: 0, Duff: 1, Reference: 2 } ).name( 'View' ).onChange( updateComparison );
+				gui.add( pmremRoughness, 'value', 0, 1, 0.001 ).name( 'Roughness' ).onChange( render );
+				gui.add( parameters, 'referenceSamples', [ 256, 1024, 4096, 8192, 16384 ] ).name( 'Reference samples' ).onChange( updateComparison );
+
+				status.hidden = true;
 				window.addEventListener( 'resize', onWindowResize );
+				render();
+				updateComparison();
 
 			}
 
 			function onWindowResize() {
 
-				camera.aspect = window.innerWidth / window.innerHeight;
-				camera.updateProjectionMatrix();
-
 				renderer.setSize( window.innerWidth, window.innerHeight );
+				render();
 
 			}
 
@@ -140,7 +220,28 @@
 
 			function render() {
 
-				renderer.render( scene, camera );
+				if ( materials === undefined ) return;
+
+				const view = materials.length === 3 ? parameters.view : 0;
+				const split = view === - 1;
+				const count = split ? materials.length : 1;
+				const width = window.innerWidth;
+				const height = window.innerHeight;
+				renderer.setScissorTest( split );
+				document.getElementById( 'labels' ).hidden = ! split;
+
+				for ( let i = 0; i < count; i ++ ) {
+
+					const x = Math.floor( width * i / count );
+					const paneWidth = Math.floor( width * ( i + 1 ) / count ) - x;
+					camera.aspect = paneWidth / height;
+					camera.updateProjectionMatrix();
+					renderer.setViewport( x, 0, paneWidth, height );
+					renderer.setScissor( x, 0, paneWidth, height );
+					sphere.material = materials[ split ? i : view ];
+					renderer.render( scene, camera );
+
+				}
 
 			}
 

@@ -234,7 +234,7 @@ class LightMapper {
 
 		this._tracer = new RayTracedScene( renderer, scene, { rays } );
 		this._directLights = uniform( false );
-		this._baking = null;
+		this._run = null;
 		this._disposed = false;
 
 		this._createResolve( accumulateMoments );
@@ -315,14 +315,32 @@ class LightMapper {
 
 	/**
 	 * Bakes the light map progressively, a batch of samples at a time, until its noise is below
-	 * `noiseThreshold` or it reaches `maxRaysPerTexel`. Another call continues the bake.
+	 * `noiseThreshold` or it reaches `maxRaysPerTexel`. Another call continues the bake from its samples, and
+	 * stops a running bake, whose promise then rejects with an `AbortError`.
 	 *
 	 * @async
-	 * @return {Promise} Resolves when the bake stops.
+	 * @param {Object} [options] - The options.
+	 * @param {?function({samples: number, noise: number})} [options.onProgress=null] - Called after each batch of samples.
+	 * @param {?AbortSignal} [options.signal=null] - Stops the bake, the promise then rejects with the reason of the signal.
+	 * @return {Promise<{samples: number, noise: number}>} Resolves when the bake stops.
 	 */
-	bake() {
+	async bake( { onProgress = null, signal = null } = {} ) {
 
-		return this._baking ??= this._bake().finally( () => this._baking = null );
+		signal?.throwIfAborted();
+
+		const run = this._run = {};
+
+		try {
+
+			await this._bake( run, onProgress, signal );
+
+		} finally {
+
+			if ( this._run === run ) this._run = null;
+
+		}
+
+		return { samples: this.samples, noise: this.noise };
 
 	}
 
@@ -331,9 +349,12 @@ class LightMapper {
 	 *
 	 * @private
 	 * @async
+	 * @param {Object} run - The token of this bake, replaced by a later bake.
+	 * @param {?function({samples: number, noise: number})} onProgress - Called after each batch of samples.
+	 * @param {?AbortSignal} signal - Stops the bake.
 	 * @return {Promise} Resolves when the bake stops.
 	 */
-	async _bake() {
+	async _bake( run, onProgress, signal ) {
 
 		while ( this._disposed === false ) {
 
@@ -353,7 +374,14 @@ class LightMapper {
 
 			const noise = await this._computeNoise();
 
-			if ( this._disposed === false ) this.noise = noise;
+			// a stopped bake leaves the noise to the bake that replaced it
+
+			if ( signal?.aborted ) throw signal.reason;
+			if ( this._run !== run ) throw new DOMException( 'The bake was superseded by another one.', 'AbortError' );
+			if ( this._disposed ) break;
+
+			this.noise = noise;
+			onProgress?.( { samples: this.samples, noise } );
 
 		}
 

@@ -62,7 +62,7 @@
 			let camera, scene, renderer, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
-			let needsBake = false, baking = false, baked = false, denoised = false, finished = false;
+			let needsBake = false, bakeController = null, baked = false, denoised = false, finished = false;
 
 			const params = {
 				scene: 'Cornell Box',
@@ -342,6 +342,7 @@
 
 				setLightMap( null );
 
+				bakeController?.abort();
 				lightMapper?.dispose();
 				denoiseNode?.dispose();
 
@@ -384,21 +385,41 @@
 
 			async function runBake() {
 
-				const mapper = lightMapper;
-				const samples = mapper.samples;
+				// a running bake stops, this one continues from its samples
 
-				baking = true;
-				await mapper.bake();
+				bakeController?.abort();
+				const controller = bakeController = new AbortController();
+				const samples = lightMapper.samples;
 
-				if ( mapper !== lightMapper ) return;
+				updateStatus();
 
-				baking = false;
+				try {
 
-				if ( mapper.samples === samples && baked ) return;
+					await lightMapper.bake( { signal: controller.signal, onProgress: updateStatus } );
+
+				} catch ( error ) {
+
+					if ( error.name === 'AbortError' ) return;
+					throw error;
+
+				}
+
+				bakeController = null;
+				updateStatus();
+
+				if ( lightMapper.samples === samples && baked ) return;
 
 				baked = true;
 				denoised = false;
 				finished = false;
+
+			}
+
+			function updateStatus() {
+
+				const noiseText = Number.isFinite( lightMapper.noise ) ? `, ${ ( lightMapper.noise * 100 ).toFixed( 1 ) }% noise` : '';
+
+				status.textContent = `${ bakeController !== null ? 'Baking' : 'Baked' }: ${ lightMapper.samples * lightMapper.rays } rays per texel${ noiseText }${ denoised ? ', denoised' : '' }`;
 
 			}
 
@@ -409,7 +430,7 @@
 				lightMapper.noiseThreshold = params.noise;
 				lightMapper.maxRaysPerTexel = params.maxRaysPerTexel;
 
-				if ( ! baking ) runBake();
+				runBake();
 
 			}
 
@@ -477,10 +498,6 @@
 
 				}
 
-				const noiseText = Number.isFinite( lightMapper.noise ) ? `, ${ ( lightMapper.noise * 100 ).toFixed( 1 ) }% noise` : '';
-
-				status.textContent = `${ baking ? 'Baking' : 'Baked' }: ${ lightMapper.samples * lightMapper.rays } rays per texel${ noiseText }${ denoised ? ', denoised' : '' }`;
-
 				// denoise once the bake is done, then stitch and fill the denoised light map in the next frame
 
 				if ( baked && ! finished ) {
@@ -490,6 +507,7 @@
 						denoiseNode.textureNeedsUpdate = true;
 						denoised = true;
 						setLightMap( denoiseNode );
+						updateStatus();
 
 					} else {
 

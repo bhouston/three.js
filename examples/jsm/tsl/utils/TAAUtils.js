@@ -1,7 +1,5 @@
 import { add, float, Fn, If, luminance, max, struct, vec2, vec4, projectionDepth } from 'three/tsl';
 
-import { halton } from '../../math/Halton.js';
-
 /**
  * Clamps the given color to the finite range of the half float history
  * so NaN, negative and infinite values can't enter it.
@@ -127,20 +125,6 @@ export const sampleCurrentDepth = Fn( ( [ depthNode, positionTexel, cameraNearFa
 	return currentDepthStruct( closestDepth, closestPositionTexel, farthestDepth );
 
 } );
-
-/**
- * Computes a sequence of Halton(2, 3) jitter offsets in the range [0, 1].
- *
- * @private
- * @function
- * @param {number} length - The number of offsets.
- * @return {Array<Array<number>>} The jitter offsets.
- */
-export function computeHaltonOffsets( length ) {
-
-	return Array.from( { length }, ( _, index ) => [ halton( index + 1, 2 ), halton( index + 1, 3 ) ] );
-
-}
 
 const currentDepthStruct = struct( {
 	closestDepth: 'float',

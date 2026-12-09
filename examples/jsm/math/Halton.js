@@ -24,4 +24,16 @@ function halton( index, base ) {
 
 }
 
-export { halton };
+/**
+ * Returns the first elements of the Halton(2, 3) sequence, e.g. as sub-pixel jitter offsets.
+ *
+ * @param {number} length - The number of elements.
+ * @return {Array<Array<number>>} The elements, two values in [0, 1) each.
+ */
+function halton23Sequence( length ) {
+
+	return Array.from( { length }, ( _, index ) => [ halton( index + 1, 2 ), halton( index + 1, 3 ) ] );
+
+}
+
+export { halton, halton23Sequence };

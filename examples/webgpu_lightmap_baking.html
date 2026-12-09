@@ -62,7 +62,7 @@
 			let camera, scene, renderer, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
-			let needsBake = false, baked = false, denoised = false, finished = false;
+			let needsBake = false, baking = false, baked = false, denoised = false, finished = false;
 
 			const params = {
 				scene: 'Cornell Box',
@@ -80,18 +80,6 @@
 			// phones have less GPU memory, 4096² takes over 1 GB with the denoiser
 
 			const phone = window.matchMedia( '(pointer: coarse)' ).matches;
-
-			// every sample continues the ray sequences of the texels. The bake is done once the noise of the light
-			// map is below the threshold, after at least this many rays per texel, or at the most rays per texel
-
-			const minRays = 64;
-
-			// four samples of 8 rays per texel at a time, the next ones once the GPU has cast them
-
-			const samplesPerFrame = 4;
-
-			let casting = false, measuring = false;
-			let noise = Infinity, noiseRays = 0, bakedRays = 0;
 
 			init();
 
@@ -368,14 +356,10 @@
 
 				}
 
-				// rays through a BVH of the scene. The light mapper also bakes the variance of each texel, for its noise
-				// and for the denoiser. To denoise, it also bakes the surfaces of the texels as guides
+				// rays through a BVH of the scene until the light map is below the noise threshold. To denoise, it also
+				// bakes the surfaces of the texels as guides
 
-				lightMapper = new LightMapper( renderer, scene, world.atlas.resolution, { variance: true, guides: params.denoise } );
-
-				noise = Infinity;
-				noiseRays = 0;
-				baked = false;
+				lightMapper = new LightMapper( renderer, scene, world.atlas.resolution, { noiseThreshold: params.noise, maxRays: params.maxRays, guides: params.denoise } );
 
 				// the denoiser filters once, when the bake is done. It keeps the coverage of the light map in alpha,
 				// which the seams are stitched and the gutters are filled around
@@ -388,43 +372,33 @@
 					coverage: true
 				} ) : null;
 				if ( denoiseNode !== null ) denoiseNode.autoUpdate = false;
+				baked = false;
 				denoised = false;
-				finished = false;
-				bakedRays = 0;
 
 				setLightMap( lightMapper.getTextureNode() );
+				runBake();
 
 			}
 
-			// the noise is read back from the GPU once it has cast the rays before
+			// a bake that casts more rays is denoised, stitched and filled again
 
-			function measureNoise() {
+			async function runBake() {
 
 				const mapper = lightMapper;
-				const rays = bakedRays;
+				const samples = mapper.samples;
 
-				measuring = true;
+				baking = true;
+				await mapper.bake();
 
-				mapper.computeNoiseAsync().then( ( value ) => {
+				if ( mapper !== lightMapper ) return;
 
-					measuring = false;
+				baking = false;
 
-					if ( mapper === lightMapper ) {
+				if ( mapper.samples === samples && baked ) return;
 
-						noise = value;
-						noiseRays = rays;
-
-					}
-
-				} );
-
-			}
-
-			// the bake stops at the noise threshold or at the most rays
-
-			function isBaked() {
-
-				return bakedRays >= params.maxRays || ( bakedRays >= minRays && noise <= params.noise );
+				baked = true;
+				denoised = false;
+				finished = false;
 
 			}
 
@@ -432,13 +406,10 @@
 
 			function resumeBake() {
 
-				if ( ! baked || isBaked() ) return;
+				lightMapper.noiseThreshold = params.noise;
+				lightMapper.maxRays = params.maxRays;
 
-				baked = false;
-				denoised = false;
-				finished = false;
-
-				setLightMap( lightMapper.getTextureNode() );
+				if ( ! baking ) runBake();
 
 			}
 
@@ -506,30 +477,9 @@
 
 				}
 
-				if ( ! baked ) baked = isBaked();
+				const noiseText = Number.isFinite( lightMapper.noise ) ? `, ${ ( lightMapper.noise * 100 ).toFixed( 1 ) }% noise` : '';
 
-				// queuing more rays would only delay the noise and the finished bake
-
-				if ( ! baked && ! casting ) {
-
-					const samples = Math.min( samplesPerFrame, ( params.maxRays - bakedRays ) / lightMapper.rays );
-
-					lightMapper.update( samples );
-					bakedRays += samples * lightMapper.rays;
-
-					// onSubmittedWorkDone() resolves once the GPU has finished the work submitted so far. It is meant
-					// for throttling like this, not for synchronization, see https://github.com/mrdoob/three.js/issues/32012
-
-					casting = true;
-					renderer.backend.device.queue.onSubmittedWorkDone().then( () => casting = false );
-
-				}
-
-				if ( lightMapper.varianceTexture !== null && ! measuring && noiseRays !== bakedRays ) measureNoise();
-
-				const noiseText = Number.isFinite( noise ) ? `, ${ ( noise * 100 ).toFixed( 1 ) }% noise` : '';
-
-				status.textContent = `${ baked ? 'Baked' : 'Baking' }: ${ bakedRays } rays per texel${ noiseText }${ denoised ? ', denoised' : '' }`;
+				status.textContent = `${ baking ? 'Baking' : 'Baked' }: ${ lightMapper.samples * lightMapper.rays } rays per texel${ noiseText }${ denoised ? ', denoised' : '' }`;
 
 				// denoise once the bake is done, then stitch and fill the denoised light map in the next frame
 

@@ -12,6 +12,11 @@ const HALF_FLOAT_WEIGHT = 1 / 64;
 
 const NOISE_SIZE = 64;
 
+// a bake stops at the noise threshold after this many rays per texel, and casts this many samples per batch
+
+const MIN_RAYS = 64;
+const BATCH_SAMPLES = 4;
+
 // the largest size of the bounce cache, and the number of samples it accumulates once its bounces are solved
 
 const CACHE_SIZE = 512;
@@ -50,7 +55,7 @@ let _rendererState;
  * light-mapped meshes in UV space and casts cosine-distributed rays from each texel through a
  * {@link https://github.com/gkjohnson/three-mesh-bvh three-mesh-bvh} BVH of the scene. A ray that hits a
  * light-mapped surface reads the light leaving it from a small bounce cache, a lower resolution light map
- * that the first `update()` solves iteratively. Emissive surfaces, the sky and the directional, point and
+ * that the bake solves iteratively first. Emissive surfaces, the sky and the directional, point and
  * spot lights are sampled directly with shadow rays.
  *
  * The light-mapped meshes are the visible meshes of the scene with light map UVs in `uv1`, e.g. generated
@@ -59,19 +64,19 @@ let _rendererState;
  *
  * The light map stores linear diffuse irradiance in lux. The direct light of directional, point and spot
  * lights is left to the materials, but their bounces are baked. The light of emissive surfaces is baked, since
- * materials do not light each other, and so is the light of an equirectangular or cube texture in `scene.background` is baked, scaled by `scene.backgroundIntensity`;
+ * materials do not light each other, and so is the light of an equirectangular or cube texture in `scene.background`, scaled by `scene.backgroundIntensity`;
  * background colors are ignored. Only the colors of the materials are used, texture maps are ignored and
  * all surfaces are opaque. Skinned, instanced and batched meshes are ignored.
  *
  * Samples accumulate in float precision with the 'float32-blendable' renderer feature. Without it, they
  * accumulate in half float precision with jittered weights, up to 1024 samples. Atlas charts need at least
  * three texels of padding; the resolve fills two texels around covered surfaces. The alpha of the light map
- * is its coverage, e.g. for {@link SeamStitchGenerator} and {@link GutterFillGenerator}. The `variance` and
- * `guides` options also bake the inputs of a denoiser like {@link DenoiseNode}.
+ * is its coverage, e.g. for {@link SeamStitchGenerator} and {@link GutterFillGenerator}. The variance and,
+ * with the `guides` option, the surface of each texel are the inputs of a denoiser like {@link DenoiseNode}.
  *
  * ```js
- * const lightMapper = new LightMapper( renderer, scene, 1024 );
- * lightMapper.update( 8 );
+ * const lightMapper = new LightMapper( renderer, scene, 1024, { noiseThreshold: 0.04, maxRays: 256 } );
+ * await lightMapper.bake();
  *
  * material.lightMap = lightMapper.texture;
  * ```
@@ -92,10 +97,11 @@ class LightMapper {
 	 * @param {Object} [options] - Bake options.
 	 * @param {number} [options.rays=8] - The number of rays cast per texel and sample.
 	 * @param {number} [options.bounces=8] - The number of bounces solved in the bounce cache.
-	 * @param {boolean} [options.variance=false] - Whether to also estimate the noise of each texel into {@link LightMapper#varianceTexture}. Requires the 'float32-blendable' renderer feature.
+	 * @param {number} [options.noiseThreshold=0.04] - The noise below which the bake stops, see {@link LightMapper#noise}.
+	 * @param {number} [options.maxRays=256] - The most rays per texel that the bake casts.
 	 * @param {boolean} [options.guides=false] - Whether to also rasterize the surface of each texel into {@link LightMapper#positionTexture} and {@link LightMapper#normalTexture}.
 	 */
-	constructor( renderer, scene, size, { rays = 8, bounces = 8, variance = false, guides = false } = {} ) {
+	constructor( renderer, scene, size, { rays = 8, bounces = 8, noiseThreshold = 0.04, maxRays = 256, guides = false } = {} ) {
 
 		/**
 		 * The renderer.
@@ -112,8 +118,7 @@ class LightMapper {
 		this.size = size;
 
 		/**
-		 * The number of rays cast per texel and sample. It can change between samples: they continue the
-		 * same sequences of rays.
+		 * The number of rays cast per texel and sample.
 		 *
 		 * @type {number}
 		 * @default 8
@@ -145,12 +150,39 @@ class LightMapper {
 		 */
 		this.samples = 0;
 
+		/**
+		 * The noise below which the bake stops, after at least 64 rays per texel. It can change between bakes.
+		 *
+		 * @type {number}
+		 * @default 0.04
+		 */
+		this.noiseThreshold = noiseThreshold;
+
+		/**
+		 * The most rays per texel that the bake casts. It can change between bakes.
+		 *
+		 * @type {number}
+		 * @default 256
+		 */
+		this.maxRays = maxRays;
+
+		/**
+		 * The noise of the light map: the root mean square of the standard errors of its texels, relative to their
+		 * mean luminance, measured after each batch of the bake. It halves with four times the rays.
+		 * Needs the 'float32-blendable' renderer feature, else the bake stops at `maxRays`.
+		 *
+		 * @type {number}
+		 * @readonly
+		 * @default Infinity
+		 */
+		this.noise = Infinity;
+
 		// the samples accumulate as sums with their count in alpha, as floats where the renderer can blend them,
 		// else as half floats with uneven weights, see _sampleWeight(). The luminances of the samples and their
 		// squares accumulate in a second float target for the variance
 
 		const floatSums = renderer.hasFeature( 'float32-blendable' );
-		const accumulateMoments = variance && floatSums;
+		const accumulateMoments = floatSums;
 
 		const createAccumulation = ( targetSize ) => {
 
@@ -196,8 +228,8 @@ class LightMapper {
 		this.texture = this._renderTarget.texture;
 
 		/**
-		 * The variance of the mean luminance of each texel, -1 without samples. Only with the `variance`
-		 * option and the 'float32-blendable' renderer feature, else `null`.
+		 * The variance of the mean luminance of each texel, -1 without samples. Only with the
+		 * 'float32-blendable' renderer feature, else `null`.
 		 *
 		 * @type {?Texture}
 		 * @readonly
@@ -265,6 +297,8 @@ class LightMapper {
 		this._raysNode = uniform( rays, 'uint' ).onRenderUpdate( () => this.rays );
 		this._biasNode = uniform( this.bias ).onRenderUpdate( () => this.bias );
 		this._directLights = uniform( false );
+		this._baking = null;
+		this._disposed = false;
 
 		this._createResolve( accumulateMoments );
 		const meshes = this._collect( scene );
@@ -281,7 +315,7 @@ class LightMapper {
 
 	/**
 	 * Returns a texture of the light mapper: `'color'`, the light map, or the inputs of a denoiser like
-	 * {@link DenoiseNode}: `'variance'` with the `variance` option, `'position'` and `'normal'` with
+	 * {@link DenoiseNode}: `'variance'` with the 'float32-blendable' feature, `'position'` and `'normal'` with
 	 * the `guides` option.
 	 *
 	 * @param {('color'|'variance'|'position'|'normal')} [name='color'] - The name of the texture.
@@ -292,7 +326,7 @@ class LightMapper {
 		const map = { color: this.texture, variance: this.varianceTexture, position: this.positionTexture, normal: this.normalTexture }[ name ];
 
 		if ( map === undefined ) throw new Error( `THREE.LightMapper: Unknown texture "${ name }".` );
-		if ( map === null ) throw new Error( `THREE.LightMapper: The "${ name }" texture needs the ${ name === 'variance' ? 'variance' : 'guides' } option.` );
+		if ( map === null ) throw new Error( `THREE.LightMapper: The "${ name }" texture needs ${ name === 'variance' ? 'the \'float32-blendable\' renderer feature' : 'the guides option' }.` );
 
 		return map;
 
@@ -311,11 +345,58 @@ class LightMapper {
 	}
 
 	/**
+	 * Bakes the light map progressively, a batch of samples at a time, until its noise is below
+	 * `noiseThreshold` or it has `maxRays` rays per texel. Another call continues the bake.
+	 *
+	 * @async
+	 * @return {Promise} Resolves when the bake stops.
+	 */
+	bake() {
+
+		return this._baking ??= this._bake().finally( () => this._baking = null );
+
+	}
+
+	/**
+	 * Runs the bake, see {@link LightMapper#bake}.
+	 *
+	 * @private
+	 * @async
+	 * @return {Promise} Resolves when the bake stops.
+	 */
+	async _bake() {
+
+		while ( this._disposed === false ) {
+
+			const rays = this.samples * this.rays;
+
+			if ( rays >= this.maxRays || ( rays >= MIN_RAYS && this.noise <= this.noiseThreshold ) ) break;
+
+			const samples = this.samples;
+
+			this._update( Math.min( BATCH_SAMPLES, Math.ceil( ( this.maxRays - rays ) / this.rays ) ) );
+
+			// half float sums stop taking samples
+
+			if ( this.samples === samples ) break;
+
+			// the noise of the rays cast, the next batch is queued once the GPU has cast them
+
+			const noise = await this._computeNoise();
+
+			if ( this._disposed === false ) this.noise = noise;
+
+		}
+
+	}
+
+	/**
 	 * Accumulates samples into the light map. The first call also solves the bounce cache.
 	 *
-	 * @param {number} [samples=1] - The number of samples to add.
+	 * @private
+	 * @param {number} samples - The number of samples to add.
 	 */
-	update( samples = 1 ) {
+	_update( samples ) {
 
 		const renderer = this.renderer;
 		const first = this.samples;
@@ -380,17 +461,15 @@ class LightMapper {
 	}
 
 	/**
-	 * Measures the noise of the light map: the root mean square of the standard errors of its texels,
-	 * relative to their mean luminance. It halves with four times the samples. Needs the `variance`
-	 * option and the 'float32-blendable' renderer feature.
+	 * Measures the noise of the light map, see {@link LightMapper#noise}. The readback waits for the GPU.
 	 *
+	 * @private
 	 * @async
-	 * @return {Promise<number>} The noise, `Infinity` with less than two samples.
+	 * @return {Promise<number>} The noise, `Infinity` with less than two samples or without variance.
 	 */
-	async computeNoiseAsync() {
+	async _computeNoise() {
 
-		if ( this.samples < 2 ) return Infinity;
-
+		if ( this.samples < 2 || this._noiseTarget === null ) return Infinity;
 		const renderer = this.renderer;
 		const target = this._noiseTarget;
 
@@ -422,6 +501,7 @@ class LightMapper {
 	 */
 	dispose() {
 
+		this._disposed = true;
 		this._accumulation.dispose();
 		this._cacheAccumulation.dispose();
 		this._cache.dispose();

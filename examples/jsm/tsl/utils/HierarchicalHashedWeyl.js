@@ -12,11 +12,12 @@ const hashUint = Fn( ( [ input ] ) => {
 const pixelHash = ( x, y, seed ) => hashUint( x.mul( uint( 0x9e3779b1 ) ).bitXor( y.mul( uint( 0x85ebca77 ) ) ).bitXor( seed ) );
 
 /**
- * Per-dimension temporal steps (0.32 fixed point) of Hierarchical Hashed Weyl (HHW), from the R2 and
+ * Per-dimension temporal steps (0.32 fixed point) of Hierarchical Hashed Weyl (HHW), from the R2, R3 and
  * R4 generalized golden ratio sequences. Each dimension needs its own step so a pixel's samples
- * don't line up over time. Use `R2_STEPS` for two values per pixel and `R4_STEPS` for four.
+ * don't line up over time. Use `R2_STEPS` for two values per pixel, `R3_STEPS` for three and `R4_STEPS` for four.
  */
 export const R2_STEPS = [ 3242174889, 2447445413 ];
+export const R3_STEPS = [ 3518319154, 2882110344, 2360945575 ];
 export const R4_STEPS = [ 3679390609, 3152041523, 2700274805, 2313257605 ];
 
 /**

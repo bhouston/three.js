@@ -1,11 +1,15 @@
 import { BackSide, BufferAttribute, BufferGeometry, CustomBlending, DoubleSide, FloatType, HalfFloatType, Mesh, MeshLambertNodeMaterial, NearestFilter, NoBlending, NodeMaterial, OneFactor, OrthographicCamera, QuadMesh, RedFormat, RGFormat, RendererUtils, RenderTarget, Scene, Vector2, warnOnce } from 'three/webgpu';
-import { Fn, If, Loop, attribute, float, ivec2, lights, luminance, modelViewMatrix, mrt, normalViewGeometry, normalWorldGeometry, output, positionLocal, positionWorld, round, screenCoordinate, texture, textureLoad, uniform, uv, vec2, vec4 } from 'three/tsl';
+import { Fn, If, Loop, attribute, float, ivec2, lights, luminance, modelViewMatrix, mrt, normalViewGeometry, normalWorldGeometry, output, positionLocal, positionWorld, round, screenCoordinate, texture, textureLoad, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 
 // half float sums keep their rounding error small up to this many samples, and their weights are scaled
 // down so a sum of this many samples of an irradiance of up to about 4000 stays below the largest half float
 
 const HALF_FLOAT_SAMPLES = 1024;
 const HALF_FLOAT_WEIGHT = 1 / 64;
+
+// the noise is summed over blocks of texels into a target of at most this size, which is read back
+
+const NOISE_SIZE = 64;
 
 let _rendererState;
 
@@ -255,6 +259,52 @@ class LightMapper {
 		this._quad = new QuadMesh( resolveMaterial );
 		this._quad.name = 'Light Map / Resolve';
 
+		// for the noise, each texel of a small target sums the variance, the luminance and the count of a
+		// block of covered texels
+
+		this._noiseTarget = null;
+		this._noiseQuad = null;
+
+		if ( accumulateMoments ) {
+
+			const block = Math.ceil( size / NOISE_SIZE );
+			const noiseSize = Math.ceil( size / block );
+			const color = this._renderTarget.textures[ 0 ];
+			const variance = this._renderTarget.textures[ 1 ];
+
+			const sumNoise = Fn( () => {
+
+				const origin = ivec2( screenCoordinate.xy ).mul( block );
+				const sum = vec3( 0 ).toVar();
+
+				Loop( { start: 0, end: block, name: 'x' }, { start: 0, end: block, name: 'y' }, ( { x, y } ) => {
+
+					const coord = origin.add( ivec2( x, y ) );
+					const value = textureLoad( variance, coord.min( maxCoord ) ).r;
+
+					// texels of the last blocks can lie outside of the light map
+
+					If( value.greaterThanEqual( 0 ).and( coord.x.lessThan( size ) ).and( coord.y.lessThan( size ) ), () => {
+
+						sum.addAssign( vec3( value, luminance( textureLoad( color, coord ).rgb ), 1 ) );
+
+					} );
+
+				} );
+
+				return vec4( sum, 1 );
+
+			} );
+
+			const noiseMaterial = new NodeMaterial();
+			noiseMaterial.fragmentNode = sumNoise();
+
+			this._noiseTarget = new RenderTarget( noiseSize, noiseSize, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false } );
+			this._noiseQuad = new QuadMesh( noiseMaterial );
+			this._noiseQuad.name = 'Light Map / Noise';
+
+		}
+
 	}
 
 	/**
@@ -383,6 +433,44 @@ class LightMapper {
 	}
 
 	/**
+	 * Measures the noise of the light map: the root mean square of the standard errors of its texels,
+	 * relative to their mean luminance. It halves with four times the samples, so a bake can stop once
+	 * it is below a threshold. Needs the `variance` option and the 'float32-blendable' renderer feature.
+	 *
+	 * @async
+	 * @return {Promise<number>} The noise, `Infinity` with less than two samples.
+	 */
+	async computeNoiseAsync() {
+
+		if ( this.samples < 2 ) return Infinity;
+
+		const renderer = this.renderer;
+		const target = this._noiseTarget;
+
+		_rendererState = RendererUtils.resetRendererState( renderer, _rendererState );
+
+		renderer.setRenderTarget( target );
+		this._noiseQuad.render( renderer );
+
+		RendererUtils.restoreRendererState( renderer, _rendererState );
+
+		const sums = await renderer.readRenderTargetPixelsAsync( target, 0, 0, target.width, target.height );
+
+		let variance = 0, luminance = 0, count = 0;
+
+		for ( let i = 0; i < sums.length; i += 4 ) {
+
+			variance += sums[ i ];
+			luminance += sums[ i + 1 ];
+			count += sums[ i + 2 ];
+
+		}
+
+		return luminance > 0 ? Math.sqrt( variance / count ) / ( luminance / count ) : 0;
+
+	}
+
+	/**
 	 * Returns the weight of a sample. Similar samples added to a half float sum round in the same
 	 * direction, so their weights are spread over the rounding step of the sum, which grows with it,
 	 * and the samples round up and down evenly. The weights are also scaled down, so the sums of
@@ -421,6 +509,13 @@ class LightMapper {
 		this._frontMaterial.dispose();
 		this._backMaterial.dispose();
 		this._quad.material.dispose();
+
+		if ( this._noiseTarget !== null ) {
+
+			this._noiseTarget.dispose();
+			this._noiseQuad.material.dispose();
+
+		}
 
 		if ( this._guides !== null ) {
 

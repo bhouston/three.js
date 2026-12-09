@@ -45,7 +45,6 @@
 			import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 			import { LightMapper } from 'three/addons/lighting/LightMapper.js';
 			import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
-			import { RayTracedRadiosity, rayTracedRadiosityIrradiance } from 'three/addons/lighting/RayTracedRadiosity.js';
 			import { unwrapUVs } from 'three/addons/utils/unwrapUVs.js';
 			import { SeamStitchGenerator } from 'three/addons/utils/SeamStitchGenerator.js';
 			import { GutterFillGenerator } from 'three/addons/utils/GutterFillGenerator.js';
@@ -62,7 +61,7 @@
 
 			let camera, scene, renderer, controls, status;
 			let world, meshes, materials;
-			let radiosity, lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
+			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
 			let needsBake = false, baked = false, denoised = false, finished = false;
 
 			const params = {
@@ -249,7 +248,7 @@
 				root.add( lightPanel );
 
 				return {
-					root, lightMapped: room, background: new THREE.Color( 0x111111 ), cacheSize: 256,
+					root, lightMapped: room, background: new THREE.Color( 0x111111 ),
 					camera: new THREE.Vector3( 0, 2.5, 8 ), target: new THREE.Vector3( 0, 2.5, 0 )
 				};
 
@@ -339,7 +338,7 @@
 				}
 
 				return {
-					root, lightMapped: root, background: sky, cacheSize: 512,
+					root, lightMapped: root, background: sky,
 					camera: new THREE.Vector3( - 5.6, 1.6, 1.5 ), target: new THREE.Vector3( 3, 3.4, - 2.5 )
 				};
 
@@ -357,7 +356,6 @@
 
 				lightMapper?.dispose();
 				denoiseNode?.dispose();
-				radiosity?.dispose();
 
 				// each mesh gets a new geometry with light map UVs, also for another resolution
 
@@ -370,16 +368,10 @@
 
 				}
 
-				// rays through a BVH of the scene, with the bounces cached in a light map of their own
+				// rays through a BVH of the scene. The light mapper also bakes the variance of each texel, for its noise
+				// and for the denoiser. To denoise, it also bakes the surfaces of the texels as guides
 
-				radiosity = new RayTracedRadiosity( { cacheSize: world.cacheSize } );
-				radiosity.update( renderer, scene );
-
-				// the light mapper also bakes the variance of each texel, for its noise and for the denoiser. To
-				// denoise, it also bakes the surfaces of the texels as guides, which take more memory
-
-				lightMapper = new LightMapper( renderer, world.atlas.resolution, rayTracedRadiosityIrradiance( radiosity ), { variance: true, guides: params.denoise } );
-				lightMapper.addObjects( meshes );
+				lightMapper = new LightMapper( renderer, scene, world.atlas.resolution, { variance: true, guides: params.denoise } );
 
 				noise = Infinity;
 				noiseRays = 0;
@@ -520,10 +512,10 @@
 
 				if ( ! baked && ! casting ) {
 
-					const samples = Math.min( samplesPerFrame, ( params.maxRays - bakedRays ) / radiosity.rays );
+					const samples = Math.min( samplesPerFrame, ( params.maxRays - bakedRays ) / lightMapper.rays );
 
 					lightMapper.update( samples );
-					bakedRays += samples * radiosity.rays;
+					bakedRays += samples * lightMapper.rays;
 
 					// onSubmittedWorkDone() resolves once the GPU has finished the work submitted so far. It is meant
 					// for throttling like this, not for synchronization, see https://github.com/mrdoob/three.js/issues/32012

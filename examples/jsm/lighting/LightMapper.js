@@ -45,7 +45,7 @@ let _rendererState;
  * with the `guides` option, the surface of each texel are the inputs of a denoiser like {@link DenoiseNode}.
  *
  * ```js
- * const lightMapper = new LightMapper( renderer, scene, 1024, { noiseThreshold: 0.04, maxRays: 256 } );
+ * const lightMapper = new LightMapper( renderer, scene, 1024, { noiseThreshold: 0.04, maxRays: 512 } );
  * await lightMapper.bake();
  *
  * material.lightMap = lightMapper.texture;
@@ -68,10 +68,10 @@ class LightMapper {
 	 * @param {number} [options.rays=8] - The number of rays cast per texel and sample.
 	 * @param {number} [options.bounces=8] - The number of bounces solved in the bounce cache.
 	 * @param {number} [options.noiseThreshold=0.04] - The noise below which the bake stops, see {@link LightMapper#noise}.
-	 * @param {number} [options.maxRays=256] - The most rays per texel that the bake casts.
+	 * @param {number} [options.maxRays=512] - The most rays per texel that the bake casts.
 	 * @param {boolean} [options.guides=false] - Whether to also rasterize the surface of each texel into {@link LightMapper#positionTexture} and {@link LightMapper#normalTexture}.
 	 */
-	constructor( renderer, scene, size, { rays = 8, bounces = 8, noiseThreshold = 0.04, maxRays = 256, guides = false } = {} ) {
+	constructor( renderer, scene, size, { rays = 8, bounces = 8, noiseThreshold = 0.04, maxRays = 512, guides = false } = {} ) {
 
 		/**
 		 * The renderer.
@@ -116,7 +116,7 @@ class LightMapper {
 		 * The most rays per texel that the bake casts. It can change between bakes.
 		 *
 		 * @type {number}
-		 * @default 256
+		 * @default 512
 		 */
 		this.maxRays = maxRays;
 

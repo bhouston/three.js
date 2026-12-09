@@ -1,5 +1,7 @@
 import { add, float, Fn, If, luminance, max, struct, vec2, vec4, projectionDepth } from 'three/tsl';
 
+import { halton } from '../../math/Halton.js';
+
 /**
  * Clamps the given color to the finite range of the half float history
  * so NaN, negative and infinite values can't enter it.
@@ -145,19 +147,3 @@ const currentDepthStruct = struct( {
 	closestPositionTexel: 'vec2',
 	farthestDepth: 'float'
 } );
-
-function halton( index, base ) {
-
-	let fraction = 1;
-	let result = 0;
-	while ( index > 0 ) {
-
-		fraction /= base;
-		result += fraction * ( index % base );
-		index = Math.floor( index / base );
-
-	}
-
-	return result;
-
-}

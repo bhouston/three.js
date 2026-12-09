@@ -45,7 +45,7 @@ let _rendererState;
  * with the `guides` option, the surface of each texel are the inputs of a denoiser like {@link DenoiseNode}.
  *
  * ```js
- * const lightMapper = new LightMapper( renderer, scene, 1024, { noiseThreshold: 0.04, maxRays: 512 } );
+ * const lightMapper = new LightMapper( renderer, scene, 1024, { noiseThreshold: 0.04, maxRaysPerTexel: 512 } );
  * await lightMapper.bake();
  *
  * material.lightMap = lightMapper.texture;
@@ -68,10 +68,10 @@ class LightMapper {
 	 * @param {number} [options.rays=8] - The number of rays cast per texel and sample.
 	 * @param {number} [options.bounces=8] - The number of bounces solved in the bounce cache.
 	 * @param {number} [options.noiseThreshold=0.04] - The noise below which the bake stops, see {@link LightMapper#noise}.
-	 * @param {number} [options.maxRays=512] - The most rays per texel that the bake casts.
+	 * @param {number} [options.maxRaysPerTexel=512] - The most rays per texel that the bake casts.
 	 * @param {boolean} [options.guides=false] - Whether to also rasterize the surface of each texel into {@link LightMapper#positionTexture} and {@link LightMapper#normalTexture}.
 	 */
-	constructor( renderer, scene, size, { rays = 8, bounces = 8, noiseThreshold = 0.04, maxRays = 512, guides = false } = {} ) {
+	constructor( renderer, scene, size, { rays = 8, bounces = 8, noiseThreshold = 0.04, maxRaysPerTexel = 512, guides = false } = {} ) {
 
 		/**
 		 * The renderer.
@@ -118,12 +118,12 @@ class LightMapper {
 		 * @type {number}
 		 * @default 512
 		 */
-		this.maxRays = maxRays;
+		this.maxRaysPerTexel = maxRaysPerTexel;
 
 		/**
 		 * The noise of the light map: the root mean square of the standard errors of its texels, relative to their
 		 * mean luminance, measured after each batch of the bake. It halves with four times the rays.
-		 * Needs the 'float32-blendable' renderer feature, else the bake stops at `maxRays`.
+		 * Needs the 'float32-blendable' renderer feature, else the bake stops at `maxRaysPerTexel`.
 		 *
 		 * @type {number}
 		 * @readonly
@@ -315,7 +315,7 @@ class LightMapper {
 
 	/**
 	 * Bakes the light map progressively, a batch of samples at a time, until its noise is below
-	 * `noiseThreshold` or it has `maxRays` rays per texel. Another call continues the bake.
+	 * `noiseThreshold` or it reaches `maxRaysPerTexel`. Another call continues the bake.
 	 *
 	 * @async
 	 * @return {Promise} Resolves when the bake stops.
@@ -339,11 +339,11 @@ class LightMapper {
 
 			const rays = this.samples * this.rays;
 
-			if ( rays >= this.maxRays || ( rays >= MIN_RAYS && this.noise <= this.noiseThreshold ) ) break;
+			if ( rays >= this.maxRaysPerTexel || ( rays >= MIN_RAYS && this.noise <= this.noiseThreshold ) ) break;
 
 			const samples = this.samples;
 
-			this._update( Math.min( BATCH_SAMPLES, Math.ceil( ( this.maxRays - rays ) / this.rays ) ) );
+			this._update( Math.min( BATCH_SAMPLES, Math.ceil( ( this.maxRaysPerTexel - rays ) / this.rays ) ) );
 
 			// half float sums stop taking samples
 

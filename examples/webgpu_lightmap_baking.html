@@ -68,7 +68,7 @@
 				scene: 'Cornell Box',
 				resolution: 1024,
 				noise: 0.04,
-				maxRays: 512,
+				maxRaysPerTexel: 512,
 				denoise: true,
 				stitchSeams: true,
 				fillGutters: true
@@ -116,7 +116,7 @@
 				gui.add( params, 'scene', Object.keys( scenes ) ).name( 'Scene' ).onChange( setScene );
 				gui.add( params, 'resolution', phone ? [ 256, 1024, 2048 ] : [ 256, 1024, 2048, 4096 ] ).name( 'Light Map Resolution' ).onChange( requestBake );
 				gui.add( params, 'noise', 0.005, 0.1 ).name( 'Noise Threshold' ).onChange( resumeBake );
-				gui.add( params, 'maxRays', [ 256, 512, 1024, 2048, 4096, 8192 ] ).name( 'Max Rays' ).onChange( resumeBake );
+				gui.add( params, 'maxRaysPerTexel', [ 256, 512, 1024, 2048, 4096, 8192 ] ).name( 'Max Rays Per Texel' ).onChange( resumeBake );
 				gui.add( params, 'denoise' ).name( 'Denoise' ).onChange( requestBake );
 				gui.add( params, 'stitchSeams' ).name( 'Stitch Seams' ).onChange( finishLightMap );
 				gui.add( params, 'fillGutters' ).name( 'Fill Gutters' ).onChange( finishLightMap );
@@ -359,7 +359,7 @@
 				// rays through a BVH of the scene until the light map is below the noise threshold. To denoise, it also
 				// bakes the surfaces of the texels as guides
 
-				lightMapper = new LightMapper( renderer, scene, world.atlas.resolution, { noiseThreshold: params.noise, maxRays: params.maxRays, guides: params.denoise } );
+				lightMapper = new LightMapper( renderer, scene, world.atlas.resolution, { noiseThreshold: params.noise, maxRaysPerTexel: params.maxRaysPerTexel, guides: params.denoise } );
 
 				// the denoiser filters once, when the bake is done. It keeps the coverage of the light map in alpha,
 				// which the seams are stitched and the gutters are filled around
@@ -407,7 +407,7 @@
 			function resumeBake() {
 
 				lightMapper.noiseThreshold = params.noise;
-				lightMapper.maxRays = params.maxRays;
+				lightMapper.maxRaysPerTexel = params.maxRaysPerTexel;
 
 				if ( ! baking ) runBake();
 

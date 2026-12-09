@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="icon" href="data:,">
+	<title>PMREM GGX reference</title>
+	<style>
+		:root { color-scheme: dark; font: 16px/1.55 system-ui, sans-serif; background: #141821; color: #e8edf6; }
+		body { margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); max-width: 65rem; }
+		h1 { line-height: 1.1; margin: 0 0 .6rem; font-size: clamp(1.9rem, 4vw, 3rem); }
+		p { color: #b9c5d9; max-width: 72ch; }
+		.controls { padding: 1rem 1.25rem; border: 1px solid #354259; border-radius: .7rem; background: #1b2331; }
+		input { width: min(100%, 30rem); display: block; accent-color: #8ec1ff; }
+		output { color: #aacfff; font-variant-numeric: tabular-nums; }
+		.table { overflow-x: auto; }
+		table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; text-align: left; }
+		th, td { padding: .75rem; border-bottom: 1px solid #354259; }
+		thead { color: #aacfff; }
+		td { white-space: nowrap; }
+	</style>
+</head>
+<body>
+	<main>
+		<h1>PMREM GGX reference</h1>
+		<p>Compare the original cross-product frame and Duff’s frame against the same reference for a directional ramp and an eight-degree bright cap.</p>
+		<div class="controls">
+			<label for="roughness">Roughness <output id="value" for="roughness">0.20</output></label>
+			<input id="roughness" type="range" min="0" max="1" step="0.01" value="0.2">
+		</div>
+		<h2>Linear radiance error</h2>
+		<div class="table">
+			<table aria-label="Errors against the reference">
+				<thead><tr><th scope="col">Environment</th><th scope="col">Cross RMS / peak</th><th scope="col">Duff RMS / peak</th><th scope="col">Reference RMS / peak change</th><th scope="col">Edge peak cross / Duff / reference</th></tr></thead>
+				<tbody id="results"></tbody>
+			</table>
+		</div>
+		<p id="status" role="status"></p>
+		<p>Each frame uses 256 Hammersley samples across 512 output directions. The reference integrates azimuth analytically and compares 32,768 radial importance samples with 8,192 to show convergence. Edge peaks are measured separately near the poles and equator.</p>
+		<p>This compares the continuous GGX kernel with CPU sampling. Cubemap discretization, source mip filtering, and rough-mip integration are outside its scope.</p>
+	</main>
+	<script type="module">
+		import { comparePMREM } from './comparePMREM.js';
+
+		const roughness = document.getElementById( 'roughness' );
+		const value = document.getElementById( 'value' );
+		const results = document.getElementById( 'results' );
+		const status = document.getElementById( 'status' );
+		let update;
+
+		function render() {
+
+			value.textContent = Number( roughness.value ).toFixed( 2 );
+			cancelAnimationFrame( update );
+			update = requestAnimationFrame( () => {
+
+				const rows = comparePMREM( Number( roughness.value ) ).map( ( measurements ) => {
+
+					const row = document.createElement( 'tr' );
+					const header = document.createElement( 'th' );
+					header.scope = 'row';
+					header.textContent = measurements.environment;
+					row.append( header );
+
+					for ( const [ name, value ] of Object.entries( measurements ) ) {
+
+						if ( name !== 'roughness' && name !== 'environment' ) row.insertCell().textContent = value;
+
+					}
+
+					return row;
+
+				} );
+				results.replaceChildren( ...rows );
+				status.textContent = `Comparison updated for roughness ${ value.textContent }.`;
+
+			} );
+
+		}
+
+		roughness.addEventListener( 'input', render );
+		render();
+	</script>
+</body>
+</html>

@@ -3,7 +3,6 @@
 // on continuous environments. Source mip filtering, cubemap discretization and
 // the separate rough-mip integration are outside this comparison.
 
-import assert from 'node:assert/strict';
 import { Vector3 } from '../src/math/Vector3.js';
 
 const samples = 256;
@@ -131,12 +130,6 @@ function makeReference( roughness, count ) {
 
 }
 
-// At roughness 1, the distribution before N·L weighting is uniform on the
-// hemisphere. The cosine-weighted ramp and centered cap have closed forms.
-const [ centeredRamp, centeredCap ] = makeReference( 1, referenceSamples )( 1 );
-assert.ok( Math.abs( centeredRamp - 5 / 6 ) < 1e-8 );
-assert.ok( Math.abs( centeredCap - ( 1 - capThreshold ** 2 ) ) < 2 / referenceSamples );
-
 const normals = [];
 const goldenAngle = Math.PI * ( 3 - Math.sqrt( 5 ) );
 
@@ -159,9 +152,9 @@ const edgeNormals = [
 	capEdge.clone().setZ( - 1e-6 ).normalize(), capEdge.clone().setZ( 1e-6 ).normalize()
 ];
 
-const rows = [];
+export function comparePMREM( roughness ) {
 
-for ( const roughness of roughnesses ) {
+	const rows = [];
 
 	const directions = makeHammersleySamples( roughness );
 	const reference = makeReference( roughness, referenceSamples );
@@ -197,10 +190,25 @@ for ( const roughness of roughnesses ) {
 
 	}
 
+	return rows;
+
 }
 
-console.log( `GGX comparison with ${ samples } Hammersley samples per estimate and ${ directionCount } output directions.` );
-console.log( `Reference uses exact azimuth averages and ${ referenceSamples } radial samples. Its change is measured against ${ referenceSamples / 4 } radial samples.` );
-console.log( 'Errors are in linear radiance on [0, 1]. The environments are a directional ramp and an eight-degree bright cap.' );
-console.log( 'Edge peaks are measured separately near the poles and equator, where the basis choices switch.' );
-console.table( rows );
+if ( typeof window === 'undefined' ) {
+
+	// At roughness 1, the distribution before N·L weighting is uniform on the
+	// hemisphere. The cosine-weighted ramp and centered cap have closed forms.
+	const [ centeredRamp, centeredCap ] = makeReference( 1, referenceSamples )( 1 );
+	if ( Math.abs( centeredRamp - 5 / 6 ) >= 1e-8 || Math.abs( centeredCap - ( 1 - capThreshold ** 2 ) ) >= 2 / referenceSamples ) {
+
+		throw new Error( 'GGX reference does not match the closed-form checks.' );
+
+	}
+
+	console.log( `GGX comparison with ${ samples } Hammersley samples per estimate and ${ directionCount } output directions.` );
+	console.log( `Reference uses exact azimuth averages and ${ referenceSamples } radial samples. Its change is measured against ${ referenceSamples / 4 } radial samples.` );
+	console.log( 'Errors are in linear radiance on [0, 1]. The environments are a directional ramp and an eight-degree bright cap.' );
+	console.log( 'Edge peaks are measured separately near the poles and equator, where the basis choices switch.' );
+	console.table( roughnesses.flatMap( comparePMREM ) );
+
+}

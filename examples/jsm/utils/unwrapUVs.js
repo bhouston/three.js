@@ -17,6 +17,7 @@ import { potpack } from '../libs/potpack.module.js';
  * @param {string} [options.mode='lightmap'] - 'lightmap' or 'normal'. Normal tries LSCM.
  * @param {number} [options.resolution=1024] - Square atlas size in pixels, integer >= 4.
  * @param {number} [options.padding=4] - Nonnegative gutter in pixels; 2 * padding + 1 must be less than resolution.
+ * @param {number} [options.maxStretch] - Maximum ratio of principal stretches, finite and >= 1 (default 1.5 in lightmap mode, 2 in normal mode).
  * @param {number} [options.texelsPerUnit=0] - Common world density; zero fits the atlas. Must be nonnegative.
  * @param {boolean} [options.respectUVSeams] - Cut discontinuities in existing uv (normal default).
  * @param {boolean} [options.useInputUVs=false] - Preserve valid authored UV charts before trying LSCM.
@@ -34,7 +35,8 @@ function unwrapUVs( root, options = {} ) {
 		useInputUVs: false,
 		...options, maxAreaRatio: 2
 	};
-	settings.maxStretch = settings.mode === 'normal' ? 2 : 1.5;
+	settings.maxStretch ??= settings.mode === 'normal' ? 2 : 1.5;
+	if ( ! Number.isFinite( settings.maxStretch ) || settings.maxStretch < 1 ) throw new RangeError( 'THREE.unwrapUVs(): maxStretch must be finite and at least 1.' );
 	settings.respectUVSeams ??= settings.mode === 'normal';
 	root.updateWorldMatrix( true, true );
 

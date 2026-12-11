@@ -48,6 +48,8 @@
 			import { LightMapper } from 'three/addons/lighting/LightMapper.js';
 			import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
 			import { getGridIrradiance } from 'three/addons/tsl/lighting/LightProbeGridNode.js';
+			import { ReflectionProbe, ReflectionProbes } from 'three/addons/lighting/ReflectionProbes.js';
+			import { reflectionProbes } from 'three/addons/tsl/lighting/ReflectionProbesNode.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 			import { unwrapUVs } from 'three/addons/utils/unwrapUVs.js';
@@ -67,7 +69,7 @@
 			let camera, scene, renderer, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
-			let sunFolder, lightsFolder, bakeTimeout, schemeController;
+			let sunFolder, lightsFolder, probesFolder, bakeTimeout, schemeController;
 			let bakedNode = null, irradianceMaterial;
 			let islandCanvas, islandTexture, islandView, islandAtlas = null, lightMapView, lightMapViewNode, shownLightMap = null;
 			let needsBake = false, bakeController = null, baked = false, denoised = false, finished = false;
@@ -85,9 +87,11 @@
 				output: 'combined',
 				overlay: 'none',
 				under_cabinet: false,
-				pendants_island: false,
-				pendant_table: false,
-				recessed: false,
+				pendants_island: true,
+				pendant_table: true,
+				recessed: true,
+				diffuseProbes: true,
+				reflectionProbes: true,
 				elevation: 25,
 				azimuth: 100
 			};
@@ -166,6 +170,12 @@
 
 				}
 
+				// the probes of the kitchen light what has no light map and what reflects
+
+				probesFolder = gui.addFolder( 'Probes' );
+				probesFolder.add( params, 'diffuseProbes' ).name( 'Diffuse Probes' ).onChange( updateProbes );
+				probesFolder.add( params, 'reflectionProbes' ).name( 'Reflection Probes' ).onChange( updateProbes );
+
 				// the stitched and the filled light map, resized to the light map. The filled one has mipmaps: without
 				// empty texels around the charts, they show no dark outlines
 
@@ -237,11 +247,13 @@
 
 					schemeController.show();
 					lightsFolder.show();
+					probesFolder.show();
 
 				} else {
 
 					schemeController.hide();
 					lightsFolder.hide();
+					probesFolder.hide();
 
 				}
 
@@ -564,12 +576,27 @@
 				// its north wall. Its materials are MaterialX files bound by name, one set per design scheme and one
 				// common to all of them
 
-				// metal, glass and the details without a light map are lit by the room, rendered from its center once
-				// it is baked
+				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked: in
+				// front of the fridge, between the island and the range, in front of the dishwasher, and above the
+				// island for the rest of the room. All of them project onto the walls of the room
 
-				const probe = new THREE.CubeRenderTarget( 256, { type: THREE.HalfFloatType } );
-				const probeCamera = new THREE.CubeCamera( 0.1, 100, probe );
-				probeCamera.position.set( 2.3, 1.4, - 2 );
+				const roomCenter = new THREE.Vector3( 2.3, 1.375, - 1.36 );
+				const probes = new ReflectionProbes();
+
+				for ( const [ x, y, z, width, height, depth ] of [[ 1.2, 1.4, - 0.5, 2.2, 2.8, 1.6 ], [ 1.2, 1.4, - 1.9, 2.2, 2.8, 1.6 ], [ 2.3, 1.4, - 3, 3, 2.8, 2 ], [ 2.2, 1.6, - 1.5, 12, 6, 12 ]] ) {
+
+					const probe = new ReflectionProbe( width, height, depth );
+					probe.position.set( x, y, z );
+					probe.projectionSize = new THREE.Vector3( 4.6, 2.75, 5.28 );
+					probe.projectionOffset.subVectors( roomCenter, probe.position );
+					probes.add( probe );
+
+				}
+
+				const reflectionIntensity = uniform( 1 );
+				const local = reflectionProbes( probes );
+				const reflections = local.rgb.mul( local.a ).mul( reflectionIntensity );
+				const reflective = new Set();
 
 				// materials.json lists the materials of a folder. The bake only sees what it tells: the average color
 				// tints the bounces and metals bounce no diffuse light. The solids cast shadows with their lit faces, so
@@ -590,7 +617,13 @@
 						material.metalness = metal ? 1 : 0;
 						material.shadowSide = THREE.FrontSide;
 
-						if ( metal || glass ) material.envMap = probe.texture;
+						if ( metal || glass ) {
+
+							material.envNode = reflections;
+							reflective.add( material );
+
+						}
+
 						if ( glass ) material.thickness = 0; // thin panes do not refract
 
 						return [ name, material ];
@@ -637,9 +670,15 @@
 
 					overlay.visible = casters.visible = false;
 					grid.bake( renderer, scene, { cubemapSize: 16, near: 0.05, far: 20 } );
+
+					const count = probes.bakedProbes.length;
+
+					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
 					overlay.visible = casters.visible = true;
 
-					probeCamera.update( renderer, scene );
+					// the materials are built for the number of baked probes
+
+					if ( probes.bakedProbes.length !== count ) for ( const material of reflective ) material.needsUpdate = true;
 
 				}
 
@@ -739,6 +778,7 @@
 						light.position.copy( position );
 						light.castShadow = type !== 'rect';
 						light.shadow.bias = - 0.002;
+						light.shadow.normalBias = 0.03;
 
 						if ( light.isSpotLight ) {
 
@@ -773,6 +813,8 @@
 							set.overlay[ key ] = set.lightMapped[ material ].clone();
 							set.overlay[ key ].lightMapNode = gridIrradiance;
 
+							if ( reflective.has( set.lightMapped[ material ] ) ) reflective.add( set.overlay[ key ] );
+
 							if ( off ) set.overlay[ key ].emissiveNode = null;
 
 						}
@@ -799,7 +841,7 @@
 
 				const kitchen = {
 					root, lightMapped: room, helpers: overlay, casters, background, backgroundIntensity: 0.2, setSun, setScheme, setLights,
-					updateProbe, probeIntensity, sun: { elevation: 30, azimuth: 165 },
+					updateProbe, probeIntensity, reflectionIntensity, sun: { elevation: 30, azimuth: 165 },
 					camera: new THREE.Vector3( 3.42, 1.6, - 0.08 ), target: new THREE.Vector3( 2.8, 1.4, - 1.1 )
 				};
 
@@ -1098,6 +1140,15 @@
 
 			// the scene with its light map, with the direct light of its lights only, or the light map alone
 
+			function updateProbes() {
+
+				if ( world.probeIntensity === undefined ) return;
+
+				world.probeIntensity.value = params.diffuseProbes && params.output !== 'direct' ? 1 : 0;
+				world.reflectionIntensity.value = params.reflectionProbes ? 1 : 0;
+
+			}
+
 			function updateOutput() {
 
 				const irradiance = params.output === 'lightMap';
@@ -1110,7 +1161,7 @@
 
 				if ( world.helpers !== undefined ) world.helpers.visible = ! irradiance;
 				if ( world.casters !== undefined ) world.casters.visible = ! irradiance;
-				if ( world.probeIntensity !== undefined ) world.probeIntensity.value = params.output === 'direct' ? 0 : 1;
+				updateProbes();
 
 				for ( const material of materials ) {
 

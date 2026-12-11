@@ -485,7 +485,7 @@ export default QUnit.module( 'Addons', () => {
 				const result = unwrap( mesh, { texelsPerUnit: 0.0000013182567385564074 } );
 				verify( assert, result );
 				assert.strictEqual( result.warnings.excludedFaces, 4, 'Faces that cannot survive Float32 rounding are excluded' );
-				// Spatial splitting keeps two additional faces together when the atlas is repacked.
+				// Spatial splitting keeps faces 6 and 7 together when the atlas is repacked.
 				assert.deepEqual( result.meshes[ 0 ].faceCharts, new Int32Array( [ 0, 0, - 1, - 1, - 1, - 1, 1, 1 ] ) );
 
 			} );

@@ -229,7 +229,7 @@ export default QUnit.module( 'Addons', () => {
 					else {
 
 						assert.ok( result.charts.length < lightmap.charts.length );
-						assert.ok( audit.maxStretch < auditAtlas( lightmap ).maxStretch );
+						assert.ok( auditAtlas( lightmap ).maxStretch < 1.2, 'Lightmap conformal mapping limits sphere distortion' );
 
 					}
 

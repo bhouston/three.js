@@ -45,6 +45,7 @@
 
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 
 			let camera, scene, renderer, renderPipeline, timer, controls, knot;
 
@@ -53,6 +54,8 @@
 				mode: 'RTSS',
 				angle: 2,
 				radius: 0.2,
+				width: 2,
+				height: 1,
 				pcfRadius: 3,
 				temporalAccumulation: true,
 				animate: true
@@ -61,6 +64,8 @@
 			init();
 
 			function init() {
+
+				THREE.RectAreaLightNode.setLTC( RectAreaLightTexturesLib.init() );
 
 				renderer = new THREE.WebGPURenderer();
 				renderer.setPixelRatio( window.devicePixelRatio );
@@ -108,7 +113,18 @@
 				pointLight.shadow.camera.near = 0.5;
 				pointLight.shadow.bias = - 0.0005;
 
-				const lights = { Directional: directionalLight, Spot: spotLight, Point: pointLight };
+				// a panel facing the scene
+
+				const areaLight = new THREE.RectAreaLight( 0xfff1dd, 100 );
+				areaLight.position.set( 0, 6, 7 );
+				areaLight.lookAt( 0, 1, 0 );
+				areaLight.shadow.camera.near = 0.5;
+				areaLight.shadow.bias = - 0.0002;
+
+				const panel = new THREE.Mesh( new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial( { color: 0xfff1dd, side: THREE.DoubleSide } ) );
+				areaLight.add( panel );
+
+				const lights = { Directional: directionalLight, Spot: spotLight, Point: pointLight, Area: areaLight };
 
 				for ( const light of Object.values( lights ) ) {
 
@@ -219,6 +235,8 @@
 				const folder = gui.addFolder( 'Shadow Filter' );
 				const angleControl = folder.add( params, 'angle', 0.1, 5 ).name( 'Penumbra Angle' ).onChange( updateSize );
 				const radiusControl = folder.add( params, 'radius', 0.02, 1 ).name( 'Light Radius' ).onChange( updateSize );
+				const widthControl = folder.add( params, 'width', 0.1, 6 ).name( 'Light Width' ).onChange( updateSize );
+				const heightControl = folder.add( params, 'height', 0.1, 6 ).name( 'Light Height' ).onChange( updateSize );
 
 				// only the controls of the active filter are shown
 				const filterControls = {
@@ -242,19 +260,23 @@
 					radius.value = params.radius;
 					bulb.scale.setScalar( params.radius );
 
+					areaLight.width = params.width;
+					areaLight.height = params.height;
+					panel.scale.set( params.width, params.height, 1 );
+
 					for ( const light of Object.values( lights ) ) light.shadow.radius = params.pcfRadius;
 
 				}
 
 				function updateMode() {
 
-					const softShadows = params.mode !== 'PCF';
-					const directional = params.light === 'Directional';
+					// the size of an area light also changes its lighting
+					const sizeControls = { Directional: [ angleControl ], Spot: [ radiusControl ], Point: [ radiusControl ], Area: [ widthControl, heightControl ] }[ params.light ];
 
-					for ( const control of [ angleControl, radiusControl, ...Object.values( filterControls ).flat() ] ) control.hide();
+					for ( const control of [ angleControl, radiusControl, widthControl, heightControl, ...Object.values( filterControls ).flat() ] ) control.hide();
 					for ( const control of filterControls[ params.mode ] ) control.show();
 
-					if ( softShadows ) ( directional ? angleControl : radiusControl ).show();
+					if ( params.mode !== 'PCF' || params.light === 'Area' ) for ( const control of sizeControls ) control.show();
 
 					for ( const [ name, light ] of Object.entries( lights ) ) {
 
@@ -263,7 +285,7 @@
 
 					}
 
-					bulb.visible = ! directional;
+					bulb.visible = params.light === 'Spot' || params.light === 'Point';
 					bulb.position.copy( lights[ params.light ].position );
 
 					renderer.shadowMap.type = params.mode === 'RTSS' ? THREE.BasicShadowMap : THREE.PCFShadowMap;

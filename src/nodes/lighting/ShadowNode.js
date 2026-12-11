@@ -255,9 +255,10 @@ class ShadowNode extends ShadowBaseNode {
 	 * @param {DepthTexture} inputs.depthTexture - A reference to the shadow map's texture data.
 	 * @param {Node<vec3>} inputs.shadowCoord - Shadow coordinates which are used to sample from the shadow map.
 	 * @param {LightShadow} inputs.shadow - The light shadow.
+	 * @param {Light} inputs.light - The shadow casting light.
 	 * @return {Node<float>} The result node of the shadow filtering.
 	 */
-	setupShadowFilter( builder, { filterFn, depthTexture, shadowCoord, shadow, depthLayer } ) {
+	setupShadowFilter( builder, { filterFn, depthTexture, shadowCoord, shadow, light, depthLayer } ) {
 
 		const frustumTest = shadowCoord.x.greaterThanEqual( 0 )
 			.and( shadowCoord.x.lessThanEqual( 1 ) )
@@ -265,7 +266,7 @@ class ShadowNode extends ShadowBaseNode {
 			.and( shadowCoord.y.lessThanEqual( 1 ) )
 			.and( shadowCoord.z.lessThanEqual( 1 ) );
 
-		const shadowNode = filterFn( { depthTexture, shadowCoord, shadow, depthLayer } );
+		const shadowNode = filterFn( { depthTexture, shadowCoord, shadow, light, depthLayer } );
 
 		return frustumTest.select( shadowNode, float( 1 ) );
 
@@ -488,7 +489,7 @@ class ShadowNode extends ShadowBaseNode {
 
 		const shadowDepthTexture = ( shadowMapType === VSMShadowMap && shadow.isPointLightShadow !== true ) ? this.vsmShadowMapHorizontal.texture : depthTexture;
 
-		const shadowNode = this.setupShadowFilter( builder, { filterFn, shadowTexture: shadowMap.texture, depthTexture: shadowDepthTexture, shadowCoord, shadow, depthLayer: this.depthLayer } );
+		const shadowNode = this.setupShadowFilter( builder, { filterFn, shadowTexture: shadowMap.texture, depthTexture: shadowDepthTexture, shadowCoord, shadow, light, depthLayer: this.depthLayer } );
 
 		let shadowColor;
 

@@ -3,7 +3,8 @@ import { Fn, If, Loop, abs, cubeTexture, dFdx, dFdy, float, frameId, int, interl
 
 /**
  * Returns a PCSS (Percentage-Closer Soft Shadows) filter: a blocker search estimates the penumbra width,
- * which sizes a PCF disk. Assign it to `light.shadow.filterNode` of a directional, spot or point light.
+ * which sizes a PCF disk. Assign it to `light.shadow.filterNode` of a directional, spot, point or rect area light.
+ * Rect area lights use their own width and height.
  *
  * The sample pattern changes every frame. Use a few samples with TRAA, or more samples for a smoother frame.
  * Only supports the WebGPU backend and a single (non-array) shadow map with `PCFShadowMap` or `BasicShadowMap`.
@@ -163,8 +164,19 @@ export function pcssShadowFilter( { angle = 0.02, radius = 0.1, blockerSamples =
 		const texel = vec2( 1 ).div( mapSize );
 		const maxRadiusUV = texel.mul( maxRadius );
 
+		// extent of the light from its axis: a tangent, a radius or the half size of a rect area light
+		let lightSize = camera.isOrthographicCamera ? angle.tan() : radius;
+
+		if ( shadow.isRectAreaLightShadow ) {
+
+			const light = inputs.light;
+
+			lightSize = uniform( new Vector2() ).setGroup( renderGroup ).onRenderUpdate( ( frame, self ) => self.value.set( light.width, light.height ).multiplyScalar( 0.5 ) );
+
+		}
+
 		// uv radius of the penumbra per unit of depth between blocker and receiver
-		const penumbraScale = depthToUV.mul( camera.isOrthographicCamera ? angle.tan() : radius );
+		const penumbraScale = depthToUV.mul( lightSize );
 
 		const coord = vec3( shadowCoord.xy, toLinear( shadowCoord.z ) ).toVar();
 

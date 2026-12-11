@@ -387,8 +387,25 @@ function parameterize( record, faces, settings, charts ) {
 
 function splitFaces( record, faces, settings, charts ) {
 
-	const half = Math.floor( faces.length / 2 );
-	for ( const subset of [ faces.slice( 0, half ), faces.slice( half ) ] ) {
+	// Bisect along the longest centroid axis so rejected patches split spatially.
+	const centers = faces.map( f => {
+
+		const vertices = record.faces[ f ].vertices;
+		return new Vector3().add( record.points[ vertices[ 0 ] ] ).add( record.points[ vertices[ 1 ] ] ).add( record.points[ vertices[ 2 ] ] ).multiplyScalar( 1 / 3 );
+
+	} );
+	const min = new Vector3( Infinity, Infinity, Infinity ), max = new Vector3( - Infinity, - Infinity, - Infinity );
+	for ( const center of centers ) {
+
+		min.min( center ); max.max( center );
+
+	}
+
+	const extent = max.sub( min );
+	const axis = extent.x >= extent.y && extent.x >= extent.z ? 'x' : extent.y >= extent.z ? 'y' : 'z';
+	const sorted = faces.map( ( face, i ) => ( { face, value: centers[ i ][ axis ] } ) ).sort( ( a, b ) => a.value - b.value ).map( entry => entry.face );
+	const half = Math.floor( sorted.length / 2 );
+	for ( const subset of [ sorted.slice( 0, half ), sorted.slice( half ) ] ) {
 
 		for ( const component of connectedComponents( record, subset ) ) parameterize( record, component, settings, charts );
 

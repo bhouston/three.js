@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { texture, uv, vec4 } from 'three/tsl';
+			import { normalWorld, positionWorld, texture, uniform, uv, vec4 } from 'three/tsl';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -46,6 +46,8 @@
 			import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 			import { MaterialXLoader } from 'three/addons/loaders/MaterialXLoader.js';
 			import { LightMapper } from 'three/addons/lighting/LightMapper.js';
+			import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
+			import { getGridIrradiance } from 'three/addons/tsl/lighting/LightProbeGridNode.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 			import { unwrapUVs } from 'three/addons/utils/unwrapUVs.js';
@@ -616,6 +618,31 @@
 				root.add( room, overlay, casters );
 				root.updateMatrixWorld();
 
+				// a grid of irradiance probes, one every half meter, lights the meshes without a light map. It is not
+				// added to the scene, which would also light the light-mapped room
+
+				const bounds = new THREE.Box3().setFromObject( room );
+				const size = bounds.getSize( new THREE.Vector3() );
+
+				const grid = new LightProbeGrid( size.x, size.y, size.z, Math.ceil( size.x * 2 ), Math.ceil( size.y * 2 ), Math.ceil( size.z * 2 ) );
+				bounds.getCenter( grid.position );
+				grid.updateBoundingBox();
+
+				const probeIntensity = uniform( 1 );
+				const gridIrradiance = getGridIrradiance( grid, uniform( grid.boundingBox.min ), uniform( grid.boundingBox.max ), uniform( grid.resolution ), probeIntensity, positionWorld, normalWorld );
+
+				function updateProbe() {
+
+					// the probes see the light-mapped room without the details they light
+
+					overlay.visible = casters.visible = false;
+					grid.bake( renderer, scene, { cubemapSize: 16, near: 0.05, far: 20 } );
+					overlay.visible = casters.visible = true;
+
+					probeCamera.update( renderer, scene );
+
+				}
+
 				const meshes = [];
 				room.traverse( ( object ) => object.isMesh && meshes.push( object ) );
 
@@ -735,8 +762,8 @@
 
 					for ( const [ mesh, material, isOverlay, group ] of parts ) {
 
-						// without a light map, an overlay takes its ambient light from the capture of the room. The
-						// emitters of a group that is off do not glow
+						// without a light map, an overlay takes its diffuse light from the probe grid. The emitters of a
+						// group that is off do not glow
 
 						const off = group !== undefined && params[ group ] === false;
 						const key = off ? material + ':off' : material;
@@ -744,7 +771,7 @@
 						if ( isOverlay && set.overlay[ key ] === undefined ) {
 
 							set.overlay[ key ] = set.lightMapped[ material ].clone();
-							set.overlay[ key ].envMap = probe.texture;
+							set.overlay[ key ].lightMapNode = gridIrradiance;
 
 							if ( off ) set.overlay[ key ].emissiveNode = null;
 
@@ -772,7 +799,7 @@
 
 				const kitchen = {
 					root, lightMapped: room, helpers: overlay, casters, background, backgroundIntensity: 0.2, setSun, setScheme, setLights,
-					updateProbe: () => probeCamera.update( renderer, scene ), sun: { elevation: 30, azimuth: 165 },
+					updateProbe, probeIntensity, sun: { elevation: 30, azimuth: 165 },
 					camera: new THREE.Vector3( 3.42, 1.6, - 0.08 ), target: new THREE.Vector3( 2.8, 1.4, - 1.1 )
 				};
 
@@ -1033,7 +1060,29 @@
 
 				finished = true;
 
-				world.updateProbe?.();
+				if ( world.updateProbe !== undefined ) {
+
+					// the probes capture the combined lighting
+
+					const output = params.output;
+
+					if ( output !== 'combined' ) {
+
+						params.output = 'combined';
+						updateOutput();
+
+					}
+
+					world.updateProbe();
+
+					if ( output !== 'combined' ) {
+
+						params.output = output;
+						updateOutput();
+
+					}
+
+				}
 
 			}
 
@@ -1061,6 +1110,7 @@
 
 				if ( world.helpers !== undefined ) world.helpers.visible = ! irradiance;
 				if ( world.casters !== undefined ) world.casters.visible = ! irradiance;
+				if ( world.probeIntensity !== undefined ) world.probeIntensity.value = params.output === 'direct' ? 0 : 1;
 
 				for ( const material of materials ) {
 

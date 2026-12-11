@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Satin deep green trim paint, matches the lower cabinets. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_trim_paint">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.03, 0.068, 0.045" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.32" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_trim_paint" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_trim_paint" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_trim_paint" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_trim_paint" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="trim_paint" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_trim_paint" />
+  </surfacematerial>
+
+</materialx>

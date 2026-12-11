@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Flat-woven wool area rug, warm ivory, no pattern. -->
+  <nodegraph name="NG_rug">
+
+    <texcoord name="uv" type="vector2" />
+
+    <!-- warp and weft threads, 4 mm pitch -->
+    <multiply name="uv_warp" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="250, 41.6667" />
+    </multiply>
+    <fractal2d name="warp" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_warp" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="uv_weft" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="41.6667, 250" />
+    </multiply>
+    <fractal2d name="weft" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_weft" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <add name="weave_sum" type="float">
+      <input name="in1" type="float" nodename="warp" />
+      <input name="in2" type="float" nodename="weft" />
+    </add>
+    <multiply name="weave_s" type="float">
+      <input name="in1" type="float" nodename="weave_sum" />
+      <input name="in2" type="float" value="0.5" />
+    </multiply>
+    <add name="weave" type="float">
+      <input name="in1" type="float" nodename="weave_s" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="weave_c" type="float">
+      <input name="in" type="float" nodename="weave" />
+    </clamp>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.549, 0.508, 0.443" />
+      <input name="fg" type="color3" value="0.699, 0.647, 0.563" />
+      <input name="mix" type="float" nodename="weave_c" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.95" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_rug" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_rug" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_rug" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_rug" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="rug" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_rug" />
+  </surfacematerial>
+
+</materialx>

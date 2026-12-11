@@ -1,0 +1,63 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Brushed stainless steel appliance finish. UV 0..1 = 1 m, brushing runs along +U. -->
+  <nodegraph name="NG_stainless">
+
+    <!-- brush streaks: fine lines about 3 mm across (V) that run the length of a panel (U), so they show no pattern along the brushing -->
+    <texcoord name="uv" type="vector2" />
+    <multiply name="uv_brush" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.2, 350" />
+    </multiply>
+    <add name="uv_brush_o" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_brush" />
+      <input name="in2" type="vector2" value="0.37, 0.61" />
+    </add>
+    <fractal2d name="brush" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_brush_o" />
+      <input name="octaves" type="integer" value="3" />
+    </fractal2d>
+    <multiply name="brush_s" type="float">
+      <input name="in1" type="float" nodename="brush" />
+      <input name="in2" type="float" value="0.6" />
+    </multiply>
+    <add name="brush01" type="float">
+      <input name="in1" type="float" nodename="brush_s" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+
+    <!-- colour: neutral steel, slightly lighter and darker along the streaks -->
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.615, 0.610, 0.595" />
+      <input name="fg" type="color3" value="0.645, 0.640, 0.625" />
+      <input name="mix" type="float" nodename="brush01" />
+    </mix>
+
+    <!-- roughness: satin, streaked -->
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.305" />
+      <input name="fg" type="float" value="0.335" />
+      <input name="mix" type="float" nodename="brush01" />
+    </mix>
+
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_stainless" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_stainless" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_stainless" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_stainless" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="stainless" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_stainless" />
+  </surfacematerial>
+
+</materialx>

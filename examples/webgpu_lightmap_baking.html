@@ -37,14 +37,28 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { texture } from 'three/tsl';
+			import { context, mrt, normalView, normalWorld, pass, positionWorld, reflector, sample, screenUV, texture, uniform, uv, vec4, velocity } from 'three/tsl';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { Octree } from 'three/addons/math/Octree.js';
+			import { Capsule } from 'three/addons/math/Capsule.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+			import { MaterialXLoader } from 'three/addons/loaders/MaterialXLoader.js';
 			import { LightMapper } from 'three/addons/lighting/LightMapper.js';
+			import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
+			import { getGridIrradiance } from 'three/addons/tsl/lighting/LightProbeGridNode.js';
+			import { ssao } from 'three/addons/tsl/display/SSAONode.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { rtssShadowFilter } from 'three/addons/tsl/shadows/RTSSShadowFilter.js';
+			import { pcssShadowFilter } from 'three/addons/tsl/shadows/PCSSShadowFilter.js';
+			import { ReflectionProbe, ReflectionProbes } from 'three/addons/lighting/ReflectionProbes.js';
+			import { reflectionProbes } from 'three/addons/tsl/lighting/ReflectionProbesNode.js';
+			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { unwrapUVs } from 'three/addons/utils/unwrapUVs.js';
 			import { SeamStitchGenerator } from 'three/addons/utils/SeamStitchGenerator.js';
 			import { GutterFillGenerator } from 'three/addons/utils/GutterFillGenerator.js';
@@ -59,22 +73,51 @@
 
 			}
 
-			let camera, scene, renderer, controls, status;
+			let camera, scene, renderer, renderPipeline, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
+			let scenePass, plainContext, occludedContext, occluded = false;
+			let sunFolder, lightsFolder, probesFolder, bakeTimeout, schemeController;
+			const lightControllers = {};
+			let bakedNode = null, irradianceMaterial, uvMaterial;
+			let islandCanvas, islandTexture, islandView, islandAtlas = null, lightMapView, lightMapViewNode, shownLightMap = null;
 			let needsBake = false, bakeController = null, baked = false, denoised = false, finished = false;
 
 			const params = {
-				scene: 'Cornell Box',
-				resolution: 1024,
-				noise: 0.04,
-				maxRaysPerTexel: 512,
+				scene: 'Kitchen',
+				scheme: 'Classic',
+				resolution: 2048,
+				padding: 3,
+				noise: 0.05,
+				maxRaysPerTexel: 2048,
 				denoise: true,
-				stitchSeams: true,
-				fillGutters: true
+				stitchSeams: false,
+				fillGutters: true,
+				output: 'combined',
+				resolutionScale: 0.75,
+				restFrames: 0,
+				softShadows: 'rtss',
+				lightRadius: 0.05,
+				sao: true,
+				saoRadius: 0.2,
+				saoIntensity: 1,
+				overlay: 'none',
+				under_cabinet: false,
+				pendants_island: true,
+				pendant_table: true,
+				recessed: true,
+				pendant: true,
+				tv: false,
+				sconces: true,
+				diffuseProbes: true,
+				reflectionProbes: true,
+				planarMirror: false,
+				walk: true,
+				elevation: 25,
+				azimuth: 100
 			};
 
-			const scenes = { 'Cornell Box': createCornellBox, 'Courtyard': loadCourtyard };
+			const scenes = { 'Kitchen': loadKitchen, 'Bathroom': loadBathroom, 'Living Room': loadLiving, 'Cornell Box': createCornellBox, 'Courtyard': loadCourtyard, 'Box Heap': createBoxHeap, 'Sunlit Room': createSunlitRoom };
 			const worlds = {};
 
 			// phones have less GPU memory, 4096² takes over 1 GB with the denoiser
@@ -91,10 +134,16 @@
 
 				// Renderer
 
-				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				// a bake with the sky, lights and emissive surfaces reads nine storage buffers, one more than the default
+
+				const adapter = await navigator.gpu?.requestAdapter();
+				const storageBuffers = Math.min( adapter?.limits.maxStorageBuffersPerShaderStage ?? 8, 10 );
+
+				renderer = new THREE.WebGPURenderer( { requiredLimits: { maxStorageBuffersPerShaderStage: storageBuffers } } );
 				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.shadowMap.enabled = true;
 				renderer.inspector = new Inspector();
 
 				const loadingScreen = new LoadingScreen( renderer );
@@ -104,23 +153,116 @@
 
 				await renderer.init();
 
+				// a depth pre-pass with the velocity, then the scene shades only its visible surfaces against that
+				// depth: invariant positions make both passes rasterize to the same depth. TAAU upscales the result
+
+				const prePass = pass( scene, camera );
+				prePass.name = 'Pre-Pass';
+				prePass.transparent = false;
+				prePass.setMRT( mrt( { output: velocity, normal: normalView } ) );
+				prePass.contextNode = context( { invariant: true } );
+				prePass.setResolutionScale( params.resolutionScale );
+
+				// ambient occlusion at half the resolution of the pre-pass, from the nearest depth of every two by two
+				// texels and its normal. It occludes the indirect light of the materials once the bake is done
+
+				const downsample = depthAwareDownsample( prePass.getTextureNode( 'depth' ), { normal: prePass.getTextureNode( 'normal' ) } );
+				downsample.level = 1;
+
+				const sao = ssao( downsample.getTextureNode( 'depth' ), sample( ( uv ) => downsample.getTextureNode( 'normal' ).sample( uv ).xyz ), camera );
+				sao.radius.value = params.saoRadius;
+				sao.intensity.value = params.saoIntensity;
+
+				plainContext = context( { invariant: true } );
+				occludedContext = context( { invariant: true, ao: sao.getTextureNode().sample( screenUV ).r } );
+
+				scenePass = pass( scene, camera, { depthTexture: prePass.getTexture( 'depth' ), autoClearDepth: false } );
+				scenePass.contextNode = plainContext;
+				scenePass.setResolutionScale( params.resolutionScale );
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+				const taa = taau( scenePass, prePass.getTextureNode( 'depth' ), prePass.getTextureNode( 'output' ), camera );
+
+				renderPipeline.outputNode = taa;
+
 				// Controls
 
 				controls = new OrbitControls( camera, renderer.domElement );
+
+				// walking, as in games_fps: a click locks the pointer to look around, a finger drags
+
+				document.addEventListener( 'keydown', ( event ) => keys[ event.code ] = event.target.tagName !== 'INPUT' );
+				document.addEventListener( 'keyup', ( event ) => keys[ event.code ] = false );
+
+				renderer.domElement.addEventListener( 'click', () => walking && renderer.domElement.requestPointerLock() );
+				renderer.domElement.addEventListener( 'pointermove', ( event ) => {
+
+					if ( walking === false || ( document.pointerLockElement !== renderer.domElement && event.pointerType !== 'touch' ) ) return;
+
+					yaw -= event.movementX * 0.002;
+					pitch = THREE.MathUtils.clamp( pitch - event.movementY * 0.002, - 1.5, 1.5 );
+
+				} );
 
 				status = document.getElementById( 'status' );
 
 				// GUI
 
 				const gui = renderer.inspector.createParameters( 'Light Baking' );
+				gui.add( params, 'walk' ).name( 'Walk' ).onChange( updateNavigation );
 				gui.add( params, 'scene', Object.keys( scenes ) ).name( 'Scene' ).onChange( setScene );
-				gui.add( params, 'resolution', phone ? [ 256, 1024, 2048 ] : [ 256, 1024, 2048, 4096 ] ).name( 'Light Map Resolution' ).onChange( requestBake );
+				schemeController = gui.add( params, 'scheme', [ 'Classic', 'Japandi', 'Moody' ] ).name( 'Kitchen Scheme' ).onChange( setScheme );
+				gui.add( params, 'resolution', phone ? [ 256, 1024, 2048 ] : [ 256, 1024, 2048, 4096 ] ).name( 'Light Map Resolution' ).onChange( requestBakeSoon );
+				gui.add( params, 'padding', 1, 10, 1 ).name( 'Chart Padding' ).onChange( requestBakeSoon );
 				gui.add( params, 'noise', 0.005, 0.1 ).name( 'Noise Threshold' ).onChange( resumeBake );
 				gui.add( params, 'maxRaysPerTexel', [ 256, 512, 1024, 2048, 4096, 8192 ] ).name( 'Max Rays Per Texel' ).onChange( resumeBake );
-				gui.add( params, 'denoise' ).name( 'Denoise' ).onChange( requestBake );
+				gui.add( params, 'denoise' ).name( 'Denoise' ).onChange( requestBakeSoon );
 				gui.add( params, 'stitchSeams' ).name( 'Stitch Seams' ).onChange( finishLightMap );
 				gui.add( params, 'fillGutters' ).name( 'Fill Gutters' ).onChange( finishLightMap );
+				gui.add( params, 'output', { 'Combined': 'combined', 'Direct Lighting': 'direct', 'Light Map Irradiance': 'lightMap', 'Light Map UVs': 'uv' } ).name( 'Output' ).onChange( updateOutput );
+				gui.add( params, 'resolutionScale', 0.25, 1, 0.05 ).name( 'Resolution Scale' ).onChange( ( value ) => {
+
+					prePass.setResolutionScale( value );
+					scenePass.setResolutionScale( value );
+
+				} );
+				gui.add( params, 'softShadows', { 'None': 'none', 'PCF': 'pcf', 'PCSS': 'pcss', 'RTSS': 'rtss' } ).name( 'Soft Shadows' ).onChange( updateShadows );
+				gui.add( params, 'restFrames', 0, 256, 1 ).name( 'TAA Rest Frames' ).onChange( ( value ) => taa.restFrames.value = value );
+				gui.add( params, 'lightRadius', 0, 0.3, 0.005 ).name( 'Light Radius' ).onChange( ( value ) => lightRadius.value = value );
+				gui.add( params, 'sao' ).name( 'SAO' );
+				gui.add( params, 'saoRadius', 0.05, 1, 0.01 ).name( 'SAO Radius' ).onChange( ( value ) => sao.radius.value = value );
+				gui.add( params, 'saoIntensity', 0, 4, 0.05 ).name( 'SAO Intensity' ).onChange( ( value ) => sao.intensity.value = value );
+				gui.add( params, 'overlay', { 'None': 'none', 'Islands': 'islands', 'Light Map': 'lightMap' } ).name( 'Unwrap Overlay' );
 				gui.add( { bake: requestBake }, 'bake' ).name( 'Re-Bake GI' );
+
+				// the sun of the sunlit room moves while the sliders change, the light map is baked again once they stop
+
+				sunFolder = gui.addFolder( 'Sun' );
+				sunFolder.add( params, 'elevation', 2, 80 ).name( 'Elevation' ).onChange( updateSun ).listen();
+				sunFolder.add( params, 'azimuth', 0, 360 ).name( 'Azimuth' ).onChange( updateSun ).listen();
+
+				// the lights of the interiors by group, the light map is baked again with those that are on
+
+				lightsFolder = gui.addFolder( 'Lights' );
+
+				for ( const [ group, name ] of [[ 'under_cabinet', 'Cabinet LEDs' ], [ 'pendants_island', 'Island Pendants' ], [ 'pendant_table', 'Table Pendant' ], [ 'pendant', 'Pendant' ], [ 'tv', 'TV Picture' ], [ 'sconces', 'Sconces' ], [ 'recessed', 'Recessed' ]] ) {
+
+					lightControllers[ group ] = lightsFolder.add( params, group ).name( name ).onChange( () => {
+
+						world.setLights();
+						updateShadowMaps();
+						requestBakeSoon();
+
+					} );
+
+				}
+
+				// the probes of the interiors light what has no light map and what reflects
+
+				probesFolder = gui.addFolder( 'Probes' );
+				probesFolder.add( params, 'diffuseProbes' ).name( 'Diffuse Probes' ).onChange( updateProbes );
+				probesFolder.add( params, 'reflectionProbes' ).name( 'Reflection Probes' ).onChange( updateProbes );
+				probesFolder.add( params, 'planarMirror' ).name( 'Planar Mirror' ).onChange( () => world.setMirror() );
 
 				// the stitched and the filled light map, resized to the light map. The filled one has mipmaps: without
 				// empty texels around the charts, they show no dark outlines
@@ -130,6 +272,31 @@
 
 				stitchedTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false } );
 				filledTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter } );
+
+				// the unwrap overlay in the bottom left corner: the charts of the light map UVs, or the light map in use
+
+				islandCanvas = document.createElement( 'canvas' );
+				islandTexture = new THREE.CanvasTexture( islandCanvas );
+				islandTexture.colorSpace = THREE.SRGBColorSpace;
+				islandView = new THREE.QuadMesh( new THREE.MeshBasicNodeMaterial( { map: islandTexture, toneMapped: false } ) );
+
+				lightMapViewNode = texture( stitchedTarget.texture, uv() );
+				lightMapView = new THREE.QuadMesh( new THREE.MeshBasicNodeMaterial( { colorNode: vec4( lightMapViewNode.rgb, 1 ) } ) );
+
+				// shows the irradiance of the light map as a white surface reflects it
+
+				irradianceMaterial = new THREE.MeshBasicNodeMaterial();
+
+				// shows the light map UVs as a grid, tiled 8 times across the atlas: stretched or uneven squares are
+				// unwrap issues
+
+				const uvGrid = new THREE.TextureLoader().load( 'textures/uv_grid_opengl.jpg' );
+				uvGrid.wrapS = uvGrid.wrapT = THREE.RepeatWrapping;
+				uvGrid.colorSpace = THREE.SRGBColorSpace;
+				uvGrid.anisotropy = 8;
+
+				uvMaterial = new THREE.MeshBasicNodeMaterial();
+				uvMaterial.colorNode = texture( uvGrid, uv( 1 ).mul( 8 ) );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -154,16 +321,177 @@
 				world = worlds[ name ];
 				scene.add( world.root );
 				scene.background = world.background;
+				scene.backgroundIntensity = world.backgroundIntensity ?? 1;
+				renderer.toneMappingExposure = world.exposure ?? 1;
 
-				camera.position.copy( world.camera );
-				controls.target.copy( world.target );
-				controls.update();
+				if ( world.setSun !== undefined ) {
+
+					// each sunlit scene starts with a sun of its own
+
+					Object.assign( params, world.sun );
+					world.setSun( params.elevation, params.azimuth );
+					sunFolder.show();
+
+				} else {
+
+					sunFolder.hide();
+
+				}
+
+				updateNavigation();
+
+				// an interior shows the lights it has, and its design schemes if it has any
+
+				const interior = world.setLights !== undefined;
+
+				const toggle = ( item, visible ) => visible ? item.show() : item.hide();
+
+				toggle( schemeController, interior && world.schemes );
+				toggle( lightsFolder, interior );
+				toggle( probesFolder, interior );
+
+				for ( const group in lightControllers ) toggle( lightControllers[ group ], interior && world.lights[ group ] !== undefined );
+
+				updateShadows();
 
 				meshes = [];
 				world.lightMapped.traverse( ( object ) => object.isMesh && meshes.push( object ) );
 				materials = new Set( meshes.map( ( mesh ) => mesh.material ) );
 
 				requestBake();
+
+			}
+
+			// the shadows of the lights are hard, filtered (PCF), or soft with a penumbra that widens with the distance to
+			// the occluder: PCSS filters wider there, RTSS traces rays through the shadow map and relies on the TAA
+
+			const lightRadius = uniform( params.lightRadius );
+
+			const shadowFilters = {
+				none: null,
+				pcf: null,
+				pcss: pcssShadowFilter( { angle: 0.01, radius: lightRadius } ),
+				rtss: rtssShadowFilter( { angle: 0.01, radius: lightRadius, rays: 1 } )
+			};
+
+			// an interior is walked through from its doorway, at eye height. The other scenes are orbited
+
+			const keys = {}, player = new Capsule( new THREE.Vector3(), new THREE.Vector3(), 0.2 ), step = new THREE.Vector3(), up = new THREE.Vector3( 0, 1, 0 );
+			let walking = false, yaw = 0, pitch = 0, previousTime = 0;
+
+			function updateNavigation() {
+
+				walking = params.walk && world.start !== undefined;
+
+				controls.enabled = ! walking;
+				camera.fov = walking ? 70 : 50;
+				camera.near = walking ? 0.05 : 0.1;
+				camera.updateProjectionMatrix();
+
+				if ( walking ) {
+
+					// the capsule ends above the baseboards and the floor, which it never touches
+
+					const [ x, z, heading = 0 ] = world.start;
+
+					player.start.set( x, 0.3, z );
+					player.end.set( x, 1.6, z );
+					yaw = heading;
+					pitch = 0;
+
+					world.root.updateMatrixWorld( true );
+					world.octree ??= new Octree().fromGraphNode( world.root );
+
+				} else {
+
+					document.exitPointerLock();
+
+					camera.position.copy( world.camera );
+					controls.target.copy( world.target );
+					controls.update();
+
+				}
+
+			}
+
+			function walk( delta ) {
+
+				// W and S walk, A and D turn, Q and E strafe
+
+				const key = ( code ) => keys[ code ] === true ? 1 : 0;
+
+				yaw += ( key( 'KeyA' ) - key( 'KeyD' ) ) * 1.8 * delta;
+
+				step.set( key( 'KeyE' ) - key( 'KeyQ' ), 0, key( 'KeyS' ) - key( 'KeyW' ) ).applyAxisAngle( up, yaw ).multiplyScalar( 1.4 * delta );
+				player.translate( step );
+
+				// pushed out of what it walks into, along the floor
+
+				for ( let i = 0; i < 4; i ++ ) {
+
+					const hit = world.octree.capsuleIntersect( player );
+
+					if ( hit === false ) break;
+
+					hit.normal.y = 0;
+					player.translate( hit.normal.multiplyScalar( hit.depth ) );
+
+				}
+
+				camera.position.copy( player.end );
+				camera.rotation.set( pitch, yaw, 0, 'YXZ' );
+
+			}
+
+			function updateShadows() {
+
+				const mode = params.softShadows;
+
+				renderer.shadowMap.type = mode === 'pcf' || mode === 'pcss' ? THREE.PCFShadowMap : THREE.BasicShadowMap;
+
+				scene.traverse( ( object ) => {
+
+					if ( object.isLight && object.shadow !== undefined ) object.shadow.filterNode = shadowFilters[ mode ];
+					if ( object.isMesh ) object.material.needsUpdate = true;
+
+				} );
+
+				updateShadowMaps();
+
+			}
+
+			// the shadow maps are rendered again only when a light, the sun or the shadow casters change
+
+			function updateShadowMaps() {
+
+				scene.traverse( ( object ) => {
+
+					if ( object.isLight && object.shadow !== undefined ) {
+
+						object.shadow.autoUpdate = false;
+						object.shadow.needsUpdate = true;
+
+					}
+
+				} );
+
+			}
+
+			// the kitchen swaps its materials for those of another design scheme, and is baked again
+
+			async function setScheme() {
+
+				const kitchen = world;
+
+				setLightMap( null );
+				await kitchen.setScheme( params.scheme );
+
+				if ( world !== kitchen ) return;
+
+				renderer.toneMappingExposure = world.exposure;
+				materials = new Set( meshes.map( ( mesh ) => mesh.material ) );
+
+				requestBakeSoon();
 
 			}
 
@@ -239,6 +567,646 @@
 					root, lightMapped: room, background: new THREE.Color( 0x111111 ),
 					camera: new THREE.Vector3( 0, 2.5, 8 ), target: new THREE.Vector3( 0, 2.5, 0 )
 				};
+
+			}
+
+			function createBoxHeap() {
+
+				// boxes in a heap, lit by eight point lights in a circle around it. The light map bakes the bounces of the
+				// lights, their direct light and shadows are rendered. The heap is the same every time, from a seeded
+				// random sequence
+
+				const root = new THREE.Group();
+				const heap = new THREE.Group();
+				const bulbs = new THREE.Group();
+				root.add( heap, bulbs );
+
+				const material = new THREE.MeshStandardNodeMaterial( { color: 0xdddddd } );
+
+				let seed = 7;
+				const random = () => ( seed = seed * 16807 % 2147483647 ) / 2147483647;
+
+				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 14, 14 ), material );
+				ground.rotation.x = - Math.PI / 2;
+				ground.receiveShadow = true;
+				heap.add( ground );
+
+				// whether a point is above the footprint of a box
+
+				const isAbove = ( point, box ) => {
+
+					const local = box.worldToLocal( point.clone() );
+					const { width, depth } = box.geometry.parameters;
+
+					return Math.abs( local.x ) <= width / 2 && Math.abs( local.z ) <= depth / 2;
+
+				};
+
+				// each box rests on the highest box below its footprint, and is dropped elsewhere until its center is
+				// above that box, so that it does not balance on a corner
+
+				const boxes = [];
+
+				for ( let i = 0; i < 16; i ++ ) {
+
+					const size = new THREE.Vector3( 0.4 + random() * 0.8, 0.3 + random() * 0.7, 0.4 + random() * 0.8 );
+					const box = new THREE.Mesh( new THREE.BoxGeometry( size.x, size.y, size.z ), material );
+
+					for ( let attempt = 0; attempt < 32; attempt ++ ) {
+
+						const radius = Math.sqrt( random() ) * 2, angle = random() * Math.PI * 2;
+
+						box.position.set( Math.cos( angle ) * radius, 0, Math.sin( angle ) * radius );
+						box.rotation.y = random() * Math.PI;
+						box.updateMatrixWorld();
+
+						let support = null;
+
+						for ( let u = - 0.5; u <= 0.5; u += 0.25 ) {
+
+							for ( let v = - 0.5; v <= 0.5; v += 0.25 ) {
+
+								const point = new THREE.Vector3( u * size.x, 0, v * size.z ).applyMatrix4( box.matrixWorld );
+
+								for ( const other of boxes ) {
+
+									if ( isAbove( point, other ) && ( support === null || other.position.y > support.position.y ) ) support = other;
+
+								}
+
+							}
+
+						}
+
+						box.position.y = support !== null ? support.position.y + support.geometry.parameters.height / 2 + size.y / 2 : size.y / 2;
+
+						if ( support === null || isAbove( box.position, support ) ) break;
+
+					}
+
+					box.castShadow = true;
+					box.receiveShadow = true;
+					boxes.push( box );
+					heap.add( box );
+
+				}
+
+				// lights of eight hues in a circle around the heap, each with a small sphere that shows where it is
+
+				const bulbGeometry = new THREE.SphereGeometry( 0.08, 16, 8 );
+
+				for ( let i = 0; i < 8; i ++ ) {
+
+					const angle = ( i + 0.5 ) / 8 * Math.PI * 2;
+					const light = new THREE.PointLight( new THREE.Color().setHSL( i / 8, 1, 0.5 ), 8 );
+					light.position.set( Math.cos( angle ) * 4.5, 1.8, Math.sin( angle ) * 4.5 );
+					light.castShadow = true;
+					light.shadow.bias = - 0.002;
+					root.add( light );
+
+					const bulb = new THREE.Mesh( bulbGeometry, new THREE.MeshBasicNodeMaterial( { color: light.color } ) );
+					bulb.position.copy( light.position );
+					bulbs.add( bulb );
+
+				}
+
+				return {
+					root, lightMapped: heap, helpers: bulbs, background: new THREE.Color( 0x111111 ),
+					camera: new THREE.Vector3( 5, 4.5, 7 ), target: new THREE.Vector3( 0, 0.6, 0 )
+				};
+
+			}
+
+			function createSunlitRoom() {
+
+				// a closed room, lit by the sun and the sky through a window that takes half of its right wall
+
+				const root = new THREE.Group();
+				const wallMaterial = new THREE.MeshStandardNodeMaterial( { color: 0xcccccc } );
+				const redMaterial = new THREE.MeshStandardNodeMaterial( { color: 0xdd2200 } );
+				const whiteMaterial = new THREE.MeshStandardNodeMaterial( { color: 0xeeeeee } );
+				const woodMaterial = new THREE.MeshStandardNodeMaterial( { color: 0x886644 } );
+
+				function add( geometry, material, x, y, z ) {
+
+					const mesh = new THREE.Mesh( geometry, material );
+					mesh.position.set( x, y, z );
+					mesh.castShadow = true;
+					mesh.receiveShadow = true;
+					root.add( mesh );
+					return mesh;
+
+				}
+
+				// the room spans x from -8 to 0, y from 0 to 5 and z from -4 to 4. The walls are solid, with their inner
+				// faces on the bounds of the room, so neither the rays of the bake nor the sun leak through the joints
+
+				const thickness = 0.2;
+
+				add( new THREE.BoxGeometry( 8, thickness, 8 ), wallMaterial, - 4, - thickness / 2, 0 );
+				add( new THREE.BoxGeometry( 8, thickness, 8 ), wallMaterial, - 4, 5 + thickness / 2, 0 );
+				add( new THREE.BoxGeometry( 8, 5, thickness ), wallMaterial, - 4, 2.5, - 4 - thickness / 2 );
+				add( new THREE.BoxGeometry( 8, 5, thickness ), wallMaterial, - 4, 2.5, 4 + thickness / 2 );
+				add( new THREE.BoxGeometry( thickness, 5, 8 ), redMaterial, - 8 - thickness / 2, 2.5, 0 );
+
+				const wall = new THREE.Shape().moveTo( - 4, - 2.5 ).lineTo( 4, - 2.5 ).lineTo( 4, 2.5 ).lineTo( - 4, 2.5 ).closePath();
+				wall.holes.push( new THREE.Path().moveTo( - 2.8, - 1.6 ).lineTo( - 2.8, 2 ).lineTo( 2.8, 2 ).lineTo( 2.8, - 1.6 ).closePath() );
+				add( new THREE.ExtrudeGeometry( wall, { depth: thickness, bevelEnabled: false } ), wallMaterial, thickness, 2.5, 0 ).rotation.y = - Math.PI / 2;
+
+				// a table and stepped blocks
+
+				add( new THREE.BoxGeometry( 2.4, 0.12, 1.4 ), woodMaterial, - 4, 1, 0 );
+
+				const leg = new THREE.BoxGeometry( 0.1, 0.94, 0.1 );
+				for ( const x of [ - 5.05, - 2.95 ] ) for ( const z of [ - 0.55, 0.55 ] ) add( leg, woodMaterial, x, 0.47, z );
+
+				add( new THREE.SphereGeometry( 0.35, 32, 16 ), whiteMaterial, - 4, 1.41, 0 );
+
+				add( new THREE.BoxGeometry( 1.5, 0.5, 1 ), whiteMaterial, - 7.25, 0.25, 0 );
+				add( new THREE.BoxGeometry( 1, 1, 1 ), whiteMaterial, - 7.5, 0.5, 0 );
+				add( new THREE.BoxGeometry( 0.5, 1.5, 1 ), whiteMaterial, - 7.75, 0.75, 0 );
+
+				const { background, setSun } = createSun( root, new THREE.Vector3( - 4, 2.5, 0 ), 8 );
+
+				return {
+					root, lightMapped: root, background, backgroundIntensity: 0.2, setSun, sun: { elevation: 25, azimuth: 100 },
+					camera: new THREE.Vector3( - 7.2, 2.4, 3.4 ), target: new THREE.Vector3( - 1.5, 1.6, - 1 )
+				};
+
+			}
+
+			// the sky is rendered into a cube map, which is the background and the sky light of the bake. The sun is a
+			// directional light, so the sky shows no sun disc. Its shadow covers the extent around the target
+
+			function createSun( root, target, extent ) {
+
+				const sky = new SkyMesh();
+				sky.scale.setScalar( 1000 );
+				sky.showSunDisc.value = 0;
+				sky.cloudSpeed.value = 0;
+
+				const skyScene = new THREE.Scene();
+				skyScene.add( sky );
+
+				const skyTarget = new THREE.CubeRenderTarget( 256, { type: THREE.HalfFloatType } );
+				const cubeCamera = new THREE.CubeCamera( 1, 2000, skyTarget );
+
+				const sun = new THREE.DirectionalLight();
+				sun.target.position.copy( target );
+				sun.castShadow = true;
+				sun.shadow.mapSize.setScalar( 2048 );
+				sun.shadow.bias = - 0.0005;
+				sun.shadow.normalBias = 0.02;
+				Object.assign( sun.shadow.camera, { left: - extent, right: extent, top: extent, bottom: - extent, near: 1, far: 40 } );
+				root.add( sun, sun.target );
+
+				const dusk = new THREE.Color( 0xff8a3d );
+				const day = new THREE.Color( 0xfff2dd );
+
+				// the sun warms up and fades towards the horizon, like webgpu_lights_sunlight
+
+				function setSun( elevation, azimuth ) {
+
+					sky.sunPosition.value.setFromSphericalCoords( 1, THREE.MathUtils.degToRad( 90 - elevation ), THREE.MathUtils.degToRad( azimuth ) );
+					sun.position.copy( sky.sunPosition.value ).multiplyScalar( 20 ).add( sun.target.position );
+
+					const daylight = Math.min( 1, elevation / 30 );
+					sun.color.lerpColors( dusk, day, daylight );
+					sun.intensity = 3 + daylight * 2;
+
+					cubeCamera.update( renderer, skyScene );
+
+				}
+
+				return { background: skyTarget.texture, setSun };
+
+			}
+
+			function loadKitchen() {
+
+				// one end of an apartment modelled in Blender, lit by the sun and the sky through the two windows of
+				// its north wall. Its materials are MaterialX files bound by name, one set per design scheme and one
+				// common to all of them
+
+				// reflection volumes in front of the fridge, between the island and the range and in front of the
+				// dishwasher, and one above the island for the rest of the room, all project onto the walls of the room.
+				// The last one is the nook between the countertop and the upper cabinets, which projects onto itself
+
+				return loadInterior( {
+					name: 'kitchen', schemes: true, start: [ 3.355, 0.06 ],
+					center: new THREE.Vector3( 2.3, 1.375, - 1.36 ), size: new THREE.Vector3( 4.6, 2.75, 5.28 ),
+					probes: [
+						[ 1.2, 1.375, - 0.5, 2.4, 3.3, 1.6, 0.25 ],
+						[ 1.2, 1.375, - 1.9, 2.4, 3.3, 1.6, 0.25 ],
+						[ 2.3, 1.375, - 3, 3, 3.3, 2, 0.25 ],
+						[ 2.2, 1.6, - 1.5, 12, 6, 12, 0.5 ],
+						[ 0.33, 1.14, - 2.75, 0.66, 0.46, 2.5, 0.1, true ]
+					],
+					sunTarget: new THREE.Vector3( 2.3, 1.4, - 2 ), sun: { elevation: 30, azimuth: 165 },
+					exposure: ( scheme ) => scheme === 'Moody' ? 6 : 2.5, // a dark room is exposed for longer
+					camera: new THREE.Vector3( 3.42, 1.6, - 0.08 ), target: new THREE.Vector3( 2.8, 1.4, - 1.1 )
+				} );
+
+			}
+
+			function loadBathroom() {
+
+				// a long bathroom modelled in Blender: the doorway at one end, a double vanity under a mirror, a
+				// toilet, and a walk-in shower at the other end. The camera looks in from the doorway. The sun enters through the window of its east wall.
+				// It has a single set of materials. Reflection volumes at the vanity, the toilet and the shower
+
+				return loadInterior( {
+					name: 'bathroom', schemes: false, start: [ 1.005, 0.06 ],
+					center: new THREE.Vector3( 0.725, 1.375, - 1.85 ), size: new THREE.Vector3( 1.45, 2.75, 3.7 ),
+					probes: [
+						[ 0.725, 1.375, - 0.85, 2, 3.3, 2.1, 0.25 ],
+						[ 0.725, 1.375, - 2.25, 2, 3.3, 0.7, 0.25 ],
+						[ 0.725, 1.375, - 3.25, 2, 3.3, 1.3, 0.25 ],
+						[ 0.725, 1.5, - 1.85, 12, 6, 12, 0.5 ],
+						[ 0.265, 1.482, - 0.985, 0.53, 1.236, 1.69, 0 ] // the mirror's length, from the counter to its top
+					],
+					sunTarget: new THREE.Vector3( 0.725, 1.4, - 1.6 ), sun: { elevation: 35, azimuth: 80 },
+					exposure: () => 1.5,
+					camera: new THREE.Vector3( 1.2, 1.55, - 0.05 ), target: new THREE.Vector3( 0.77, 1.23, - 1.12 )
+				} );
+
+			}
+
+			function loadLiving() {
+
+				// a living room modelled in Blender: a TV over a fireplace on a blue chimney breast between two
+				// built-ins, under a double height ceiling with a pendant whose prongs cast shadows. The doorway is in
+				// the low entry zone behind the sofa, across from a patio door. The sun enters through the west windows
+
+				return loadInterior( {
+					name: 'living', schemes: false, start: [ 4.3245, - 1.25, Math.PI / 2 ],
+					center: new THREE.Vector3( 2.1335, 2.7, - 3.3 ), size: new THREE.Vector3( 4.267, 5.4, 6.6 ),
+					probes: [
+						[ 2.13, 1.4, - 4.4, 5, 3.6, 4.6, 0.3 ],
+						[ 2.13, 1.37, - 1.2, 5, 3.3, 2.6, 0.3 ],
+						[ 2.13, 4.2, - 4.4, 5, 2.8, 4.6, 0.3 ],
+						[ 2.13, 2.7, - 3.3, 14, 8, 14, 0.5 ],
+
+						// one in front of each window and of the patio door, of their size, for the reflections of their glass
+
+						[ 0.17, 1.3, - 4.3, 0.66, 2, 2.7, 0 ],
+						[ 0.17, 4.1, - 4.3, 0.66, 2, 2.7, 0 ],
+						[ 0.17, 1.025, - 1.25, 0.66, 2.05, 1.8, 0 ],
+
+						// one in front of the TV, of its size, and one in front of each built-in for its brass
+
+						[ 2.1335, 1.627, - 5.785, 1.676, 0.95, 0.57, 0 ],
+						[ 0.6095, 1.22, - 6.1, 1.219, 2.44, 1, 0.05 ],
+						[ 3.6575, 1.22, - 6.1, 1.219, 2.44, 1, 0.05 ]
+					],
+					sunTarget: new THREE.Vector3( 2.13, 2, - 3.8 ), sunExtent: 7, sun: { elevation: 30, azimuth: 255 },
+					exposure: () => 1.5,
+					camera: new THREE.Vector3( 3.9, 1.6, - 1.25 ), target: new THREE.Vector3( 1.6, 1.4, - 5 )
+				} );
+
+			}
+
+			async function loadInterior( { name, schemes: hasSchemes, center: roomCenter, size: roomSize, probes: volumes, sunTarget, sunExtent = 4, sun, exposure, camera, target, start } ) {
+
+				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked. The
+				// volumes reach past the floor and the ceiling, so that they do not fade out there
+
+				const probes = new ReflectionProbes();
+
+				for ( const [ x, y, z, width, height, depth, blendDistance, local = false ] of volumes ) {
+
+					const probe = new ReflectionProbe( width, height, depth );
+					probe.position.set( x, y, z );
+					probe.blendDistance = blendDistance;
+
+					if ( local === false ) {
+
+						// the room, grown to hold a small probe that reaches into a window recess
+
+						const box = new THREE.Box3().setFromCenterAndSize( roomCenter, roomSize );
+						if ( width < roomSize.x ) box.union( new THREE.Box3().setFromCenterAndSize( probe.position, new THREE.Vector3( width, height, depth ) ) );
+
+						probe.projectionSize = box.getSize( new THREE.Vector3() );
+						probe.projectionOffset.copy( box.getCenter( new THREE.Vector3() ) ).sub( probe.position );
+
+					}
+
+					probes.add( probe );
+
+				}
+
+				const reflectionIntensity = uniform( 1 );
+				const local = reflectionProbes( probes );
+				const reflections = local.rgb.mul( local.a ).mul( reflectionIntensity );
+				const reflective = new Set();
+
+				// a mirror reflects the room rendered from behind its plane, or the probes like the other metals
+
+				const planar = reflector( { resolutionScale: 0.5, bounces: false } );
+				let mirror = null;
+
+				function setMirror() {
+
+					if ( mirror === null ) return;
+
+					mirror.envNode = params.planarMirror ? planar.rgb.mul( reflectionIntensity ) : reflections;
+					mirror.needsUpdate = true;
+
+				}
+
+				// materials.json lists the materials of a folder. The bake only sees what it tells: the average color
+				// tints the bounces and metals bounce no diffuse light. The solids cast shadows with their lit faces, so
+				// that no sun leaks along the inside of the walls
+
+				async function loadMaterials( folder ) {
+
+					const path = `materials/${ name }/${ folder }`;
+					const list = await ( await fetch( path + 'materials.json' ) ).json();
+
+					return Object.fromEntries( await Promise.all( Object.keys( list ).map( async ( name ) => {
+
+						const { color, metal = false } = list[ name ];
+						const glass = name.startsWith( 'glass' );
+
+						const material = ( await new MaterialXLoader().setPath( path ).loadAsync( name + '.mtlx' ) ).materials[ name ];
+						material.color.set( color );
+						material.metalness = metal ? 1 : 0;
+						material.shadowSide = THREE.FrontSide;
+
+						if ( metal || glass ) {
+
+							material.envNode = reflections;
+							reflective.add( material );
+
+						}
+
+						if ( glass ) material.thickness = 0; // thin panes do not refract
+						if ( name === 'mirror' ) mirror = material;
+
+						return [ name, material ];
+
+					} ) ) );
+
+				}
+
+				// the model, the common materials and those of the scheme load at once
+
+				const common = hasSchemes ? loadMaterials( 'common/' ) : {};
+				const loadScheme = async ( scheme ) => ( { lightMapped: { ...await common, ...await loadMaterials( hasSchemes ? scheme.toLowerCase() + '/' : '' ) }, overlay: {} } );
+				const schemes = { [ params.scheme ]: loadScheme( params.scheme ) };
+				const gltf = await new GLTFLoader().loadAsync( `models/gltf/${ name }.glb` );
+
+				// glass and small details like pulls, props and recessed lights are marked as overlays in Blender. They
+				// are kept apart from the light-mapped room and are not unwrapped. Those that cast shadows are casters:
+				// the bake traces them, they block light but receive no light map. Glass and the emitters
+				// are hidden from the bake: a bulb would shadow the light at its center
+
+				const root = new THREE.Group();
+				const room = gltf.scene;
+				const overlay = new THREE.Group();
+				const casters = new THREE.Group();
+				root.add( room, overlay, casters );
+				root.updateMatrixWorld();
+
+				// a grid of irradiance probes, one every half meter, lights the meshes without a light map. It is not
+				// added to the scene, which would also light the light-mapped room
+
+				const bounds = new THREE.Box3().setFromObject( room );
+				const size = bounds.getSize( new THREE.Vector3() );
+
+				const grid = new LightProbeGrid( size.x, size.y, size.z, Math.ceil( size.x * 2 ), Math.ceil( size.y * 2 ), Math.ceil( size.z * 2 ) );
+				bounds.getCenter( grid.position );
+				grid.updateBoundingBox();
+
+				const probeIntensity = uniform( 1 );
+				const gridIrradiance = getGridIrradiance( grid, uniform( grid.boundingBox.min ), uniform( grid.boundingBox.max ), uniform( grid.resolution ), probeIntensity, positionWorld, normalWorld );
+
+				const panes = [];
+
+				function updateProbe() {
+
+					// the probes see the light-mapped room without the details they light
+
+					overlay.visible = casters.visible = false;
+					grid.bake( renderer, scene, { cubemapSize: 16, near: 0.05, far: 20 } );
+
+					const count = probes.bakedProbes.length;
+
+					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
+					overlay.visible = casters.visible = true;
+					updateShadowMaps();
+
+					// captured again with the details, now lit by the grid and reflecting the first capture. Glass has no
+					// backdrop to transmit in a capture, where it would be black
+
+					for ( const pane of panes ) pane.visible = false;
+					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
+					for ( const pane of panes ) pane.visible = true;
+
+					// the materials are built for the number of baked probes
+
+					if ( probes.bakedProbes.length !== count ) for ( const material of reflective ) material.needsUpdate = true;
+
+				}
+
+				const meshes = [];
+				room.traverse( ( object ) => object.isMesh && meshes.push( object ) );
+
+				const parts = [];
+				const flipped = new Set();
+
+				for ( const mesh of meshes ) {
+
+					// MaterialX has the origin of the UVs at the bottom, glTF at the top
+
+					const uv = mesh.geometry.attributes.uv;
+
+					if ( flipped.has( uv ) === false ) {
+
+						for ( let i = 0; i < uv.count; i ++ ) uv.setY( i, 1 - uv.getY( i ) );
+						flipped.add( uv );
+
+					}
+
+					// light maps need a mesh per instance
+
+					const copies = mesh.isInstancedMesh ? Array.from( { length: mesh.count }, ( v, i ) => {
+
+						const copy = new THREE.Mesh( mesh.geometry, mesh.material );
+						mesh.getMatrixAt( i, copy.matrix );
+						copy.matrix.premultiply( mesh.matrix ).decompose( copy.position, copy.quaternion, copy.scale );
+						mesh.parent.add( copy );
+						return copy;
+
+					} ) : [ mesh ];
+
+					// the exporter may put the instances on the node of a collection, its children stay
+
+					if ( mesh.isInstancedMesh ) {
+
+						for ( const child of [ ...mesh.children ] ) mesh.parent.add( child );
+						mesh.removeFromParent();
+
+					}
+
+					for ( const copy of copies ) {
+
+						const name = mesh.material.name;
+						const emitter = name.startsWith( 'emitter' );
+						const isOverlay = Boolean( mesh.userData.overlay ) || emitter;
+
+						parts.push( [ copy, name, isOverlay, mesh.userData.group ] );
+
+						if ( name === 'mirror' ) {
+
+							// the plane of the reflection is the face of the mirror, which looks along +X
+
+							const box = new THREE.Box3().setFromObject( copy );
+							box.getCenter( planar.target.position ).x = box.max.x;
+							planar.target.rotation.y = Math.PI / 2;
+							root.add( planar.target );
+
+						}
+
+						copy.receiveShadow = ! name.startsWith( 'glass' );
+						if ( copy.receiveShadow === false ) panes.push( copy );
+						copy.castShadow = copy.receiveShadow && ! emitter && mesh.userData.castShadow !== 0;
+
+						// the screen of the TV stays in the bake, which samples the emissive surfaces as area lights
+
+						if ( isOverlay ) ( copy.castShadow || name === 'emitter_tv' ? casters : overlay ).attach( copy );
+
+					}
+
+				}
+
+				// the light markers of the model become lights, by the group that the GUI switches. Their lumens are
+				// scaled to show beside a sun of this intensity. A rect light is a row of spot lights along its width
+
+				const lights = {};
+
+				room.traverse( ( marker ) => {
+
+					const { group, type, lumens, kelvin, angle, width } = marker.userData;
+
+					if ( type === undefined ) return;
+
+					const position = marker.getWorldPosition( new THREE.Vector3() );
+					const direction = new THREE.Vector3( 0, - 1, 0 ).transformDirection( marker.matrixWorld );
+					const along = new THREE.Vector3( 1, 0, 0 ).transformDirection( marker.matrixWorld );
+					const color = kelvin < 3000 ? 0xffd49b : 0xffddad;
+					const count = type === 'rect' ? Math.ceil( width / 0.3 ) : 1;
+
+					for ( let i = 0; i < count; i ++ ) {
+
+						let light;
+
+						if ( type === 'point' ) {
+
+							light = new THREE.PointLight( color, lumens * 0.012 / ( 4 * Math.PI ) );
+
+						} else if ( type === 'rect' ) {
+
+							light = new THREE.SpotLight( color, lumens * 0.012 / ( count * Math.PI ), 0.8, 1.2, 0.5 );
+							position.addScaledVector( along, ( i === 0 ? 0.5 - count / 2 : 1 ) * width / count );
+
+						} else {
+
+							light = new THREE.SpotLight( color, lumens * 0.012 / Math.PI, 0, THREE.MathUtils.degToRad( angle / 2 ), 0.5 );
+
+						}
+
+						light.position.copy( position );
+						if ( group === 'pendant_table' || group === 'sconces' || group === 'pendant' ) light.shadow.mapSize.setScalar( 1024 );
+						light.castShadow = type !== 'rect';
+						light.shadow.bias = - 0.002;
+						light.shadow.normalBias = 0.03;
+						light.shadow.camera.near = 0.02; // closer than the shade around the bulb
+
+						if ( light.isSpotLight ) {
+
+							light.target.position.copy( position ).add( direction );
+							root.add( light.target );
+
+						}
+
+						root.add( light );
+						( lights[ group ] ??= [] ).push( light );
+
+					}
+
+				} );
+
+				// an emitter with a group and no light of its own, like the screen of the TV, is toggled too
+
+				for ( const part of parts ) if ( part[ 3 ] !== undefined ) lights[ part[ 3 ] ] ??= [];
+
+				let set, tvPicture = null;
+
+				function setLights() {
+
+					for ( const group in lights ) for ( const light of lights[ group ] ) light.visible = params[ group ];
+
+					for ( const [ mesh, material, isOverlay, group ] of parts ) {
+
+						// without a light map, an overlay takes its diffuse light from the probe grid. The emitters of a
+						// group that is off do not glow
+
+						const off = group !== undefined && params[ group ] === false;
+						const key = off ? material + ':off' : material;
+
+						if ( isOverlay && set.overlay[ key ] === undefined ) {
+
+							set.overlay[ key ] = set.lightMapped[ material ].clone();
+							set.overlay[ key ].lightMapNode = gridIrradiance;
+
+							if ( reflective.has( set.lightMapped[ material ] ) ) reflective.add( set.overlay[ key ] );
+
+							if ( off ) set.overlay[ key ].emissiveNode = null;
+
+							if ( material === 'emitter_tv' && ! off ) {
+
+								// the bake reads the emission of the material, the average color of the picture
+
+								tvPicture ??= new THREE.TextureLoader().load( 'textures/land_ocean_ice_cloud_2048.jpg' );
+								tvPicture.colorSpace = THREE.SRGBColorSpace;
+								tvPicture.flipY = false;
+
+								set.overlay[ key ].emissiveNode = texture( tvPicture, uv() ).mul( 4 );
+								set.overlay[ key ].emissive.setRGB( 0.458, 0.459, 0.472 );
+								set.overlay[ key ].emissiveIntensity = 4;
+
+							}
+
+						}
+
+						mesh.material = isOverlay ? set.overlay[ key ] : set.lightMapped[ material ];
+
+					}
+
+				}
+
+				async function setScheme( scheme ) {
+
+					set = await ( schemes[ scheme ] ??= loadScheme( scheme ) );
+
+					setLights();
+					setMirror();
+
+					interior.exposure = exposure( scheme );
+
+				}
+
+				const { background, setSun } = createSun( root, sunTarget, sunExtent );
+
+				const interior = {
+					root, lightMapped: room, helpers: overlay, casters, background, backgroundIntensity: 0.2, setSun, setScheme, setLights,
+					updateProbe, probeIntensity, reflectionIntensity, setMirror, sun, camera, target, start, lights, schemes: hasSchemes
+				};
+
+				await setScheme( params.scheme );
+
+				return interior;
 
 			}
 
@@ -332,8 +1300,27 @@
 
 			}
 
+			function updateSun() {
+
+				world.setSun( params.elevation, params.azimuth );
+				updateShadowMaps();
+
+				requestBakeSoon();
+
+			}
+
+			// debounced, several settings changed within a second bake once
+
+			function requestBakeSoon() {
+
+				clearTimeout( bakeTimeout );
+				bakeTimeout = setTimeout( requestBake, 1000 );
+
+			}
+
 			function requestBake() {
 
+				clearTimeout( bakeTimeout );
 				needsBake = true;
 
 			}
@@ -348,10 +1335,11 @@
 
 				// each mesh gets a new geometry with light map UVs, also for another resolution
 
-				if ( world.atlas?.resolution !== params.resolution ) {
+				if ( world.atlas?.resolution !== params.resolution || world.padding !== params.padding ) {
 
 					const geometries = new Set( meshes.map( ( mesh ) => mesh.geometry ) );
-					world.atlas = unwrapUVs( world.lightMapped, { resolution: params.resolution, padding: 3 } );
+					world.atlas = unwrapUVs( world.lightMapped, { resolution: params.resolution, padding: params.padding } );
+					world.padding = params.padding;
 
 					for ( const geometry of geometries ) geometry.dispose();
 
@@ -360,7 +1348,16 @@
 				// rays through a BVH of the scene until the light map is below the noise threshold. To denoise, it also
 				// bakes the surfaces of the texels as guides
 
+				// the scene is collected when the light mapper is created, without the light helpers
+
+				if ( world.helpers !== undefined ) world.helpers.visible = false;
+				if ( world.casters !== undefined ) world.casters.visible = true;
+
 				lightMapper = new LightMapper( renderer, scene, world.atlas.resolution, { noiseThreshold: params.noise, maxRaysPerTexel: params.maxRaysPerTexel, guides: params.denoise } );
+
+				if ( world.helpers !== undefined ) world.helpers.visible = params.output !== 'lightMap';
+				if ( world.casters !== undefined ) world.casters.visible = params.output !== 'lightMap';
+				updateShadowMaps();
 
 				// the denoiser filters once, when the bake is done. It keeps the coverage of the light map in alpha,
 				// which the seams are stitched and the gutters are filled around
@@ -467,16 +1464,164 @@
 
 				finished = true;
 
+				if ( world.updateProbe !== undefined ) {
+
+					// the probes capture the combined lighting
+
+					const output = params.output;
+
+					if ( output !== 'combined' ) {
+
+						params.output = 'combined';
+						updateOutput();
+
+					}
+
+					world.updateProbe();
+
+					if ( output !== 'combined' ) {
+
+						params.output = output;
+						updateOutput();
+
+					}
+
+				}
+
 			}
 
 			function setLightMap( lightMapNode ) {
 
+				shownLightMap = lightMapNode === null ? null : ( lightMapNode.isTextureNode === true ? lightMapNode.value : lightMapNode.getTexture() );
+
+				bakedNode = lightMapNode;
+
+				updateOutput();
+
+			}
+
+			// the scene with its light map, with the direct light of its lights only, or the light map alone
+
+			function updateProbes() {
+
+				if ( world.probeIntensity === undefined ) return;
+
+				world.probeIntensity.value = params.diffuseProbes && params.output !== 'direct' ? 1 : 0;
+				world.reflectionIntensity.value = params.reflectionProbes ? 1 : 0;
+
+			}
+
+			function updateOutput() {
+
+				const irradiance = params.output === 'lightMap' || params.output === 'uv';
+
+				scene.overrideMaterial = params.output === 'uv' ? uvMaterial : ( irradiance ? irradianceMaterial : null );
+				irradianceMaterial.colorNode = bakedNode !== null ? vec4( bakedNode.rgb.div( Math.PI ), 1 ) : vec4( 0, 0, 0, 1 );
+				irradianceMaterial.needsUpdate = true;
+
+				// helpers and glass have no light map, nor its UVs
+
+				if ( world.helpers !== undefined ) world.helpers.visible = ! irradiance;
+				if ( world.casters !== undefined ) world.casters.visible = ! irradiance;
+				updateShadowMaps();
+				updateProbes();
+
 				for ( const material of materials ) {
 
-					material.lightMapNode = lightMapNode;
+					material.lightMapNode = params.output === 'direct' ? null : bakedNode;
 					material.needsUpdate = true;
 
 				}
+
+			}
+
+			// the triangles of each chart in a color of their own, like webgpu_unwrap
+
+			function drawIslands() {
+
+				const atlas = world.atlas;
+				const size = Math.min( atlas.resolution, 2048 );
+
+				if ( islandCanvas.width !== size ) {
+
+					islandTexture.dispose();
+					islandCanvas.width = islandCanvas.height = size;
+
+				}
+
+				const context = islandCanvas.getContext( '2d' );
+				context.fillStyle = '#000';
+				context.fillRect( 0, 0, size, size );
+
+				const paths = atlas.charts.map( () => new Path2D() );
+
+				for ( const { mesh, faceCharts } of atlas.meshes ) {
+
+					const uv1 = mesh.geometry.attributes.uv1, index = mesh.geometry.index;
+
+					for ( let face = 0; face < faceCharts.length; face ++ ) {
+
+						if ( faceCharts[ face ] < 0 ) continue;
+
+						const path = paths[ faceCharts[ face ] ];
+
+						for ( let j = 0; j < 3; j ++ ) {
+
+							const v = index.getX( face * 3 + j );
+							path[ j === 0 ? 'moveTo' : 'lineTo' ]( uv1.getX( v ) * size, ( 1 - uv1.getY( v ) ) * size );
+
+						}
+
+						path.closePath();
+
+					}
+
+				}
+
+				for ( let chart = 0; chart < paths.length; chart ++ ) {
+
+					context.fillStyle = `hsl(${ chart * 137.508 % 360 },65%,60%)`;
+					context.fill( paths[ chart ] );
+
+				}
+
+				islandTexture.needsUpdate = true;
+				islandAtlas = atlas;
+
+			}
+
+			function renderOverlay() {
+
+				let view;
+
+				if ( params.overlay === 'islands' && world.atlas !== undefined ) {
+
+					if ( islandAtlas !== world.atlas ) drawIslands();
+					view = islandView;
+
+				} else if ( params.overlay === 'lightMap' && shownLightMap !== null ) {
+
+					lightMapViewNode.value = shownLightMap;
+					view = lightMapView;
+
+				} else {
+
+					return;
+
+				}
+
+				// a square of half the height of the window
+
+				const size = Math.floor( window.innerHeight / 2 );
+
+				renderer.setScissorTest( true );
+				renderer.setScissor( 0, window.innerHeight - size, size, size );
+				renderer.setViewport( 0, window.innerHeight - size, size, size );
+
+				view.render( renderer );
+
+				renderer.setScissorTest( false );
+				renderer.setViewport( 0, 0, window.innerWidth, window.innerHeight );
 
 			}
 
@@ -490,6 +1635,12 @@
 			}
 
 			function animate() {
+
+				const time = performance.now();
+
+				if ( walking ) walk( Math.min( ( time - previousTime ) / 1000, 0.05 ) );
+
+				previousTime = time;
 
 				if ( needsBake ) {
 
@@ -517,7 +1668,18 @@
 
 				}
 
-				renderer.render( scene, camera );
+				// no ambient occlusion while the light map bakes
+
+				if ( occluded !== ( params.sao && baked && finished ) ) {
+
+					occluded = ! occluded;
+					scenePass.contextNode = occluded ? occludedContext : plainContext;
+					scenePass.needsUpdate = true;
+
+				}
+
+				renderPipeline.render();
+				renderOverlay();
 
 			}
 

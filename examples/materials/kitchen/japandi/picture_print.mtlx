@@ -1,0 +1,227 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Muted ink wash painting on matte paper: three misty mountain ridges and a dull red sun. Designed in UV 0..1 (0.55 m x 0.75 m portrait), not tiled. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_picture_print">
+    <texcoord name="uv" type="vector2" />
+    <separate2 name="uv_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="uv" />
+    </separate2>
+
+    <!-- far ridge: silhouette height along U, ink densest at the crest and fading into mist below -->
+    <combine2 name="far_tc" type="vector2">
+      <input name="in1" type="float" nodename="uv_xy" output="outx" />
+      <input name="in2" type="float" value="0" />
+    </combine2>
+    <multiply name="far_tcs" type="vector2">
+      <input name="in1" type="vector2" nodename="far_tc" />
+      <input name="in2" type="float" value="2.2" />
+    </multiply>
+    <add name="far_tco" type="vector2">
+      <input name="in1" type="vector2" nodename="far_tcs" />
+      <input name="in2" type="vector2" value="3.3, 1.221" />
+    </add>
+    <fractal2d name="far_h_n" type="float">
+      <input name="texcoord" type="vector2" nodename="far_tco" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="amplitude" type="float" value="0.13" />
+    </fractal2d>
+    <add name="far_h" type="float">
+      <input name="in1" type="float" nodename="far_h_n" />
+      <input name="in2" type="float" value="0.6" />
+    </add>
+    <subtract name="far_d" type="float">
+      <input name="in1" type="float" nodename="far_h" />
+      <input name="in2" type="float" nodename="uv_xy" output="outy" />
+    </subtract>
+    <smoothstep name="far_mask" type="float">
+      <input name="in" type="float" nodename="far_d" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.012" />
+    </smoothstep>
+    <smoothstep name="far_mist" type="float">
+      <input name="in" type="float" nodename="far_d" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.2" />
+    </smoothstep>
+    <subtract name="far_dens" type="float">
+      <input name="in1" type="float" value="0.3" />
+      <input name="in2" type="float" nodename="far_mist" />
+    </subtract>
+    <max name="far_densc" type="float">
+      <input name="in1" type="float" nodename="far_dens" />
+      <input name="in2" type="float" value="0.04" />
+    </max>
+    <multiply name="far_ink" type="float">
+      <input name="in1" type="float" nodename="far_mask" />
+      <input name="in2" type="float" nodename="far_densc" />
+    </multiply>
+
+    <!-- mid ridge: silhouette height along U, ink densest at the crest and fading into mist below -->
+    <combine2 name="mid_tc" type="vector2">
+      <input name="in1" type="float" nodename="uv_xy" output="outx" />
+      <input name="in2" type="float" value="0" />
+    </combine2>
+    <multiply name="mid_tcs" type="vector2">
+      <input name="in1" type="vector2" nodename="mid_tc" />
+      <input name="in2" type="float" value="3.4" />
+    </multiply>
+    <add name="mid_tco" type="vector2">
+      <input name="in1" type="vector2" nodename="mid_tcs" />
+      <input name="in2" type="vector2" value="11.7, 4.329" />
+    </add>
+    <fractal2d name="mid_h_n" type="float">
+      <input name="texcoord" type="vector2" nodename="mid_tco" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="amplitude" type="float" value="0.12" />
+    </fractal2d>
+    <add name="mid_h" type="float">
+      <input name="in1" type="float" nodename="mid_h_n" />
+      <input name="in2" type="float" value="0.42" />
+    </add>
+    <subtract name="mid_d" type="float">
+      <input name="in1" type="float" nodename="mid_h" />
+      <input name="in2" type="float" nodename="uv_xy" output="outy" />
+    </subtract>
+    <smoothstep name="mid_mask" type="float">
+      <input name="in" type="float" nodename="mid_d" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.012" />
+    </smoothstep>
+    <smoothstep name="mid_mist" type="float">
+      <input name="in" type="float" nodename="mid_d" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.22" />
+    </smoothstep>
+    <subtract name="mid_dens" type="float">
+      <input name="in1" type="float" value="0.55" />
+      <input name="in2" type="float" nodename="mid_mist" />
+    </subtract>
+    <max name="mid_densc" type="float">
+      <input name="in1" type="float" nodename="mid_dens" />
+      <input name="in2" type="float" value="0.04" />
+    </max>
+    <multiply name="mid_ink" type="float">
+      <input name="in1" type="float" nodename="mid_mask" />
+      <input name="in2" type="float" nodename="mid_densc" />
+    </multiply>
+
+    <!-- near ridge: silhouette height along U, ink densest at the crest and fading into mist below -->
+    <combine2 name="near_tc" type="vector2">
+      <input name="in1" type="float" nodename="uv_xy" output="outx" />
+      <input name="in2" type="float" value="0" />
+    </combine2>
+    <multiply name="near_tcs" type="vector2">
+      <input name="in1" type="vector2" nodename="near_tc" />
+      <input name="in2" type="float" value="5.5" />
+    </multiply>
+    <add name="near_tco" type="vector2">
+      <input name="in1" type="vector2" nodename="near_tcs" />
+      <input name="in2" type="vector2" value="23.1, 8.547" />
+    </add>
+    <fractal2d name="near_h_n" type="float">
+      <input name="texcoord" type="vector2" nodename="near_tco" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="amplitude" type="float" value="0.1" />
+    </fractal2d>
+    <add name="near_h" type="float">
+      <input name="in1" type="float" nodename="near_h_n" />
+      <input name="in2" type="float" value="0.22" />
+    </add>
+    <subtract name="near_d" type="float">
+      <input name="in1" type="float" nodename="near_h" />
+      <input name="in2" type="float" nodename="uv_xy" output="outy" />
+    </subtract>
+    <smoothstep name="near_mask" type="float">
+      <input name="in" type="float" nodename="near_d" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.012" />
+    </smoothstep>
+    <smoothstep name="near_mist" type="float">
+      <input name="in" type="float" nodename="near_d" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.3" />
+    </smoothstep>
+    <subtract name="near_dens" type="float">
+      <input name="in1" type="float" value="0.9" />
+      <input name="in2" type="float" nodename="near_mist" />
+    </subtract>
+    <max name="near_densc" type="float">
+      <input name="in1" type="float" nodename="near_dens" />
+      <input name="in2" type="float" value="0.04" />
+    </max>
+    <multiply name="near_ink" type="float">
+      <input name="in1" type="float" nodename="near_mask" />
+      <input name="in2" type="float" nodename="near_densc" />
+    </multiply>
+
+    <!-- dull red sun, 9 cm across (the face is 0.55 x 0.75 m, so scale V to keep it round) -->
+    <subtract name="sun_p" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.68, 0.8" />
+    </subtract>
+    <multiply name="sun_pm" type="vector2">
+      <input name="in1" type="vector2" nodename="sun_p" />
+      <input name="in2" type="vector2" value="0.55, 0.75" />
+    </multiply>
+    <magnitude name="sun_d" type="float">
+      <input name="in" type="vector2" nodename="sun_pm" />
+    </magnitude>
+    <smoothstep name="sun_s" type="float">
+      <input name="in" type="float" nodename="sun_d" />
+      <input name="low" type="float" value="0.043" />
+      <input name="high" type="float" value="0.047" />
+    </smoothstep>
+    <subtract name="sun_m" type="float">
+      <input name="in1" type="float" value="0.85" />
+      <input name="in2" type="float" nodename="sun_s" />
+    </subtract>
+    <max name="sun_mc" type="float">
+      <input name="in1" type="float" nodename="sun_m" />
+      <input name="in2" type="float" value="0" />
+    </max>
+
+    <!-- paper, then sun, then the ridges back to front -->
+    <mix name="c_sun" type="color3">
+      <input name="bg" type="color3" value="0.74, 0.7, 0.6" />
+      <input name="fg" type="color3" value="0.4, 0.1, 0.07" />
+      <input name="mix" type="float" nodename="sun_mc" />
+    </mix>
+    <mix name="c_far_ink" type="color3">
+      <input name="bg" type="color3" nodename="c_sun" />
+      <input name="fg" type="color3" value="0.07, 0.075, 0.085" />
+      <input name="mix" type="float" nodename="far_ink" />
+    </mix>
+    <mix name="c_mid_ink" type="color3">
+      <input name="bg" type="color3" nodename="c_far_ink" />
+      <input name="fg" type="color3" value="0.07, 0.075, 0.085" />
+      <input name="mix" type="float" nodename="mid_ink" />
+    </mix>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" nodename="c_mid_ink" />
+      <input name="fg" type="color3" value="0.07, 0.075, 0.085" />
+      <input name="mix" type="float" nodename="near_ink" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.85" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_picture_print" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_picture_print" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_picture_print" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_picture_print" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="picture_print" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_picture_print" />
+  </surfacematerial>
+
+</materialx>

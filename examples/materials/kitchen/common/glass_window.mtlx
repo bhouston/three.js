@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Clear window glass with a barely perceptible green tint. Uniform. -->
+  <nodegraph name="NG_glass_window">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.85, 0.85, 0.85" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_glass_window" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_glass_window" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_glass_window" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_glass_window" output="metalness" />
+    <input name="transmission" type="float" value="1" />
+    <input name="transmission_color" type="color3" value="0.94, 0.98, 0.955" />
+  </standard_surface>
+
+  <surfacematerial name="glass_window" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_glass_window" />
+  </surfacematerial>
+
+</materialx>

@@ -1,0 +1,23 @@
+{
+	"cabinet_wood": {"color": "#493628"},
+	"ceiling_paint": {"color": "#ececea"},
+	"countertop": {"color": "#ecebea"},
+	"drain_dark": {"color": "#5d5b59", "metal": true},
+	"emitter_warm": {"color": "#ffd49b"},
+	"floor_tile": {"color": "#a9a9a7"},
+	"glass_clear": {"color": "#ffffff"},
+	"glass_window": {"color": "#ffffff"},
+	"hardware": {"color": "#f1f2f3", "metal": true},
+	"light_fixture_metal": {"color": "#d1cec8", "metal": true},
+	"mirror": {"color": "#f9f9f9", "metal": true},
+	"plastic_white": {"color": "#e7e7e3"},
+	"porcelain": {"color": "#efefec"},
+	"prop_ceramic": {"color": "#95aaa6"},
+	"prop_plastic": {"color": "#279599"},
+	"shower_floor_tile": {"color": "#e3e3e2"},
+	"shower_tile": {"color": "#ebebe9"},
+	"toilet_paper": {"color": "#ecebe7"},
+	"trim_paint": {"color": "#eae8e5"},
+	"wall_paint": {"color": "#e7e3db"},
+	"window_frame": {"color": "#272729"}
+}

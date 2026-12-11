@@ -325,11 +325,11 @@ function parameterize( record, faces, settings, charts ) {
 	let candidate = uv;
 	const initialQuality = checkChart( positions, triangles, uv, worldArea, settings );
 	let quality = initialQuality;
-	if ( faces.length > 1 && ( ! initialQuality || settings.mode === 'normal' && ! ( useInput || initialQuality.maxStretch < 1.000001 ) ) ) {
+	if ( faces.length > 1 && ( ! initialQuality || ! useInput && initialQuality.maxStretch > 1.000001 ) ) {
 
 		const conformal = solveLSCM( positions, triangles, uv );
 		const conformalQuality = conformal && checkChart( positions, triangles, conformal, worldArea, settings );
-		if ( conformalQuality ) {
+		if ( conformalQuality && ( ! initialQuality || conformalQuality.maxStretch < initialQuality.maxStretch ) ) {
 
 			candidate = conformal;
 			quality = conformalQuality;

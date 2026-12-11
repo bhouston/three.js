@@ -136,6 +136,14 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * The number of frames averaged where nothing moves, without clipping the history. `0` disables it.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 0
+		 */
+		this.restFrames = uniform( 0 );
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -557,7 +565,13 @@ class TAAUNode extends Node {
 			const currentWeight = float( this.currentFrameWeight ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
-			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
+			// where less than a pixel moves, a plain average of the unclipped history. The variance clip would reset
+			// it wherever the neighbors agree, which sparse noise does on most frames
+
+			const rest = hasValidHistory.and( this.restFrames.greaterThan( 0 ) ).select( uvNode.sub( historyUV ).mul( inputSizeF ).length().oneMinus().saturate(), 0 ).toConst();
+			const restColor = mix( historyColor, currentColor, this.restFrames.max( 1 ).reciprocal() );
+
+			const output = mix( flickerReduction( currentColor, lockedHistoryColor, currentWeight ), restColor, rest );
 
 			return outputs( output, lock );
 

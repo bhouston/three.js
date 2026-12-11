@@ -387,8 +387,19 @@ function parameterize( record, faces, settings, charts ) {
 
 function splitFaces( record, faces, settings, charts ) {
 
-	const half = Math.floor( faces.length / 2 );
-	for ( const subset of [ faces.slice( 0, half ), faces.slice( half ) ] ) {
+	// Separate the faces along the direction of greatest normal variation.
+	const min = new Vector3( Infinity, Infinity, Infinity ), max = new Vector3( - Infinity, - Infinity, - Infinity );
+	for ( const face of faces ) {
+
+		min.min( record.faces[ face ].normal ); max.max( record.faces[ face ].normal );
+
+	}
+
+	const extent = max.sub( min );
+	const axis = extent.x >= extent.y && extent.x >= extent.z ? 'x' : extent.y >= extent.z ? 'y' : 'z';
+	const sorted = faces.slice().sort( ( a, b ) => record.faces[ a ].normal[ axis ] - record.faces[ b ].normal[ axis ] );
+	const half = Math.floor( sorted.length / 2 );
+	for ( const subset of [ sorted.slice( 0, half ), sorted.slice( half ) ] ) {
 
 		for ( const component of connectedComponents( record, subset ) ) parameterize( record, component, settings, charts );
 

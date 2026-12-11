@@ -6,6 +6,7 @@
 	"cabinet_white": {"color": "#e8e7e3"},
 	"ceiling_paint": {"color": "#ececea"},
 	"chair_fabric": {"color": "#b5552b"},
+	"emitter_tv": {"color": "#383838", "metal": true},
 	"emitter_warm": {"color": "#ffd49b"},
 	"floor": {"color": "#6b5d52"},
 	"glass_clear": {"color": "#ffffff"},

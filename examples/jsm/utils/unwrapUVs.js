@@ -244,7 +244,7 @@ function equalUV( uv, a, b ) {
 function growCharts( record, settings ) {
 
 	const assigned = new Uint8Array( record.faces.length ), charts = [];
-	// Lightmap charts use planar projection; keep the costlier LSCM charts smaller.
+	// Keep normal-mode charts smaller to bound conformal solve work.
 	const limit = settings.mode === 'lightmap' ? 8192 : 2048;
 	// Wider normal cones in normal mode give LSCM useful curved patches to solve.
 	const cosine = settings.useInputUVs && record.original.attributes.uv ? - 1 : settings.mode === 'normal' ? 0.35 : 1 / settings.maxStretch;
@@ -325,7 +325,7 @@ function parameterize( record, faces, settings, charts ) {
 	let candidate = uv;
 	const initialQuality = checkChart( positions, triangles, uv, worldArea, settings );
 	let quality = initialQuality;
-	if ( settings.mode === 'normal' && faces.length > 1 && ! ( initialQuality && ( useInput || initialQuality.maxStretch < 1.000001 ) ) ) {
+	if ( faces.length > 1 && ( ! initialQuality || settings.mode === 'normal' && ! ( useInput || initialQuality.maxStretch < 1.000001 ) ) ) {
 
 		const conformal = solveLSCM( positions, triangles, uv );
 		const conformalQuality = conformal && checkChart( positions, triangles, conformal, worldArea, settings );

@@ -210,6 +210,15 @@ export default QUnit.module( 'Addons', () => {
 
 			} );
 
+			QUnit.test( 'maxStretch controls the lightmap distortion budget', assert => {
+
+				const result = unwrap( new Mesh( new SphereGeometry( 1, 12, 6 ) ), { maxStretch: 2 } );
+				verify( assert, result, 2 );
+				assert.throws( () => unwrap( new Mesh( new SphereGeometry() ), { maxStretch: Infinity } ), RangeError );
+				assert.throws( () => unwrap( new Mesh( new SphereGeometry() ), { maxStretch: 0.5 } ), RangeError );
+
+			} );
+
 			QUnit.test( 'lightmap growth follows the average chart normal on a curved mesh', assert => {
 
 				const result = unwrap( new Mesh( new SphereGeometry( 1, 12, 6 ) ) );

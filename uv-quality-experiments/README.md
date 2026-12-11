@@ -1,0 +1,5 @@
+# UV experiment measurements
+
+These images are 2D rasterizations of UV triangles, not GPU-rendered mesh screenshots. The JSONL files contain per-mesh counts, elapsed wall time samples, per-triangle anisotropy and an independent polygon-clipping overlap audit. Timing comprises the entire synchronous unwrap with three warmups and five measured calls, each implementation run sequentially. No cross-machine speed comparison is implied.
+
+To reproduce from a working directory containing a checkout named `three.js`, these scripts, and OBJ files `spot.obj`, `suzanne.obj` and `fandisk.obj`, run `node --no-warnings --experimental-loader ./loader.mjs compare-seven.mjs PATH_TO_CHECKOUT LABEL [relaxed]`. The optional `relaxed` parameter sets maxStretch to 2. Assets are from https://github.com/alecjacobson/common-3d-test-models/tree/master/data . The candidate checkouts need their own Three.js repository dependencies for imports; no generated build output is committed here. Results depend on Node version and machine.

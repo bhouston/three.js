@@ -1,9 +1,10 @@
 import { NearestFilter, Vector2 } from 'three/webgpu';
-import { Break, Fn, If, Loop, abs, cubeTexture, float, frameId, hash, int, interleavedGradientNoise, ivec2, max, min, nodeObject, reference, renderGroup, screenCoordinate, textureLoad, uniform, vec2, vec3 } from 'three/tsl';
+import { Break, Fn, If, Loop, abs, cubeTexture, float, fract, frameId, hash, int, interleavedGradientNoise, ivec2, max, min, nodeObject, reference, renderGroup, screenCoordinate, textureLoad, uniform, vec2, vec3 } from 'three/tsl';
 
 /**
  * Returns a shadow filter that traces rays towards a disk light through the shadow map, read as a heightfield
- * (Ray Traced Soft Shadows). Assign it to `light.shadow.filterNode` of a directional, spot or point light.
+ * (Ray Traced Soft Shadows). Assign it to `light.shadow.filterNode` of a directional, spot, point or rect area light.
+ * Rect area lights use their own width and height.
  *
  * The sample pattern changes every frame. Use a few rays with TRAA, or more rays for a smoother frame.
  *
@@ -30,6 +31,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 
 		const { depthTexture, shadow } = inputs;
 		const camera = shadow.camera;
+		const rectArea = shadow.isRectAreaLightShadow === true;
 
 		const near = reference( 'near', 'float', camera ).setGroup( renderGroup );
 		const far = reference( 'far', 'float', camera ).setGroup( renderGroup );
@@ -38,7 +40,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 		const reversed = builder.renderer.reversedDepthBuffer === true;
 		const toLinear = ( depth ) => reversed ? depth.oneMinus() : depth;
 
-		// depth of the receiver, of the surface stored for it, and the rays towards a point of the unit disk
+		// depth of the receiver, of the surface stored for it, and the rays towards a point of the unit disk or square
 		let receiverDepth, receiverSurface, setupRay;
 
 		if ( shadow.isPointLightShadow ) {
@@ -124,7 +126,18 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 
 			} );
 
-			const diskToUV = depthToUV.mul( perspective ? radius : angle.tan() ).toConst();
+			// extent of the light from its axis: a tangent, a radius or the half size of a rect area light
+			let lightSize = perspective ? radius : angle.tan();
+
+			if ( rectArea ) {
+
+				const light = inputs.light;
+
+				lightSize = uniform( new Vector2() ).setGroup( renderGroup ).onRenderUpdate( ( frame, self ) => self.value.set( light.width, light.height ).multiplyScalar( 0.5 ) );
+
+			}
+
+			const diskToUV = depthToUV.mul( lightSize ).toConst();
 
 			receiverDepth = toLinear( shadowCoord.z ).toConst();
 			receiverSurface = load( shadowCoord.xy );
@@ -162,8 +175,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 
 		const noiseCoord = screenCoordinate.xy.add( float( frameId.mod( 64 ) ).mul( 5.588238 ) ).toConst();
 		const seed = screenCoordinate.x.toUint().mul( 1973 ).add( screenCoordinate.y.toUint().mul( 9277 ) ).add( frameId.mul( 26699 ) ).toConst();
-		const phi = hash( seed ).mul( Math.PI * 2 ).toConst();
-		const radialJitter = hash( seed.add( 1 ) ).toConst();
+		const random = vec2( hash( seed ), hash( seed.add( 1 ) ) ).toConst();
 		const stepNoise = interleavedGradientNoise( noiseCoord.add( 61 ) ).toConst();
 
 		const stepScale = float( 1 ).div( float( steps ) ).toConst();
@@ -174,10 +186,23 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 
 		Loop( { start: int( 0 ), end: rays, name: 'ray' }, ( { ray } ) => {
 
-			// Stratify in disk area and cover the full area of each annulus over time.
-			const diskRadius = float( ray ).add( radialJitter ).div( float( rays ) ).sqrt();
-			const theta = float( ray ).mul( 2.399963229728653 ).add( phi );
-			const sample = setupRay( vec2( theta.cos(), theta.sin() ).mul( diskRadius ) );
+			let point;
+
+			if ( rectArea ) {
+
+				// Cover the square with a randomly shifted R2 sequence.
+				point = fract( random.add( float( ray ).mul( vec2( 0.7548776662, 0.5698402910 ) ) ) ).mul( 2 ).sub( 1 );
+
+			} else {
+
+				// Stratify in disk area and cover the full area of each annulus over time.
+				const diskRadius = float( ray ).add( random.y ).div( float( rays ) ).sqrt();
+				const theta = float( ray ).mul( 2.399963229728653 ).add( random.x.mul( Math.PI * 2 ) );
+				point = vec2( theta.cos(), theta.sin() ).mul( diskRadius );
+
+			}
+
+			const sample = setupRay( point );
 
 			const origin = sample( float( 1 ) );
 

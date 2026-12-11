@@ -106,6 +106,7 @@
 				pendants_island: true,
 				pendant_table: true,
 				recessed: true,
+				pendant: true,
 				sconces: true,
 				diffuseProbes: true,
 				reflectionProbes: true,
@@ -115,7 +116,7 @@
 				azimuth: 100
 			};
 
-			const scenes = { 'Kitchen': loadKitchen, 'Bathroom': loadBathroom, 'Cornell Box': createCornellBox, 'Courtyard': loadCourtyard, 'Box Heap': createBoxHeap, 'Sunlit Room': createSunlitRoom };
+			const scenes = { 'Kitchen': loadKitchen, 'Bathroom': loadBathroom, 'Living Room': loadLiving, 'Cornell Box': createCornellBox, 'Courtyard': loadCourtyard, 'Box Heap': createBoxHeap, 'Sunlit Room': createSunlitRoom };
 			const worlds = {};
 
 			// phones have less GPU memory, 4096² takes over 1 GB with the denoiser
@@ -238,7 +239,7 @@
 
 				lightsFolder = gui.addFolder( 'Lights' );
 
-				for ( const [ group, name ] of [[ 'under_cabinet', 'Cabinet LEDs' ], [ 'pendants_island', 'Island Pendants' ], [ 'pendant_table', 'Table Pendant' ], [ 'sconces', 'Sconces' ], [ 'recessed', 'Recessed' ]] ) {
+				for ( const [ group, name ] of [[ 'under_cabinet', 'Cabinet LEDs' ], [ 'pendants_island', 'Island Pendants' ], [ 'pendant_table', 'Table Pendant' ], [ 'pendant', 'Pendant' ], [ 'sconces', 'Sconces' ], [ 'recessed', 'Recessed' ]] ) {
 
 					lightControllers[ group ] = lightsFolder.add( params, group ).name( name ).onChange( () => {
 
@@ -385,11 +386,12 @@
 
 					// the capsule ends above the baseboards and the floor, which it never touches
 
-					const [ x, z ] = world.start;
+					const [ x, z, heading = 0 ] = world.start;
 
 					player.start.set( x, 0.3, z );
 					player.end.set( x, 1.6, z );
-					yaw = pitch = 0;
+					yaw = heading;
+					pitch = 0;
 
 					world.root.updateMatrixWorld( true );
 					world.octree ??= new Octree().fromGraphNode( world.root );
@@ -824,7 +826,29 @@
 
 			}
 
-			async function loadInterior( { name, schemes: hasSchemes, center: roomCenter, size: roomSize, probes: volumes, sunTarget, sun, exposure, camera, target, start } ) {
+			function loadLiving() {
+
+				// a living room modelled in Blender: a TV over a fireplace on a blue chimney breast between two
+				// built-ins, under a double height ceiling with a pendant whose prongs cast shadows. The doorway is in
+				// the low entry zone behind the sofa, across from a patio door. The sun enters through the west windows
+
+				return loadInterior( {
+					name: 'living', schemes: false, start: [ 4.3245, - 1.25, Math.PI / 2 ],
+					center: new THREE.Vector3( 2.1335, 2.7, - 3.3 ), size: new THREE.Vector3( 4.267, 5.4, 6.6 ),
+					probes: [
+						[ 2.13, 1.4, - 4.4, 5, 3.6, 4.6, 0.3 ],
+						[ 2.13, 1.37, - 1.2, 5, 3.3, 2.6, 0.3 ],
+						[ 2.13, 4.2, - 4.4, 5, 2.8, 4.6, 0.3 ],
+						[ 2.13, 2.7, - 3.3, 14, 8, 14, 0.5 ]
+					],
+					sunTarget: new THREE.Vector3( 2.13, 2, - 3.8 ), sunExtent: 7, sun: { elevation: 30, azimuth: 255 },
+					exposure: () => 1.5,
+					camera: new THREE.Vector3( 3.9, 1.6, - 1.25 ), target: new THREE.Vector3( 1.6, 1.4, - 5 )
+				} );
+
+			}
+
+			async function loadInterior( { name, schemes: hasSchemes, center: roomCenter, size: roomSize, probes: volumes, sunTarget, sunExtent = 4, sun, exposure, camera, target, start } ) {
 
 				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked. The
 				// volumes reach past the floor and the ceiling, so that they do not fade out there
@@ -1068,7 +1092,7 @@
 						}
 
 						light.position.copy( position );
-						if ( group === 'pendant_table' || group === 'sconces' ) light.shadow.mapSize.setScalar( 1024 );
+						if ( group === 'pendant_table' || group === 'sconces' || group === 'pendant' ) light.shadow.mapSize.setScalar( 1024 );
 						light.castShadow = type !== 'rect';
 						light.shadow.bias = - 0.002;
 						light.shadow.normalBias = 0.03;
@@ -1130,7 +1154,7 @@
 
 				}
 
-				const { background, setSun } = createSun( root, sunTarget, 4 );
+				const { background, setSun } = createSun( root, sunTarget, sunExtent );
 
 				const interior = {
 					root, lightMapped: room, helpers: overlay, casters, background, backgroundIntensity: 0.2, setSun, setScheme, setLights,

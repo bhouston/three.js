@@ -793,6 +793,10 @@
 					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
 					overlay.visible = casters.visible = true;
 
+					// captured again with the details, now lit by the grid and reflecting the first capture
+
+					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
+
 					// the materials are built for the number of baked probes
 
 					if ( probes.bakedProbes.length !== count ) for ( const material of reflective ) material.needsUpdate = true;

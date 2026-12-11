@@ -601,8 +601,8 @@
 				// its north wall. Its materials are MaterialX files bound by name, one set per design scheme and one
 				// common to all of them
 
-				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked. Floor to
-				// ceiling volumes in front of the fridge, between the island and the range and in front of the
+				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked. Volumes
+				// that reach past the floor and the ceiling, so that they do not fade out there, in front of the fridge, between the island and the range and in front of the
 				// dishwasher, and one above the island for the rest of the room, all project onto the walls of the room.
 				// The last one is the nook between the countertop and the upper cabinets, which projects onto itself
 
@@ -610,9 +610,9 @@
 				const probes = new ReflectionProbes();
 
 				for ( const [ x, y, z, width, height, depth, blendDistance, local = false ] of [
-					[ 1.2, 1.375, - 0.5, 2.4, 2.75, 1.6, 0.25 ],
-					[ 1.2, 1.375, - 1.9, 2.4, 2.75, 1.6, 0.25 ],
-					[ 2.3, 1.375, - 3, 3, 2.75, 2, 0.25 ],
+					[ 1.2, 1.375, - 0.5, 2.4, 3.3, 1.6, 0.25 ],
+					[ 1.2, 1.375, - 1.9, 2.4, 3.3, 1.6, 0.25 ],
+					[ 2.3, 1.375, - 3, 3, 3.3, 2, 0.25 ],
 					[ 2.2, 1.6, - 1.5, 12, 6, 12, 0.5 ],
 					[ 0.33, 1.14, - 2.75, 0.66, 0.46, 2.5, 0.1, true ]
 				] ) {

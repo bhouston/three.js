@@ -252,13 +252,22 @@ function growCharts( record, settings ) {
 
 		if ( assigned[ seed ] || record.faces[ seed ].ignored ) continue;
 		const faces = [ seed ], normal = record.faces[ seed ].normal;
+		const average = settings.mode === 'lightmap' ? normal.clone().multiplyScalar( record.faces[ seed ].area ) : normal;
+		let threshold = settings.mode === 'lightmap' ? cosine * average.length() : cosine;
 		assigned[ seed ] = 1;
 		for ( let i = 0; i < faces.length && faces.length < limit; i ++ ) {
 
 			for ( const neighbor of record.faces[ faces[ i ] ].neighbors ) {
 
-				if ( assigned[ neighbor ] || record.faces[ neighbor ].normal.dot( normal ) < cosine ) continue;
+				if ( assigned[ neighbor ] || record.faces[ neighbor ].normal.dot( average ) < threshold ) continue;
 				assigned[ neighbor ] = 1;
+				if ( settings.mode === 'lightmap' ) {
+
+					average.addScaledVector( record.faces[ neighbor ].normal, record.faces[ neighbor ].area );
+					threshold = cosine * average.length();
+
+				}
+
 				faces.push( neighbor );
 				if ( faces.length === limit ) break;
 

@@ -210,6 +210,14 @@ export default QUnit.module( 'Addons', () => {
 
 			} );
 
+			QUnit.test( 'lightmap growth follows the average chart normal on a curved mesh', assert => {
+
+				const result = unwrap( new Mesh( new SphereGeometry( 1, 12, 6 ) ) );
+				verify( assert, result );
+				assert.ok( result.charts.length <= 8, 'Curved patches form a small number of valid charts' );
+
+			} );
+
 			QUnit.test( 'conformal solve improves curved charts; sphere and torus remain valid', assert => {
 
 				let lightmap;

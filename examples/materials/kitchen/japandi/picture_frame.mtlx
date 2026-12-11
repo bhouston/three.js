@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Natural oak frame moulding, grain along +U. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_picture_frame">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- grain lines along +U -->
+    <multiply name="uv_g_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="2, 80" />
+    </multiply>
+    <add name="uv_g" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_g_s" />
+      <input name="in2" type="vector2" value="10.3, 5.7" />
+    </add>
+    <fractal2d name="grain_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_g" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="amplitude" type="float" value="0.33" />
+    </fractal2d>
+    <add name="grain" type="float">
+      <input name="in1" type="float" nodename="grain_n" />
+      <input name="in2" type="float" value="0.275" />
+    </add>
+
+    <!-- broad tone bands between growth zones -->
+    <multiply name="uv_f_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.35, 6" />
+    </multiply>
+    <add name="uv_f" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_f_s" />
+      <input name="in2" type="vector2" value="6.1, 11.3" />
+    </add>
+    <fractal2d name="figure_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_f" />
+      <input name="octaves" type="integer" value="2" />
+      <input name="amplitude" type="float" value="0.27" />
+    </fractal2d>
+    <add name="figure" type="float">
+      <input name="in1" type="float" nodename="figure_n" />
+      <input name="in2" type="float" value="0.225" />
+    </add>
+    <add name="tone" type="float">
+      <input name="in1" type="float" nodename="grain" />
+      <input name="in2" type="float" nodename="figure" />
+    </add>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.36, 0.24, 0.13" />
+      <input name="fg" type="color3" value="0.58, 0.43, 0.27" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+
+    <!-- darker grain is slightly more open and rougher -->
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.58" />
+      <input name="fg" type="float" value="0.46" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_picture_frame" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_picture_frame" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_picture_frame" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_picture_frame" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="picture_frame" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_picture_frame" />
+  </surfacematerial>
+
+</materialx>

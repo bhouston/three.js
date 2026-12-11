@@ -1,0 +1,106 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Dark soapstone sill board, matte, soft grey veins. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_window_sill">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- cloudy tone variation -->
+    <multiply name="uv_c" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="2.3, 1.9" />
+    </multiply>
+    <add name="uv_c_off" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_c" />
+      <input name="in2" type="vector2" value="4.71, 9.13" />
+    </add>
+    <fractal2d name="cloud" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_c_off" />
+      <input name="octaves" type="integer" value="3" />
+    </fractal2d>
+    <multiply name="cloud_s" type="float">
+      <input name="in1" type="float" nodename="cloud" />
+      <input name="in2" type="float" value="0.6" />
+    </multiply>
+    <add name="cloud_b" type="float">
+      <input name="in1" type="float" nodename="cloud_s" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="cloud_t" type="float">
+      <input name="in" type="float" nodename="cloud_b" />
+    </clamp>
+
+    <!-- veins: the zero crossings of a stretched noise, soft edged, fading in and out with the clouds -->
+    <multiply name="uv_v" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.8, 3.1" />
+    </multiply>
+    <add name="uv_v_off" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_v" />
+      <input name="in2" type="vector2" value="17.31, 2.87" />
+    </add>
+    <fractal2d name="vein_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_v_off" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="diminish" type="float" value="0.4" />
+    </fractal2d>
+    <absval name="vein_a" type="float">
+      <input name="in" type="float" nodename="vein_n" />
+    </absval>
+    <smoothstep name="vein_s" type="float">
+      <input name="in" type="float" nodename="vein_a" />
+      <input name="low" type="float" value="0.0" />
+      <input name="high" type="float" value="0.06" />
+    </smoothstep>
+    <subtract name="vein_i" type="float">
+      <input name="in1" type="float" value="1" />
+      <input name="in2" type="float" nodename="vein_s" />
+    </subtract>
+    <smoothstep name="vein_mask" type="float">
+      <input name="in" type="float" nodename="cloud_t" />
+      <input name="low" type="float" value="0.35" />
+      <input name="high" type="float" value="0.8" />
+    </smoothstep>
+    <multiply name="vein_f" type="float">
+      <input name="in1" type="float" nodename="vein_i" />
+      <input name="in2" type="float" nodename="vein_mask" />
+    </multiply>
+    <multiply name="vein" type="float">
+      <input name="in1" type="float" nodename="vein_f" />
+      <input name="in2" type="float" value="0.42" />
+    </multiply>
+    <mix name="stone" type="color3">
+      <input name="bg" type="color3" value="0.036, 0.041, 0.042" />
+      <input name="fg" type="color3" value="0.075, 0.083, 0.082" />
+      <input name="mix" type="float" nodename="cloud_t" />
+    </mix>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" nodename="stone" />
+      <input name="fg" type="color3" value="0.3, 0.31, 0.295" />
+      <input name="mix" type="float" nodename="vein" />
+    </mix>
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.62" />
+      <input name="fg" type="float" value="0.5" />
+      <input name="mix" type="float" nodename="cloud_t" />
+    </mix>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_window_sill" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_window_sill" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_window_sill" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_window_sill" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="window_sill" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_window_sill" />
+  </surfacematerial>
+
+</materialx>

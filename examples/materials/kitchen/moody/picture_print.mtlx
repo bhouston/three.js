@@ -1,0 +1,236 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Dark botanical print on matte paper: a leafy stem on a deep green ground with a paper margin. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_picture_print">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- NOT tiled: UV 0..1 covers the 0.55 m x 0.75 m face. Work in metres, X from the centre line, Y up -->
+    <subtract name="uv_c" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.5, 0" />
+    </subtract>
+    <multiply name="p" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_c" />
+      <input name="in2" type="vector2" value="0.55, 0.75" />
+    </multiply>
+    <separate2 name="p_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="p" />
+    </separate2>
+    <absval name="px" type="float">
+      <input name="in" type="float" nodename="p_xy" output="outx" />
+    </absval>
+
+    <!-- leaf pairs every 0.11 m up the stem; py is the height above the leaf base -->
+    <divide name="y_cells" type="float">
+      <input name="in1" type="float" nodename="p_xy" output="outy" />
+      <input name="in2" type="float" value="0.11" />
+    </divide>
+    <fract name="y_f" type="float">
+      <input name="in" type="float" nodename="y_cells" />
+    </fract>
+    <subtract name="y_fc" type="float">
+      <input name="in1" type="float" nodename="y_f" />
+      <input name="in2" type="float" value="0.2" />
+    </subtract>
+    <multiply name="py" type="float">
+      <input name="in1" type="float" nodename="y_fc" />
+      <input name="in2" type="float" value="0.11" />
+    </multiply>
+
+    <!-- leaf axes: 40 degrees above horizontal, leaves get smaller towards the top -->
+    <combine2 name="lp" type="vector2">
+      <input name="in1" type="float" nodename="px" />
+      <input name="in2" type="float" nodename="py" />
+    </combine2>
+    <dotproduct name="along" type="float">
+      <input name="in1" type="vector2" nodename="lp" />
+      <input name="in2" type="vector2" value="0.766, 0.643" />
+    </dotproduct>
+    <dotproduct name="across" type="float">
+      <input name="in1" type="vector2" nodename="lp" />
+      <input name="in2" type="vector2" value="-0.643, 0.766" />
+    </dotproduct>
+    <multiply name="size_y" type="float">
+      <input name="in1" type="float" nodename="p_xy" output="outy" />
+      <input name="in2" type="float" value="-0.9" />
+    </multiply>
+    <add name="size" type="float">
+      <input name="in1" type="float" nodename="size_y" />
+      <input name="in2" type="float" value="1.15" />
+    </add>
+    <divide name="along_n" type="float">
+      <input name="in1" type="float" nodename="along" />
+      <input name="in2" type="float" nodename="size" />
+    </divide>
+    <subtract name="along_c" type="float">
+      <input name="in1" type="float" nodename="along_n" />
+      <input name="in2" type="float" value="0.065" />
+    </subtract>
+    <combine2 name="ell" type="vector2">
+      <input name="in1" type="float" nodename="along_c" />
+      <input name="in2" type="float" nodename="across" />
+    </combine2>
+    <multiply name="ell_s" type="vector2">
+      <input name="in1" type="vector2" nodename="ell" />
+      <input name="in2" type="vector2" value="16.67, 45" />
+    </multiply>
+    <magnitude name="ell_d" type="float">
+      <input name="in" type="vector2" nodename="ell_s" />
+    </magnitude>
+    <smoothstep name="leaf_out" type="float">
+      <input name="in" type="float" nodename="ell_d" />
+      <input name="low" type="float" value="0.93" />
+      <input name="high" type="float" value="1.0" />
+    </smoothstep>
+    <smoothstep name="y_lo" type="float">
+      <input name="in" type="float" nodename="p_xy" output="outy" />
+      <input name="low" type="float" value="0.108" />
+      <input name="high" type="float" value="0.112" />
+    </smoothstep>
+    <smoothstep name="y_hi" type="float">
+      <input name="in" type="float" nodename="p_xy" output="outy" />
+      <input name="low" type="float" value="0.655" />
+      <input name="high" type="float" value="0.66" />
+    </smoothstep>
+    <subtract name="y_band" type="float">
+      <input name="in1" type="float" nodename="y_lo" />
+      <input name="in2" type="float" nodename="y_hi" />
+    </subtract>
+    <subtract name="leaf_in" type="float">
+      <input name="in1" type="float" value="1" />
+      <input name="in2" type="float" nodename="leaf_out" />
+    </subtract>
+    <multiply name="leaf" type="float">
+      <input name="in1" type="float" nodename="leaf_in" />
+      <input name="in2" type="float" nodename="y_band" />
+    </multiply>
+
+    <!-- leaf shading: lighter towards the tip, a pale midrib -->
+    <smoothstep name="tip" type="float">
+      <input name="in" type="float" nodename="along_c" />
+      <input name="low" type="float" value="-0.06" />
+      <input name="high" type="float" value="0.06" />
+    </smoothstep>
+    <mix name="leaf_col" type="color3">
+      <input name="bg" type="color3" value="0.07, 0.13, 0.06" />
+      <input name="fg" type="color3" value="0.2, 0.27, 0.13" />
+      <input name="mix" type="float" nodename="tip" />
+    </mix>
+    <absval name="across_a" type="float">
+      <input name="in" type="float" nodename="across" />
+    </absval>
+    <smoothstep name="rib_out" type="float">
+      <input name="in" type="float" nodename="across_a" />
+      <input name="low" type="float" value="0.0008" />
+      <input name="high" type="float" value="0.002" />
+    </smoothstep>
+    <mix name="leaf_rib" type="color3">
+      <input name="bg" type="color3" value="0.42, 0.44, 0.26" />
+      <input name="fg" type="color3" nodename="leaf_col" />
+      <input name="mix" type="float" nodename="rib_out" />
+    </mix>
+
+    <!-- stem from 0.06 m to 0.68 m and a flower bud on top -->
+    <smoothstep name="stem_x" type="float">
+      <input name="in" type="float" nodename="px" />
+      <input name="low" type="float" value="0.002" />
+      <input name="high" type="float" value="0.0035" />
+    </smoothstep>
+    <subtract name="stem_yc" type="float">
+      <input name="in1" type="float" nodename="p_xy" output="outy" />
+      <input name="in2" type="float" value="0.37" />
+    </subtract>
+    <absval name="stem_ya" type="float">
+      <input name="in" type="float" nodename="stem_yc" />
+    </absval>
+    <smoothstep name="stem_y" type="float">
+      <input name="in" type="float" nodename="stem_ya" />
+      <input name="low" type="float" value="0.308" />
+      <input name="high" type="float" value="0.312" />
+    </smoothstep>
+    <max name="stem_out" type="float">
+      <input name="in1" type="float" nodename="stem_x" />
+      <input name="in2" type="float" nodename="stem_y" />
+    </max>
+    <subtract name="bud_p" type="vector2">
+      <input name="in1" type="vector2" nodename="p" />
+      <input name="in2" type="vector2" value="0, 0.69" />
+    </subtract>
+    <magnitude name="bud_d" type="float">
+      <input name="in" type="vector2" nodename="bud_p" />
+    </magnitude>
+    <smoothstep name="bud_out" type="float">
+      <input name="in" type="float" nodename="bud_d" />
+      <input name="low" type="float" value="0.024" />
+      <input name="high" type="float" value="0.027" />
+    </smoothstep>
+
+    <!-- compose: ground, leaves, stem, bud, then the unprinted paper margin (35 mm) -->
+    <mix name="c_leaf" type="color3">
+      <input name="bg" type="color3" value="0.022, 0.04, 0.036" />
+      <input name="fg" type="color3" nodename="leaf_rib" />
+      <input name="mix" type="float" nodename="leaf" />
+    </mix>
+    <mix name="c_stem" type="color3">
+      <input name="bg" type="color3" value="0.42, 0.44, 0.26" />
+      <input name="fg" type="color3" nodename="c_leaf" />
+      <input name="mix" type="float" nodename="stem_out" />
+    </mix>
+    <mix name="c_bud" type="color3">
+      <input name="bg" type="color3" value="0.6, 0.38, 0.12" />
+      <input name="fg" type="color3" nodename="c_stem" />
+      <input name="mix" type="float" nodename="bud_out" />
+    </mix>
+    <subtract name="m_x" type="float">
+      <input name="in1" type="float" value="0.275" />
+      <input name="in2" type="float" nodename="px" />
+    </subtract>
+    <subtract name="m_yc" type="float">
+      <input name="in1" type="float" nodename="p_xy" output="outy" />
+      <input name="in2" type="float" value="0.375" />
+    </subtract>
+    <absval name="m_ya" type="float">
+      <input name="in" type="float" nodename="m_yc" />
+    </absval>
+    <subtract name="m_y" type="float">
+      <input name="in1" type="float" value="0.375" />
+      <input name="in2" type="float" nodename="m_ya" />
+    </subtract>
+    <min name="m_edge" type="float">
+      <input name="in1" type="float" nodename="m_x" />
+      <input name="in2" type="float" nodename="m_y" />
+    </min>
+    <smoothstep name="panel" type="float">
+      <input name="in" type="float" nodename="m_edge" />
+      <input name="low" type="float" value="0.034" />
+      <input name="high" type="float" value="0.036" />
+    </smoothstep>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.62, 0.57, 0.46" />
+      <input name="fg" type="color3" nodename="c_bud" />
+      <input name="mix" type="float" nodename="panel" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.88" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_picture_print" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_picture_print" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_picture_print" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_picture_print" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="picture_print" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_picture_print" />
+  </surfacematerial>
+
+</materialx>

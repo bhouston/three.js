@@ -1,0 +1,109 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Oiled walnut, grain along +U. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_wood_table">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- slow streaks along the board, used both as tone and to bend the growth rings -->
+    <multiply name="uv_streak" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.6, 7" />
+    </multiply>
+    <add name="uv_streak_off" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_streak" />
+      <input name="in2" type="vector2" value="2.63, 8.19" />
+    </add>
+    <fractal2d name="streak" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_streak_off" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <separate2 name="uvg_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="uv" />
+    </separate2>
+    <multiply name="ring_v" type="float">
+      <input name="in1" type="float" nodename="uvg_xy" output="outy" />
+      <input name="in2" type="float" value="450" />
+    </multiply>
+    <multiply name="ring_w" type="float">
+      <input name="in1" type="float" nodename="streak" />
+      <input name="in2" type="float" value="25.0" />
+    </multiply>
+    <add name="ring_p" type="float">
+      <input name="in1" type="float" nodename="ring_v" />
+      <input name="in2" type="float" nodename="ring_w" />
+    </add>
+    <sin name="rings" type="float">
+      <input name="in" type="float" nodename="ring_p" />
+    </sin>
+
+    <!-- fine pores, about 4 mm across the grain and long along it -->
+    <multiply name="uv_fine" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="5, 230" />
+    </multiply>
+    <add name="uv_fine_off" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_fine" />
+      <input name="in2" type="vector2" value="6.41, 3.77" />
+    </add>
+    <fractal2d name="fine" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_fine_off" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="streak_s" type="float">
+      <input name="in1" type="float" nodename="streak" />
+      <input name="in2" type="float" value="0.42" />
+    </multiply>
+    <multiply name="rings_s" type="float">
+      <input name="in1" type="float" nodename="rings" />
+      <input name="in2" type="float" value="0.2" />
+    </multiply>
+    <multiply name="fine_s" type="float">
+      <input name="in1" type="float" nodename="fine" />
+      <input name="in2" type="float" value="0.2" />
+    </multiply>
+    <add name="tone_a" type="float">
+      <input name="in1" type="float" nodename="streak_s" />
+      <input name="in2" type="float" nodename="rings_s" />
+    </add>
+    <add name="tone_b" type="float">
+      <input name="in1" type="float" nodename="tone_a" />
+      <input name="in2" type="float" nodename="fine_s" />
+    </add>
+    <add name="tone_c" type="float">
+      <input name="in1" type="float" nodename="tone_b" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="tone" type="float">
+      <input name="in" type="float" nodename="tone_c" />
+    </clamp>
+    <mix name="wood" type="color3">
+      <input name="bg" type="color3" value="0.075, 0.038, 0.02" />
+      <input name="fg" type="color3" value="0.2, 0.11, 0.055" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+    <mix name="wood_rough" type="float">
+      <input name="bg" type="float" value="0.45" />
+      <input name="fg" type="float" value="0.33" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="wood" />
+    <output name="specular_roughness" type="float" nodename="wood_rough" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_wood_table" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_wood_table" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_wood_table" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_wood_table" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="wood_table" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_wood_table" />
+  </surfacematerial>
+
+</materialx>

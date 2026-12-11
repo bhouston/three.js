@@ -1,0 +1,152 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Polished Calacatta-look quartz: white ground, bold grey veins of varying width with soft halos, light gold accents. -->
+  <nodegraph name="NG_countertop">
+
+    <texcoord name="uv" type="vector2" />
+
+    <!-- domain warp so the veins wander -->
+    <multiply name="uv_warp" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="1.0" />
+    </multiply>
+    <add name="uv_warp_o" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_warp" />
+      <input name="in2" type="vector2" value="3.3, 7.1" />
+    </add>
+    <fractal2d name="warp" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_warp_o" />
+      <input name="octaves" type="integer" value="4" />
+    </fractal2d>
+    <multiply name="warp_s" type="float">
+      <input name="in1" type="float" nodename="warp" />
+      <input name="in2" type="float" value="2.4" />
+    </multiply>
+
+    <!-- veins: diagonal bands about 0.6 m apart, bent by the warp, so they never close into loops -->
+    <dotproduct name="vein_d" type="float">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="2.2, 4.7" />
+    </dotproduct>
+    <add name="vein_p" type="float">
+      <input name="in1" type="float" nodename="vein_d" />
+      <input name="in2" type="float" nodename="warp_s" />
+    </add>
+    <sin name="vein_s" type="float">
+      <input name="in" type="float" nodename="vein_p" />
+    </sin>
+    <absval name="vein_a" type="float">
+      <input name="in" type="float" nodename="vein_s" />
+    </absval>
+
+    <!-- vein width varies from hairline to about 60 mm -->
+    <multiply name="uv_width" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="2.3" />
+    </multiply>
+    <add name="uv_width_o" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_width" />
+      <input name="in2" type="vector2" value="17.9, 2.3" />
+    </add>
+    <fractal2d name="width_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_width_o" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="width_s" type="float">
+      <input name="in1" type="float" nodename="width_n" />
+      <input name="in2" type="float" value="0.28" />
+    </multiply>
+    <add name="width_o" type="float">
+      <input name="in1" type="float" nodename="width_s" />
+      <input name="in2" type="float" value="0.17" />
+    </add>
+    <max name="width" type="float">
+      <input name="in1" type="float" nodename="width_o" />
+      <input name="in2" type="float" value="0.025" />
+    </max>
+    <smoothstep name="vein_core" type="float">
+      <input name="in" type="float" nodename="vein_a" />
+      <input name="low" type="float" value="0.0" />
+      <input name="high" type="float" nodename="width" />
+    </smoothstep>
+    <smoothstep name="vein_halo" type="float">
+      <input name="in" type="float" nodename="vein_a" />
+      <input name="low" type="float" value="0.0" />
+      <input name="high" type="float" value="0.6" />
+    </smoothstep>
+
+    <!-- ground: white, greyed in the halo, grey in the vein core -->
+    <mix name="ground" type="color3">
+      <input name="bg" type="color3" value="0.60, 0.61, 0.63" />
+      <input name="fg" type="color3" value="0.83, 0.82, 0.80" />
+      <input name="mix" type="float" nodename="vein_halo" />
+    </mix>
+    <mix name="veined" type="color3">
+      <input name="bg" type="color3" value="0.27, 0.28, 0.30" />
+      <input name="fg" type="color3" nodename="ground" />
+      <input name="mix" type="float" nodename="vein_core" />
+    </mix>
+
+    <!-- light gold: thin crossing veins that only show near the grey ones -->
+    <dotproduct name="gold_d" type="float">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="5.3, -2.9" />
+    </dotproduct>
+    <multiply name="gold_w" type="float">
+      <input name="in1" type="float" nodename="warp" />
+      <input name="in2" type="float" value="4.0" />
+    </multiply>
+    <add name="gold_p" type="float">
+      <input name="in1" type="float" nodename="gold_d" />
+      <input name="in2" type="float" nodename="gold_w" />
+    </add>
+    <sin name="gold_s" type="float">
+      <input name="in" type="float" nodename="gold_p" />
+    </sin>
+    <absval name="gold_a" type="float">
+      <input name="in" type="float" nodename="gold_s" />
+    </absval>
+    <smoothstep name="gold_line" type="float">
+      <input name="in" type="float" nodename="gold_a" />
+      <input name="low" type="float" value="0.0" />
+      <input name="high" type="float" value="0.16" />
+    </smoothstep>
+    <smoothstep name="gold_far" type="float">
+      <input name="in" type="float" nodename="vein_a" />
+      <input name="low" type="float" value="0.15" />
+      <input name="high" type="float" value="0.55" />
+    </smoothstep>
+    <max name="gold_off" type="float">
+      <input name="in1" type="float" nodename="gold_line" />
+      <input name="in2" type="float" nodename="gold_far" />
+    </max>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.66, 0.50, 0.27" />
+      <input name="fg" type="color3" nodename="veined" />
+      <input name="mix" type="float" nodename="gold_off" />
+    </mix>
+
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.06" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_countertop" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_countertop" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_countertop" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_countertop" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="countertop" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_countertop" />
+  </surfacematerial>
+
+</materialx>

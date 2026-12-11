@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Warm mid-tone plaster with soft trowel mottling, matte. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_wall_paint">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- two stretched, offset noise layers at different scales: broad trowel sweeps and smaller mottling -->
+    <multiply name="uv_a" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.9, 1.7" />
+    </multiply>
+    <add name="uv_a_off" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_a" />
+      <input name="in2" type="vector2" value="3.37, 7.61" />
+    </add>
+    <fractal2d name="sweep" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_a_off" />
+      <input name="octaves" type="integer" value="3" />
+    </fractal2d>
+    <multiply name="uv_b" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="6.3, 3.1" />
+    </multiply>
+    <add name="uv_b_off" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_b" />
+      <input name="in2" type="vector2" value="11.23, 5.47" />
+    </add>
+    <fractal2d name="mottle" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_b_off" />
+      <input name="octaves" type="integer" value="3" />
+    </fractal2d>
+    <multiply name="sweep_s" type="float">
+      <input name="in1" type="float" nodename="sweep" />
+      <input name="in2" type="float" value="0.45" />
+    </multiply>
+    <multiply name="mottle_s" type="float">
+      <input name="in1" type="float" nodename="mottle" />
+      <input name="in2" type="float" value="0.3" />
+    </multiply>
+    <add name="tone_sum" type="float">
+      <input name="in1" type="float" nodename="sweep_s" />
+      <input name="in2" type="float" nodename="mottle_s" />
+    </add>
+    <add name="tone_b" type="float">
+      <input name="in1" type="float" nodename="tone_sum" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="tone" type="float">
+      <input name="in" type="float" nodename="tone_b" />
+    </clamp>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.235, 0.185, 0.135" />
+      <input name="fg" type="color3" value="0.33, 0.27, 0.2" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+
+    <!-- matte, burnished slightly smoother where the trowel pressed (lighter areas) -->
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.92" />
+      <input name="fg" type="float" value="0.78" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_wall_paint" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_wall_paint" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_wall_paint" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_wall_paint" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="wall_paint" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_wall_paint" />
+  </surfacematerial>
+
+</materialx>

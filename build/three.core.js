@@ -7242,6 +7242,8 @@ class TextureSource {
 
 function serializeImage( image ) {
 
+	if ( Array.isArray( image ) ) return image.map( face => serializeImage( face.isDataTexture ? face.image : face ) );
+
 	if ( ( typeof HTMLImageElement !== 'undefined' && image instanceof HTMLImageElement ) ||
 		( typeof HTMLCanvasElement !== 'undefined' && image instanceof HTMLCanvasElement ) ||
 		( typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap ) ) {
@@ -13333,6 +13335,7 @@ class Object3D extends EventDispatcher {
 		object.renderOrder = this.renderOrder;
 		object.static = this.static;
 		object.matrixAutoUpdate = this.matrixAutoUpdate;
+		object.matrixWorldAutoUpdate = this.matrixWorldAutoUpdate;
 
 		if ( Object.keys( this.userData ).length > 0 ) object.userData = this.userData;
 
@@ -47165,6 +47168,7 @@ class LightShadow {
 		object.bias = this.bias;
 		object.normalBias = this.normalBias;
 		object.radius = this.radius;
+		object.autoUpdate = this.autoUpdate;
 		object.blurSamples = this.blurSamples;
 		object.mapSize = this.mapSize.toArray();
 		object.mapType = this.mapType;
@@ -50855,6 +50859,8 @@ class ObjectLoader extends Loader {
 
 		}
 
+		if ( data.matrixWorldAutoUpdate !== undefined ) object.matrixWorldAutoUpdate = data.matrixWorldAutoUpdate;
+
 		if ( data.up !== undefined ) object.up.fromArray( data.up );
 
 		if ( data.morphTargetDictionary !== undefined ) object.morphTargetDictionary = Object.assign( {}, data.morphTargetDictionary );
@@ -50869,6 +50875,7 @@ class ObjectLoader extends Loader {
 			if ( data.shadow.bias !== undefined ) object.shadow.bias = data.shadow.bias;
 			if ( data.shadow.normalBias !== undefined ) object.shadow.normalBias = data.shadow.normalBias;
 			if ( data.shadow.radius !== undefined ) object.shadow.radius = data.shadow.radius;
+			if ( data.shadow.autoUpdate !== undefined ) object.shadow.autoUpdate = data.shadow.autoUpdate;
 			if ( data.shadow.blurSamples !== undefined ) object.shadow.blurSamples = data.shadow.blurSamples;
 			if ( data.shadow.focus !== undefined ) object.shadow.focus = data.shadow.focus;
 			if ( data.shadow.aspect !== undefined ) object.shadow.aspect = data.shadow.aspect;

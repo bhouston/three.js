@@ -1,37 +1,58 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Polished Calacatta-look quartz: white ground, bold grey veins of varying width with soft halos, light gold accents. -->
+  <!-- Polished Calacatta-look quartz: white ground, a few bold grey veins about 0.35 m apart that swell from a
+       hairline to 40 mm and turn gold in places, soft halos, and a web of fine secondary veins. -->
   <nodegraph name="NG_countertop">
 
     <texcoord name="uv" type="vector2" />
 
-    <!-- domain warp so the veins wander -->
-    <multiply name="uv_warp" type="vector2">
+    <!-- the veins wander with a broad warp and are roughened by a fine one -->
+    <multiply name="warp_uv" type="vector2">
       <input name="in1" type="vector2" nodename="uv" />
-      <input name="in2" type="float" value="1.0" />
+      <input name="in2" type="float" value="2.2" />
     </multiply>
-    <add name="uv_warp_o" type="vector2">
-      <input name="in1" type="vector2" nodename="uv_warp" />
+    <add name="warp_uvo" type="vector2">
+      <input name="in1" type="vector2" nodename="warp_uv" />
       <input name="in2" type="vector2" value="3.3, 7.1" />
     </add>
-    <fractal2d name="warp" type="float">
-      <input name="texcoord" type="vector2" nodename="uv_warp_o" />
+    <fractal2d name="warp_n" type="float">
+      <input name="texcoord" type="vector2" nodename="warp_uvo" />
       <input name="octaves" type="integer" value="4" />
     </fractal2d>
-    <multiply name="warp_s" type="float">
-      <input name="in1" type="float" nodename="warp" />
-      <input name="in2" type="float" value="2.4" />
+    <multiply name="warp" type="float">
+      <input name="in1" type="float" nodename="warp_n" />
+      <input name="in2" type="float" value="2.2" />
+    </multiply>
+    <multiply name="jag_uv" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="11.0" />
+    </multiply>
+    <add name="jag_uvo" type="vector2">
+      <input name="in1" type="vector2" nodename="jag_uv" />
+      <input name="in2" type="vector2" value="9.1, 4.3" />
+    </add>
+    <fractal2d name="jag_n" type="float">
+      <input name="texcoord" type="vector2" nodename="jag_uvo" />
+      <input name="octaves" type="integer" value="3" />
+    </fractal2d>
+    <multiply name="jag" type="float">
+      <input name="in1" type="float" nodename="jag_n" />
+      <input name="in2" type="float" value="0.3" />
     </multiply>
 
-    <!-- veins: diagonal bands about 0.6 m apart, bent by the warp, so they never close into loops -->
+    <!-- primary veins: diagonal bands bent by the warps, so they never close into loops -->
     <dotproduct name="vein_d" type="float">
       <input name="in1" type="vector2" nodename="uv" />
-      <input name="in2" type="vector2" value="2.2, 4.7" />
+      <input name="in2" type="vector2" value="4.1, 7.9" />
     </dotproduct>
-    <add name="vein_p" type="float">
+    <add name="vein_w" type="float">
       <input name="in1" type="float" nodename="vein_d" />
-      <input name="in2" type="float" nodename="warp_s" />
+      <input name="in2" type="float" nodename="warp" />
+    </add>
+    <add name="vein_p" type="float">
+      <input name="in1" type="float" nodename="vein_w" />
+      <input name="in2" type="float" nodename="jag" />
     </add>
     <sin name="vein_s" type="float">
       <input name="in" type="float" nodename="vein_p" />
@@ -40,90 +61,162 @@
       <input name="in" type="float" nodename="vein_s" />
     </absval>
 
-    <!-- vein width varies from hairline to about 60 mm -->
-    <multiply name="uv_width" type="vector2">
+    <!-- their width swells and thins along the slab, from a hairline to about 40 mm -->
+    <multiply name="width_v_uv" type="vector2">
       <input name="in1" type="vector2" nodename="uv" />
-      <input name="in2" type="float" value="2.3" />
+      <input name="in2" type="float" value="1.3" />
     </multiply>
-    <add name="uv_width_o" type="vector2">
-      <input name="in1" type="vector2" nodename="uv_width" />
+    <add name="width_v_uvo" type="vector2">
+      <input name="in1" type="vector2" nodename="width_v_uv" />
       <input name="in2" type="vector2" value="17.9, 2.3" />
     </add>
-    <fractal2d name="width_n" type="float">
-      <input name="texcoord" type="vector2" nodename="uv_width_o" />
-      <input name="octaves" type="integer" value="2" />
+    <fractal2d name="width_v_n" type="float">
+      <input name="texcoord" type="vector2" nodename="width_v_uvo" />
+      <input name="octaves" type="integer" value="3" />
     </fractal2d>
-    <multiply name="width_s" type="float">
-      <input name="in1" type="float" nodename="width_n" />
-      <input name="in2" type="float" value="0.28" />
+    <multiply name="width_v" type="float">
+      <input name="in1" type="float" nodename="width_v_n" />
+      <input name="in2" type="float" value="0.32" />
     </multiply>
     <add name="width_o" type="float">
-      <input name="in1" type="float" nodename="width_s" />
-      <input name="in2" type="float" value="0.17" />
+      <input name="in1" type="float" nodename="width_v" />
+      <input name="in2" type="float" value="0.08" />
     </add>
     <max name="width" type="float">
       <input name="in1" type="float" nodename="width_o" />
-      <input name="in2" type="float" value="0.025" />
+      <input name="in2" type="float" value="0.018" />
     </max>
     <smoothstep name="vein_core" type="float">
       <input name="in" type="float" nodename="vein_a" />
       <input name="low" type="float" value="0.0" />
       <input name="high" type="float" nodename="width" />
     </smoothstep>
+    <multiply name="halo_s" type="float">
+      <input name="in1" type="float" nodename="width" />
+      <input name="in2" type="float" value="4.0" />
+    </multiply>
+    <add name="halo_w" type="float">
+      <input name="in1" type="float" nodename="halo_s" />
+      <input name="in2" type="float" value="0.12" />
+    </add>
     <smoothstep name="vein_halo" type="float">
       <input name="in" type="float" nodename="vein_a" />
       <input name="low" type="float" value="0.0" />
-      <input name="high" type="float" value="0.6" />
+      <input name="high" type="float" nodename="halo_w" />
     </smoothstep>
 
     <!-- ground: white, greyed in the halo, grey in the vein core -->
     <mix name="ground" type="color3">
-      <input name="bg" type="color3" value="0.60, 0.61, 0.63" />
-      <input name="fg" type="color3" value="0.83, 0.82, 0.80" />
+      <input name="bg" type="color3" value="0.66, 0.67, 0.69" />
+      <input name="fg" type="color3" value="0.85, 0.845, 0.83" />
       <input name="mix" type="float" nodename="vein_halo" />
     </mix>
     <mix name="veined" type="color3">
-      <input name="bg" type="color3" value="0.27, 0.28, 0.30" />
+      <input name="bg" type="color3" value="0.26, 0.27, 0.29" />
       <input name="fg" type="color3" nodename="ground" />
       <input name="mix" type="float" nodename="vein_core" />
     </mix>
 
-    <!-- light gold: thin crossing veins that only show near the grey ones -->
-    <dotproduct name="gold_d" type="float">
+    <!-- secondary veins: fine pale lines across the primary ones, missing from parts of the slab -->
+    <multiply name="warp2_uv" type="vector2">
       <input name="in1" type="vector2" nodename="uv" />
-      <input name="in2" type="vector2" value="5.3, -2.9" />
-    </dotproduct>
-    <multiply name="gold_w" type="float">
-      <input name="in1" type="float" nodename="warp" />
-      <input name="in2" type="float" value="4.0" />
+      <input name="in2" type="float" value="3.1" />
     </multiply>
-    <add name="gold_p" type="float">
-      <input name="in1" type="float" nodename="gold_d" />
-      <input name="in2" type="float" nodename="gold_w" />
+    <add name="warp2_uvo" type="vector2">
+      <input name="in1" type="vector2" nodename="warp2_uv" />
+      <input name="in2" type="vector2" value="1.7, 12.4" />
     </add>
-    <sin name="gold_s" type="float">
-      <input name="in" type="float" nodename="gold_p" />
+    <fractal2d name="warp2_n" type="float">
+      <input name="texcoord" type="vector2" nodename="warp2_uvo" />
+      <input name="octaves" type="integer" value="4" />
+    </fractal2d>
+    <multiply name="warp2" type="float">
+      <input name="in1" type="float" nodename="warp2_n" />
+      <input name="in2" type="float" value="2.6" />
+    </multiply>
+    <dotproduct name="fine_d" type="float">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="-6.5, 9.5" />
+    </dotproduct>
+    <add name="fine_w" type="float">
+      <input name="in1" type="float" nodename="fine_d" />
+      <input name="in2" type="float" nodename="warp2" />
+    </add>
+    <add name="fine_p" type="float">
+      <input name="in1" type="float" nodename="fine_w" />
+      <input name="in2" type="float" nodename="jag" />
+    </add>
+    <sin name="fine_s" type="float">
+      <input name="in" type="float" nodename="fine_p" />
     </sin>
-    <absval name="gold_a" type="float">
-      <input name="in" type="float" nodename="gold_s" />
+    <absval name="fine_a" type="float">
+      <input name="in" type="float" nodename="fine_s" />
     </absval>
-    <smoothstep name="gold_line" type="float">
-      <input name="in" type="float" nodename="gold_a" />
+    <smoothstep name="fine_line" type="float">
+      <input name="in" type="float" nodename="fine_a" />
       <input name="low" type="float" value="0.0" />
-      <input name="high" type="float" value="0.16" />
+      <input name="high" type="float" value="0.05" />
     </smoothstep>
-    <smoothstep name="gold_far" type="float">
-      <input name="in" type="float" nodename="vein_a" />
-      <input name="low" type="float" value="0.15" />
-      <input name="high" type="float" value="0.55" />
+    <multiply name="fine_m_uv" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="0.9" />
+    </multiply>
+    <add name="fine_m_uvo" type="vector2">
+      <input name="in1" type="vector2" nodename="fine_m_uv" />
+      <input name="in2" type="vector2" value="31.0, 8.6" />
+    </add>
+    <fractal2d name="fine_m_n" type="float">
+      <input name="texcoord" type="vector2" nodename="fine_m_uvo" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="fine_m" type="float">
+      <input name="in1" type="float" nodename="fine_m_n" />
+      <input name="in2" type="float" value="1.0" />
+    </multiply>
+    <smoothstep name="fine_gone" type="float">
+      <input name="in" type="float" nodename="fine_m" />
+      <input name="low" type="float" value="0.05" />
+      <input name="high" type="float" value="0.4" />
+    </smoothstep>
+    <max name="fine_off" type="float">
+      <input name="in1" type="float" nodename="fine_line" />
+      <input name="in2" type="float" nodename="fine_gone" />
+    </max>
+    <mix name="fined" type="color3">
+      <input name="bg" type="color3" value="0.48, 0.49, 0.51" />
+      <input name="fg" type="color3" nodename="veined" />
+      <input name="mix" type="float" nodename="fine_off" />
+    </mix>
+
+    <!-- light gold: the veins and their halos turn warm in patches -->
+    <multiply name="gold_m_uv" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="1.7" />
+    </multiply>
+    <add name="gold_m_uvo" type="vector2">
+      <input name="in1" type="vector2" nodename="gold_m_uv" />
+      <input name="in2" type="vector2" value="40.0, 5.0" />
+    </add>
+    <fractal2d name="gold_m_n" type="float">
+      <input name="texcoord" type="vector2" nodename="gold_m_uvo" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="gold_m" type="float">
+      <input name="in1" type="float" nodename="gold_m_n" />
+      <input name="in2" type="float" value="1.0" />
+    </multiply>
+    <smoothstep name="gold_gone" type="float">
+      <input name="in" type="float" nodename="gold_m" />
+      <input name="low" type="float" value="-0.4" />
+      <input name="high" type="float" value="-0.15" />
     </smoothstep>
     <max name="gold_off" type="float">
-      <input name="in1" type="float" nodename="gold_line" />
-      <input name="in2" type="float" nodename="gold_far" />
+      <input name="in1" type="float" nodename="vein_halo" />
+      <input name="in2" type="float" nodename="gold_gone" />
     </max>
     <mix name="color" type="color3">
-      <input name="bg" type="color3" value="0.66, 0.50, 0.27" />
-      <input name="fg" type="color3" nodename="veined" />
+      <input name="bg" type="color3" value="0.68, 0.59, 0.43" />
+      <input name="fg" type="color3" nodename="fined" />
       <input name="mix" type="float" nodename="gold_off" />
     </mix>
 

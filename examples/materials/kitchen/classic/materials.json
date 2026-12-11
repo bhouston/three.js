@@ -3,7 +3,7 @@
 	"cabinet_lower": {"color": "#293c65"},
 	"cabinet_upper": {"color": "#e8e7e3"},
 	"ceiling_paint": {"color": "#ececea"},
-	"countertop": {"color": "#dfdedb"},
+	"countertop": {"color": "#e6e5e3"},
 	"floor": {"color": "#907251"},
 	"hardware": {"color": "#e3c68c", "metal": true},
 	"light_fixture_metal": {"color": "#e3c68c", "metal": true},

@@ -4,11 +4,11 @@
   <!-- Brushed stainless steel appliance finish. UV 0..1 = 1 m, brushing runs along +U. -->
   <nodegraph name="NG_stainless">
 
-    <!-- brush streaks: about 4 mm across (V) and 16 cm long (U) -->
+    <!-- brush streaks: fine lines about 3 mm across (V) that run the length of a panel (U), so they show no pattern along the brushing -->
     <texcoord name="uv" type="vector2" />
     <multiply name="uv_brush" type="vector2">
       <input name="in1" type="vector2" nodename="uv" />
-      <input name="in2" type="vector2" value="6, 250" />
+      <input name="in2" type="vector2" value="0.2, 350" />
     </multiply>
     <add name="uv_brush_o" type="vector2">
       <input name="in1" type="vector2" nodename="uv_brush" />
@@ -16,7 +16,7 @@
     </add>
     <fractal2d name="brush" type="float">
       <input name="texcoord" type="vector2" nodename="uv_brush_o" />
-      <input name="octaves" type="integer" value="2" />
+      <input name="octaves" type="integer" value="3" />
     </fractal2d>
     <multiply name="brush_s" type="float">
       <input name="in1" type="float" nodename="brush" />
@@ -29,15 +29,15 @@
 
     <!-- colour: neutral steel, slightly lighter and darker along the streaks -->
     <mix name="color" type="color3">
-      <input name="bg" type="color3" value="0.6, 0.595, 0.58" />
-      <input name="fg" type="color3" value="0.66, 0.655, 0.64" />
+      <input name="bg" type="color3" value="0.615, 0.610, 0.595" />
+      <input name="fg" type="color3" value="0.645, 0.640, 0.625" />
       <input name="mix" type="float" nodename="brush01" />
     </mix>
 
     <!-- roughness: satin, streaked -->
     <mix name="roughness" type="float">
-      <input name="bg" type="float" value="0.29" />
-      <input name="fg" type="float" value="0.35" />
+      <input name="bg" type="float" value="0.305" />
+      <input name="fg" type="float" value="0.335" />
       <input name="mix" type="float" nodename="brush01" />
     </mix>
 

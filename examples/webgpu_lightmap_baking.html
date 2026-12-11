@@ -721,7 +721,8 @@
 						[ 0.725, 1.375, - 0.85, 2, 3.3, 2.1, 0.25 ],
 						[ 0.725, 1.375, - 2.25, 2, 3.3, 0.7, 0.25 ],
 						[ 0.725, 1.375, - 3.25, 2, 3.3, 1.3, 0.25 ],
-						[ 0.725, 1.5, - 1.85, 12, 6, 12, 0.5 ]
+						[ 0.725, 1.5, - 1.85, 12, 6, 12, 0.5 ],
+						[ 0.26, 1.5, - 0.985, 0.8, 1.5, 2.3, 0.1 ] // over the counter, for the mirror
 					],
 					sunTarget: new THREE.Vector3( 0.725, 1.4, - 1.6 ), sun: { elevation: 35, azimuth: 80 },
 					exposure: () => 1.5,
@@ -825,6 +826,8 @@
 				const probeIntensity = uniform( 1 );
 				const gridIrradiance = getGridIrradiance( grid, uniform( grid.boundingBox.min ), uniform( grid.boundingBox.max ), uniform( grid.resolution ), probeIntensity, positionWorld, normalWorld );
 
+				const panes = [];
+
 				function updateProbe() {
 
 					// the probes see the light-mapped room without the details they light
@@ -838,9 +841,12 @@
 					overlay.visible = casters.visible = true;
 					updateShadowMaps();
 
-					// captured again with the details, now lit by the grid and reflecting the first capture
+					// captured again with the details, now lit by the grid and reflecting the first capture. Glass has no
+					// backdrop to transmit in a capture, where it would be black
 
+					for ( const pane of panes ) pane.visible = false;
 					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
+					for ( const pane of panes ) pane.visible = true;
 
 					// the materials are built for the number of baked probes
 
@@ -897,6 +903,7 @@
 						parts.push( [ copy, name, isOverlay, mesh.userData.group ] );
 
 						copy.receiveShadow = ! name.startsWith( 'glass' );
+						if ( copy.receiveShadow === false ) panes.push( copy );
 						copy.castShadow = copy.receiveShadow && ! emitter && mesh.userData.castShadow !== 0;
 
 						if ( isOverlay ) ( copy.castShadow ? casters : overlay ).attach( copy );
@@ -943,7 +950,7 @@
 
 						light.position.copy( position );
 						light.userData.pendant = group.startsWith( 'pendant' );
-						if ( group === 'pendant_table' ) light.shadow.mapSize.setScalar( 1024 );
+						if ( group === 'pendant_table' || group === 'sconces' ) light.shadow.mapSize.setScalar( 1024 );
 						light.castShadow = type !== 'rect';
 						light.shadow.bias = - 0.002;
 						light.shadow.normalBias = 0.03;

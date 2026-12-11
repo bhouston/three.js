@@ -77,8 +77,8 @@ class ReflectionProbesNode extends Node {
 
 		}
 
-		// Captures cannot sample local probes while writing their replacement.
-		this._local.value = probes.capturing ? 0 : 1;
+		// a capture writes a new texture, so it reflects the previous bake
+		this._local.value = 1;
 		this._boxProjection.value = probes.boxProjection ? 1 : 0;
 
 		for ( let i = 0; i < this._slots.length; i ++ ) {

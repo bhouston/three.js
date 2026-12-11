@@ -80,7 +80,7 @@
 				scheme: 'Classic',
 				resolution: 2048,
 				padding: 3,
-				noise: 0.04,
+				noise: 0.05,
 				maxRaysPerTexel: 2048,
 				denoise: true,
 				stitchSeams: false,
@@ -818,6 +818,7 @@
 						light.castShadow = type !== 'rect';
 						light.shadow.bias = - 0.002;
 						light.shadow.normalBias = 0.03;
+						light.shadow.camera.near = 0.02; // closer than the shade around the bulb
 
 						if ( light.isSpotLight ) {
 

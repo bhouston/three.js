@@ -524,7 +524,7 @@ class TAAUNode extends Node {
 			const N = float( offsets.length );
 			const mean = moment1.div( N );
 			const motionFactor = uvNode.sub( historyUV ).mul( inputSizeF ).length().div( this.maxVelocityLength ).saturate();
-			const varianceGamma = mix( 0.5, 1, motionFactor.oneMinus().pow2() );
+			const varianceGamma = mix( 0.5, 2, motionFactor.oneMinus().pow2() );
 			const variance = moment2.div( N ).sub( mean.pow2() ).max( 0 ).sqrt().mul( varianceGamma );
 			const minColor = mean.sub( variance );
 			const maxColor = mean.add( variance );

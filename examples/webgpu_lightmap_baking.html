@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { context, mrt, normalWorld, pass, positionWorld, texture, uniform, uv, vec4, velocity } from 'three/tsl';
+			import { context, mrt, normalView, normalWorld, pass, positionWorld, sample, screenUV, texture, uniform, uv, vec4, velocity } from 'three/tsl';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -48,6 +48,8 @@
 			import { LightMapper } from 'three/addons/lighting/LightMapper.js';
 			import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
 			import { getGridIrradiance } from 'three/addons/tsl/lighting/LightProbeGridNode.js';
+			import { ssao } from 'three/addons/tsl/display/SSAONode.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { rtssShadowFilter } from 'three/addons/tsl/shadows/RTSSShadowFilter.js';
 			import { pcssShadowFilter } from 'three/addons/tsl/shadows/PCSSShadowFilter.js';
 			import { ReflectionProbe, ReflectionProbes } from 'three/addons/lighting/ReflectionProbes.js';
@@ -72,6 +74,7 @@
 			let camera, scene, renderer, renderPipeline, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
+			let scenePass, plainContext, occludedContext, occluded = false;
 			let sunFolder, lightsFolder, probesFolder, bakeTimeout, schemeController;
 			const lightControllers = {};
 			let bakedNode = null, irradianceMaterial, uvMaterial;
@@ -91,6 +94,9 @@
 				output: 'combined',
 				resolutionScale: 0.75,
 				softShadows: 'rtss',
+				sao: true,
+				saoRadius: 0.2,
+				saoIntensity: 1,
 				overlay: 'none',
 				under_cabinet: false,
 				pendants_island: true,
@@ -140,12 +146,25 @@
 				const prePass = pass( scene, camera );
 				prePass.name = 'Pre-Pass';
 				prePass.transparent = false;
-				prePass.setMRT( mrt( { output: velocity } ) );
+				prePass.setMRT( mrt( { output: velocity, normal: normalView } ) );
 				prePass.contextNode = context( { invariant: true } );
 				prePass.setResolutionScale( params.resolutionScale );
 
-				const scenePass = pass( scene, camera, { depthTexture: prePass.getTexture( 'depth' ), autoClearDepth: false } );
-				scenePass.contextNode = context( { invariant: true } );
+				// ambient occlusion at half the resolution of the pre-pass, from the nearest depth of every two by two
+				// texels and its normal. It occludes the indirect light of the materials once the bake is done
+
+				const downsample = depthAwareDownsample( prePass.getTextureNode( 'depth' ), { normal: prePass.getTextureNode( 'normal' ) } );
+				downsample.level = 1;
+
+				const sao = ssao( downsample.getTextureNode( 'depth' ), sample( ( uv ) => downsample.getTextureNode( 'normal' ).sample( uv ).xyz ), camera );
+				sao.radius.value = params.saoRadius;
+				sao.intensity.value = params.saoIntensity;
+
+				plainContext = context( { invariant: true } );
+				occludedContext = context( { invariant: true, ao: sao.getTextureNode().sample( screenUV ).r } );
+
+				scenePass = pass( scene, camera, { depthTexture: prePass.getTexture( 'depth' ), autoClearDepth: false } );
+				scenePass.contextNode = plainContext;
 				scenePass.setResolutionScale( params.resolutionScale );
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
@@ -177,6 +196,9 @@
 
 				} );
 				gui.add( params, 'softShadows', { 'None': 'none', 'PCF': 'pcf', 'PCSS': 'pcss', 'RTSS': 'rtss' } ).name( 'Soft Shadows' ).onChange( updateShadows );
+				gui.add( params, 'sao' ).name( 'SAO' );
+				gui.add( params, 'saoRadius', 0.05, 1, 0.01 ).name( 'SAO Radius' ).onChange( ( value ) => sao.radius.value = value );
+				gui.add( params, 'saoIntensity', 0, 4, 0.05 ).name( 'SAO Intensity' ).onChange( ( value ) => sao.intensity.value = value );
 				gui.add( params, 'overlay', { 'None': 'none', 'Islands': 'islands', 'Light Map': 'lightMap' } ).name( 'Unwrap Overlay' );
 				gui.add( { bake: requestBake }, 'bake' ).name( 'Re-Bake GI' );
 
@@ -195,6 +217,7 @@
 					lightControllers[ group ] = lightsFolder.add( params, group ).name( name ).onChange( () => {
 
 						world.setLights();
+						updateShadowMaps();
 						requestBake();
 
 					} );
@@ -310,12 +333,14 @@
 			// the shadows of the lights are hard, filtered (PCF), or soft with a penumbra that widens with the distance to
 			// the occluder: PCSS filters wider there, RTSS traces rays through the shadow map and relies on the TAA
 
-			const shadowFilters = {
+			const createShadowFilters = ( radius ) => ( {
 				none: null,
 				pcf: null,
-				pcss: pcssShadowFilter( { angle: 0.01, radius: 0.04 } ),
-				rtss: rtssShadowFilter( { angle: 0.01, radius: 0.04, rays: 2 } )
-			};
+				pcss: pcssShadowFilter( { angle: 0.01, radius } ),
+				rtss: rtssShadowFilter( { angle: 0.01, radius, rays: 1 } )
+			} );
+
+			const shadowFilters = createShadowFilters( 0.04 ), pendantShadowFilters = createShadowFilters( 0.1 );
 
 			function updateShadows() {
 
@@ -325,8 +350,27 @@
 
 				scene.traverse( ( object ) => {
 
-					if ( object.isLight && object.shadow !== undefined ) object.shadow.filterNode = shadowFilters[ mode ];
+					if ( object.isLight && object.shadow !== undefined ) object.shadow.filterNode = ( object.userData.pendant ? pendantShadowFilters : shadowFilters )[ mode ];
 					if ( object.isMesh ) object.material.needsUpdate = true;
+
+				} );
+
+				updateShadowMaps();
+
+			}
+
+			// the shadow maps are rendered again only when a light, the sun or the shadow casters change
+
+			function updateShadowMaps() {
+
+				scene.traverse( ( object ) => {
+
+					if ( object.isLight && object.shadow !== undefined ) {
+
+						object.shadow.autoUpdate = false;
+						object.shadow.needsUpdate = true;
+
+					}
 
 				} );
 
@@ -792,6 +836,7 @@
 
 					probes.bake( renderer, scene, { near: 0.05, far: 20 } );
 					overlay.visible = casters.visible = true;
+					updateShadowMaps();
 
 					// captured again with the details, now lit by the grid and reflecting the first capture
 
@@ -897,6 +942,8 @@
 						}
 
 						light.position.copy( position );
+						light.userData.pendant = group.startsWith( 'pendant' );
+						if ( group === 'pendant_table' ) light.shadow.mapSize.setScalar( 1024 );
 						light.castShadow = type !== 'rect';
 						light.shadow.bias = - 0.002;
 						light.shadow.normalBias = 0.03;
@@ -1063,6 +1110,7 @@
 			function updateSun() {
 
 				world.setSun( params.elevation, params.azimuth );
+				updateShadowMaps();
 
 				requestBakeSoon();
 
@@ -1115,6 +1163,7 @@
 
 				if ( world.helpers !== undefined ) world.helpers.visible = params.output !== 'lightMap';
 				if ( world.casters !== undefined ) world.casters.visible = params.output !== 'lightMap';
+				updateShadowMaps();
 
 				// the denoiser filters once, when the bake is done. It keeps the coverage of the light map in alpha,
 				// which the seams are stitched and the gutters are filled around
@@ -1280,6 +1329,7 @@
 
 				if ( world.helpers !== undefined ) world.helpers.visible = ! irradiance;
 				if ( world.casters !== undefined ) world.casters.visible = ! irradiance;
+				updateShadowMaps();
 				updateProbes();
 
 				for ( const material of materials ) {
@@ -1415,6 +1465,16 @@
 						finishLightMap();
 
 					}
+
+				}
+
+				// no ambient occlusion while the light map bakes
+
+				if ( occluded !== ( params.sao && baked && finished ) ) {
+
+					occluded = ! occluded;
+					scenePass.contextNode = occluded ? occludedContext : plainContext;
+					scenePass.needsUpdate = true;
 
 				}
 

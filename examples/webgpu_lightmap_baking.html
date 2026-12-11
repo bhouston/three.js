@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { normalWorld, positionWorld, texture, uniform, uv, vec4 } from 'three/tsl';
+			import { context, mrt, normalWorld, pass, positionWorld, texture, uniform, uv, vec4, velocity } from 'three/tsl';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -52,6 +52,7 @@
 			import { reflectionProbes } from 'three/addons/tsl/lighting/ReflectionProbesNode.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { unwrapUVs } from 'three/addons/utils/unwrapUVs.js';
 			import { SeamStitchGenerator } from 'three/addons/utils/SeamStitchGenerator.js';
 			import { GutterFillGenerator } from 'three/addons/utils/GutterFillGenerator.js';
@@ -66,7 +67,7 @@
 
 			}
 
-			let camera, scene, renderer, controls, status;
+			let camera, scene, renderer, renderPipeline, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
 			let sunFolder, lightsFolder, probesFolder, bakeTimeout, schemeController;
@@ -85,6 +86,7 @@
 				stitchSeams: false,
 				fillGutters: true,
 				output: 'combined',
+				resolutionScale: 0.75,
 				overlay: 'none',
 				under_cabinet: false,
 				pendants_island: true,
@@ -113,7 +115,7 @@
 
 				// Renderer
 
-				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer = new THREE.WebGPURenderer();
 				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -126,6 +128,23 @@
 				document.body.appendChild( renderer.domElement );
 
 				await renderer.init();
+
+				// a depth pre-pass with the velocity, then the scene shades only its visible surfaces against that
+				// depth: invariant positions make both passes rasterize to the same depth. TAAU upscales the result
+
+				const prePass = pass( scene, camera );
+				prePass.name = 'Pre-Pass';
+				prePass.transparent = false;
+				prePass.setMRT( mrt( { output: velocity } ) );
+				prePass.contextNode = context( { invariant: true } );
+				prePass.setResolutionScale( params.resolutionScale );
+
+				const scenePass = pass( scene, camera, { depthTexture: prePass.getTexture( 'depth' ), autoClearDepth: false } );
+				scenePass.contextNode = context( { invariant: true } );
+				scenePass.setResolutionScale( params.resolutionScale );
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+				renderPipeline.outputNode = taau( scenePass, prePass.getTextureNode( 'depth' ), prePass.getTextureNode( 'output' ), camera );
 
 				// Controls
 
@@ -146,6 +165,12 @@
 				gui.add( params, 'stitchSeams' ).name( 'Stitch Seams' ).onChange( finishLightMap );
 				gui.add( params, 'fillGutters' ).name( 'Fill Gutters' ).onChange( finishLightMap );
 				gui.add( params, 'output', { 'Combined': 'combined', 'Direct Lighting': 'direct', 'Light Map Irradiance': 'lightMap' } ).name( 'Output' ).onChange( updateOutput );
+				gui.add( params, 'resolutionScale', 0.25, 1, 0.05 ).name( 'Resolution Scale' ).onChange( ( value ) => {
+
+					prePass.setResolutionScale( value );
+					scenePass.setResolutionScale( value );
+
+				} );
 				gui.add( params, 'overlay', { 'None': 'none', 'Islands': 'islands', 'Light Map': 'lightMap' } ).name( 'Unwrap Overlay' );
 				gui.add( { bake: requestBake }, 'bake' ).name( 'Re-Bake GI' );
 
@@ -576,19 +601,33 @@
 				// its north wall. Its materials are MaterialX files bound by name, one set per design scheme and one
 				// common to all of them
 
-				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked: in
-				// front of the fridge, between the island and the range, in front of the dishwasher, and above the
-				// island for the rest of the room. All of them project onto the walls of the room
+				// metal and glass reflect the room from the nearest reflection probe, captured once it is baked. Floor to
+				// ceiling volumes in front of the fridge, between the island and the range and in front of the
+				// dishwasher, and one above the island for the rest of the room, all project onto the walls of the room.
+				// The last one is the nook between the countertop and the upper cabinets, which projects onto itself
 
 				const roomCenter = new THREE.Vector3( 2.3, 1.375, - 1.36 );
 				const probes = new ReflectionProbes();
 
-				for ( const [ x, y, z, width, height, depth ] of [[ 1.2, 1.4, - 0.5, 2.2, 2.8, 1.6 ], [ 1.2, 1.4, - 1.9, 2.2, 2.8, 1.6 ], [ 2.3, 1.4, - 3, 3, 2.8, 2 ], [ 2.2, 1.6, - 1.5, 12, 6, 12 ]] ) {
+				for ( const [ x, y, z, width, height, depth, blendDistance, local = false ] of [
+					[ 1.2, 1.375, - 0.5, 2.4, 2.75, 1.6, 0.25 ],
+					[ 1.2, 1.375, - 1.9, 2.4, 2.75, 1.6, 0.25 ],
+					[ 2.3, 1.375, - 3, 3, 2.75, 2, 0.25 ],
+					[ 2.2, 1.6, - 1.5, 12, 6, 12, 0.5 ],
+					[ 0.33, 1.14, - 2.75, 0.66, 0.46, 2.5, 0.1, true ]
+				] ) {
 
 					const probe = new ReflectionProbe( width, height, depth );
 					probe.position.set( x, y, z );
-					probe.projectionSize = new THREE.Vector3( 4.6, 2.75, 5.28 );
-					probe.projectionOffset.subVectors( roomCenter, probe.position );
+					probe.blendDistance = blendDistance;
+
+					if ( local === false ) {
+
+						probe.projectionSize = new THREE.Vector3( 4.6, 2.75, 5.28 );
+						probe.projectionOffset.subVectors( roomCenter, probe.position );
+
+					}
+
 					probes.add( probe );
 
 				}
@@ -1299,7 +1338,7 @@
 
 				}
 
-				renderer.render( scene, camera );
+				renderPipeline.render();
 				renderOverlay();
 
 			}

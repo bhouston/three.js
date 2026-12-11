@@ -387,8 +387,38 @@ function parameterize( record, faces, settings, charts ) {
 
 function splitFaces( record, faces, settings, charts ) {
 
-	const half = Math.floor( faces.length / 2 );
-	for ( const subset of [ faces.slice( 0, half ), faces.slice( half ) ] ) {
+	// Partition by normal direction to keep similarly oriented faces together.
+	let seed = faces[ 0 ];
+	for ( const f of faces ) {
+
+		if ( record.faces[ f ].normal.dot( record.faces[ faces[ 0 ] ].normal ) < record.faces[ seed ].normal.dot( record.faces[ faces[ 0 ] ].normal ) ) seed = f;
+
+	}
+
+	let other = seed;
+	for ( const f of faces ) {
+
+		if ( record.faces[ f ].normal.dot( record.faces[ seed ].normal ) < record.faces[ other ].normal.dot( record.faces[ seed ].normal ) ) other = f;
+
+	}
+
+	const groups = [[], []];
+	for ( const f of faces ) {
+
+		const normal = record.faces[ f ].normal;
+		groups[ normal.dot( record.faces[ seed ].normal ) >= normal.dot( record.faces[ other ].normal ) ? 0 : 1 ].push( f );
+
+	}
+
+	if ( groups[ 0 ].length === 0 || groups[ 1 ].length === 0 ) {
+
+		const half = Math.floor( faces.length / 2 );
+		groups[ 0 ] = faces.slice( 0, half );
+		groups[ 1 ] = faces.slice( half );
+
+	}
+
+	for ( const subset of groups ) {
 
 		for ( const component of connectedComponents( record, subset ) ) parameterize( record, component, settings, charts );
 

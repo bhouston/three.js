@@ -224,7 +224,7 @@ export default QUnit.module( 'Addons', () => {
 				for ( const mode of [ 'lightmap', 'normal' ] ) {
 
 					const result = unwrap( new Mesh( new SphereGeometry( 1, 32, 16 ) ), { mode } );
-					const audit = verify( assert, result, mode === 'normal' ? 2 : 1.5 );
+					verify( assert, result, mode === 'normal' ? 2 : 1.5 );
 					if ( mode === 'lightmap' ) lightmap = result;
 					else {
 

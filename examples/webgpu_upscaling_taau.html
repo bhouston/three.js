@@ -156,6 +156,7 @@
 					scenePass.setResolutionScale( value );
 
 				} );
+				gui.add( taauNode.useLockHistory, 'value' ).name( 'lockHistory' );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'sharpness', 0, 2, 0.05 ).onChange( ( value ) => {
 

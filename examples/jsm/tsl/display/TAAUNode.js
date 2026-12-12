@@ -1,4 +1,4 @@
-import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
+import { HalfFloatType, RedFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
 import { exp, float, Fn, max, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, struct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
 import { clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
@@ -136,6 +136,15 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * Whether to reproject and decay thin-feature locks across frames.
+		 * When disabled, only the current frame can protect a feature from clipping.
+		 *
+		 * @type {UniformNode<bool>}
+		 * @default false
+		 */
+		this.useLockHistory = uniform( false, 'bool' );
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -163,6 +172,7 @@ class TAAUNode extends Node {
 		 */
 		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
 		this._historyRenderTarget.textures[ 0 ].name = 'TAAU / History / Color';
+		this._historyRenderTarget.textures[ 1 ].format = RedFormat;
 		this._historyRenderTarget.textures[ 1 ].name = 'TAAU / History / Lock';
 
 		/**
@@ -172,8 +182,18 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._resolveRenderTarget.texture.name = 'TAAU / Resolve';
+		this._resolveRenderTarget = this._historyRenderTarget.clone();
+		this._resolveRenderTarget.textures[ 0 ].name = 'TAAU / Resolve / Color';
+		this._resolveRenderTarget.textures[ 1 ].name = 'TAAU / Resolve / Lock';
+
+		/**
+		 * Previous frame's color and thin-feature lock.
+		 *
+		 * @private
+		 * @type {TextureNode}
+		 */
+		this._historyTextureNode = texture( this._historyRenderTarget.texture );
+		this._lockTextureNode = texture( this._historyRenderTarget.textures[ 1 ] );
 
 		/**
 		 * Material used for the resolve step.
@@ -357,6 +377,16 @@ class TAAUNode extends Node {
 
 		this.setSize( outputWidth, outputHeight );
 
+		// Swap both attachments so color and lock come from the same frame.
+
+		const historyRenderTarget = this._historyRenderTarget;
+		this._historyRenderTarget = this._resolveRenderTarget;
+		this._resolveRenderTarget = historyRenderTarget;
+
+		this._historyTextureNode.value = this._historyRenderTarget.texture;
+		this._lockTextureNode.value = this._historyRenderTarget.textures[ 1 ];
+		this._textureNode.value = this._resolveRenderTarget.texture;
+
 		// every time the dimensions change we need fresh history data
 
 		if ( needsRestart === true ) {
@@ -382,10 +412,6 @@ class TAAUNode extends Node {
 		_quadMesh.name = 'TAAU';
 		_quadMesh.render( renderer );
 		renderer.setRenderTarget( null );
-
-		// update history
-
-		renderer.copyTextureToTexture( this._resolveRenderTarget.texture, this._historyRenderTarget.texture );
 
 		// store the depth and camera matrices for the next frame
 
@@ -432,8 +458,8 @@ class TAAUNode extends Node {
 
 		}
 
-		const historyNode = texture( this._historyRenderTarget.textures[ 0 ] );
-		const lockNode = texture( this._historyRenderTarget.textures[ 1 ] );
+		const historyNode = this._historyTextureNode;
+		const lockNode = this._lockTextureNode;
 
 		// --- TAAU resolve ---
 		//
@@ -550,8 +576,8 @@ class TAAUNode extends Node {
 			const canLock = isValidUV.and( isDepthChanged.not() );
 			const gatedThinFeature = canLock.select( thinFeature, float( 0 ) );
 
-			const decay = isDisocclusion.select( 0, 0.5 );
-			const lock = max( gatedThinFeature, lockNode.r.mul( decay ) ).saturate();
+			const decay = this.useLockHistory.and( canLock ).select( 0.5, 0 );
+			const lock = max( gatedThinFeature, lockNode.sample( historyUV ).r.mul( decay ) ).saturate();
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
 			const currentWeight = float( this.currentFrameWeight ).toVar();

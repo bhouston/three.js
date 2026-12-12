@@ -39,7 +39,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { mrt, output, pass, velocity } from 'three/tsl';
+			import { context, mrt, output, pass, uniform, velocity } from 'three/tsl';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 
@@ -52,6 +52,7 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
+				mipBias: 'Auto',
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -114,7 +115,8 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				const scenePass = pass( scene, camera );
-				scenePass.setResolutionScale( params.resolutionScale );
+				const textureBias = uniform( 0 );
+				scenePass.contextNode = context( { textureBias } );
 				scenePass.setMRT( mrt( {
 					output: output,
 					velocity: velocity
@@ -131,7 +133,19 @@
 				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
 				const sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
 
+				function updateResolution() {
+
+					scenePass.setResolutionScale( params.resolutionScale );
+
+					const enabled = params.upscaleMethod === 'TAAU' && params.mipBias !== 'Off';
+					const offset = params.mipBias === 'Auto - 1' ? - 1 : 0;
+					textureBias.value = enabled ? Math.log2( params.resolutionScale ) + offset : 0;
+
+				}
+
 				function updatePipeline() {
+
+					updateResolution();
 
 					if ( params.upscaleMethod === 'TAAU' ) {
 
@@ -151,11 +165,8 @@
 
 				const gui = renderer.inspector.createParameters( 'Settings' );
 				gui.add( params, 'upscaleMethod', [ 'Bilinear', 'TAAU' ] ).onChange( updatePipeline );
-				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
-
-					scenePass.setResolutionScale( value );
-
-				} );
+				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( updateResolution );
+				gui.add( params, 'mipBias', [ 'Off', 'Auto', 'Auto - 1' ] ).onChange( updateResolution );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'sharpness', 0, 2, 0.05 ).onChange( ( value ) => {
 

@@ -1,6 +1,6 @@
-import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
-import { clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
+import { HalfFloatType, RedFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
+import { struct, outputStruct, vec4, float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
+import { accumulateStatic, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -38,8 +38,9 @@ class TRAANode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
+	 * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
 	 */
-	constructor( beautyNode, depthNode, velocityNode, camera ) {
+	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) {
 
 		super( 'vec4' );
 
@@ -131,6 +132,8 @@ class TRAANode extends Node {
 		 * @default 0
 		 */
 		this._jitterIndex = 0;
+		this._accumulateStill = accumulateStill;
+		this._haltonOffsets = accumulateStill ? staticOffsets : _haltonOffsets;
 
 		/**
 		 * A uniform node holding the inverse resolution value.
@@ -146,7 +149,7 @@ class TRAANode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
+		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: accumulateStill ? 2 : 1 } );
 		this._historyRenderTarget.texture.name = 'TRAA / History';
 
 		/**
@@ -155,8 +158,19 @@ class TRAANode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
+		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: accumulateStill ? 2 : 1 } );
 		this._resolveRenderTarget.texture.name = 'TRAA / Resolve';
+
+		this._countNode = null;
+		this._resetCount = uniform( false );
+
+		if ( accumulateStill ) {
+
+			this._historyRenderTarget.textures[ 1 ].format = RedFormat;
+			this._resolveRenderTarget.textures[ 1 ].format = RedFormat;
+			this._countNode = texture( this._historyRenderTarget.textures[ 1 ] );
+
+		}
 
 		/**
 		 * Material used for the resolve step.
@@ -271,7 +285,7 @@ class TRAANode extends Node {
 
 		//
 
-		const jitterOffset = _haltonOffsets[ this._jitterIndex ];
+		const jitterOffset = this._haltonOffsets[ this._jitterIndex ];
 
 		this.camera.projectionMatrix.premultiply( _jitterMatrix.makeTranslation(
 
@@ -302,7 +316,7 @@ class TRAANode extends Node {
 		// update jitter index
 
 		this._jitterIndex ++;
-		this._jitterIndex = this._jitterIndex % _haltonOffsets.length;
+		this._jitterIndex = this._jitterIndex % this._haltonOffsets.length;
 
 	}
 
@@ -340,6 +354,13 @@ class TRAANode extends Node {
 
 		this._historyTextureNode.value = this._historyRenderTarget.texture;
 		this._textureNode.value = this._resolveRenderTarget.texture;
+
+		if ( this._accumulateStill ) {
+
+			this._countNode.value = this._historyRenderTarget.textures[ 1 ];
+			this._resetCount.value = needsRestart;
+
+		}
 
 		// every time when the dimensions change we need fresh history data
 
@@ -460,6 +481,7 @@ class TRAANode extends Node {
 
 		const historyNode = this._historyTextureNode;
 
+		const outputs = struct( { color: 'vec4', count: 'float' } );
 		const resolve = Fn( () => {
 
 			const uvNode = uv();
@@ -492,7 +514,8 @@ class TRAANode extends Node {
 
 			// increase the weight towards the current frame under motion
 
-			const motionFactor = uvNode.sub( historyUV ).mul( textureSize ).length().div( this.maxVelocityLength ).saturate();
+			const motion = uvNode.sub( historyUV ).mul( textureSize ).length();
+			const motionFactor = motion.div( this.maxVelocityLength ).saturate();
 			const currentWeight = float( 0.05 ).toVar(); // A minimum weight
 
 			if ( this.useSubpixelCorrection ) {
@@ -513,6 +536,15 @@ class TRAANode extends Node {
 
 			const output = flickerReduction( currentColor, clippedHistoryColor, currentWeight );
 
+			if ( this._accumulateStill ) {
+
+				const valid = hasValidHistory.and( this._resetCount.not() );
+				const result = accumulateStatic( currentColor, clippedHistoryColor, output, valid, motion, this._countNode.r );
+
+				return outputs( result.color, result.count );
+
+			}
+
 			return output;
 
 		} );
@@ -520,7 +552,16 @@ class TRAANode extends Node {
 		// materials
 
 		this._resolveMaterial.contextNode = context( builder.getSharedContext() );
-		this._resolveMaterial.fragmentNode = resolve();
+		if ( this._accumulateStill ) {
+
+			const resolved = resolve().toConst();
+			this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), vec4( resolved.get( 'count' ) ) );
+
+		} else {
+
+			this._resolveMaterial.fragmentNode = resolve();
+
+		}
 
 		return this._textureNode;
 
@@ -558,6 +599,7 @@ const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
+ * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
  * @returns {TRAANode}
  */
-export const traa = ( beautyNode, depthNode, velocityNode, camera ) => new TRAANode( convertToTexture( beautyNode ), depthNode, velocityNode, camera );
+export const traa = ( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) => new TRAANode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStill );

@@ -1,6 +1,6 @@
-import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
+import { HalfFloatType, RGFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
 import { exp, float, Fn, max, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, struct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
-import { clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
+import { accumulateStatic, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -48,8 +48,9 @@ class TAAUNode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
+	 * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
 	 */
-	constructor( beautyNode, depthNode, velocityNode, camera ) {
+	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) {
 
 		super( 'vec4' );
 
@@ -143,6 +144,8 @@ class TAAUNode extends Node {
 		 * @default 0
 		 */
 		this._jitterIndex = 0;
+		this._accumulateStill = accumulateStill;
+		this._haltonOffsets = accumulateStill ? staticOffsets : _haltonOffsets;
 
 		/**
 		 * A uniform node holding the current jitter offset in input-pixel
@@ -172,8 +175,15 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
+		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: accumulateStill ? 2 : 1 } );
 		this._resolveRenderTarget.texture.name = 'TAAU / Resolve';
+
+		if ( accumulateStill ) {
+
+			this._historyRenderTarget.textures[ 1 ].format = RGFormat;
+			this._resolveRenderTarget.textures[ 1 ].format = RGFormat;
+
+		}
 
 		/**
 		 * Material used for the resolve step.
@@ -288,7 +298,7 @@ class TAAUNode extends Node {
 		// so we shrink the input-pixel-unit offset by the ratio of input to
 		// output resolution.
 
-		const haltonOffset = _haltonOffsets[ this._jitterIndex ];
+		const haltonOffset = this._haltonOffsets[ this._jitterIndex ];
 		const jitterX = ( haltonOffset[ 0 ] - 0.5 );
 		const jitterY = ( haltonOffset[ 1 ] - 0.5 );
 
@@ -323,7 +333,7 @@ class TAAUNode extends Node {
 		// update jitter index
 
 		this._jitterIndex ++;
-		this._jitterIndex = this._jitterIndex % _haltonOffsets.length;
+		this._jitterIndex = this._jitterIndex % this._haltonOffsets.length;
 
 	}
 
@@ -386,6 +396,12 @@ class TAAUNode extends Node {
 		// update history
 
 		renderer.copyTextureToTexture( this._resolveRenderTarget.texture, this._historyRenderTarget.texture );
+
+		if ( this._accumulateStill ) {
+
+			renderer.copyTextureToTexture( this._resolveRenderTarget.textures[ 1 ], this._historyRenderTarget.textures[ 1 ] );
+
+		}
 
 		// store the depth and camera matrices for the next frame
 
@@ -523,7 +539,8 @@ class TAAUNode extends Node {
 
 			const N = float( offsets.length );
 			const mean = moment1.div( N );
-			const motionFactor = uvNode.sub( historyUV ).mul( inputSizeF ).length().div( this.maxVelocityLength ).saturate();
+			const motion = uvNode.sub( historyUV ).mul( inputSizeF ).length();
+			const motionFactor = motion.div( this.maxVelocityLength ).saturate();
 			const varianceGamma = mix( 0.5, 1, motionFactor.oneMinus().pow2() );
 			const variance = moment2.div( N ).sub( mean.pow2() ).max( 0 ).sqrt().mul( varianceGamma );
 			const minColor = mean.sub( variance );
@@ -558,6 +575,15 @@ class TAAUNode extends Node {
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
+
+			if ( this._accumulateStill ) {
+
+				const result = accumulateStatic( currentColor, lockedHistoryColor, output, hasValidHistory, motion, lockNode.g );
+
+				// The original resolve only copies color, so keep the prior lock at zero.
+				return outputs( result.color, vec4( 0, result.count, 0, 0 ) );
+
+			}
 
 			return outputs( output, lock );
 
@@ -612,6 +638,7 @@ const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
+ * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
  * @returns {TAAUNode}
  */
-export const taau = ( beautyNode, depthNode, velocityNode, camera ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera );
+export const taau = ( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStill );

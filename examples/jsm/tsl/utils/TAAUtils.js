@@ -1,4 +1,5 @@
-import { add, float, Fn, If, luminance, max, struct, vec2, vec4, projectionDepth } from 'three/tsl';
+import { add, float, Fn, If, luminance, max, mix, struct, vec2, vec4, projectionDepth } from 'three/tsl';
+import { haltonSequence } from '../../math/Halton.js';
 
 /**
  * Clamps the given color to the finite range of the half float history
@@ -131,3 +132,20 @@ const currentDepthStruct = struct( {
 	closestPositionTexel: 'vec2',
 	farthestDepth: 'float'
 } );
+
+// Keep the reciprocal well above half-float precision. 128 phases also cover
+// 8 / scale² down to the TAAU example's minimum render scale of 0.25.
+const staticSampleLimit = 128;
+export const staticOffsets = /*@__PURE__*/ haltonSequence( 2, 3, staticSampleLimit );
+
+// Use the normal resolve in motion. A rejected history starts with the
+// current sample alone. Ignore sub-millipixel reprojection noise.
+export function accumulateStatic( current, history, resolved, valid, motion, previousCount ) {
+
+	const stationary = motion.lessThan( 0.001 );
+	const count = stationary.select( valid.select( previousCount.add( 1 ).min( staticSampleLimit ), 1 ), 0 ).toConst();
+	const average = mix( history, current, float( 1 ).div( count.max( 1 ) ) );
+
+	return { color: stationary.select( average, resolved ), count };
+
+}

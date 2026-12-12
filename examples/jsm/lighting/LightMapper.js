@@ -15,7 +15,8 @@ let _rendererState;
  * function that returns a TSL node for a world-space position and normal, e.g. a prepared
  * {@link RayTracedRadiosity} via `rayTracedRadiosityIrradiance()`.
  *
- * Meshes need light map UVs in the `uv1` attribute, e.g. generated with {@link unwrapUVs}.
+ * Only meshes with {@link Object3D#receiveIndirectDiffuse} set to `'lightmap'` are baked. They
+ * need light map UVs in the `uv1` attribute, e.g. generated with {@link unwrapUVs}.
  * Each sample rasterizes the meshes in UV space with a sub-texel jitter and accumulates
  * the result. The function also receives the sample index, so stochastic sources can
  * vary their samples and converge as they accumulate. Call `update()` once per frame
@@ -300,7 +301,8 @@ class LightMapper {
 	}
 
 	/**
-	 * Adds meshes to the light map. Their geometries must provide `uv1`.
+	 * Adds meshes to the light map. Their geometries must provide `uv1`. Meshes whose
+	 * {@link Object3D#receiveIndirectDiffuse} is not `'lightmap'` are skipped.
 	 * Skinned and instanced meshes are not supported.
 	 *
 	 * @param {Array<Mesh>} objects - The meshes to add.
@@ -308,6 +310,8 @@ class LightMapper {
 	addObjects( objects ) {
 
 		for ( const object of objects ) {
+
+			if ( object.receiveIndirectDiffuse !== 'lightmap' ) continue;
 
 			const bakeMaterial = material => material.side === BackSide ? this._backMaterial : this._frontMaterial;
 			const material = Array.isArray( object.material ) ? object.material.map( bakeMaterial ) : bakeMaterial( object.material );

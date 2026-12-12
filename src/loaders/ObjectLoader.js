@@ -1182,6 +1182,8 @@ class ObjectLoader extends Loader {
 
 		if ( data.castShadow !== undefined ) object.castShadow = data.castShadow;
 		if ( data.receiveShadow !== undefined ) object.receiveShadow = data.receiveShadow;
+		if ( data.castIndirectDiffuse !== undefined ) object.castIndirectDiffuse = data.castIndirectDiffuse;
+		if ( data.receiveIndirectDiffuse !== undefined ) object.receiveIndirectDiffuse = data.receiveIndirectDiffuse;
 
 		if ( data.shadow ) {
 

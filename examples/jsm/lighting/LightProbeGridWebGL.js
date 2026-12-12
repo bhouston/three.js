@@ -62,6 +62,10 @@ const ATLAS_PADDING = 1;
  * Note that this class can only be used with {@link WebGLRenderer}.
  * For {@link WebGPURenderer}, use {@link LightProbeGrid}.
  *
+ * The grid only lights objects with {@link Object3D#receiveIndirectDiffuse} set to
+ * `'probes'`, the default. Objects set to `'lightmap'` are left alone, and the bake
+ * captures them with their light maps.
+ *
  * All seven packed SH sub-volumes are stored in a **single** RGBA
  * `WebGL3DRenderTarget` using a texture-atlas layout along the Z axis.
  * Each sub-volume occupies `( nz + 2 )` atlas slices: one padding slice at
@@ -240,7 +244,8 @@ class LightProbeGridWebGL extends Light {
 	 *
 	 * Shadow-casting instances of `SunLight` are temporarily replaced with
 	 * equivalent directional lights, since their view-fitted shadow cascades
-	 * cannot be frozen across probe renders.
+	 * cannot be frozen across probe renders. Meshes with
+	 * {@link Object3D#castIndirectDiffuse} set to `false` are hidden from the captures.
 	 *
 	 * @param {WebGLRenderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene to render.
@@ -308,11 +313,25 @@ class LightProbeGridWebGL extends Light {
 		const currentTexture = this.texture;
 		const renderTarget = this._renderTarget;
 		const currentViewport = renderTarget.viewport.clone();
+		const hiddenObjects = [];
 		let replacedSunLights = null;
 
 		try {
 
 			this.visible = true;
+
+			// Hide the meshes that cast no indirect light.
+
+			scene.traverse( ( object ) => {
+
+				if ( object.isMesh && object.castIndirectDiffuse === false && object.visible ) {
+
+					hiddenObjects.push( object );
+					object.visible = false;
+
+				}
+
+			} );
 
 			// Scene is static during the bake: update once, disable auto-update.
 
@@ -345,6 +364,8 @@ class LightProbeGridWebGL extends Light {
 			renderer.autoClear = currentAutoClear;
 			renderer.xr.enabled = currentXrEnabled;
 			renderer.shadowMap.autoUpdate = currentShadowAutoUpdate;
+
+			for ( const object of hiddenObjects ) object.visible = true;
 
 			if ( replacedSunLights !== null ) restoreSunLights( scene, replacedSunLights );
 

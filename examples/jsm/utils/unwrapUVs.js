@@ -20,6 +20,8 @@ import { potpack } from '../libs/potpack.module.js';
  * @param {number} [options.texelsPerUnit=0] - Common world density; zero fits the atlas. Must be nonnegative.
  * @param {boolean} [options.respectUVSeams] - Cut discontinuities in existing uv (normal default).
  * @param {boolean} [options.useInputUVs=false] - Preserve valid authored UV charts before trying LSCM.
+ * @param {?function(Mesh): boolean} [options.filter=null] - Returns whether to unwrap a mesh, e.g.
+ * `mesh => mesh.receiveIndirectDiffuse === 'lightmap'` for the meshes that a light baker bakes.
  * @return {?Object} Atlas size, density, chart bounds, mesh vertex/face mappings and warning
  * counts (excluded faces, tiny faces under 0.01 atlas pixels squared and single-triangle
  * charts, which signal fragmentation), or null if the charts do not fit. Meshes are left
@@ -32,6 +34,7 @@ function unwrapUVs( root, options = {} ) {
 		attribute: 'uv1', mode: 'lightmap', resolution: 1024, padding: 4,
 		texelsPerUnit: 0,
 		useInputUVs: false,
+		filter: null,
 		...options, maxAreaRatio: 2
 	};
 	settings.maxStretch = settings.mode === 'normal' ? 2 : 1.5;
@@ -42,6 +45,7 @@ function unwrapUVs( root, options = {} ) {
 	root.traverse( mesh => {
 
 		if ( ! mesh.isMesh ) return;
+		if ( settings.filter !== null && ! settings.filter( mesh ) ) return;
 		if ( mesh.isInstancedMesh || mesh.isBatchedMesh ) {
 
 			console.warn( 'THREE.unwrapUVs(): InstancedMesh and BatchedMesh are not supported. Skipping mesh.', mesh );

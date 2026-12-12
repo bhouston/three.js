@@ -17,6 +17,7 @@ export default QUnit.module( 'Addons', () => {
 				const material = new MeshBasicMaterial();
 				const mesh = new Mesh( geometry, material );
 				mesh.position.set( 5, 6, 7 );
+				mesh.receiveIndirectDiffuse = 'lightmap';
 				parent.add( mesh );
 				let bakedPosition;
 				const renderer = {

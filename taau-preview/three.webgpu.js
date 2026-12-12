@@ -13773,6 +13773,7 @@ class NodeBuilder {
 		delete context.getUV;
 		delete context.getOutput;
 		delete context.getTextureLevel;
+		delete context.textureBias;
 		delete context.ao;
 		delete context.indirectDiffuse;
 		delete context.indirectSpecular;
@@ -44244,6 +44245,8 @@ class WGSLNodeBuilder extends NodeBuilder {
 	generateTextureBias( texture, textureProperty, uvSnippet, biasSnippet, depthSnippet, offsetSnippet, shaderStage = this.shaderStage ) {
 
 		if ( shaderStage === 'fragment' ) {
+
+			if ( this.isUnfilterable( texture ) ) return this.generateTexture( texture, textureProperty, uvSnippet, depthSnippet, offsetSnippet, shaderStage );
 
 			if ( depthSnippet ) {
 

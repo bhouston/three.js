@@ -1,7 +1,6 @@
 import { HalfFloatType, RedFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { struct, outputStruct, vec4, float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
-import { accumulateStatic, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
-import { haltonSequence } from '../../math/Halton.js';
+import { float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
+import { accumulateStatic, jitterOffsets, resolveOutput, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -133,7 +132,7 @@ class TRAANode extends Node {
 		 */
 		this._jitterIndex = 0;
 		this._accumulateStill = accumulateStill;
-		this._haltonOffsets = accumulateStill ? staticOffsets : _haltonOffsets;
+		this._haltonOffsets = accumulateStill ? staticOffsets : jitterOffsets;
 
 		/**
 		 * A uniform node holding the inverse resolution value.
@@ -162,7 +161,7 @@ class TRAANode extends Node {
 		this._resolveRenderTarget.texture.name = 'TRAA / Resolve';
 
 		this._countNode = null;
-		this._resetCount = uniform( false );
+		this._resetCount = accumulateStill ? uniform( false ) : null;
 
 		if ( accumulateStill ) {
 
@@ -481,7 +480,6 @@ class TRAANode extends Node {
 
 		const historyNode = this._historyTextureNode;
 
-		const outputs = struct( { color: 'vec4', count: 'float' } );
 		const resolve = Fn( () => {
 
 			const uvNode = uv();
@@ -539,9 +537,7 @@ class TRAANode extends Node {
 			if ( this._accumulateStill ) {
 
 				const valid = hasValidHistory.and( this._resetCount.not() );
-				const result = accumulateStatic( currentColor, clippedHistoryColor, output, valid, motion, this._countNode.r );
-
-				return outputs( result.color, result.count );
+				return accumulateStatic( currentColor, clippedHistoryColor, output, valid, motion, this._countNode.r );
 
 			}
 
@@ -552,16 +548,7 @@ class TRAANode extends Node {
 		// materials
 
 		this._resolveMaterial.contextNode = context( builder.getSharedContext() );
-		if ( this._accumulateStill ) {
-
-			const resolved = resolve().toConst();
-			this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), vec4( resolved.get( 'count' ) ) );
-
-		} else {
-
-			this._resolveMaterial.fragmentNode = resolve();
-
-		}
+		this._resolveMaterial.fragmentNode = resolveOutput( resolve().toConst(), this._accumulateStill );
 
 		return this._textureNode;
 
@@ -588,8 +575,6 @@ class TRAANode extends Node {
 
 export default TRAANode;
 
-const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
-
 /**
  * TSL function for creating a TRAA node for Temporal Reprojection Anti-Aliasing.
  *
@@ -600,6 +585,6 @@ const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
  * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
- * @returns {TRAANode}
+ * @return {TRAANode}
  */
 export const traa = ( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) => new TRAANode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStill );

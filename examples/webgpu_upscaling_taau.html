@@ -52,7 +52,7 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
-				mipBias: 'Auto',
+				mipBias: 'Off',
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -117,6 +117,7 @@
 				const scenePass = pass( scene, camera );
 				const textureBias = uniform( 0 );
 				scenePass.contextNode = context( { textureBias } );
+				scenePass.setResolutionScale( params.resolutionScale );
 				scenePass.setMRT( mrt( {
 					output: output,
 					velocity: velocity
@@ -133,19 +134,17 @@
 				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
 				const sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
 
-				function updateResolution() {
-
-					scenePass.setResolutionScale( params.resolutionScale );
+				function updateMipBias() {
 
 					const enabled = params.upscaleMethod === 'TAAU' && params.mipBias !== 'Off';
 					const offset = params.mipBias === 'Auto - 1' ? - 1 : 0;
-					textureBias.value = enabled ? Math.log2( params.resolutionScale ) + offset : 0;
+					textureBias.value = enabled ? Math.log2( scenePass.getResolutionScale() ) + offset : 0;
 
 				}
 
 				function updatePipeline() {
 
-					updateResolution();
+					updateMipBias();
 
 					if ( params.upscaleMethod === 'TAAU' ) {
 
@@ -165,8 +164,13 @@
 
 				const gui = renderer.inspector.createParameters( 'Settings' );
 				gui.add( params, 'upscaleMethod', [ 'Bilinear', 'TAAU' ] ).onChange( updatePipeline );
-				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( updateResolution );
-				gui.add( params, 'mipBias', [ 'Off', 'Auto', 'Auto - 1' ] ).onChange( updateResolution );
+				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
+
+					scenePass.setResolutionScale( value );
+					updateMipBias();
+
+				} );
+				gui.add( params, 'mipBias', [ 'Off', 'Auto', 'Auto - 1' ] ).onChange( updateMipBias );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'sharpness', 0, 2, 0.05 ).onChange( ( value ) => {
 

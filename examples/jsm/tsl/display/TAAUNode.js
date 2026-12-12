@@ -48,8 +48,9 @@ class TAAUNode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
+	 * @param {boolean} [lockHistory=false] - Whether to retain thin-feature locks across frames.
 	 */
-	constructor( beautyNode, depthNode, velocityNode, camera ) {
+	constructor( beautyNode, depthNode, velocityNode, camera, lockHistory = false ) {
 
 		super( 'vec4' );
 
@@ -136,15 +137,6 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
-		 * Whether to reproject and decay thin-feature locks across frames.
-		 * When disabled, only the current frame can protect a feature from clipping.
-		 *
-		 * @type {UniformNode<bool>}
-		 * @default false
-		 */
-		this.useLockHistory = uniform( false, 'bool' );
-
-		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -170,10 +162,15 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: lockHistory ? 2 : 1 } );
 		this._historyRenderTarget.textures[ 0 ].name = 'TAAU / History / Color';
-		this._historyRenderTarget.textures[ 1 ].format = RedFormat;
-		this._historyRenderTarget.textures[ 1 ].name = 'TAAU / History / Lock';
+
+		if ( lockHistory ) {
+
+			this._historyRenderTarget.textures[ 1 ].format = RedFormat;
+			this._historyRenderTarget.textures[ 1 ].name = 'TAAU / History / Lock';
+
+		}
 
 		/**
 		 * The render target for the resolve. Sized to the renderer's drawing
@@ -184,16 +181,23 @@ class TAAUNode extends Node {
 		 */
 		this._resolveRenderTarget = this._historyRenderTarget.clone();
 		this._resolveRenderTarget.textures[ 0 ].name = 'TAAU / Resolve / Color';
-		this._resolveRenderTarget.textures[ 1 ].name = 'TAAU / Resolve / Lock';
+		if ( lockHistory ) this._resolveRenderTarget.textures[ 1 ].name = 'TAAU / Resolve / Lock';
 
 		/**
-		 * Previous frame's color and thin-feature lock.
+		 * Previous frame's color.
 		 *
 		 * @private
 		 * @type {TextureNode}
 		 */
 		this._historyTextureNode = texture( this._historyRenderTarget.texture );
-		this._lockTextureNode = texture( this._historyRenderTarget.textures[ 1 ] );
+
+		/**
+		 * Previous frame's thin-feature lock, if enabled.
+		 *
+		 * @private
+		 * @type {?TextureNode}
+		 */
+		this._lockTextureNode = lockHistory ? texture( this._historyRenderTarget.textures[ 1 ] ) : null;
 
 		/**
 		 * Material used for the resolve step.
@@ -377,14 +381,14 @@ class TAAUNode extends Node {
 
 		this.setSize( outputWidth, outputHeight );
 
-		// Swap both attachments so color and lock come from the same frame.
+		// Swap history and resolve together with the optional lock texture.
 
 		const historyRenderTarget = this._historyRenderTarget;
 		this._historyRenderTarget = this._resolveRenderTarget;
 		this._resolveRenderTarget = historyRenderTarget;
 
 		this._historyTextureNode.value = this._historyRenderTarget.texture;
-		this._lockTextureNode.value = this._historyRenderTarget.textures[ 1 ];
+		if ( this._lockTextureNode !== null ) this._lockTextureNode.value = this._historyRenderTarget.textures[ 1 ];
 		this._textureNode.value = this._resolveRenderTarget.texture;
 
 		// every time the dimensions change we need fresh history data
@@ -472,7 +476,7 @@ class TAAUNode extends Node {
 		// also supplies the moments used for variance clipping of the
 		// reprojected history, so no second neighborhood read is needed.
 
-		const outputs = struct( { color: 'vec4', lock: 'vec4' } );
+		const outputs = struct( { color: 'vec4', lock: 'float' } );
 
 		const resolve = Fn( () => {
 
@@ -574,10 +578,8 @@ class TAAUNode extends Node {
 			// closer also makes the history stale.
 			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
 			const canLock = isValidUV.and( isDepthChanged.not() );
-			const gatedThinFeature = canLock.select( thinFeature, float( 0 ) );
-
-			const decay = this.useLockHistory.and( canLock ).select( 0.5, 0 );
-			const lock = max( gatedThinFeature, lockNode.sample( historyUV ).r.mul( decay ) ).saturate();
+			const feature = lockNode !== null ? max( thinFeature, lockNode.sample( historyUV ).r.mul( 0.5 ) ) : thinFeature;
+			const lock = canLock.select( feature, float( 0 ) );
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
 			const currentWeight = float( this.currentFrameWeight ).toVar();
@@ -585,7 +587,7 @@ class TAAUNode extends Node {
 
 			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
 
-			return outputs( output, lock );
+			return lockNode !== null ? outputs( output, lock ) : output;
 
 		} );
 
@@ -596,10 +598,12 @@ class TAAUNode extends Node {
 		const sharedContext = context( builder.getSharedContext() );
 
 		this._resolveMaterial.contextNode = sharedContext;
-		this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), resolved.get( 'lock' ) );
+		this._resolveMaterial.fragmentNode = lockNode !== null ? outputStruct( resolved.get( 'color' ), resolved.get( 'lock' ) ) : resolved;
+
+		const seed = this.beautyNode.sample( uv() );
 
 		this._seedMaterial.contextNode = sharedContext;
-		this._seedMaterial.fragmentNode = outputStruct( this.beautyNode.sample( uv() ), vec4( 0 ) );
+		this._seedMaterial.fragmentNode = lockNode !== null ? outputStruct( seed, float( 0 ) ) : seed;
 
 		return this._textureNode;
 
@@ -638,6 +642,7 @@ const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @returns {TAAUNode}
+ * @param {boolean} [lockHistory=false] - Whether to retain thin-feature locks across frames.
+ * @return {TAAUNode}
  */
-export const taau = ( beautyNode, depthNode, velocityNode, camera ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera );
+export const taau = ( beautyNode, depthNode, velocityNode, camera, lockHistory = false ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, lockHistory );

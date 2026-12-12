@@ -52,6 +52,7 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
+				lockHistory: false,
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -128,8 +129,19 @@
 				} );
 				const scenePassVelocity = scenePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
-				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
-				const sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+				let taauNode, sharpenNode;
+
+				function updateTAAU() {
+
+					taauNode?.dispose();
+					sharpenNode?.dispose();
+
+					taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera, params.lockHistory );
+					sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+
+					updatePipeline();
+
+				}
 
 				function updatePipeline() {
 
@@ -156,7 +168,7 @@
 					scenePass.setResolutionScale( value );
 
 				} );
-				gui.add( taauNode.useLockHistory, 'value' ).name( 'lockHistory' );
+				gui.add( params, 'lockHistory' ).onChange( updateTAAU );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'sharpness', 0, 2, 0.05 ).onChange( ( value ) => {
 
@@ -164,7 +176,7 @@
 
 				} );
 
-				updatePipeline();
+				updateTAAU();
 
 
 				//

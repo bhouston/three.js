@@ -13,6 +13,7 @@ class ObjectStats {
 		this.timer = null;
 		this.cpu = 0;
 		this.gpu = 0;
+		this.activeChildren = 0;
 		this.gpuStart = null; // GPU timestamps, only comparable with each other and null in WebGL
 		this.gpuEnd = null;
 		this.cpuOffset = - 1; // time since the start of the frame, negative if not available
@@ -142,24 +143,79 @@ function getSpanTime( children ) {
 
 }
 
-// tile-based GPUs can run the vertex stage of a call while the previous ones are still shading, so its time
-// includes the wait. Each call starts after the end of the previous ones, and the sum is the union of the spans
+// Timestamps include waits and don't tell us how much work each call did.
+// Split each interval equally among the innermost calls active at that time.
+// A parent includes its children's shares but doesn't take a share of its own.
 
-function sequenceCalls( children, end = - Infinity ) {
+function shareGPUTime( calls, active, times ) {
 
-	const calls = children.filter( ( stats ) => stats.gpuStart !== null ).sort( ( a, b ) => a.gpuStart - b.gpuStart );
+	calls.sort( ( a, b ) => a.gpuStart - b.gpuStart );
 
-	for ( const stats of calls ) {
+	let duration = 0;
+	let index = 0;
+	let end;
 
-		stats.gpuStart = Math.max( stats.gpuStart, end );
-		stats.gpuEnd = Math.max( stats.gpuEnd, stats.gpuStart );
-		stats.gpu = stats.gpuEnd - stats.gpuStart;
+	while ( index < calls.length || active.length > 0 ) {
 
-		sequenceCalls( stats.children, stats.gpuStart );
+		const start = active.length === 0 ? calls[ index ].gpuStart : end;
 
-		end = stats.gpuEnd;
+		while ( index < calls.length && calls[ index ].gpuStart <= start ) {
+
+			const call = calls[ index ++ ];
+			const parent = getParentCall( call );
+			if ( parent ) parent.activeChildren ++;
+			active.push( call );
+
+		}
+
+		// The active set changes at the next start or end timestamp.
+		end = index < calls.length ? calls[ index ].gpuStart : Infinity;
+		let count = 0;
+
+		for ( const call of active ) {
+
+			end = Math.min( end, call.gpuEnd );
+			if ( call.activeChildren === 0 ) count ++;
+
+		}
+
+		const share = ( end - start ) / count;
+		duration += end - start;
+
+		for ( const call of active ) {
+
+			if ( call.activeChildren > 0 ) continue;
+
+			for ( let item = call; item.parent; item = item.parent ) {
+
+				times.set( item.cid, ( times.get( item.cid ) || 0 ) + share );
+
+			}
+
+		}
+
+		for ( let i = active.length - 1; i >= 0; i -- ) {
+
+			if ( active[ i ].gpuEnd > end ) continue;
+
+			const parent = getParentCall( active[ i ] );
+			if ( parent ) parent.activeChildren --;
+			active[ i ] = active[ active.length - 1 ];
+			active.pop();
+
+		}
 
 	}
+
+	return duration;
+
+}
+
+function getParentCall( call ) {
+
+	let parent = call.parent;
+	while ( parent.isGroupStats ) parent = parent.parent;
+	return parent.isRenderStats || parent.isComputeStats ? parent : null;
 
 }
 
@@ -266,6 +322,10 @@ export class RendererInspector extends InspectorBase {
 		this.frames = [];
 		this.framesLib = {};
 		this.maxFrames = 512;
+		this._gpuCalls = [];
+		this._activeGPUCalls = [];
+		this._gpuTimes = new Map();
+		this._gpuFrameCount = 0;
 
 		this._callNames = new WeakMap();
 		this._callCounts = new Map();
@@ -408,12 +468,46 @@ export class RendererInspector extends InspectorBase {
 
 	}
 
+	_resolveGPUTimes( frame ) {
+
+		const calls = this._gpuCalls;
+		const limit = Math.max( Math.ceil( this.fps ), 1 );
+		let count = 0;
+		let duration = 0;
+
+		// Use the same window of resolved frames for all rows, including intermittent calls.
+		for ( let i = this.frames.lastIndexOf( frame ); i >= 0 && count < limit; i -- ) {
+
+			const sample = this.frames[ i ];
+			if ( sample.gpuSpanTime === undefined || sample.children.length === 0 ) continue;
+
+			count ++;
+
+			const offset = calls.length;
+			for ( const call of sample.renders ) if ( call.gpuStart !== null ) calls.push( call );
+			for ( const call of sample.computes ) if ( call.gpuStart !== null ) calls.push( call );
+
+			// WebGL provides durations without comparable timestamps.
+			if ( calls.length === offset ) duration += sample.gpuSpanTime;
+
+		}
+
+		this._gpuTimes.clear();
+		duration += shareGPUTime( calls, this._activeGPUCalls, this._gpuTimes );
+		calls.length = 0;
+
+		frame.gpu = count > 0 ? duration / count : 0;
+		this._gpuFrameCount = count;
+
+	}
+
 	_createFrame() {
 
 		return {
 			frameId: this.nodeFrame.frameId,
 			finished: false,
 			pendingTimers: 0,
+			gpu: 0,
 			deltaTime: 0,
 			startTime: performance.now(),
 			finishTime: 0,
@@ -506,7 +600,6 @@ export class RendererInspector extends InspectorBase {
 
 			frame.gpuSpanTime = getSpanTime( frame.children );
 
-			sequenceCalls( frame.children );
 			resolveOffsets( frame );
 			groupCalls( frame, frame.frameId );
 

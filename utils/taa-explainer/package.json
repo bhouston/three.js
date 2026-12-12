@@ -1,0 +1,14 @@
+{
+	"name": "taa-explainer",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "node tools/build.js",
+		"preview": "node tools/preview.js",
+		"vo": "node tools/vo.js",
+		"capture": "node tools/capture.js"
+	},
+	"dependencies": {
+		"hyperframes": "^0.10.22"
+	}
+}

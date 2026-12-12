@@ -111,6 +111,8 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+				giPass.bounces = Infinity;
+				giPass.volume.bounceConeCount.value = 1;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -218,9 +220,12 @@
 
 				const params = {
 					output: 0,
-					debug: 0,
-					lightX: 0,
-					lightZ: 0
+					debug: 0
+				};
+				const invalidateDirectLight = () => {
+
+					giPass.lightingNeedsUpdate = true;
+
 				};
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
@@ -232,13 +237,17 @@
 				gui.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
 				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
-				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
+				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
+				gui.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass.volume.bounceConeCount, 'value', 1, 10, 1 ).name( 'rays/frame' );
+				gui.add( giPass.volume, 'multiBounce' ).name( 'multi-bounce' );
+				gui.add( giPass.volume.accumulationFactor, 'value', 0, 1, 0.01 ).name( 'Accumulation Factor' );
 				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).onChange( invalidateDirectLight );
+				gui.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' ).onChange( invalidateDirectLight );
 
 				function updatePostprocessing() {
 

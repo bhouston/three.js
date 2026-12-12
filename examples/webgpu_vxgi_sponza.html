@@ -194,6 +194,8 @@
 				// gi
 
 				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+				giPass.bounces = Infinity;
+				giPass.volume.bounceConeCount.value = 1;
 				giPass.giIntensity.value = 1.5;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
@@ -219,6 +221,11 @@
 					lightElevation: 55,
 					lightIntensity: 100.0
 				};
+				const invalidateDirectLight = () => {
+
+					giPass.lightingNeedsUpdate = true;
+
+				};
 
 				function updateLightPosition() {
 
@@ -231,6 +238,7 @@
 					dirLight.target.position.set( modelCenter.x, targetY, modelCenter.z );
 					dirLight.position.copy( dirLight.target.position ).addScaledVector( sun, lightBaseDistance );
 					dirLight.target.updateMatrixWorld();
+					invalidateDirectLight();
 
 				}
 
@@ -247,14 +255,16 @@
 				effectFolder.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
-				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
-				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' );
+				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' ).onChange( invalidateDirectLight );
+				effectFolder.add( giPass.volume.maxDistance, 'value', 0, 50 ).name( 'max distance' ).onChange( invalidateDirectLight );
 				effectFolder.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				effectFolder.add( giPass.aoDistance, 'value', 0.1, 10 ).name( 'AO distance' );
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				effectFolder.add( giPass.volume.bounceConeCount, 'value', 1, 10, 1 ).name( 'rays/frame' );
+				effectFolder.add( giPass.volume, 'multiBounce' ).name( 'multi-bounce' );
+				effectFolder.add( giPass.volume.accumulationFactor, 'value', 0, 1, 0.01 ).name( 'Accumulation Factor' );
 				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
@@ -264,6 +274,7 @@
 				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
 
 					dirLight.intensity = value;
+					invalidateDirectLight();
 
 				} );
 				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );

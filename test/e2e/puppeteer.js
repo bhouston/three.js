@@ -57,6 +57,7 @@ const exceptionList = [
 	'webgpu_postprocessing_ssr_stochastic',
 	'webgpu_renderer_pathtracer',
 	'webgpu_vxgi_sponza',
+	'webgpu_vxgi_lightprobes',
 
 	// Incremental light probe baking
 	'webgl_lightprobes_sponza',

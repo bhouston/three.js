@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - rectangular soft shadows</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - rectangular soft shadows">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_shadowmap_rectarea.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_shadowmap_rectarea.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Rectangular Soft Shadows</span>
+			</div>
+
+			<small>
+				Compare contact hardening and the shape of the penumbra under a rectangular light.<br/>
+				<span id="status" role="status"></span>
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.0/src/webgpu/index.js"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+
+			import { Fn, Loop, float, objectWorldMatrix, positionWorld, reference, uniform, vec2, vec4 } from 'three/tsl';
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+			import { RectAreaLightHelper } from 'three/addons/helpers/RectAreaLightHelper.js';
+			import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
+
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { rectAreaShadowFilter, rectAreaShadowSample } from 'three/addons/tsl/shadows/RectAreaShadowFilter.js';
+
+			THREE.RectAreaLightNode.setLTC( RectAreaLightTexturesLib.init() );
+
+			const renderer = new THREE.WebGPURenderer( { antialias: true } );
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.shadowMap.enabled = true;
+			renderer.inspector = new Inspector();
+			renderer.toneMapping = THREE.ACESFilmicToneMapping;
+			document.body.appendChild( renderer.domElement );
+
+			const scene = new THREE.Scene();
+			scene.background = new THREE.Color( 0x20242a );
+
+			const camera = new THREE.PerspectiveCamera( 40, window.innerWidth / window.innerHeight, 0.1, 100 );
+			camera.position.set( 2, 10, 10 );
+
+			const controls = new OrbitControls( camera, renderer.domElement );
+			controls.target.set( 0, 1, 0 );
+			controls.maxPolarAngle = Math.PI * 0.49;
+			controls.update();
+
+			const light = new THREE.RectAreaLight( 0xfff4e4, 48, 3, 1 );
+			light.position.set( - 3, 7, - 2 );
+			light.rotation.x = - Math.PI / 2;
+			light.castShadow = true;
+			light.shadow.mapSize.set( 1024, 1024 );
+			light.shadow.camera.fov = 120;
+			light.shadow.camera.updateProjectionMatrix();
+			scene.add( light, new RectAreaLightHelper( light ) );
+			scene.add( new THREE.HemisphereLight( 0xe4efff, 0xc3bdb0, 0.25 ) );
+
+			const floor = new THREE.Mesh( new THREE.PlaneGeometry( 60, 60 ), new THREE.MeshStandardMaterial( { color: 0xc7cbd0, roughness: 0.85 } ) );
+			floor.rotation.x = - Math.PI / 2;
+			floor.receiveShadow = true;
+			scene.add( floor );
+
+			// Identical blockers at increasing distances from the receiver.
+			const geometry = new RoundedBoxGeometry( 0.65, 0.65, 2, 3, 0.06 );
+			const material = new THREE.MeshStandardMaterial( { color: 0x227678 } );
+
+			for ( let i = 0; i < 4; i ++ ) {
+
+				const block = new THREE.Mesh( geometry, material );
+				block.position.set( - 3.6 + i * 1.6, 0.325 + i * 0.45, - 1.25 );
+				block.castShadow = true;
+				scene.add( block );
+
+			}
+
+			const knot = new THREE.Mesh( new THREE.TorusKnotGeometry( 0.85, 0.23, 160, 32 ), new THREE.MeshStandardMaterial( { color: 0xd65930 } ) );
+			knot.position.set( - 1, 1.25, 1.7 );
+			knot.castShadow = true;
+			scene.add( knot );
+
+			const samples = uniform( 32, 'int' );
+			const steps = uniform( 8, 'int' );
+			const filters = {
+				'PCF': null,
+				'PCSS': rectAreaShadowFilter( light, { method: 'pcss', samples } ),
+				'RTSS': rectAreaShadowFilter( light, { method: 'rtss', samples, steps } ),
+				'Refined RTSS': rectAreaShadowFilter( light, { method: 'refined', samples, steps } )
+			};
+
+			const params = { filter: 'Refined RTSS' };
+			light.shadow.filterNode = filters[ params.filter ];
+
+			// Only the reference needs a BVH. Build it once for the static casters.
+			async function createReference() {
+
+				const { BVHComputeData, rayStruct, wgslTagFn } = await import( 'three-mesh-bvh/webgpu' );
+				scene.updateMatrixWorld();
+				const bvh = new BVHComputeData( scene.children.filter( object => object.castShadow && object.isMesh ) );
+				await bvh.update();
+
+				const visibility = wgslTagFn/* wgsl */`
+					// fn
+					fn visibility( origin: vec3f, delta: vec3f ) -> f32 {
+
+						var ray: ${ rayStruct };
+						ray.origin = origin;
+						ray.direction = normalize( delta );
+						ray.maxDist = length( delta );
+						return select( 1.0, 0.0, ${ bvh.fns.raycastAnyHit }( ray ) );
+
+					}
+				`;
+
+				return Fn( () => {
+
+					const halfSize = vec2( reference( 'width', 'float', light ), reference( 'height', 'float', light ) ).mul( vec2( 0.5, - 0.5 ) );
+					const lit = float( 0 ).toVar();
+
+					Loop( samples, ( { i } ) => {
+
+						const point = rectAreaShadowSample( i, samples ).mul( halfSize );
+						const target = objectWorldMatrix( light ).mul( vec4( point, 0, 1 ) ).xyz;
+						lit.addAssign( visibility( positionWorld, target.sub( positionWorld ) ) );
+
+					} );
+
+					return lit.div( float( samples ) );
+
+				} );
+
+			}
+
+			await renderer.init();
+			const methods = Object.keys( filters );
+			if ( renderer.backend.isWebGPUBackend ) methods.push( 'BVH reference' );
+
+			let referenceFilter;
+			const status = document.getElementById( 'status' );
+			const gui = renderer.inspector.createParameters( 'Rectangular shadows' );
+			const selector = gui.add( params, 'filter', methods ).name( 'Filter' );
+
+			selector.onChange( async value => {
+
+				status.textContent = referenceFilter === null ? 'BVH unavailable.' : '';
+
+				if ( value === 'BVH reference' ) {
+
+					status.textContent = 'Loading BVH reference…';
+
+					try {
+
+						referenceFilter ??= createReference();
+						const filter = await referenceFilter;
+
+						if ( params.filter !== value ) return;
+
+						light.shadow.filterNode = filter;
+						status.textContent = 'Triangle visibility via three-mesh-bvh';
+
+					} catch ( error ) {
+
+						referenceFilter = null;
+						console.error( error );
+
+						if ( params.filter !== value ) return;
+
+						selector.setValue( 'Refined RTSS' );
+
+					}
+
+				} else {
+
+					light.shadow.filterNode = filters[ value ];
+
+				}
+
+			} );
+
+			gui.add( samples, 'value', 1, 64, 1 ).name( 'Samples' );
+			gui.add( steps, 'value', 1, 32, 1 ).name( 'Steps per ray' );
+			gui.add( light, 'width', 0.1, 6, 0.1 ).name( 'Light width' );
+			gui.add( light, 'height', 0.1, 6, 0.1 ).name( 'Light height' );
+
+			window.addEventListener( 'resize', () => {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			} );
+
+			renderer.setAnimationLoop( () => {
+
+				renderer.render( scene, camera );
+
+			} );
+
+		</script>
+	</body>
+</html>

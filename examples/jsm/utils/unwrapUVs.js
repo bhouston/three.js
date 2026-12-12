@@ -6,6 +6,7 @@ import { potpack } from '../libs/potpack.module.js';
  * Generates a unique UV atlas for the meshes in a hierarchy, measured in world space.
  * Each mesh receives a new geometry. Skinned and morphed meshes are unwrapped in
  * their current pose. InstancedMesh and BatchedMesh are skipped with a warning.
+ * {@link Object3D#lightMapScale} scales the texel density of a mesh relative to the others.
  * Excluded faces collapse onto the UV of a neighboring chart vertex, or (0, 0) if
  * isolated, and get a faceCharts entry of -1.
  *
@@ -145,7 +146,8 @@ function readMesh( mesh, settings ) {
 		const key = `${ position.getX( i ) },${ position.getY( i ) },${ position.getZ( i ) }`;
 		if ( ! unique.has( key ) ) unique.set( key, unique.size );
 		welds.push( unique.get( key ) );
-		points.push( mesh.getVertexPosition( i, new Vector3() ).applyMatrix4( mesh.matrixWorld ) );
+		// scaled world positions give the charts of the mesh a scaled texel density
+		points.push( mesh.getVertexPosition( i, new Vector3() ).applyMatrix4( mesh.matrixWorld ).multiplyScalar( mesh.lightMapScale ) );
 
 	}
 

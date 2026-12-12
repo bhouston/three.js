@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>TAA explainer: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+		</style>
+	</head>
+	<body>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../../../build/three.webgpu.js",
+					"three/webgpu": "../../../build/three.webgpu.js",
+					"three/tsl": "../../../build/three.tsl.js",
+					"three/addons/": "../../../examples/jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			// Two scenes, driven frame by frame through window.__explainer.
+			// ?scene=traa  ?mode=off|traa|msaa|fxaa|velocity  an aliasing torture scene, after examples/webgpu_postprocessing_traa.html.
+			//              msaa is 4 samples in the scene pass, fxaa as examples/webgpu_postprocessing_fxaa.html,
+			//              velocity shows the motion vectors: hue is the direction, brightness the distance.
+			// ?scene=taau  ?mode=native|bilinear|taau Littlest Tokyo, as examples/webgpu_upscaling_taau.html
+			// ?res=270     the height of the rendered image. It is enlarged to the window without filtering,
+			//              by a whole factor, so its pixels stay visible in the video.
+
+			import * as THREE from 'three/webgpu';
+			import { atan, cos, length, mrt, output, pass, renderOutput, vec3, velocity } from 'three/tsl';
+			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+			const query = new URL( location.href ).searchParams;
+			const sceneName = query.get( 'scene' ) ?? 'traa';
+			const mode = query.get( 'mode' ) ?? ( sceneName === 'traa' ? 'traa' : 'taau' );
+			const res = Number( query.get( 'res' ) ?? ( sceneName === 'traa' ? 270 : 540 ) );
+			const DT = 1 / 30;
+			const VELOCITY_GAIN = Number( query.get( 'gain' ) ?? 400 ); // brightness of mode=velocity per unit of velocity
+
+			const width = window.innerWidth, height = window.innerHeight;
+
+			if ( height % res !== 0 || ( res * width / height ) % 1 !== 0 ) throw new Error( `res=${ res } does not divide the ${ width } by ${ height } window by a whole factor.` );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( 1 );
+			renderer.setSize( res * width / height, res, false );
+			renderer.toneMapping = THREE.NeutralToneMapping;
+			renderer.shadowMap.enabled = sceneName === 'traa';
+			document.body.appendChild( renderer.domElement );
+
+			await renderer.init();
+
+			const camera = new THREE.PerspectiveCamera( 45, width / height, 0.1, 100 );
+			const scene = new THREE.Scene();
+			const environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.04 ).texture;
+
+			// what the tracks of a shot move, besides the camera
+			let animate;
+
+			if ( sceneName === 'traa' ) {
+
+				scene.background = new THREE.Color( 0x0d0f12 );
+				scene.environment = environment;
+				scene.environmentIntensity = 0.35;
+
+				const sun = new THREE.DirectionalLight( 0xfff1dd, 4 );
+				sun.position.set( - 4, 7, 5 );
+				sun.castShadow = true;
+				sun.shadow.mapSize.setScalar( 2048 );
+				sun.shadow.camera.left = sun.shadow.camera.bottom = - 7;
+				sun.shadow.camera.right = sun.shadow.camera.top = 7;
+				sun.shadow.bias = - 0.0005;
+				scene.add( sun );
+
+				// small and bright, for highlights smaller than a pixel
+				for ( const [ color, x, y, z ] of [[ 0xffb84d, 3, 3, 3 ], [ 0x5ad1e6, - 3, 2.5, 2 ]] ) {
+
+					const light = new THREE.PointLight( color, 40 );
+					light.position.set( x, y, z );
+					scene.add( light );
+
+				}
+
+				const nearest = ( texture, repeat ) => {
+
+					texture.minFilter = texture.magFilter = THREE.NearestFilter;
+					texture.generateMipmaps = false;
+					texture.colorSpace = THREE.SRGBColorSpace;
+					texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+					texture.repeat.setScalar( repeat );
+					return texture;
+
+				};
+
+				// a checker without mipmaps: it shimmers towards the horizon
+				const checker = new THREE.DataTexture( new Uint8Array( [ 44, 50, 60, 255, 118, 130, 146, 255, 118, 130, 146, 255, 44, 50, 60, 255 ] ), 2, 2 );
+				checker.needsUpdate = true;
+
+				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 60, 60 ), new THREE.MeshStandardMaterial( { map: nearest( checker, 120 ), roughness: 0.55 } ) );
+				ground.rotation.x = - Math.PI / 2;
+				ground.receiveShadow = true;
+				scene.add( ground );
+
+				const spinning = [];
+
+				const add = ( geometry, material, x, y, z, spin = true ) => {
+
+					const mesh = new THREE.Mesh( geometry, material );
+					mesh.position.set( x, y, z );
+					mesh.castShadow = mesh.receiveShadow = material.wireframe !== true;
+					scene.add( mesh );
+					if ( spin ) spinning.push( mesh );
+					return mesh;
+
+				};
+
+				// the two cubes of the example
+				const brick = await new THREE.TextureLoader().loadAsync( '../../../examples/textures/brick_diffuse.jpg' );
+
+				add( new THREE.BoxGeometry( 1.3, 1.3, 1.3 ), new THREE.MeshBasicMaterial( { color: 0xffffff, wireframe: true } ), - 2.3, 1.2, 0.4 );
+				add( new THREE.BoxGeometry( 1.3, 1.3, 1.3 ), new THREE.MeshStandardMaterial( { map: nearest( brick, 1 ), roughness: 0.8 } ), 2.3, 1.2, 0.4 );
+
+				// thin lines, and highlights on polished metal
+				add( new THREE.IcosahedronGeometry( 0.95, 2 ), new THREE.MeshBasicMaterial( { color: 0x5ad1e6, wireframe: true } ), 0.9, 2.7, - 1.6 );
+				add( new THREE.TorusKnotGeometry( 0.62, 0.2, 200, 24 ), new THREE.MeshStandardMaterial( { color: 0xffb84d, metalness: 1, roughness: 0.12 } ), 0, 1.15, 0.9 );
+
+				const chrome = new THREE.MeshStandardMaterial( { color: 0xffffff, metalness: 1, roughness: 0.05 } );
+
+				for ( let i = 0; i < 7; i ++ ) add( new THREE.SphereGeometry( 0.16, 32, 16 ), chrome, - 3 + i, 0.16, 2.6, false );
+
+				// a fence of bars thinner than a pixel
+				const bar = new THREE.MeshStandardMaterial( { color: 0xf4f1ea, roughness: 0.4 } );
+
+				for ( let i = 0; i <= 90; i ++ ) add( new THREE.BoxGeometry( 0.025, 1.7, 0.025 ), bar, - 9 + i * 0.2, 0.85, - 3.2, false );
+				for ( const y of [ 0.5, 1.6 ] ) add( new THREE.BoxGeometry( 18, 0.03, 0.03 ), bar, 0, y, - 3.2, false );
+
+				animate = ( state ) => {
+
+					for ( const mesh of spinning ) mesh.rotation.set( state.spin * 0.5, state.spin, 0 );
+
+				};
+
+			} else {
+
+				scene.background = new THREE.Color( 0xbfe3dd );
+				scene.environment = environment;
+
+				const loader = new GLTFLoader();
+				loader.setDRACOLoader( new DRACOLoader() );
+
+				const gltf = await loader.loadAsync( '../../../examples/models/gltf/LittlestTokyo.glb' );
+				gltf.scene.scale.setScalar( 0.01 );
+				scene.add( gltf.scene );
+
+				const mixer = new THREE.AnimationMixer( gltf.scene );
+				mixer.clipAction( gltf.animations[ 0 ] ).play();
+
+				animate = ( state ) => mixer.setTime( state.time );
+
+			}
+
+			// pipeline
+
+			const scenePass = pass( scene, camera, { samples: mode === 'msaa' ? 4 : 0 } );
+			scenePass.setMRT( mrt( { output, velocity } ) );
+			if ( mode === 'bilinear' || mode === 'taau' ) scenePass.setResolutionScale( 0.5 );
+
+			const color = scenePass.getTextureNode( 'output' ), depth = scenePass.getTextureNode( 'depth' ), motion = scenePass.getTextureNode( 'velocity' );
+			const pipeline = new THREE.RenderPipeline( renderer );
+
+			if ( mode === 'traa' ) pipeline.outputNode = traa( color, depth, motion, camera );
+			else if ( mode === 'taau' ) pipeline.outputNode = sharpen( taau( color, depth, motion, camera ).getTextureNode(), 0.2 );
+			else if ( mode === 'fxaa' ) {
+
+				pipeline.outputColorTransform = false;
+				pipeline.outputNode = fxaa( renderOutput( scenePass ) );
+
+			} else if ( mode === 'velocity' ) {
+
+				pipeline.outputColorTransform = false;
+				pipeline.outputNode = cos( atan( motion.y, motion.x ).add( vec3( 0, 2.094, 4.189 ) ) ).mul( 0.5 ).add( 0.5 ).mul( length( motion.xy ).mul( VELOCITY_GAIN ).min( 1 ) );
+
+			} else pipeline.outputNode = color;
+
+			// the state of a frame
+
+			const state = {};
+			const target = new THREE.Vector3();
+
+			function apply( values ) {
+
+				Object.assign( state, values );
+
+				camera.position.fromArray( state.camera.position );
+				camera.fov = state.camera.fov;
+				camera.updateProjectionMatrix();
+				camera.lookAt( target.fromArray( state.camera.target ) );
+
+				animate( state );
+
+			}
+
+			apply( sceneName === 'traa' ? { camera: { position: [ 0, 2.2, 7.5 ], target: [ 0, 1.2, 0 ], fov: 45 }, spin: 0 } : { camera: { position: [ - 0.5, 0, 12 ], target: [ - 0.5, 0, 0 ], fov: 25 }, time: 0 } );
+
+			// compute() and render() restart the internal loop, which would advance the frame ID on its own
+			const nodeFrame = renderer._nodes.nodeFrame;
+			renderer._animation.stop();
+			renderer._animation.start = () => {};
+
+			nodeFrame.frameId = 1 << 20;
+			nodeFrame.time = 0;
+
+			// the frame as the video shows it: enlarged to the window, pixel for pixel
+			const grab = new OffscreenCanvas( width, height ).getContext( '2d', { willReadFrequently: true } );
+			grab.imageSmoothingEnabled = false;
+
+			const explainer = {
+
+				apply,
+
+				// Renders the given number of frames and resolves when the GPU has finished the last one.
+				async step( frames = 1 ) {
+
+					for ( let i = 0; i < frames; i ++ ) {
+
+						nodeFrame.frameId ++;
+						nodeFrame.deltaTime = DT;
+						nodeFrame.time += DT;
+						renderer.info.frame = nodeFrame.frameId;
+						if ( renderer.info.autoReset === true ) renderer.info.reset();
+
+						const pending = pipeline.render();
+
+						// the canvas is copied before anything is awaited, while it still holds the frame
+						if ( i === frames - 1 ) grab.drawImage( renderer.domElement, 0, 0, width, height );
+
+						await pending;
+
+					}
+
+					await renderer.backend.device.queue.onSubmittedWorkDone();
+
+				},
+
+				// The RGBA bytes of the last frame of step(), at the size of the window.
+				pixels: () => grab.getImageData( 0, 0, width, height ).data
+
+			};
+
+			explainer.ready = explainer.step( 2 );
+			explainer.samples = () => scenePass.renderTarget.samples;
+
+			window.__explainer = explainer;
+
+		</script>
+	</body>
+</html>

@@ -148,7 +148,7 @@ export function clipVariance( history, current, { mean, deviation }, gamma ) {
 export const clamped = ( history, current, gamma ) => map( history, current, ( h, sample, i, j ) => {
 
 	const box = neighbourhood( current, i, j );
-	if ( gamma !== undefined ) return clipVariance( h, sample, box, gamma );
+	if ( gamma !== undefined ) return clipVariance( h, box.mean, box, gamma );
 
 	return h.map( ( v, k ) => Math.min( Math.max( v, box.min[ k ] ), box.max[ k ] ) );
 

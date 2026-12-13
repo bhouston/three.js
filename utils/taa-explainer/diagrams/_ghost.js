@@ -122,7 +122,7 @@ export function study() {
 	const box = neighbourhood( frame, i, j ), stale = history[ j ][ i ];
 	const clamp = ( lo, hi ) => stale.map( ( v, k ) => Math.min( Math.max( v, lo[ k ] ), hi[ k ] ) );
 	const lo = box.mean.map( ( m, k ) => m - GAMMA * box.deviation[ k ] ), hi = box.mean.map( ( m, k ) => m + GAMMA * box.deviation[ k ] );
-	const variance = clipVariance( stale, frame[ j ][ i ], box, GAMMA );
+	const variance = clipVariance( stale, box.mean, box, GAMMA );
 	const mix = ( color ) => color.map( ( v, k ) => v * ( 1 - ALPHA ) + frame[ j ][ i ][ k ] * ALPHA );
 
 	return {

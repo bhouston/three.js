@@ -11,7 +11,7 @@ export default function ( d ) {
 
 	const { tl } = d;
 
-	d.add( head( 'Two more things change' ) );
+	d.add( head( 'Jitter and texture detail' ) );
 	d.add( group( 'one', [ panel( 96, 280, 840, 600 ), text( 132, 344, '1', { size: 40, weight: 900, fill: C.sun } ), text( 176, 344, 'A longer jitter sequence', { id: 'title-one', size: 40, weight: 700 } ) ] ) );
 	d.add( group( 'two', [ panel( 984, 280, 840, 600 ), text( 1020, 344, '2', { size: 40, weight: 900, fill: C.sun } ), text( 1064, 344, 'A mip bias', { id: 'title-two', size: 40, weight: 700 } ) ] ) );
 
@@ -87,7 +87,7 @@ export default function ( d ) {
 
 	tl.show( '#head', 0.3, { x: - 24 } );
 
-	const covers = d.cue( 'Each rendered pixel' ), so = d.cue( 'so the jitter sequence' ), longer = d.cue( 'the jitter sequence gets longer' ), share = d.cue( 'to give every output pixel' );
+	const covers = d.cue( 'Each rendered pixel' ), so = d.cue( 'A short sequence' ), longer = d.cue( 'a longer jitter sequence' ), share = d.cue( 'to give every output pixel' );
 
 	tl.show( '#one', covers, { y: 16 } ).show( '#short-grid', covers + 0.2 );
 	tl.show( '#title-one', so, { x: - 16 } );
@@ -95,7 +95,7 @@ export default function ( d ) {
 	tl.show( '#long-grid, #long .label', longer + 0.4 ).show( '#long .dot', longer + 0.5, { duration: 0.15, stagger: ( share - longer ) / ( LONG * 4 ) } );
 	tl.show( '#long .note', share + 0.3 );
 
-	const gpu = d.cue( 'And the GPU picks' ), blurry = d.cue( 'too blurry' ), biased = d.cue( 'biased toward sharper' );
+	const gpu = d.cue( 'A mipmap' ), blurry = d.cue( 'too blurry' ), biased = d.cue( 'biased toward sharper' );
 
 	tl.to( '#one', { opacity: 0.4, duration: 0.3 }, gpu ).to( '#short, #long', { opacity: 0.4, duration: 0.3 }, gpu );
 	tl.show( '#two', gpu, { y: 16 } ).show( '#pyramid', gpu + 0.2 );

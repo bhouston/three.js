@@ -59,7 +59,7 @@ export default function ( d ) {
 	const left = 1150, base = 600, tall = 300, pitch = ( SAFE.right - left ) / BARS, bw = pitch - 16;
 
 	d.add( group( 'weights', [
-		text( left, 234, 'weight in the history', { size: 30, weight: 700 } ),
+		text( left, 234, 'weight in the history · α = 0.25', { size: 30, weight: 700 } ),
 		line( left - 10, base, SAFE.right, base, { stroke: C.dim, sw: 3 } ),
 		Array.from( { length: BARS }, ( _, k ) => rect( left + k * pitch, base - tall * ( 1 - ALPHA ) ** k, bw, tall * ( 1 - ALPHA ) ** k, { fill: k === 0 ? C.sun : C.bounce, rx: 4, cls: 'bar' } ) ),
 		text( left + bw / 2, base - tall - 16, 'α', { size: 40, weight: 700, anchor: 'middle', mono: true, fill: C.sun } ),
@@ -70,7 +70,7 @@ export default function ( d ) {
 	] ) );
 
 	d.add(
-		text( left, 760, '1 extra buffer', { id: 'one', size: 48, weight: 900, fill: C.bounce } ),
+		text( left, 760, '1 colour history', { id: 'one', size: 48, weight: 900, fill: C.bounce } ),
 		text( left, 822, 'the effect of many samples', { id: 'many', size: 34, weight: 700 } ),
 	);
 

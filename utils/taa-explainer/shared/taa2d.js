@@ -125,15 +125,32 @@ export function neighbourhood( image, i, j ) {
 
 }
 
-// The history clamped, pixel by pixel, into the box of the neighbours in `current`. With `gamma` the box is
-// mean ± gamma · deviation (variance clipping), and their minimum and maximum otherwise.
-export const clamped = ( history, current, gamma ) => map( history, current, ( h, _, i, j ) => {
+// Intersect the history-to-sample segment with the variance box. If the sample is
+// outside, aim at the mean so the segment always reaches the box.
+export function clipVariance( history, current, { mean, deviation }, gamma ) {
+
+	const radius = deviation.map( ( v ) => gamma * v );
+	const target = current.every( ( v, k ) => Math.abs( v - mean[ k ] ) <= radius[ k ] ) ? current : mean;
+	let t = 0;
+
+	for ( let k = 0; k < history.length; k ++ ) {
+
+		const delta = history[ k ] - mean[ k ];
+		const excess = Math.abs( delta ) - radius[ k ];
+		if ( excess > 0 ) t = Math.max( t, excess / Math.abs( history[ k ] - target[ k ] ) );
+
+	}
+
+	return history.map( ( v, k ) => ( 1 - t ) * v + t * target[ k ] );
+
+}
+
+export const clamped = ( history, current, gamma ) => map( history, current, ( h, sample, i, j ) => {
 
 	const box = neighbourhood( current, i, j );
-	const lo = gamma === undefined ? box.min : box.mean.map( ( m, k ) => m - gamma * box.deviation[ k ] );
-	const hi = gamma === undefined ? box.max : box.mean.map( ( m, k ) => m + gamma * box.deviation[ k ] );
+	if ( gamma !== undefined ) return clipVariance( h, sample, box, gamma );
 
-	return h.map( ( v, k ) => Math.min( Math.max( v, lo[ k ] ), hi[ k ] ) );
+	return h.map( ( v, k ) => Math.min( Math.max( v, box.min[ k ] ), box.max[ k ] ) );
 
 } );
 

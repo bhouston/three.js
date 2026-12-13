@@ -53,21 +53,21 @@ export default function ( d ) {
 
 	d.add( group( 'engines', [
 		engines.map( ( x ) => line( x, Y - 22, x, Y + 22, { stroke: C.ink, sw: 5, cls: 'engine' } ) ),
-		text( MID, Y + 70, 'every engine, its own setting', { id: 'own', size: 30, fill: C.dim, anchor: 'middle' } ),
+		text( MID, Y + 70, 'different settings', { id: 'own', size: 30, fill: C.dim, anchor: 'middle' } ),
 	] ) );
 	d.add( circle( MID, Y, 20, { id: 'knob', fill: C.sun, stroke: C.ground, sw: 5 } ) );
 
 	// the timeline
 
-	const tight = d.cue( 'Clamp too tightly' ), loose = d.cue( 'Clamp too loosely' ), tunes = d.cue( 'Every engine tunes' );
+	const tight = d.cue( 'Make it too tight' ), loose = d.cue( 'Make it too loose' ), tunes = d.cue( 'The same setting' );
 	const turn = ( x, t ) => tl.to( '#knob', { x: x - MID, duration: 0.7, ease: 'power2.inOut' }, t );
 
 	turn( ENDS[ 0 ], tight ).show( '#tight', tight + 0.4 ).show( '#tight-name', d.cue( 'the image flickers' ) );
 	turn( ENDS[ 1 ], loose ).show( '#loose', loose + 0.4 ).show( '#loose-name', d.cue( 'ghosts get through' ) );
 
 	turn( engines[ 1 ], tunes ).show( '#engines .engine', tunes, { stagger: 0.15 } ).show( '#own', tunes + 0.5 );
-	turn( engines[ 2 ], d.cue( 'so different' ) );
-	turn( engines[ 0 ], d.cue( 'from one game' ) );
+	turn( engines[ 2 ], d.cue( 'a still edge' ) );
+	turn( engines[ 0 ], d.cue( 'a moving one' ) );
 
 	// the pictures run for as long as they are shown: a function of the time alone
 	const play = ( id, count, from ) => {

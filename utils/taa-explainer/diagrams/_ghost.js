@@ -3,7 +3,7 @@
 // Run `node diagrams/_ghost.js` to check it.
 
 import { C, SAFE, arrow, circle, group, line, path, rect, text } from '../shared/draw.js';
-import { DARK, blend, clamped, css, haltonPoints, neighbourhood, render, sample, shifted, view } from '../shared/taa2d.js';
+import { DARK, blend, clamped, clipVariance, css, haltonPoints, neighbourhood, render, sample, shifted, view } from '../shared/taa2d.js';
 
 export const W = 28, H = 9;
 export const STEP = 3; // whole pixels the figure walks each frame
@@ -122,12 +122,13 @@ export function study() {
 	const box = neighbourhood( frame, i, j ), stale = history[ j ][ i ];
 	const clamp = ( lo, hi ) => stale.map( ( v, k ) => Math.min( Math.max( v, lo[ k ] ), hi[ k ] ) );
 	const lo = box.mean.map( ( m, k ) => m - GAMMA * box.deviation[ k ] ), hi = box.mean.map( ( m, k ) => m + GAMMA * box.deviation[ k ] );
+	const variance = clipVariance( stale, frame[ j ][ i ], box, GAMMA );
 	const mix = ( color ) => color.map( ( v, k ) => v * ( 1 - ALPHA ) + frame[ j ][ i ][ k ] * ALPHA );
 
 	return {
 		frame, box, stale, lo, hi, centre: frame[ j ][ i ],
-		minmax: clamp( box.min, box.max ), variance: clamp( lo, hi ),
-		blended: { stale: mix( stale ), minmax: mix( clamp( box.min, box.max ) ), variance: mix( clamp( lo, hi ) ) },
+		minmax: clamp( box.min, box.max ), corner: clamp( lo, hi ), variance,
+		blended: { stale: mix( stale ), minmax: mix( clamp( box.min, box.max ) ), variance: mix( variance ) },
 	};
 
 }
@@ -180,9 +181,10 @@ export function plane( x, y, w, red, green ) {
  * Everything has an id, for the timeline of the diagram to show.
  *
  * @param {Object} d - The diagram.
+ * @param {boolean} [clipping=false] - Label the correction as clipping.
  * @return {Object} `s` (the study), `p` (the plane), and `move` (from the history to where each box sends it, in the frame).
  */
-export function stage( d ) {
+export function stage( d, clipping = false ) {
 
 	const s = study(), [ pi, pj ] = PIXEL;
 	const vf = view( 120, 270, 30 ), vn = view( 120, 600, 84 ), p = plane( 1090, 258, 720, [ 0.1, 0.86 ], [ 0.14, 0.7 ] );
@@ -210,7 +212,7 @@ export function stage( d ) {
 	] );
 
 	d.add( swatch( xs[ 0 ], y, size, s.stale, 'history', { id: 'was', stroke: C.bounce, fill: C.bounce } ) );
-	d.add( group( 'kept', [ step( null, xs[ 1 ], 'clamp' ), swatch( xs[ 1 ], y, size, s.minmax, 'clamped', { id: 'kept-s', stroke: C.bounce, fill: C.bounce } ) ] ) );
+	d.add( group( 'kept', [ step( null, xs[ 1 ], clipping ? 'clip' : 'clamp' ), swatch( xs[ 1 ], y, size, s.minmax, clipping ? 'clipped' : 'clamped', { id: 'kept-s', stroke: C.bounce, fill: C.bounce } ) ] ) );
 	d.add( group( 'out', [ step( null, xs[ 2 ], 'blend' ), swatch( xs[ 2 ], y, size, s.blended.minmax, 'output', { id: 'out-s', stroke: C.ink, fill: C.ink } ) ] ) );
 
 	// the colour plane: the nine neighbours, their box, and the history
@@ -238,7 +240,7 @@ export function stage( d ) {
 
 	const move = ( color ) => ( { x: p.X( color[ 0 ] ) - hx, y: p.Y( color[ 1 ] ) - hy } );
 
-	return { s, p, hx, hy, move: { minmax: move( s.minmax ), variance: move( s.variance ) } };
+	return { s, p, hx, hy, move: { minmax: move( s.minmax ), corner: move( s.corner ), variance: move( s.variance ) } };
 
 }
 
@@ -269,6 +271,9 @@ if ( import.meta.url === `file://${ process.argv[ 1 ] }` ) {
 	assert.ok( [ 0, 1 ].every( ( k ) => s.hi[ k ] < s.box.max[ k ] - 0.1 && s.hi[ k ] - s.lo[ k ] < 0.7 * ( s.box.max[ k ] - s.box.min[ k ] ) ) );
 	assert.equal( s.box.colors.length, 9 );
 	assert.deepEqual( outside, [ poster.color ] );
+	assert.ok( Math.abs( s.variance[ 0 ] - s.hi[ 0 ] ) < 1e-12 && s.variance[ 1 ] < s.corner[ 1 ] );
+	assert.deepEqual( clipVariance( s.centre, s.centre, s.box, GAMMA ), s.centre );
+	assert.deepEqual( clipVariance( s.stale, poster.color, s.box, 0 ), s.box.mean );
 
 	const f = ( c ) => c.map( ( v ) => v.toFixed( 2 ) ).join( ' ' );
 	console.log( '_ghost: ok, error of the trail', ghost.toFixed( 3 ), 'left by', Object.entries( left ).map( ( [ mode, v ] ) => `${ mode } ${ v.toFixed( 3 ) }` ).join( ', ' ) );

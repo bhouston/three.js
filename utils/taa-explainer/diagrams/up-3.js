@@ -54,7 +54,7 @@ export default function ( d ) {
 		text( side + wide, y + 140, 'history', { size: 26, fill: C.bounce, anchor: 'end' } ),
 	] );
 
-	d.add( verdict( 'near-verdict', 360, 'a sample landed on it', C.sun, 0.7 ), verdict( 'far-verdict', 640, 'none came close', C.bounce, 0.12 ) );
+	d.add( verdict( 'near-verdict', 360, 'sample near centre', C.sun, 0.7 ), verdict( 'far-verdict', 640, 'none came close', C.bounce, 0.12 ) );
 
 	// the timeline
 

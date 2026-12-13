@@ -24,7 +24,7 @@
 		<script type="module">
 
 			// Two scenes, driven frame by frame through window.__explainer.
-			// ?scene=traa  ?mode=off|traa|msaa|fxaa|velocity  an aliasing torture scene, after examples/webgpu_postprocessing_traa.html.
+			// ?scene=traa  ?mode=off|traa|msaa|fxaa|velocity  the brass gallery.
 			//              msaa is 4 samples in the scene pass, fxaa as examples/webgpu_postprocessing_fxaa.html,
 			//              velocity shows the motion vectors: hue is the direction, brightness the distance.
 			// ?scene=taau  ?mode=native|bilinear|taau Littlest Tokyo, as examples/webgpu_upscaling_taau.html (?bias=auto adds the mip bias)
@@ -44,6 +44,7 @@
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 			import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+			import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 			const query = new URL( location.href ).searchParams;
@@ -73,135 +74,288 @@
 			// what the tracks of a shot move, besides the camera
 			let animate;
 
+			const surface = ( color, metalness = 0, roughness = 0.45 ) => new THREE.MeshStandardMaterial( { color, metalness, roughness } );
+			const glow = ( color ) => new THREE.MeshBasicMaterial( { color } );
+
+			function place( geometry, material, x, y, z ) {
+
+				const mesh = new THREE.Mesh( geometry, material );
+				mesh.position.set( x, y, z );
+				mesh.castShadow = mesh.receiveShadow = material.isMeshStandardMaterial === true;
+				scene.add( mesh );
+				return mesh;
+
+			}
+
+			const block = ( w, h, d, mat, x, y, z ) => place( new THREE.BoxGeometry( w, h, d ), mat, x, y, z );
+
+			function paint( size, draw ) {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = canvas.height = size;
+				draw( canvas.getContext( '2d' ), size );
+				const map = new THREE.CanvasTexture( canvas );
+				map.colorSpace = THREE.SRGBColorSpace;
+				return map;
+
+			}
+
+			function backdrop() {
+
+				// A sky on a large cylinder, so that the horizon follows the camera.
+				const map = paint( 512, ( ctx, n ) => {
+
+					const gradient = ctx.createLinearGradient( 0, 0, 0, n );
+					const colors = [ '#3b91b3', '#f6b7a5', '#ffd495', '#ffe2b6' ];
+					[ 0, 0.23, 0.42, 0.51 ].forEach( ( t, i ) => gradient.addColorStop( t, colors[ i ] ) );
+					ctx.fillStyle = gradient;
+					ctx.fillRect( 0, 0, n, n );
+
+				} );
+				const sky = new THREE.Mesh( new THREE.CylinderGeometry( 60, 60, 58, 96, 1, true ), new THREE.MeshBasicMaterial( { map, side: THREE.BackSide } ) );
+				scene.add( sky );
+				const disk = place( new THREE.CircleGeometry( 4.1, 96 ), glow( 0xfff5ce ), - 22, 5, - 39 );
+				sky.add( disk );
+
+				for ( let layer = 0; layer < 3; layer ++ ) {
+
+					const ridge = new THREE.Shape();
+					ridge.moveTo( - 60, - 15 );
+					for ( let x = - 60; x <= 60; x += 0.45 ) {
+
+						const t = x * 0.37 + layer * 7;
+						const y = 3.2 - layer * 1.2 + Math.sin( t ) + 0.45 * Math.sin( t * 2.1 ) + 0.15 * Math.cos( t * 9.5 );
+						ridge.lineTo( x, y );
+
+					}
+
+					ridge.lineTo( 60, - 15 );
+					const colors = [ 0xe79a88, 0xb47278, 0x604c69 ];
+					const mesh = place( new THREE.ShapeGeometry( ridge ), glow( colors[ layer ] ), 0, 0, - 33 + 9 * layer );
+					sky.add( mesh );
+
+				}
+
+				return sky;
+
+			}
+
 			if ( sceneName === 'traa' ) {
 
-				scene.background = new THREE.Color( 0x0d0f12 );
 				scene.environment = environment;
-				scene.environmentIntensity = 0.35;
-
-				const sun = new THREE.DirectionalLight( 0xfff1dd, 4 );
-				sun.position.set( - 4, 7, 5 );
+				scene.environmentIntensity = 0.44;
+				const sun = new THREE.DirectionalLight( 0xffe1bc, 2.4 );
+				sun.position.set( - 5, 7, 3 );
 				sun.castShadow = true;
 				sun.shadow.mapSize.setScalar( 2048 );
-				sun.shadow.camera.left = sun.shadow.camera.bottom = - 7;
-				sun.shadow.camera.right = sun.shadow.camera.top = 7;
-				sun.shadow.bias = - 0.0005;
+				sun.shadow.camera.left = sun.shadow.camera.bottom = - 8;
+				sun.shadow.camera.right = sun.shadow.camera.top = 8;
+				sun.shadow.normalBias = 0.012;
+				sun.shadow.radius = 4;
 				scene.add( sun );
 
-				// small and bright, for highlights smaller than a pixel
-				for ( const [ color, x, y, z ] of [[ 0xffb84d, 3, 3, 3 ], [ 0x5ad1e6, - 3, 2.5, 2 ]] ) {
+				const gold = surface( 0xffc274, 0.95, 0.135 );
+				const stone = surface( 0x0d3d44, 0.1 );
+				const trim = glow( 0xffd599 );
+				const pale = surface( 0x16444a );
+				const dark = surface( 0x143641, 0.42 );
 
-					const light = new THREE.PointLight( color, 40 );
-					light.position.set( x, y, z );
+				scene.background = new THREE.Color( 0x10363d );
+				// Recessed, brass-lined arches.
+				for ( let i = - 3; i <= 3; i ++ ) {
+
+					const x = i * 4.65;
+					const opening = new THREE.Shape();
+					opening.moveTo( - 2.325, 0 );
+					opening.lineTo( - 2.325, 10 );
+					opening.lineTo( 2.325, 10 );
+					opening.lineTo( 2.325, 0 );
+					opening.lineTo( 1.97, 0 );
+					opening.absarc( 0, 2.35, 1.97, 0, Math.PI, false );
+					opening.lineTo( - 1.97, 0 );
+					place( new THREE.ExtrudeGeometry( opening, { depth: 0.6, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 48 } ), stone, x, 0, - 4 );
+					for ( const r of [ 2.06, 2.15 ] ) {
+
+						place( new THREE.TorusGeometry( r, 0.022, 8, 80, Math.PI ), gold, x, 2.35, - 3.34 );
+						for ( const sign of [ - 1, 1 ] ) block( 0.04, 2.35, 0.06, gold, x + sign * r, 1.175, - 3.34 );
+
+					}
+
+				}
+
+				block( 40, 12, 0.2, surface( 0x10333a ), 0, 3, - 6 );
+				for ( let i = - 3; i <= 3; i ++ ) {
+
+					const light = new THREE.PointLight( 0x61ffe9, 8 );
+					light.position.set( i * 4.65, 1.7, - 4.7 );
 					scene.add( light );
 
 				}
 
-				const nearest = ( texture, repeat ) => {
+				// Lines and inlaid diamonds, deliberately nearest-filtered for the texture sampling examples.
+				function tile( base, line, repeat ) {
 
-					texture.minFilter = texture.magFilter = THREE.NearestFilter;
-					texture.generateMipmaps = false;
-					texture.colorSpace = THREE.SRGBColorSpace;
-					texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-					texture.repeat.setScalar( repeat );
-					return texture;
+					const map = paint( 128, ( ctx, n ) => {
 
-				};
+						ctx.fillStyle = base;
+						ctx.fillRect( 0, 0, n, n );
+						ctx.strokeStyle = ctx.fillStyle = line;
+						ctx.lineWidth = 3;
+						ctx.strokeRect( 0, 0, n, n );
+						ctx.translate( 64, 64 );
+						ctx.rotate( Math.PI / 4 );
+						ctx.strokeRect( - 45, - 45, 90, 90 );
+						ctx.fillRect( - 10, - 10, 20, 20 );
 
-				// a checker without mipmaps. The floor ends behind the fence, where its squares are still larger than a pixel:
-				// carried on to the horizon they turn into noise that no anti-aliasing here resolves.
-				const checker = new THREE.DataTexture( new Uint8Array( [ 44, 50, 60, 255, 118, 130, 146, 255, 118, 130, 146, 255, 44, 50, 60, 255 ] ), 2, 2 );
-				checker.needsUpdate = true;
+					} );
+					map.wrapS = map.wrapT = THREE.RepeatWrapping;
+					map.minFilter = map.magFilter = THREE.NearestFilter;
+					map.generateMipmaps = false;
+					map.repeat.setScalar( repeat );
+					return map;
 
-				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 60, 36 ), new THREE.MeshStandardMaterial( { map: nearest( checker, 1 ), roughness: 0.55 } ) );
-				ground.material.map.repeat.set( 80, 48 );
-				ground.position.z = 14;
+				}
+
+				const floor = surface( 0xffffff, 0.22, 0.51 );
+				floor.map = tile( '#0d3035', '#416568', 24 );
+				floor.map.repeat.x = 36;
+				const ground = place( new THREE.PlaneGeometry( 36, 24 ), floor, 0, 0, 8 );
 				ground.rotation.x = - Math.PI / 2;
-				ground.receiveShadow = true;
-				scene.add( ground );
+				ground.castShadow = false;
 
-				const spinning = [];
+				const bar = Number( query.get( 'bar' ) ?? 0.038 );
 
-				const add = ( geometry, material, x, y, z, spin = true ) => {
+				const post = new THREE.BoxGeometry( bar, 0.94, bar );
+				for ( let i = - 80; i <= 80; i ++ ) place( post, gold, i * 0.22, 0.47, - 3.2 );
+				for ( const y of [ 0.16, 0.9, 1 ] ) block( 36, 0.034, 0.042, y === 1 ? trim : gold, 0, y, - 3.2 );
 
-					const mesh = new THREE.Mesh( geometry, material );
-					mesh.position.set( x, y, z );
-					mesh.castShadow = mesh.receiveShadow = material.wireframe !== true;
-					scene.add( mesh );
-					if ( spin ) spinning.push( mesh );
-					return mesh;
+				// Soft contact shading beneath each plinth and its suspended sculpture.
+				const occlusion = paint( 128, ( ctx, n ) => {
 
-				};
+					const fade = ctx.createRadialGradient( 64, 64, 0, 64, 64, 64 );
+					fade.addColorStop( 0, '#000b' );
+					fade.addColorStop( 0.55, '#0006' );
+					fade.addColorStop( 1, '#0000' );
+					ctx.fillStyle = fade;
+					ctx.fillRect( 0, 0, n, n );
 
-				// the two cubes of the example
-				const brick = await new THREE.TextureLoader().loadAsync( '../../../examples/textures/brick_diffuse.jpg' );
+				} );
+				const shadow = new THREE.MeshBasicMaterial( { map: occlusion, transparent: true, depthWrite: false } );
 
-				add( new THREE.BoxGeometry( 1.3, 1.3, 1.3 ), new THREE.MeshBasicMaterial( { color: 0xffffff, wireframe: true } ), - 2.3, 1.2, 0.4 );
-				add( new THREE.BoxGeometry( 1.3, 1.3, 1.3 ), new THREE.MeshStandardMaterial( { map: nearest( brick, 1 ), roughness: 0.8 } ), 2.3, 1.2, 0.4 );
+				// Three kinetic sculptures on stepped plinths.
+				for ( const x of [ - 2.93, 0, 2.93 ] ) {
 
-				// thin lines, and highlights on polished metal
-				add( new THREE.IcosahedronGeometry( 0.95, 2 ), new THREE.MeshBasicMaterial( { color: 0x5ad1e6, wireframe: true } ), 0.9, 2.7, - 1.6 );
-				add( new THREE.TorusKnotGeometry( 0.62, 0.2, 200, 24 ), new THREE.MeshStandardMaterial( { color: 0xffb84d, metalness: 1, roughness: 0.12 } ), 0, 1.15, 0.9 );
+					const r = x === 0 ? 1.47 : 1.02;
+					const z = x === 0 ? 0.45 : - 0.48;
+					for ( const [ width, y ] of [[ 3.2 * r, 0.004 ], [ 1.54 * r, 0.497 ]] ) {
 
-				const chrome = new THREE.MeshStandardMaterial( { color: 0xffffff, metalness: 1, roughness: 0.05 } );
+						place( new THREE.PlaneGeometry( width, width ), shadow, x, y, z ).rotation.x = - Math.PI / 2;
 
-				for ( let i = 0; i < 7; i ++ ) add( new THREE.SphereGeometry( 0.16, 32, 16 ), chrome, - 3 + i, 0.16, 2.6, false );
+					}
 
-				// a fence of bars about a pixel wide (?bar= sets their width)
-				const BAR = Number( query.get( 'bar' ) ?? 0.045 );
-				const bar = new THREE.MeshStandardMaterial( { color: 0xf4f1ea, roughness: 0.4 } );
+					for ( const [ radius, height, y, mat ] of [[ r, 0.12, 0.06, dark ], [ r - 0.06, 0.045, 0.142, trim ], [ r - 0.1, 0.23, 0.28, stone ], [ r - 0.1, 0.055, 0.42, gold ], [ r - 0.12, 0.045, 0.47, pale ]] ) {
 
-				for ( let i = 0; i <= 90; i ++ ) add( new THREE.BoxGeometry( BAR, 1.7, BAR ), bar, - 9 + i * 0.2, 0.85, - 3.2, false );
-				for ( const y of [ 0.5, 1.6 ] ) add( new THREE.BoxGeometry( 18, 0.03, 0.03 ), bar, 0, y, - 3.2, false );
+						place( new THREE.CylinderGeometry( radius, radius, height, 96 ), mat, x, y, z );
+
+					}
+
+				}
+
+				const pattern = surface( 0xffffff, 0.2, 0.3 );
+				pattern.map = tile( '#bc4424', '#ffe5a3', 4 );
+				const cube = place( new RoundedBoxGeometry( 1.28, 1.28, 1.28, 3, 0.075 ), pattern, - 2.93, 1.82, - 0.48 );
+				const cage = place( new THREE.IcosahedronGeometry( 0.88, 1 ), new THREE.MeshBasicMaterial( { color: 0xffde91, wireframe: true } ), 2.93, 1.82, - 0.48 );
+				const core = place( new THREE.IcosahedronGeometry( 0.53, 0 ), surface( 0x08b8ac, 0.64, 0.18 ), 2.93, 1.82, - 0.48 );
+				const knot = place( new THREE.TorusKnotGeometry( 0.76, 0.208, 256, 32 ), gold, 0, 2, 0.45 );
+
+				for ( const [ color, x ] of [[ 0xffad61, - 3 ], [ 0x6beaff, 3 ]] ) {
+
+					const light = new THREE.PointLight( color, 6 );
+					light.position.set( x, 2.7, 1.8 );
+					scene.add( light );
+
+				}
 
 				animate = ( state ) => {
 
-					for ( const mesh of spinning ) mesh.rotation.set( state.spin * 0.5, state.spin, 0 );
+					const t = state.spin;
+					knot.rotation.set( 0.24 + 0.24 * Math.sin( t * 2 ), 0.48 * Math.cos( t * 2 ), t - 1.2 );
+					cube.rotation.set( 0.44 + 0.22 * Math.sin( t ), t + 0.59, 0.24 );
+					cage.rotation.set( t * 0.5, t, 0 );
+					core.rotation.copy( cage.rotation );
 
 				};
 
 			} else if ( sceneName === 'follow' ) {
 
 				// a road with posts along it, and a car that the camera is carried along with: it never moves on the screen
-				const LENGTH = 2000;
+				const LENGTH = 800;
 
-				// lit by a sky alone (?env= names another map of examples/textures/equirectangular)
-				const sky = await new HDRLoader().loadAsync( `../../../examples/textures/equirectangular/${ query.get( 'env' ) ?? 'quarry_01_1k.hdr' }` );
+				const sky = await new HDRLoader().loadAsync( `../../../examples/textures/equirectangular/${ query.get( 'env' ) ?? 'venice_sunset_1k.hdr' }` );
 				sky.mapping = THREE.EquirectangularReflectionMapping;
+				scene.environment = sky;
+				scene.environmentIntensity = 1.25;
+				const hills = backdrop();
+				hills.traverse( object => {
 
-				scene.background = scene.environment = sky;
-				scene.backgroundBlurriness = 0.15;
+		object.material.fog = false;
+
+	} );
+				scene.fog = new THREE.Fog( 0x604c69, 15, 74 );
+				const sun = new THREE.DirectionalLight( 0xffcc8a, 2.5 );
+				sun.position.set( - 6, 3, - 4 );
+				scene.add( sun );
+
+				// Pull the horizon back so it never crosses the roadside furniture.
+				hills.scale.setScalar( 5 );
 				camera.far = 500;
+				const roadMap = paint( 512, ( ctx, n ) => {
 
-				// a dark road with a white line across it every ten meters
-				const stripes = new THREE.DataTexture( new Uint8Array( 32 * 4 ).map( ( _, k ) => k % 4 === 3 ? 255 : k < 4 ? 235 : 22 ), 1, 32 );
-				stripes.colorSpace = THREE.SRGBColorSpace;
-				stripes.wrapT = THREE.RepeatWrapping;
-				stripes.repeat.set( 1, LENGTH / 10 );
-				stripes.magFilter = THREE.LinearFilter;
-				stripes.minFilter = THREE.LinearMipmapLinearFilter;
-				stripes.generateMipmaps = true;
-				stripes.anisotropy = 16;
-				stripes.needsUpdate = true;
+					let seed = 7;
+					for ( let y = 0; y < n; y ++ ) for ( let x = 0; x < n; x ++ ) {
 
-				const road = new THREE.Mesh( new THREE.PlaneGeometry( 12, LENGTH ), new THREE.MeshStandardMaterial( { map: stripes, roughness: 0.7 } ) );
-				road.rotation.x = - Math.PI / 2;
-				road.position.z = - LENGTH / 2 + 10;
-				scene.add( road );
+						seed = ( seed * 16807 ) % 2147483647;
+						const shade = 42 + Math.floor( seed / 2147483647 * 32 );
+						ctx.fillStyle = `rgb(${ shade - 6 },${ shade - 3 },${ shade })`;
+						ctx.fillRect( x, y, 1, 1 );
 
-				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 400, LENGTH ), new THREE.MeshStandardMaterial( { color: 0x6f7568, roughness: 1 } ) );
-				ground.rotation.x = - Math.PI / 2;
-				ground.position.set( 0, - 0.02, - LENGTH / 2 );
-				scene.add( ground );
+					}
 
-				const postGeometry = new THREE.BoxGeometry( 0.6, 5, 0.6 );
-				const postMaterials = [ new THREE.MeshStandardMaterial( { color: 0xb5523a, roughness: 0.8 } ), new THREE.MeshStandardMaterial( { color: 0xe8e2d0, roughness: 0.8 } ) ];
+					ctx.fillStyle = '#ece3c4';
+					for ( const x of [ 162, 344 ] ) ctx.fillRect( x, 0, 6, 160 );
+					for ( const x of [ 28, 478 ] ) ctx.fillRect( x, 0, 6, n );
+					ctx.fillStyle = '#c74630';
+					for ( const x of [ 0, 24, 486, 510 ] ) ctx.fillRect( x, 0, 2, n );
 
-				for ( let i = 0; i < LENGTH / 10; i ++ ) for ( const side of [ - 1, 1 ] ) {
+				} );
+				roadMap.wrapT = THREE.RepeatWrapping;
+				roadMap.repeat.y = LENGTH / 10;
+				roadMap.anisotropy = 16;
+				const asphalt = surface( 0xffffff, 0.05, 0.65 );
+				asphalt.map = roadMap;
+				place( new THREE.PlaneGeometry( 10, LENGTH ), asphalt, 0, 0, - LENGTH / 2 + 10 ).rotation.x = - Math.PI / 2;
 
-					const post = new THREE.Mesh( postGeometry, postMaterials[ i % 2 ] );
-					post.position.set( side * 7, 2.5, - i * 10 );
-					scene.add( post );
+				const steel = surface( 0x384253, 0.55 );
+				const concrete = surface( 0xb8a897 );
+				const reflector = glow( 0xffae50 );
+				for ( const side of [ - 1, 1 ] ) {
+
+					const x = side * 5;
+					block( 0.47, 0.42, LENGTH, concrete, x, 0.18, - LENGTH / 2 + 10 );
+					for ( const y of [ 0.52, 0.84 ] ) block( 0.12, 0.105, LENGTH, steel, x, y, - LENGTH / 2 + 10 );
+					for ( let z = - 260; z > - 760; z -= 5 ) {
+
+						block( 0.09, 0.86, 0.15, steel, x, 0.43, z );
+						block( 0.12, 0.13, 0.06, reflector, x, 0.94, z );
+						if ( z % 30 === 0 ) {
+
+							block( 0.09, 6, 0.09, steel, x, 3, z );
+							block( 1.6, 0.1, 0.14, steel, x - side * 0.75, 6, z );
+							block( 0.95, 0.06, 0.12, glow( 0xffeac3 ), x - side, 5.92, z );
+
+						}
+
+					}
 
 				}
 
@@ -211,7 +365,7 @@
 				const car = ( await loader.loadAsync( '../../../examples/models/gltf/ferrari.glb' ) ).scene;
 				// car paint and dark glass, after examples/webgl_materials_car.html, polished metal for the rims and the exhaust pipes,
 				// and a semi-gloss black for everything else but the lights, the badges and the display
-				const details = new THREE.MeshStandardMaterial( { color: 0xffffff, metalness: 1, roughness: 0.3 } );
+				const details = new THREE.MeshStandardMaterial( { color: 0x94959d, metalness: 1, roughness: 0.28 } );
 				const black = new THREE.MeshStandardMaterial( { color: 0x0b0b0c, roughness: 0.4 } );
 				const kept = /^(Taillight_Glass|Projector_Glass|Turn_Signal_LED|Ferrari_Yellow|_0098_DodgerBlue)$/;
 
@@ -221,8 +375,17 @@
 
 				} );
 
-				car.getObjectByName( 'body' ).material = new THREE.MeshPhysicalMaterial( { color: 0xc00000, metalness: 1, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.03 } );
+				car.getObjectByName( 'body' ).material = new THREE.MeshPhysicalMaterial( { color: 0xc80903, metalness: 0.62, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 } );
 				car.getObjectByName( 'glass' ).material = new THREE.MeshStandardMaterial( { color: 0x101418, metalness: 1, roughness: 0.05 } );
+
+				const shadow = new THREE.Mesh( new THREE.PlaneGeometry( 2.62, 5.2 ), new THREE.MeshBasicMaterial( {
+					map: await new THREE.TextureLoader().loadAsync( '../../../examples/models/gltf/ferrari_ao.png' ),
+					blending: THREE.MultiplyBlending, transparent: true, premultipliedAlpha: true, depthWrite: false
+				} ) );
+				shadow.rotation.x = - Math.PI / 2;
+				shadow.position.y = 0.01;
+				car.add( shadow );
+				const wheels = [ 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr' ].map( name => car.getObjectByName( name ) );
 
 				const follower = new THREE.Group();
 				follower.add( car );
@@ -232,6 +395,8 @@
 				animate = ( state ) => {
 
 					follower.position.z = - 300 - state.travel;
+					hills.position.z = follower.position.z;
+					for ( const wheel of wheels ) wheel.rotation.x = - state.travel / 0.34;
 					camera.position.add( follower.position );
 					camera.lookAt( target.add( follower.position ) );
 
@@ -277,8 +442,7 @@
 				if ( depthMotion ) node.usePreviousViewZ = true;
 				pipeline.outputNode = node;
 
-			}
-			else if ( mode === 'taau' ) pipeline.outputNode = sharpen( taau( color, depth, motion, camera ).getTextureNode(), 0.2 );
+			} else if ( mode === 'taau' ) pipeline.outputNode = sharpen( taau( color, depth, motion, camera ).getTextureNode(), 0.2 );
 			else if ( mode === 'fxaa' ) {
 
 				pipeline.outputColorTransform = false;

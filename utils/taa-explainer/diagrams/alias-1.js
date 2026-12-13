@@ -45,7 +45,7 @@ export default function ( d ) {
 	tl.show( '#half', d.cue( 'cuts across', 0.4 ) );
 	tl.show( '#out', d.cue( 'all or nothing' ), { x: - 16 } );
 
-	const flip = d.cue( 'or fully outside' );
+	const flip = d.cue( 'to outside' );
 
 	tl.to( '#p-shapes', { x: 2 * nudge * size, duration: 0.5, ease: 'power2.inOut' }, flip );
 	tl.hide( '#all, #all-note', flip + 0.3, { duration: 0.2 } ).show( '#nothing-note', flip + 0.4, { duration: 0.2 } );

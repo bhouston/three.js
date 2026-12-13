@@ -23,7 +23,8 @@
 		"AMD": "A M D",
 		"1080p": "ten eighty P",
 		"1440p": "fourteen forty P",
-		"4K": "four K"
+		"4K": "four K",
+		"CPU": "C P U"
 	},
 	"segments": [
 		{
@@ -32,231 +33,240 @@
 		},
 		{
 			"id": "open-1",
-			"text": "This is a three.js scene with one thing turned off. Every edge crawls. Thin lines break up and flicker. Textures shimmer."
+			"text": "Watch the thin wires on the right. As the camera moves, parts of them disappear. Now look at the cube on the left. The pattern seems to crawl across its surface."
 		},
 		{
 			"id": "open-2",
-			"text": "That one thing is temporal anti-aliasing, or TAA. Turn it on, and the same pixels come out clean. It is how modern games render fewer pixels than your screen shows and still look sharp, and it is the foundation under screen-space reflections, real-time global illumination, and upscalers like DLSS."
+			"text": "I've switched off temporal anti-aliasing, or TAA. Turn it on and the wires settle down. We're still rendering just 270 lines. This version of TAA also upscales the image to 540 lines, using detail captured in earlier frames. Games use that idea to shade fewer pixels, clean up noisy screen-space reflections and reconstruct a sharper image with upscalers like DLSS."
 		},
 		{
 			"id": "open-3",
-			"text": "The idea is simple. Don't throw away the last frame's work. Reuse it. To see why that matters so much, let's start with the problem it solves, and the thirty years of anti-aliasing that led up to it."
+			"text": "What did the last frame see that this one missed? To answer that, let's start with a single edge. We'll follow it through thirty years of attempts to draw it smoothly."
 		},
 		{
 			"id": "alias-1",
 			"section": "Where jaggies come from",
-			"text": "A pixel is a little square, but the GPU asks one question about it: what is at the exact centre? When the edge of a triangle cuts across the square, the answer is all or nothing. The pixel is fully inside, or fully outside. That is where the staircase comes from.",
+			"text": "A sample is a measurement at one point in the image. With one sample per pixel, the GPU asks one question about this triangle. Does it cover the exact centre of the pixel? Here the edge of a triangle cuts across this square. About half the square is covered, but the test is all or nothing. Move the edge a fraction of a pixel and the centre goes from inside to outside. That is where the staircase comes from.",
 			"pad": 2
 		},
 		{
 			"id": "alias-2",
-			"text": "It's like judging the weather over a whole football field from one thermometer at the centre spot. Usually fine. Wrong exactly where things change."
+			"text": "Now slide a vertical edge slowly to the right. The area it covers grows smoothly. The sample at the centre stays dark until the edge crosses it, then flips to white. Across a whole image, those sudden jumps are the shimmer we saw on the wires. That's aliasing in motion."
 		},
 		{
 			"id": "ssaa-1",
 			"section": "Supersampling",
-			"text": "Offline renderers have always had the fix: take more samples in each pixel, and average them. That is supersampling. With sixteen samples, an edge that covers half the pixel comes out half shaded. It is still the gold standard.",
+			"text": "To estimate how much of the pixel the triangle covers, take more samples and average them. That's supersampling. With sixteen samples, eight inside and eight outside, the pixel comes out half shaded. Compare the same edge with one sample and with sixteen.",
 			"pad": 2
 		},
 		{
 			"id": "ssaa-2",
-			"text": "The brute force way is to render a giant image and shrink it. Eight by eight supersampling at 1080p is a framebuffer more than fifteen thousand pixels wide. Nobody has that memory."
+			"text": "One way to do that is to render a giant image and shrink it. Eight by eight supersampling at 1080p means drawing an image more than fifteen thousand pixels wide. That's sixty four times as many colour and depth samples to store."
 		},
 		{
 			"id": "ssaa-3",
-			"text": "The clever way goes back to the accumulation buffer, around 1990. Keep the image at its normal size. Render the scene many times, each time nudging the camera by a fraction of a pixel, and average the results. Same answer, one frame's worth of memory."
+			"text": "The accumulation buffer, described around 1990, trades that memory for time. Keep the image at screen resolution. Render the scene repeatedly, shifting the projection a fraction of a pixel each time, and average the results as you go. With the same sample positions and weights, you get the same answer. You only need one frame of extra storage for the running sum."
 		},
 		{
 			"id": "halton-1",
-			"text": "Where should the samples go? The obvious pattern is a regular grid: all sixty four positions of an eight by eight. But a grid wastes samples. Many of them line up, and measure the same thing."
+			"text": "Where should we put the samples? Here's a regular grid with sixty four points. But a grid has a weakness. Watch this vertical edge move across it. Eight points line up in each column, so all eight measure the same thing. The coverage jumps by an eighth at a time."
 		},
 		{
 			"id": "halton-2",
-			"text": "A Halton sequence is different. Take one axis first. The first point cuts it in half. The next two cut the halves in half, the next four cut the quarters, and so on. Each new point lands in the biggest gap left by the points before it. The other axis does the same in thirds, so the two never fall into step."
+			"text": "A Halton sequence spreads those points out. Take one axis first. The first point divides it in half. The next two split the halves, the next four split the quarters, and so on. Each point bisects one of the biggest gaps left on that axis. The other axis uses thirds, then ninths, so the two axes fill in at different rates. Pair the first point on the horizontal axis with the first on the vertical. That puts sample one halfway across the pixel and a third of the way down."
 		},
 		{
 			"id": "halton-3",
-			"text": "So you can stop anywhere. The first four points, the first eight, the first sixteen: each set covers the pixel evenly. And sixteen Halton samples, on the edges where a grid struggles, get most of the quality of the full grid."
+			"text": "Watch how the points fill the square. The first four are spread out. Compare the first eight, then the first sixteen. Now sweep that vertical edge across sixteen Halton points. Each has a different horizontal position, so the coverage changes in smaller steps than on the full grid. That's sixteen steps against eight. For this edge, the average error rounds to three percent either way."
 		},
 		{
 			"id": "msaa-1",
 			"section": "MSAA and the post-process era",
-			"text": "Supersampling pays for everything, everywhere, even on flat walls that never needed it. Multisample anti-aliasing, MSAA, was the hardware compromise. It stores several depth and coverage samples per pixel, but runs the expensive pixel shader only once per triangle in each pixel. Edges get smoothed, and interiors cost almost nothing extra."
+			"text": "Supersampling runs the shader for every sample, even on flat walls where the colour barely changes. Multisample anti-aliasing, or MSAA, separates coverage from shading. The GPU keeps several depth and coverage samples per pixel, but usually shades a triangle only once in that pixel. It writes the colour to the samples the triangle covers. Edges get smoothed when we average those samples. The interiors cost less to shade than with supersampling."
 		},
 		{
 			"id": "msaa-2",
-			"text": "MSAA went mainstream on PCs in 2001, with the GeForce 3, and ruled for most of a decade. But it has two catches. It only fixes the edges of geometry, not shimmering textures or sparkling highlights. And it still needs several times the memory."
+			"text": "By 2001, cards like the GeForce 3 could do this in hardware. MSAA became a common choice on PCs. There are two catches. It smooths the edges of triangles, not shimmering textures or sparkling highlights inside them. And it still needs space for multiple samples. At four samples per pixel, those render targets can take several times the memory."
 		},
 		{
 			"id": "msaa-3",
-			"text": "Here is that in three.js. With MSAA on, the edges of the wireframes come out smooth. But the texture on the cube, and the pattern on the floor, still shimmer."
+			"text": "Look at the wire cage on the right with four samples of MSAA. Its outline is smoother. Now watch the pattern on the cube and the lines on the floor. They still shimmer. I've deliberately used nearest neighbour filtering without mipmaps here so you can see what MSAA misses."
 		},
 		{
 			"id": "post-1",
-			"text": "Then engines moved to deferred shading: write all the material data into a stack of screen-sized buffers, and light it afterwards. That is great for many lights, and terrible for MSAA, because every one of those buffers would need several samples per pixel. On a PlayStation 3 or an Xbox 360, that was a non-starter."
+			"text": "With deferred shading, you write material data into several screen-sized buffers and light it afterwards. That works well with many lights. The cost of MSAA adds up when every one of those buffers holds several samples per pixel. On consoles like the PlayStation 3 and Xbox 360, memory was tight."
 		},
 		{
 			"id": "post-2",
-			"text": "So the industry turned to image-space tricks. Look at the finished frame, find edges that look like staircases, and blend along them. MLAA appeared in 2009, and shipped in God of War 3. FXAA, by Timothy Lottes at NVIDIA, became the cheap default. SMAA, in 2012, was the high quality version."
+			"text": "You can also smooth edges after shading. Look at the finished frame, find edges that form staircases, and blend along them. MLAA appeared in 2009. God of War 3 used a version of it. FXAA, by Timothy Lottes at NVIDIA, does this in a single pass. SMAA recognises more patterns, including diagonal edges."
 		},
 		{
 			"id": "post-3",
-			"text": "But these filters only see one frame. They cannot recover detail that was never sampled. A thin wire that falls between pixel centres is simply not in the image, and no filter can bring it back. And the guess changes from frame to frame, so edges still flicker in motion."
+			"text": "FXAA can only see one frame. A thin wire can fall between pixel centres and leave no trace in the image. The filter has nothing to work with until the wire hits a sample. As the camera moves, the pattern changes from frame to frame. That's why you still see flicker."
 		},
 		{
 			"id": "post-4",
-			"text": "Here is FXAA on the same three.js scene. The staircases are softened, but so is everything else. And the thin bars of the fence are still uneven, some heavy and some faint, and they still shimmer as the camera moves."
+			"text": "Watch the brass railing behind the sculptures. FXAA softens the jagged edges, but some bars still look thicker than others. As the camera moves, watch which bars go faint."
 		},
 		{
 			"id": "taa-1",
 			"section": "Supersampling, spread over time",
-			"text": "Here is the leap. Remember the accumulation buffer: render the scene sixteen times with tiny nudges, and average. That is far too slow to do every frame. But a game is already rendering the scene sixty times a second."
+			"text": "Remember the accumulation buffer? We could render the scene sixteen times with tiny nudges and average the results. That's far too slow for our game. But a game running at sixty frames per second is already drawing that scene sixty times a second."
 		},
 		{
 			"id": "taa-2",
-			"text": "So do one nudge per frame. Frame one uses the first Halton point, frame two the second. After sixteen frames, you have taken all sixteen samples. That is temporal anti-aliasing: supersampling, spread over time instead of over memory."
+			"text": "What if we used one nudge per frame? Frame one uses the first Halton point, frame two the second. After sixteen frames of a still scene, we've visited all sixteen samples. If we average them as we go, the edge begins to smooth out. That is temporal anti-aliasing in its simplest form. It's supersampling, spread over time."
 		},
 		{
 			"id": "taa-3",
-			"text": "The order of the samples matters here. Every prefix of a Halton sequence is well spread, so the image is already decent after a few frames, and it keeps improving. A regular grid would sweep across the pixel row by row, and look lopsided until it finished."
+			"text": "What happens if the view only stays still for four frames? The first few Halton points are already spread across the pixel. Look at the edge after a few frames and how it changes as we add more. A regular grid can work too, but if we sweep across it row by row, the first samples all land on one side. The result looks lopsided until we finish the grid."
 		},
 		{
 			"id": "taa-4",
-			"text": "The nudge itself is tiny: a sub-pixel offset added to the projection matrix. Everything else in the renderer stays the same."
+			"text": "That nudge is called jitter. It's a sub-pixel offset added to the camera's projection matrix. The same offset moves the whole image relative to the pixel centres. The camera itself stays put."
 		},
 		{
 			"id": "taa-5",
-			"text": "And we don't store sixteen frames. We keep one running result, the history buffer. Each frame, we blend a small share of the new frame into it, and older frames fade away exponentially. One extra screen-sized buffer gives the effect of many samples per pixel."
+			"text": "Do we need to save sixteen frames? We keep one running result, called the history buffer. The first frame seeds it. Each frame after that, we blend the new sample with the history. In this example, a quarter comes from the new frame and three quarters from history. That means older frames lose a quarter of their remaining weight on every update. One extra colour buffer gives us the effect of many samples, with the newest counting most."
 		},
 		{
 			"id": "taa-6",
-			"text": "It is a long exposure photograph. As long as nothing moves, a long exposure gathers more light and gets cleaner. Which brings us to the obvious problem. Things move.",
+			"text": "Think of photographing a street at night. As long as the buildings stay still, a long exposure gathers light and the picture gets cleaner. Now watch what happens when the camera moves. The edge we just sharpened leaves a trail.",
 			"pad": 2
 		},
 		{
 			"id": "motion-1",
 			"section": "Motion vectors and reprojection",
-			"text": "If the camera pans and we blindly blend the history, last frame's image sits in the wrong place, and we get a smeared ghost. The fix is to ask, for every pixel: where was this exact point on the surface one frame ago?"
+			"text": "When the camera pans, last frame's image sits in the wrong place. Blend it here and you get a smeared ghost. The fix is to ask, for every pixel, where was this point on the surface one frame ago?"
 		},
 		{
 			"id": "motion-2",
-			"text": "So the renderer writes a velocity buffer, also called motion vectors. For each pixel it stores a small screen-space offset: how far that point moved since the last frame. The vertex shader transforms each vertex twice, once with this frame's matrices and once with the last frame's, and takes the difference."
+			"text": "The renderer writes a velocity buffer. Its entries are called motion vectors. For each pixel, the vector is a screen-space offset showing how far the surface has moved since the last frame. The vertex shader projects each vertex twice, once with this frame's transforms and once with the last frame's. It divides each projected position by its own W to get coordinates on the screen. The renderer takes the difference between those positions."
 		},
 		{
 			"id": "motion-2b",
-			"text": "Here is the velocity buffer of that three.js scene. Dark where nothing moved. Coloured where it did, by direction and distance."
+			"text": "Here the camera is fixed. The plinths stay black. On the rotating sculptures, hue shows which way the surface moved, and brightness shows how far."
 		},
 		{
 			"id": "motion-3",
-			"text": "That difference has to include three kinds of motion. The camera moving. The object moving, like a car driving past. And the mesh deforming: skinned characters, morph targets, vertex animation. Miss any one of them, and that surface smears. A classic bug is a skinned character whose velocity only includes its root transform, so its arms ghost."
+			"text": "A point on a sleeve can have three kinds of motion at once. The camera moving changes the view of the whole scene. The object moving carries the character forward. And the mesh deforming moves the sleeve as the arm bends. That last part matters for skinned characters, morph targets and wind blowing through grass. Miss any one of those movements and we read the wrong pixel. A classic bug is to track the character by its root transform alone. The renderer misses the swing of each arm, so its arms ghost."
 		},
 		{
 			"id": "motion-4",
-			"text": "Now, for each pixel, we follow its arrow backwards, read the history there, and blend. That is reprojection. The long exposure now has a tracking mount: it follows every surface as it moves."
+			"text": "Now, for each pixel, follow its arrow backwards, read the history at that position, and blend. That's reprojection. If a point moved two pixels to the right, we look two pixels to the left in the previous frame. Now the colours line up as the shape moves."
 		},
 		{
 			"id": "motion-5",
-			"text": "Two details matter. First, the velocities are computed without the jitter. The jitter is meant to wander inside the pixel, and if it leaked into the motion vectors, reprojection would cancel it out."
+			"text": "First, notice that in three.js the velocities are computed without the jitter. The jitter is meant to change where we sample inside the pixel. Even a stationary wall would appear to move if it leaked into the velocity buffer. Following those arrows during reprojection would cancel it out."
 		},
 		{
 			"id": "motion-6",
-			"text": "Second, the reprojected point almost never lands on a pixel centre. A plain bilinear fetch blurs a little, and that blur compounds every frame. Good implementations fetch the history with a sharper filter, usually a Catmull-Rom bicubic. It is the first of several reasons that careless TAA looks soft."
+			"text": "Second, the reprojected point almost never lands on a pixel centre. A plain bilinear lookup mixes the four nearest pixels. It blurs a little, and the blur compounds every frame as we filter the result again. A sharper filter, such as a Catmull-Rom bicubic, can preserve more detail. This repeated filtering is one reason TAA can look soft."
 		},
 		{
 			"id": "ghost-1",
-			"section": "When the history lies",
-			"text": "Motion vectors tell you where a surface came from. But sometimes it did not come from anywhere. When a character walks past a wall, the strip of wall that appears behind them was hidden a frame ago. The history at that spot holds the character, not the wall. That is a disocclusion, and blending it gives you ghosting. There are two main defences, and modern TAA uses both."
+			"section": "Rejecting stale history",
+			"text": "When a character walks past a wall, look at the strip of wall that appears behind them. It was hidden a frame ago. The history at that spot holds the character. That is a disocclusion. We have a motion vector for the wall, but blending it with the character's colour leaves a trail. That's ghosting. There are two checks we can use together, one for depth and one for colour."
 		},
 		{
 			"id": "depth-1",
-			"text": "The first is a geometry check. We keep the last frame's depth buffer. After reprojecting, we compare the depth we expect with the depth that was there. If they disagree by too much, the history belongs to a different surface, so we throw it away and start fresh at that pixel. The same goes for history that falls off the edge of the screen."
+			"text": "For the first check, keep the last frame's depth buffer. It records how far away the nearest visible surface was at each pixel. After reprojecting a point, compare its expected depth with the depth that was there. If they disagree by too much, we probably hit a different surface. We throw the history away and start fresh at that pixel. The same goes for a point that was off screen. On a camera cut, we can discard the entire history."
 		},
 		{
 			"id": "depth-2",
-			"text": "This check has a blind spot: moving objects. Say the camera is chasing a car at the same speed, as in a driving game. On screen the car does not move, and its depth does not change. But the check assumes the world stood still and only the camera moved. So it takes where the car was a frame ago, looks at that spot from where the camera is now, and expects the car to be closer. It is not. It is exactly as far away as before. The check reads that as newly uncovered background, and throws away perfectly good history. The car turns jagged exactly when you are looking at it. The fix is to let each surface remember its own depth from the last frame, the same way it remembers its motion, and compare that with what the camera saw there. They match, so the car keeps its history, and anything that really was hidden is still thrown away."
+			"text": "Imagine chasing a car with a camera mounted six metres behind it. Both move forward three metres between these two views. The car stays in the same place on screen, and its depth does not change. Now suppose the depth check assumes the world stood still. Take where the car was last frame and measure the distance from where the camera is now. You get three metres. But the car moved forward too, so the gap is still six. The check mistakes the difference for newly uncovered road and discards a good sample. The car turns jagged even though it barely moves on screen. The fix is to let the surface remember its own depth in the previous frame, then compare that with the saved depth at the reprojected pixel. They match at six metres, so the car keeps its history."
 		},
 		{
 			"id": "depth-3",
-			"text": "Here is exactly that in three.js: a camera chasing a car down a road. With the old check, the car loses its history every frame, and its edges crawl. With each surface remembering its own depth, they stay smooth.",
+			"text": "Look at the roofline and the rear lights. On the left, the depth check discards good samples as the car moves. On the right, it uses the car's previous depth. Watch the edges settle as the divider passes.",
 			"pad": 2
 		},
 		{
 			"id": "clamp-1",
-			"text": "But depth tests miss a lot: lighting changes, moving shadows, reflections, particles. Anything that changes colour without changing geometry. So the real workhorse is neighbourhood clamping, popularised by Brian Karis in his 2014 talk on Unreal Engine 4."
+			"text": "Look at the shadow on the wall. Here's what depth tests miss. The lighting changes, but the depth of the wall stays the same. We can get trails from moving shadows, reflections and particles that change the colour without moving the underlying surface. To catch that, we can compare colours. This is neighbourhood clamping, a technique Brian Karis described in his talk on Unreal Engine 4."
 		},
 		{
 			"id": "clamp-2",
-			"text": "Look at the three by three pixels around this one in the current frame. The true answer should look like some mix of those neighbours. If the history colour is far outside their range, it is stale. So we clamp it into a box built from the neighbours' minimum and maximum colours. Think of a bouncer at the door: the history gets checked against the current crowd before it is let in."
+			"text": "Take the three by three block of pixels centred here in the current frame. Each dot shows the red and green values of one pixel. Imagine mixing those colours in any proportions. Every possible average lands inside this outline, called the convex hull. We hope the history is some mix of those neighbours too. That's a guess. A thin wire could have slipped between all nine samples. If the history colour falls far outside the hull, we suspect it is stale. Building that hull in three dimensions for every pixel is expensive. A shortcut is to fit the colours into a box. Take the minimum and maximum of each channel. See the empty corners? The box allows colours we couldn't mix from these samples. One way to bring history inside is to clamp each channel separately. If the red value exceeds the highest red in the block, we lower it to that limit. Here it drops from point eight two to point five six. Then we blend."
 		},
 		{
 			"id": "clamp-3",
-			"text": "In 2016, Marco Salvi at NVIDIA refined this into variance clipping. Instead of the minimum and maximum, the box is built from the mean of the neighbours, plus or minus a multiple of their standard deviation. It is tighter, it ignores outliers, and it cuts more ghosting."
+			"text": "See how much space that one bright pixel adds to the box? Marco Salvi proposed variance clipping. Instead of the minimum and maximum, start with the mean of the neighbours in each channel. To measure the spread, take each value's distance from the mean, square it, then average those squares. That's the variance. Its square root is the standard deviation, in the same units as the colour. Set the bounds at the mean plus or minus one standard deviation. That's gamma equal to one. The bright pixel still influences the box, but here the upper red limit drops to point three nine. Now we have a choice. Clamping would push red and green to this corner. To clip instead, draw a line from the original history colour to the current pixel, marked in yellow. Stop where the line enters the box. Red hits the same limit, but green ends up lower. Blend that colour with the current pixel. There's a catch. A bright outlier could itself be the current pixel. If it lies outside the box, the line might miss. A useful alternative is to aim at the mean, which is always inside."
 		},
 		{
 			"id": "clamp-4",
-			"text": "This is the central trade-off of TAA. Clamp too tightly, and the jitter itself looks like change, so the image flickers. Clamp too loosely, and ghosts get through. Every engine tunes this differently, which is why TAA can look so different from one game to the next."
+			"text": "Gamma controls how wide the box is. Make it too tight and even useful history gets pulled towards the latest samples. Watch the stationary edge as we jitter the camera. Instead of settling down, the image flickers. Make it too loose and ghosts get through. Look at the trail behind the figure. The same setting that works well on a still edge can leave a smear on a moving one."
 		},
 		{
 			"id": "still-1",
 			"section": "When nothing moves",
-			"text": "With a fixed blend, the history is only ever an average of the last handful of frames, however long you hold still. But when nothing is moving, there is no risk of ghosting. So why not trust the history more?"
+			"text": "Hold the camera still and watch the weights. With a fixed blend, recent frames carry most of the weight, however long you hold still. The edge keeps changing slightly. If the surface, lighting and view are all stable, can we trust the history more?"
 		},
 		{
 			"id": "still-2",
-			"text": "Good implementations do. When motion is near zero, they blend in less of each new frame, so more frames count. Taken to the limit, the weight becomes one over the number of frames, which is an exact running average. After sixty four still frames, each of sixty four Halton samples has equal weight, and you have true sixty four times supersampling. It is the accumulation buffer from 1990, running one sample per frame. The moment the camera moves, it snaps back to the fast, responsive blend."
+			"text": "When motion is near zero and the history still matches, we can blend in less of each new frame. Count the valid samples at each pixel. Give the newest sample a weight of one over the number so far. The second gets half, the third gets a third. That's an exact running average if we leave the earlier samples untouched. After sixty four frames with sixty four distinct Halton offsets, all sixty four samples have equal weight. It's the accumulation buffer from 1990, one sample per frame. We cap the count so a new sample still has enough weight to change the stored colour. The moment the camera moves, reset the count on moving pixels so the blend can respond quickly again. If the history fails a check, start with the current sample."
 		},
 		{
 			"id": "up-1",
 			"section": "From anti-aliasing to upscaling",
-			"text": "Here is the twist that changed the industry. If TAA gathers many samples per pixel over time, why does the history buffer have to be the same size as the render?"
+			"text": "If TAA gathers many samples of an edge, why does the history buffer have to be the same size as the image we render?"
 		},
 		{
 			"id": "up-2",
-			"text": "Make the history 4K, but render each frame at 1440p. Every frame, the jitter lands the low resolution samples in different spots, and over several frames they fill in the finer grid. Reprojection and clamping work exactly as before. That is temporal anti-aliasing upsampling, or TAAU."
+			"text": "Make the history 4K and render each frame at 1440p. Watch where the jitter lands the samples on the finer grid. The next frame fills in different positions. Reprojection and clamping help us reuse earlier samples where the surface still matches. That's temporal anti-aliasing upsampling, or TAAU."
 		},
 		{
 			"id": "up-3",
-			"text": "But one step is new. A low resolution sample does not line up with the output pixels. So each output pixel gathers the samples that landed near it this frame, weighted by how close they are. Where a sample landed right on it, the new frame counts for a lot. Where none came close, it leans on its history."
+			"text": "A low resolution sample rarely lands at the centre of an output pixel. So each output pixel gathers nearby samples, weighted by how close they are. That's how we reconstruct the current frame. We still have to decide how much history to keep. In this example we use distance as a guide. Where a sample landed close to the centre, we give the new frame more weight. Where none came close, it leans on its history."
 		},
 		{
 			"id": "up-3b",
-			"text": "Two more things change. Each rendered pixel now covers several output pixels, so the jitter sequence gets longer, to give every output pixel its share of samples. And the GPU picks texture detail for the smaller render, which is too blurry for the output, so texture lookups are biased toward sharper mip levels."
+			"text": "Each rendered pixel now spans several output pixels. A short sequence can miss some of them entirely. We use a longer jitter sequence to give every output pixel a chance to receive a sample. There's also a texture problem. A mipmap is a stack of progressively smaller copies of a texture. The GPU picks a level for the smaller render. That can look too blurry on the larger display, so texture lookups can be biased toward sharper levels. Push that too far and the shimmer comes back."
 		},
 		{
 			"id": "up-3c",
-			"text": "Here is TAAU in three.js at half resolution, without the bias, and with it. The lettering and the wave pattern on the storefront come back.",
+			"text": "Look at the blue waves below the windows. At half width and height, a bias of minus one selects a mip level with twice as many texels along each axis. Compare the lettering on the right.",
 			"pad": 3
 		},
 		{
 			"id": "up-4",
-			"text": "Unreal Engine 4 shipped temporal upsampling in 2018, and Unreal Engine 5 replaced it with Temporal Super Resolution. In 2020, NVIDIA's DLSS 2 kept the same structure, jitter, motion vectors and history, and replaced the hand-tuned clamping with a neural network that decides how much history to trust. AMD's FSR 2 did it without machine learning. Intel's XeSS and Sony's PSSR took the learned path. Under the branding, they are all TAAU."
+			"text": "Unreal Engine 4 added temporal upsampling in 2018. Unreal Engine 5 has Temporal Super Resolution. In 2020, NVIDIA introduced DLSS 2. It uses jitter, motion vectors and history, with a neural network trained to reconstruct a higher resolution image. AMD's FSR 2 uses hand-written rules. Intel's XeSS and Sony's PSSR use machine learning. They share a goal, but they handle motion and missing detail differently."
 		},
 		{
 			"id": "up-5",
-			"text": "And this is how the biggest games work today. Grand Theft Auto 6 renders at 1440p internally on the PS5 Pro, and PSSR reconstructs an image close to 4K. That is fewer than half the pixels shaded each frame. The rest come from history."
+			"text": "Use this still from Grand Theft Auto 6 to picture the difference in scale. Suppose we want a 4K image and our engine renders at 1440p. That's about three point seven million pixels for a display with eight point three million. We're shading fewer than half as many pixels. Every output pixel is reconstructed, using nearby samples from this frame and whatever history we can keep."
 		},
 		{
 			"id": "why-1",
-			"section": "Why it changed everything",
-			"text": "This is why TAA has been such a great innovation. It is not just anti-aliasing any more. It is a budget machine. Every millisecond a game does not spend shading pixels, it spends on lighting, shadows and geometry, so it can do far more in each frame."
+			"section": "Frame time and image quality",
+			"text": "At sixty frames per second, the GPU has about sixteen point seven milliseconds to finish a frame. If shading pixels takes most of that time, drawing fewer of them can help. The upscaler takes time too. What's left can go towards better lighting or shadows. If you're waiting on the CPU, lowering the resolution may barely change the frame rate."
 		},
 		{
 			"id": "why-2",
-			"text": "And it opened the door to stochastic rendering. An engine can now trace a single noisy ray per pixel for reflections, global illumination or soft shadows, pick a different random sample every frame, and let the history average the noise away over time. If the world barely changes between frames, spread the expensive work across them."
-		},
-		{
-			"id": "why-3",
-			"text": "It is not free. Glass and particles do not have one clean motion vector, so they ghost. Aggressive settings blur fine detail, which is why some players dislike it, and why most engines sharpen the image slightly afterwards. And all of this is a pile of heuristics that each engine tunes by hand."
+			"text": "We can reuse samples to reduce noise, too. Trace a single noisy ray per pixel and the result looks grainy. For reflections, we can pick a different direction every frame, reproject the earlier results and average the noise away. Temporal denoisers use this for global illumination and soft shadows too. The hard part is spotting when the reflected image changes even though the reflecting surface hasn't moved."
 		},
 		{
 			"id": "three-1",
 			"section": "In three.js",
-			"text": "Three.js has both. TRAA is a node you add to the render pipeline. It takes the colour, the depth and the velocity of the scene, jitters the camera along a Halton sequence, and rejects stale history with depth tests and variance clipping. And TAAU does the same from a lower resolution render.",
+			"text": "Here's how the pieces fit together in three.js. From a scene pass we take the colour, the depth and the velocity. At native resolution, TRAA jitters the projection and checks the history before blending. TAAU uses those same inputs to reconstruct a larger image. Both sides here start at half width and half height. Watch the wires on the right as the camera moves.",
 			"pad": 4
 		},
 		{
 			"id": "end-1",
-			"text": "So here is my recommendation. If you are building with three.js, use TAAU. Render fewer pixels, let the history fill in the rest, and you get the best image quality and the best frame rate at the same time. Thanks for watching."
+			"text": "For most real-time 3D scenes today, I'd make TAAU the default. Remember that brass railing? Look between the posts as the camera moves. With TAAU, the shimmer dies down and the gaps stay visible. We're shading just one scene pixel for every four pixels on screen. When we save more on shading than we spend on motion vectors and reconstruction, TAAU can beat native resolution with MSAA, or even native resolution with no anti-aliasing at all."
+		},
+		{
+			"id": "why-3",
+			"text": "Early versions of TAA were known for ghosting and blur. With accurate motion vectors and good history checks, trails can be hard to spot. I still check glass and particles, where two layers can move in different directions. Then there's the softness. Look at the lettering again. The mip bias brings finer texture detail into the render. A little sharpening after upscaling can bring back contrast along the edges."
+		},
+		{
+			"id": "mobile",
+			"text": "Where I find this especially useful is on a phone. Say the browser gives us eight hundred by four hundred and fifty CSS pixels in landscape. At a device pixel ratio of two, the screen has twice as many pixels in each direction. At native resolution, that's four times as many pixels to shade. I'd start by rendering the scene at the effective resolution, one sample per CSS pixel. Let TAAU take it up to sixteen hundred by nine hundred, then draw the text and controls at display resolution. That way the labels stay sharp even as the camera moves."
+		},
+		{
+			"id": "end-2",
+			"text": "Try it on the phone you're targeting. Pan past a railing like this one, then stop. Can you still see the gaps? If they break up in motion, raise the render resolution a little. Once the picture holds together, compare the whole frame time against native rendering. For me, that's the appeal of TAAU. I can keep the railing steady and spend the time I've saved on lighting the scene. Thanks for watching.",
+			"pad": 2
 		}
 	]
 }

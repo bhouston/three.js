@@ -19,7 +19,7 @@ export default function ( d ) {
 		PARTS.map( ( [ , fill ], i ) => rect( x + w - 28 - ( 3 - i ) * 26 + 6, y + 138, 20, 20, { fill, rx: 5, cls: 'pip' } ) ),
 	] );
 
-	d.add( head( 'One structure' ) );
+	d.add( head( 'Temporal upscalers' ) );
 
 	let cx = SAFE.right;
 
@@ -38,12 +38,12 @@ export default function ( d ) {
 	d.add( card( 'ue5', SAFE.right - half, top, half, { name: 'Unreal Engine 5', by: 'Epic Games', note: 'Temporal Super Resolution · TSR' } ) );
 
 	d.add( card( 'dlss', col( 0 ), low, quarter, { year: '2020', name: 'DLSS 2', by: 'NVIDIA', note: 'a neural network', color: C.good } ) );
-	d.add( text( col( 0 ) + 28, low + 226, 'decides how much history to trust', { id: 'trust', size: 24, fill: C.good } ) );
+	d.add( text( col( 0 ) + 28, low + 226, 'reconstructs fine detail', { id: 'trust', size: 24, fill: C.good } ) );
 	d.add( card( 'fsr', col( 1 ), low, quarter, { name: 'FSR 2', by: 'AMD', note: 'no machine learning' } ) );
 	d.add( card( 'xess', col( 2 ), low, quarter, { name: 'XeSS', by: 'Intel', note: 'learned', color: C.good } ) );
 	d.add( card( 'pssr', col( 3 ), low, quarter, { name: 'PSSR', by: 'Sony', note: 'learned', color: C.good } ) );
 
-	d.add( text( SAFE.right, 872, [ 'all ', [ 'TAAU', C.sun ]], { id: 'all', size: 76, weight: 900, anchor: 'end' } ) );
+	d.add( text( SAFE.right, 872, [ 'Temporal ', [ 'upscaling', C.sun ]], { id: 'all', size: 76, weight: 900, anchor: 'end' } ) );
 
 	// the timeline
 
@@ -61,7 +61,7 @@ export default function ( d ) {
 	tl.show( '#xess', d.cue( 'Intel\'s XeSS' ), { y: 16 } );
 	tl.show( '#pssr', d.cue( 'Sony\'s PSSR' ), { y: 16 } );
 
-	const all = d.cue( 'they are all TAAU' );
+	const all = d.cue( 'They share a goal' );
 
 	tl.show( '#all', all, { x: 24 } ).pulse( '#parts', all, { amount: 1.05 } );
 

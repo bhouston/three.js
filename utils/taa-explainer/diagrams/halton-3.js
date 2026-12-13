@@ -8,7 +8,7 @@ export default function ( d ) {
 
 	const { tl } = d, points = haltonPoints( 16 );
 
-	d.add( head( 'head', 'Stop anywhere: it is still evenly spread' ) );
+	d.add( head( 'head', 'How the samples fill the pixel' ) );
 
 	// three pixels: the first 4, 8 and 16 points. Those a pixel has in common with the one before it are dim.
 
@@ -41,7 +41,7 @@ export default function ( d ) {
 			p.square(), p.shapes( edge( - lead ) ), p.frame(),
 			p.dots( offsets, { id: `${ id }-dots`, r: 11, mark: ( k ) => `k${ k }` } ),
 			text( x + side / 2, 282, label, { size: 30, weight: 700, anchor: 'middle' } ),
-			text( x + side / 2, 300 + side + 52, `${ measured.levels } levels`, { size: 40, weight: 900, anchor: 'middle', cls: 'levels' } ),
+			text( x + side / 2, 300 + side + 52, `${ measured.levels } steps`, { size: 40, weight: 900, anchor: 'middle', cls: 'levels' } ),
 			text( x + side / 2, 300 + side + 100, [ 'average error ', [ `${ measured.error }%`, C.sun ]], { size: 30, weight: 700, anchor: 'middle', cls: 'error' } ),
 		];
 
@@ -75,6 +75,6 @@ export default function ( d ) {
 	grid.forEach( ( [ x ], k ) => x < stop && tl.to( `#g-dots .k${ k }`, { fill: C.sun, duration: 0.1 }, when( x ) ) );
 	points.forEach( ( [ x ], k ) => x < stop && tl.to( `#h-dots .k${ k }`, { fill: C.sun, duration: 0.1 }, when( x ) ) );
 
-	tl.show( '#versus .levels', d.cue( 'most of the quality' ) ).show( '#versus .error', d.cue( 'of the full grid' ) );
+	tl.show( '#versus .levels', d.cue( 'sixteen steps' ) ).show( '#versus .error', d.cue( 'against eight' ) );
 
 }

@@ -21,7 +21,7 @@ const alias = {
 	}
 };
 
-// The camera rests and only the objects turn, so the ground, the fence and the spheres have no velocity.
+// The camera rests and only the objects turn, so the ground, the fence and the plinths have no velocity.
 const spin = {
 	frames: 240,
 	tracks: {

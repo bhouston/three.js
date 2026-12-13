@@ -50,6 +50,6 @@ export default function ( d ) {
 	tl.show( '#tiles .tile', d.cue( 'Eight by eight' ), { stagger: 0.02, duration: 0.2 } );
 	tl.show( '#narrow', d.cue( '1080p' ) );
 	tl.show( '#wide', d.cue( 'fifteen thousand' ) );
-	tl.show( '#cost', d.cue( 'Nobody' ), { x: - 24 } );
+	tl.show( '#cost', d.cue( 'sixty four times' ), { x: - 24 } );
 
 }

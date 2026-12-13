@@ -40,12 +40,12 @@ export default function ( d ) {
 	tl.show( '#head', 0.3, { x: - 24 } ).show( '#f0-grid', 0.5 ).show( '#f0-centres', d.cue( 'only see one frame' ), { duration: 0.8 } );
 	tl.show( '#f0-wire', d.cue( 'A thin wire' ), { x: - 40, duration: 0.6 } );
 
-	const lost = d.cue( 'simply not in the image' );
+	const lost = d.cue( 'no trace' );
 
 	tl.set( '#f0-px', { opacity: 0 }, 0 ).to( '#f0-px', { opacity: 1, duration: 0.5 }, lost ).to( '#f0-wire', { opacity: 0.35, duration: 0.5 }, lost + 0.3 );
-	tl.to( '#f0-wire', { opacity: 0, duration: 0.6 }, d.cue( 'no filter can bring it back' ) ).to( '#f0-centres', { opacity: 0.4, duration: 0.6 }, d.cue( 'no filter can bring it back' ) );
+	tl.to( '#f0-wire', { opacity: 0, duration: 0.6 }, d.cue( 'nothing to work with' ) ).to( '#f0-centres', { opacity: 0.4, duration: 0.6 }, d.cue( 'nothing to work with' ) );
 
-	const next = d.cue( 'the guess changes' );
+	const next = d.cue( 'the pattern changes' );
 
 	tl.to( '#f0', { scale: 1, x: 0, duration: 0.7, ease: 'power2.inOut' }, next - 0.8 ).show( '#f0-note', next );
 	tl.set( '#f1-centres, #f2-centres', { opacity: 0.4 }, 0 ).set( '#f1-wire, #f2-wire', { opacity: 0 }, 0 );

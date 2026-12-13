@@ -1,4 +1,4 @@
-// A fixed blend only ever averages the last handful of frames, however long the scene holds still.
+// A fixed blend gives the most recent frames the greatest weight.
 
 import { C, group, text } from '../shared/draw.js';
 import { view } from '../shared/taa2d.js';
@@ -36,29 +36,29 @@ export default function ( d ) {
 	const split = chart.x( count ), end = chart.x( FRAMES ), y = chart.bottom + 76;
 
 	d.add(
-		group( 'handful', [ bracket( chart.x( 0 ), split - 6, y ), text( ( chart.x( 0 ) + split ) / 2, y + 44, 'only these count', { size: 30, weight: 700, anchor: 'middle', fill: C.sun } ) ] ),
-		group( 'gone', [ bracket( split + 6, end, y, { stroke: C.faint } ), text( ( split + end ) / 2, y + 44, 'forgotten', { size: 30, weight: 700, anchor: 'middle', fill: C.dim } ) ] ),
+		group( 'handful', [ bracket( chart.x( 0 ), split - 6, y ), text( ( chart.x( 0 ) + split ) / 2, y + 44, 'most weight', { size: 30, weight: 700, anchor: 'middle', fill: C.sun } ) ] ),
+		group( 'gone', [ bracket( split + 6, end, y, { stroke: C.faint } ), text( ( split + end ) / 2, y + 44, 'very little weight', { size: 30, weight: 700, anchor: 'middle', fill: C.dim } ) ] ),
 	);
 
-	d.add( chip( 96, 826, 'no motion · no ghosting', { id: 'safe', color: C.good } ) );
+	d.add( chip( 96, 826, 'stable surface and lighting', { id: 'safe', color: C.good } ) );
 	d.add( text( 1824, 880, 'trust the history more?', { id: 'ask', size: 52, weight: 900, anchor: 'end', fill: C.sun } ) );
 
 	// the timeline
 
 	tl.show( '#head', 0.3, { x: - 24 } );
 
-	const bars = d.cue( 'the history is only ever' );
+	const bars = d.cue( 'With a fixed blend' );
 
 	tl.show( '#w', bars ).show( '#w .wb', bars, { stagger: 0.012, duration: 0.3 } );
-	tl.show( '#handful', d.cue( 'the last handful' ), { y: - 10 } ).show( '#gone', d.cue( 'the last handful', 0.8 ), { y: - 10 } );
+	tl.show( '#handful', d.cue( 'recent frames' ), { y: - 10 } ).show( '#gone', d.cue( 'recent frames', 0.8 ), { y: - 10 } );
 
-	const hold = d.cue( 'however long you hold still' ), length = d.cue( 'So why not' ) - hold;
+	const hold = d.cue( 'however long you hold still' ), length = d.cue( 'can we trust' ) - hold;
 
 	tl.show( '#held', hold ).count( '#n', hold, 0, HELD, { duration: length, step: STEP, ease: 'none' } );
 	tl.show( '#scene .state', hold, { duration: 0.05, stagger: length / ( HELD / STEP ) } );
 	tl.pulse( '#handful', hold + 1.2, { amount: 1.06 } );
 
-	tl.show( '#safe', d.cue( 'no risk of ghosting' ), { y: 12 } );
+	tl.show( '#safe', d.cue( 'If the surface' ), { y: 12 } );
 	tl.show( '#ask', d.cue( 'trust the history more' ), { x: 24 } );
 
 }

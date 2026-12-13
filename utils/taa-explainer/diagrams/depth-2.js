@@ -6,7 +6,7 @@ import { DARK, INK, haltonPoints, render, view } from '../shared/taa2d.js';
 import { head } from './_ghost.js';
 
 // the camera looks right, along the road. A frame ago it was at CAM and the back of the car at CAR; both have since moved by MOVE
-const LANE = 470, CAM = 220, CAR = 780, MOVE = 300, LENGTH = 230, WIDTH = 120;
+const LANE = 470, CAM = 220, CAR = 780, MOVE = 280, LENGTH = 230, WIDTH = 120;
 
 const car = ( x, { id, stroke, dash, fill = C.panel } ) => group( id, [
 	rect( x, LANE - WIDTH / 2, LENGTH, WIDTH, { fill, stroke, sw: 5, rx: 26, dash, cls: 'body' } ),
@@ -49,10 +49,10 @@ export default function ( d ) {
 
 	// the depths: what the camera saw a frame ago, what the check expects now, what the camera sees now
 
-	d.add( depth( 'seen', CAM, CAR, 660, 'depth of the car, last frame', C.bounce ) );
-	d.add( depth( 'expected', CAM + MOVE, CAR, 730, 'expected: closer', C.warn ) );
-	d.add( depth( 'own', CAM, CAR, 730, 'remembered by the car', C.good ) );
-	d.add( depth( 'is-depth', CAM + MOVE, CAR + MOVE, 800, 'depth of the car, now', C.sun ) );
+	d.add( depth( 'seen', CAM, CAR, 660, 'last frame · 6 m', C.bounce ) );
+	d.add( depth( 'expected', CAM + MOVE, CAR, 730, 'expected · 3 m', C.warn ) );
+	d.add( depth( 'own', CAM, CAR, 730, 'previous depth · 6 m', C.good ) );
+	d.add( depth( 'is-depth', CAM + MOVE, CAR + MOVE, 800, 'this frame · 6 m', C.sun ) );
 
 	d.add( text( 1480, 742, '=  the same', { id: 'same', size: 40, weight: 900, fill: C.ink } ) );
 	d.add( text( 1480, 772, '≠  reject', { id: 'reject', size: 40, weight: 900, fill: C.warn } ) );
@@ -89,7 +89,7 @@ export default function ( d ) {
 
 	const thrown = d.cue( 'newly uncovered' );
 
-	tl.show( '#reject', d.cue( 'It is not' ) ).to( '#car .body', { stroke: C.warn, duration: 0.3 }, thrown ).to( '#car .wheel', { fill: C.warn, duration: 0.3 }, thrown );
+	tl.show( '#reject', d.cue( 'the gap is still six' ) ).to( '#car .body', { stroke: C.warn, duration: 0.3 }, thrown ).to( '#car .wheel', { fill: C.warn, duration: 0.3 }, thrown );
 	tl.show( '#jagged', d.cue( 'The car turns jagged' ) );
 
 	const fix = d.cue( 'The fix is' ), compare = d.cue( 'compare that' );

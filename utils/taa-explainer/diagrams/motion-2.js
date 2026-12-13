@@ -55,8 +55,8 @@ export default function ( d ) {
 
 	d.add( group( 'twice', [
 		text( x0, 330, 'Each vertex, twice', { size: 40, weight: 700 } ),
-		row( 'row-now', 420, 'now', C.sun, '= this frame × vertex' ),
-		row( 'row-then', 490, 'then', C.bounce, '= last frame × vertex' ),
+		row( 'row-now', 420, 'now', C.sun, '= project current vertex' ),
+		row( 'row-then', 490, 'then', C.bounce, '= project previous vertex' ),
 		row( 'row-delta', 590, 'velocity', C.violet, '= now − then' ),
 	] ) );
 

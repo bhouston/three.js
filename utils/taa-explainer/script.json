@@ -261,7 +261,7 @@
 		},
 		{
 			"id": "mobile",
-			"text": "Where I find this especially useful is on a phone. Say the browser gives us eight hundred by four hundred and fifty CSS pixels in landscape. At a device pixel ratio of two, the screen has twice as many pixels in each direction. At native resolution, that's four times as many pixels to shade. I'd start by rendering the scene at the effective resolution, one sample per CSS pixel. Let TAAU take it up to sixteen hundred by nine hundred, then draw the text and controls at display resolution. That way the labels stay sharp even as the camera moves."
+			"text": "This matters most on a phone. Say the browser gives the page eight hundred by four hundred and fifty CSS pixels. At a device pixel ratio of two, the screen behind them is sixteen hundred by nine hundred. That is four times the pixels to shade. So don't shade them all. Render the scene at one sample per CSS pixel, and let TAAU fill in the full resolution of the display. Then draw the text and the controls on top, at the display's resolution, so they stay sharp."
 		},
 		{
 			"id": "end-1",

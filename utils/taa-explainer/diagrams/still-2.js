@@ -1,4 +1,4 @@
-// At rest the weight of the new frame falls to 1 / n: a running average, which after 64 frames is 64× supersampling.
+// At rest the weight of the new frame falls to 1 / n, a running average, up to a ceiling: the history sample count of Unreal's TSR.
 
 import { C, group, line, rect, text } from '../shared/draw.js';
 import { view } from '../shared/taa2d.js';
@@ -48,9 +48,8 @@ export default function ( d ) {
 		text( 1824, bottom + 38, '64 frames', { size: 26, fill: C.dim, anchor: 'end' } ),
 	] ) );
 
-	d.add( text( 96, 876, [ '64 frames = ', [ '64× supersampling', C.good ]], { id: 'super', size: 40, weight: 900 } ) );
-	d.add( chip( 1824, 832, 'Unreal TSR · Blender EEVEE', { id: 'cite', color: C.dim, anchor: 'end', size: 26, h: 52 } ) );
-	d.add( chip( 1824, 832, 'accumulation buffer, 1990', { id: 'callback', color: C.dim, anchor: 'end', size: 26, h: 52 } ) );
+	d.add( text( 96, 876, [ 'up to the ', [ 'history sample count', C.good ]], { id: 'super', size: 40, weight: 900 } ) );
+	d.add( chip( 1824, 832, 'Unreal Engine · Temporal Super Resolution', { id: 'cite', color: C.dim, anchor: 'end', size: 26, h: 52 } ) );
 
 	// the timeline
 
@@ -58,13 +57,13 @@ export default function ( d ) {
 	tl.show( '#rest', d.cue( 'When motion is near zero' ), { x: 24 } );
 
 	// less of each new frame, and in the limit the same share of every frame
-	reweigh( tl, chart, ( k ) => decay( k, 0.04 ), d.cue( 'they blend in less' ), { duration: 1.2 } );
+	reweigh( tl, chart, ( k ) => decay( k, 0.04 ), d.cue( 'it blends in less' ), { duration: 1.2 } );
 	reweigh( tl, chart, equal, d.cue( 'Taken to the limit' ), { duration: 1.2 } );
 	tl.show( '#rule', d.cue( 'one over the number' ), { x: 24 } );
 	tl.show( '#name', d.cue( 'exact running average' ), { y: 12 } );
 
-	// the count to 64: a frame, a sample, an image and its error at every step
-	const start = d.cue( 'After sixty four' ), step = ( d.cue( 'true sixty four' ) - 0.4 - start ) / ( FRAMES - 1 );
+	// the count up to the ceiling: a frame, a sample, an image and its error at every step
+	const start = d.cue( 'But the count' ), step = ( d.cue( 'A higher ceiling' ) - 0.4 - start ) / ( FRAMES - 1 );
 
 	tl.show( '#held, #pixel, #error', start );
 	tl.count( '#n', start, 1, FRAMES, { duration: step * ( FRAMES - 1 ), ease: 'none' } );
@@ -72,17 +71,16 @@ export default function ( d ) {
 	tl.show( '#scene .tap', start, { duration: 0.1, stagger: step } );
 	tl.show( '#error .eb', start, { duration: 0.1, stagger: step } );
 
-	tl.show( '#super', d.cue( 'true sixty four' ), { x: - 24 } );
-	tl.show( '#cite', d.cue( 'Temporal Super Resolution' ), { y: - 12 } ).hide( '#cite', d.cue( 'accumulation buffer from 1990' ) - 0.3 );
-	tl.show( '#callback', d.cue( 'accumulation buffer from 1990' ), { y: - 12 } );
+	tl.show( '#super', d.cue( 'has a ceiling' ), { x: - 24 } );
+	tl.show( '#cite', d.cue( 'Temporal Super Resolution' ), { y: - 12 } );
 
 	// the camera moves: back to the fixed blend
-	const moves = d.cue( 'The moment the camera moves' ), snap = d.cue( 'it snaps back' );
+	const moves = d.cue( 'the moment the camera moves' ), snap = d.cue( 'held to a lower count' );
 
 	tl.hide( '#rest', moves - 0.2 ).show( '#moves', moves, { scale: 0.6 } );
 	tl.hide( '#rule, #name, #pixel, #scene .tap', snap - 0.2 );
 	reweigh( tl, chart, decay, snap, { duration: 0.35 } );
 	tl.count( '#n', snap, FRAMES, 1, { duration: 0.35, ease: 'none' } );
-	tl.to( '#super, #callback, #error', { opacity: 0.3, duration: 0.3 }, snap );
+	tl.to( '#super, #error', { opacity: 0.3, duration: 0.3 }, snap );
 
 }

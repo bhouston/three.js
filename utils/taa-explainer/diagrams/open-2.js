@@ -19,11 +19,11 @@ export default function ( d ) {
 	tl.fromTo( '#divider', { opacity: 0 }, { opacity: 1, duration: 0.1 }, on - 0.1 );
 	tl.to( '#divider', { opacity: 0, duration: 0.2 }, on + 2 );
 
-	d.add( tag( 96, 176, 'TAA off', { id: 'off', fill: C.warn } ), tag( 96, 176, 'TAAU on', { id: 'on', fill: C.good } ) );
+	d.add( tag( 1824, 176, 'TAA off', { id: 'off', anchor: 'end', fill: C.warn } ), tag( 96, 176, 'TAAU on', { id: 'on', fill: C.good } ) );
 
 	tl.show( '#off', 0.3, { x: - 24 } );
-	tl.hide( '#off', on, { duration: 0.2 } );
-	tl.show( '#on', on + 0.3, { duration: 0.2 } );
+	tl.hide( '#off', on + 1.35, { duration: 0.1 } );
+	tl.show( '#on', on + 0.55, { duration: 0.1 } );
 
 	// what it makes possible, as it is named
 	const uses = [[ 'fewer pixels than the screen', 'fewer pixels' ], [ 'screen-space reflections', 'screen-space reflections' ], [ 'upscalers', 'upscalers' ]];

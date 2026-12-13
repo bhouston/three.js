@@ -13,6 +13,6 @@ export default function ( d ) {
 	d.add( rect( 72, 72, 10, 264, { fill: C.sun, rx: 5 } ) );
 	d.add( text( 118, 164, 'Temporal', { size: 116, weight: 900 } ), text( 118, 272, 'anti-aliasing', { size: 116, weight: 900 } ) );
 	d.add( text( 122, 326, [[ 'Understanding TAA and upscaling in three.js', C.dim ]], { size: 34, weight: 700 } ) );
-	d.add( tag( 936, 800, 'Off', { anchor: 'end', fill: C.warn } ), tag( 984, 800, 'On', { fill: C.good } ) );
+	d.add( tag( 936, 800, 'Off', { anchor: 'end', fill: C.warn } ), tag( 984, 800, 'TAAU', { fill: C.good } ) );
 
 }

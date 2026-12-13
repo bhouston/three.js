@@ -27,8 +27,7 @@ export default function ( d ) {
 		p.box( s.lo, s.hi, { stroke: C.good, sw: 5, fill: C.good, 'fill-opacity': 0.12 } ),
 		text( p.X( s.lo[ 0 ] ), p.Y( s.lo[ 1 ] ) + 46, 'μ ± γσ', { size: 40, weight: 700, fill: C.good, mono: true } ),
 	] ) );
-	d.add( line( hx, hy, p.X( s.centre[ 0 ] ), p.Y( s.centre[ 1 ] ), { id: 'pull2', stroke: C.bounce, sw: 3, dash: '4 10' } ) );
-	d.add( line( hx, hy, mx, my, { id: 'alternative', stroke: C.good, sw: 4, dash: '10 8' } ) );
+	d.add( line( hx, hy, mx, my, { id: 'pull2', stroke: C.bounce, sw: 3, dash: '4 10' } ) );
 	d.add( text( p.X( s.box.max[ 0 ] ) - 24, p.Y( s.box.max[ 1 ] ) - 20, 'bright neighbour', { id: 'odd', size: 28, weight: 700, anchor: 'end' } ) );
 
 	// the timeline: it starts where clamp-2 ended, the history on the box of the minimum and maximum
@@ -61,6 +60,5 @@ export default function ( d ) {
 	const blend = d.cue( 'it cuts more ghosting' );
 
 	tl.set( '#out-s rect', { fill: css( s.blended.variance ) }, blend ).show( '#out', blend ).set( '#pixel', { fill: css( s.blended.variance ) }, blend + 0.3 );
-	tl.show( '#alternative', d.cue( 'aim at the mean' ) );
 
 }

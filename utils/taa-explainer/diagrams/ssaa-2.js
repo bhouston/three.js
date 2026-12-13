@@ -35,7 +35,7 @@ export default function ( d ) {
 
 	d.add( group( 'cost', [
 		text( sx, 720, `${ N * N }×`, { size: 110, weight: 900, fill: C.warn, mono: true } ),
-		text( sx, 770, 'the memory', { size: 34, weight: 700, fill: C.warn } ),
+		text( sx, 770, 'the pixels, every frame', { size: 34, weight: 700, fill: C.warn } ),
 	] ) );
 
 	tl.show( '#head', 0.2, { x: - 24 } );
@@ -50,6 +50,6 @@ export default function ( d ) {
 	tl.show( '#tiles .tile', d.cue( 'Eight by eight' ), { stagger: 0.02, duration: 0.2 } );
 	tl.show( '#narrow', d.cue( '1080p' ) );
 	tl.show( '#wide', d.cue( 'fifteen thousand' ) );
-	tl.show( '#cost', d.cue( 'Nobody' ), { x: - 24 } );
+	tl.show( '#cost', d.cue( 'sixty four times' ), { x: - 24 } );
 
 }

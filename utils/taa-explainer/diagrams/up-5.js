@@ -41,7 +41,7 @@ export default function ( d ) {
 	d.add( group( 'source', [
 		text( side, top + 44, 'Grand Theft Auto 6', { size: 40, weight: 900 } ),
 		text( side, top + 92, 'PS5 Pro · PSSR', { size: 34, weight: 700, fill: C.dim } ),
-		text( side, top + 140, 'image: Rockstar Games', { size: 24, fill: C.dim } ),
+		text( side, top + 140, 'image: Rockstar Games · resolution: Digital Foundry', { size: 24, fill: C.dim } ),
 	] ) );
 
 	d.add( text( side, top + 290, `${ Math.round( share * 100 ) }%`, { id: 'share', size: 120, weight: 900, mono: true, fill: C.sun } ) );
@@ -68,7 +68,7 @@ export default function ( d ) {
 
 	tl.show( '#head', 0.3, { x: - 24 } );
 	tl.show( '#source', d.cue( 'Grand Theft Auto' ), { x: 24 } );
-	tl.show( '#render', d.cue( 'renders at 1440p' ), { y: 16 } );
+	tl.show( '#render', d.cue( 'renders at about 1440p' ), { y: 16 } );
 	tl.show( '#shown', d.cue( 'Grand Theft Auto' ), { duration: 0.6 } );
 
 	const fewer = d.cue( 'fewer than half' );

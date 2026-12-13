@@ -65,7 +65,7 @@
 		},
 		{
 			"id": "ssaa-2",
-			"text": "The brute force way is to render a giant image and shrink it. Eight by eight supersampling at 1080p is a framebuffer more than fifteen thousand pixels wide, with sixty four times the pixels to store and shade. Nobody has that memory."
+			"text": "The brute force way is to render a giant image and shrink it. Eight by eight supersampling at 1080p is a framebuffer more than fifteen thousand pixels wide: sixty four times the pixels to store and shade, every frame."
 		},
 		{
 			"id": "ssaa-3",
@@ -98,7 +98,7 @@
 		},
 		{
 			"id": "post-1",
-			"text": "Then engines moved to deferred shading: write all the material data into a stack of screen-sized buffers, and light it afterwards. That is great for many lights, and terrible for MSAA, because every one of those buffers would need several samples per pixel. On a PlayStation 3 or an Xbox 360, that was a non-starter."
+			"text": "Then engines moved to deferred shading: write all the material data into a stack of screen-sized buffers, and light it afterwards. That is great for many lights, and terrible for MSAA, because every one of those buffers would need several samples per pixel. On a PlayStation 3 or an Xbox 360, most deferred games went without it. Killzone 2 was one of the few that kept it."
 		},
 		{
 			"id": "post-2",
@@ -195,11 +195,15 @@
 		},
 		{
 			"id": "clamp-3",
-			"text": "In 2016, Marco Salvi at NVIDIA refined this into variance clipping. Instead of the minimum and maximum, the box is built from the mean of the neighbours, plus or minus a multiple of their standard deviation. It is tighter, and one bright neighbour stretches it far less. Then, instead of clamping each channel, which pushes the history into a corner of the box, it clips. Draw a line from the history colour to the current pixel, and stop where it enters the box. If the current pixel is itself outside the box, aim at the mean instead. More of the true colour survives, and it cuts more ghosting."
+			"text": "In 2016, Marco Salvi at NVIDIA refined this into variance clipping. Instead of the minimum and maximum, the box is built from the mean of the neighbours, plus or minus a multiple of their standard deviation. It is tighter, and one bright neighbour stretches it far less. Then, instead of clamping each channel, which pushes the history into a corner of the box, it clips. Draw a line from the history colour to the centre of the box, and stop where it enters the box. More of the true colour survives, and it cuts more ghosting."
 		},
 		{
 			"id": "clamp-4",
 			"text": "This is the central trade-off of TAA. Clamp too tightly, and the jitter itself looks like change, so the image flickers. Clamp too loosely, and ghosts get through. Every engine tunes this differently, which is why TAA can look so different from one game to the next."
+		},
+		{
+			"id": "clamp-5",
+			"text": "One case breaks this badly: a wire thinner than a pixel. On one frame, the jitter puts a sample on it. On the next, it slips between all nine samples, so the neighbourhood says it is not there, and clamping throws away the wire that the history remembered. So some upscalers add locks. AMD's FSR 2 has them, and so does TAAU in three.js. There, a pixel that stands out sharply from its neighbours, the way a thin wire does, is locked, and its history skips the clamp. The lock fades over the next few frames, and it is dropped at once where the surface is newly uncovered."
 		},
 		{
 			"id": "still-1",
@@ -208,7 +212,7 @@
 		},
 		{
 			"id": "still-2",
-			"text": "Good implementations do. When motion is near zero, they blend in less of each new frame, so more frames count. Taken to the limit, the weight becomes one over the number of frames, which is an exact running average. After sixty four still frames, each of sixty four Halton samples has equal weight, and you have true sixty four times supersampling. It is the accumulation buffer from 1990, running one sample per frame. The moment the camera moves, it snaps back to the fast, responsive blend."
+			"text": "Many do. When motion is near zero, they keep a count of how many frames each pixel's history has survived, and as it grows, they blend in less of each new frame. Taken to the limit, the weight becomes one over the number of frames, which is an exact running average. Unreal's Temporal Super Resolution keeps such a count for every pixel, up to a set limit. Blender's EEVEE viewport, while nothing changes, keeps adding jittered samples until it reaches the count you choose. After sixty four still frames, each of sixty four Halton samples has equal weight, and you have true sixty four times supersampling. It is the accumulation buffer from 1990, running one sample per frame. The moment the camera moves, the count starts over wherever the history no longer fits, and it snaps back to the fast, responsive blend."
 		},
 		{
 			"id": "up-1",
@@ -238,7 +242,7 @@
 		},
 		{
 			"id": "up-5",
-			"text": "And this is how the biggest games work today. Grand Theft Auto 6 renders at 1440p internally on the PS5 Pro, and PSSR reconstructs an image close to 4K. That is fewer than half the pixels shaded each frame. The rest come from history."
+			"text": "And this is how the biggest games work today. Digital Foundry found that Grand Theft Auto 6 renders at about 1440p on the PS5 Pro, and PSSR reconstructs a 4K image from it. That is fewer than half the pixels shaded each frame. The rest come from history."
 		},
 		{
 			"id": "why-1",
@@ -251,7 +255,7 @@
 		},
 		{
 			"id": "why-3",
-			"text": "Some things do not fit this model. A pane of glass has one surface in front and another behind it, each moving its own way, but a pixel has only one motion vector. Smoke and sparks have no solid surface at all. Reproject them, and they ghost. So they are often handled outside of it. The opaque scene goes through TAA. Then the glass and the particles are drawn on top, fresh every frame, on their own layer, and smoothed with a filter like FXAA instead."
+			"text": "Some things do not fit this model. A pane of glass shows one surface in front and another behind it, each moving its own way, but a pixel has only one motion vector. Smoke and sparks change from frame to frame. Reproject them, and they ghost. Engines handle them in one of two ways. One is to mark where they are, and have TAA trust the history less there. AMD's FSR 2 asks for a reactive mask, and Unreal has a responsive anti-aliasing option on translucent materials. The other is to draw them after TAA, on top of the finished frame, as Unity's high definition render pipeline allows. They miss out on the anti-aliasing, but smoke and glowing sparks have few hard edges to alias."
 		},
 		{
 			"id": "three-1",

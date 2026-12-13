@@ -42,6 +42,13 @@ function captionLines( text, words, spoken ) {
 
 	if ( line !== null ) lines.push( line );
 
+	// a line with no time of its own (its word starts with the next line) would never be cleared: it joins the line before it
+	for ( let i = lines.length - 1; i > 0; i -- ) {
+
+		if ( ( lines[ i + 1 ]?.start ?? spoken ) - lines[ i ].start < 0.25 ) lines.splice( i - 1, 2, { text: lines[ i - 1 ].text + ' ' + lines[ i ].text, start: lines[ i - 1 ].start } );
+
+	}
+
 	return lines.map( ( line, i ) => ( { ...line, duration: ( lines[ i + 1 ]?.start ?? spoken ) - line.start } ) );
 
 }

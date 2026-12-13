@@ -7,8 +7,14 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import * as components from '../shared/components.js';
 import { Timeline } from '../shared/timeline.js';
 import { shots } from '../shots.js';
-import { C, rect, tag } from '../shared/draw.js';
+import { C, group, rect, tag } from '../shared/draw.js';
 import { loadScript, modes, out, parseArgs, root, timing } from './lib.js';
+
+// Keep the white seam visible over bright footage as well as dark scenes.
+const seam = ( x, id ) => group( id, [
+	rect( x - 7, 0, 14, 1080, { fill: C.ground, opacity: 0.65 } ),
+	rect( x - 4, 0, 8, 1080, { fill: '#fff' } ),
+] );
 
 const AGENDA = 2.5; // seconds an agenda card is shown
 
@@ -113,9 +119,9 @@ class Diagram {
 			// the right clip fills the frame, and the left one is in a box over it whose width is the position of the line
 			const n = this.wipes = ( this.wipes ?? 0 ) + 1, id = `${ this.id }-wipe${ n }`, divider = n === 1 ? 'divider' : `divider${ n }`;
 
-			this.media.push( `<div class="strip" style="z-index: 1; inset: 0">${ this.clipTag( names[ 1 ], at, duration, mediaStart, 2 * n - 1 ) }</div>` );
-			this.media.push( `<div id="${ id }" class="strip wipe" style="z-index: 2; left: 0; top: 0; height: 100%; width: ${ percent( wipe[ 0 ] ) }">${ this.clipTag( names[ 0 ], at, duration, mediaStart, 2 * n ) }</div>` );
-			this.add( rect( wipe[ 0 ] * 1920 - 2, 0, 4, 1080, { id: divider, fill: C.ink } ) );
+			this.media.push( `<div class="strip" style="z-index: 1; inset: 0">${ this.clipTag( names[ 1 ], at, duration, mediaStart, this.media.length + 1 ) }</div>` );
+			this.media.push( `<div id="${ id }" class="strip wipe" style="z-index: 2; left: 0; top: 0; height: 100%; width: ${ percent( wipe[ 0 ] ) }">${ this.clipTag( names[ 0 ], at, duration, mediaStart, this.media.length + 1 ) }</div>` );
+			this.add( seam( wipe[ 0 ] * 1920, divider ) );
 
 			base.fromTo( `#${ id }`, { width: percent( wipe[ 0 ] ) }, { width: percent( wipe[ 1 ] ), duration: duration - 1, ease: 'power1.inOut' }, this.start + at + 0.5 );
 			this.tl.fromTo( `#${ divider }`, { x: 0 }, { x: ( wipe[ 1 ] - wipe[ 0 ] ) * 1920, duration: duration - 1, ease: 'power1.inOut' }, at + 0.5 );
@@ -128,7 +134,7 @@ class Diagram {
 
 				this.media.push( `<div class="strip" style="z-index: ${ z }; inset: 0; clip-path: inset( 0 ${ percent( 1 - ( i + 1 ) / count ) } 0 ${ percent( i / count ) } )">${ this.clipTag( name, at, duration, mediaStart, z ) }</div>` );
 
-				if ( i > 0 ) this.add( rect( i / count * 1920 - 2, 0, 4, 1080, { fill: C.ink } ) );
+				if ( i > 0 ) this.add( seam( i / count * 1920 ) );
 
 			} );
 

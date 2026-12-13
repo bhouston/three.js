@@ -9,8 +9,8 @@ export default function ( d ) {
 	d.strips( [ 'alias-off', 'alias-on' ], { duration: taau, wipe: [ 0.7, 0.3 ] } );
 	d.strips( [ 'tokyo-bilinear', 'tokyo-taau' ], { at: taau, in: 4, wipe: [ 0.7, 0.3 ] } );
 
-	d.add( group( 'traa', [ tag( 96, 176, 'no anti-aliasing', { fill: C.warn } ), tag( 1824, 176, 'TRAANode', { anchor: 'end', fill: C.good } ) ] ) );
-	d.add( group( 'taau', [ tag( 96, 176, 'half resolution, bilinear', { fill: C.warn } ), tag( 1824, 176, 'half resolution, TAAU', { anchor: 'end', fill: C.good } ) ] ) );
+	d.add( group( 'traa', [ tag( 96, 176, 'no anti-aliasing', { fill: C.warn } ), tag( 1824, 176, 'TRAA', { anchor: 'end', fill: C.good } ) ] ) );
+	d.add( group( 'taau', [ tag( 96, 176, 'Bilinear · ½ scale', { fill: C.warn } ), tag( 1824, 176, 'TAAU · ½ scale', { anchor: 'end', fill: C.good } ) ] ) );
 
 	// what TRAA takes and does, left to right, as it is named
 	const steps = [

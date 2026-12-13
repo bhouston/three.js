@@ -2,6 +2,6 @@
 
 export default function ( d ) {
 
-	d.strips( [ 'spin-on', 'spin-velocity' ], { labels: [ 'the frame', 'velocity' ], wipe: [ 0.85, 0.15 ] } );
+	d.strips( [ 'spin-on', 'spin-velocity' ], { labels: [ 'Rendered frame', 'Motion vectors' ], wipe: [ 0.77, 0.23 ] } );
 
 }

@@ -67,5 +67,5 @@ export const shots = {
 	...variants( 'spin', spin, { on: { scene: 'traa', mode: 'traa', res: 270 }, velocity: { scene: 'traa', mode: 'velocity', res: 270 } } ),
 	...variants( 'tokyo', tokyo, { native: { scene: 'taau', mode: 'native', res: 540 }, bilinear: { scene: 'taau', mode: 'bilinear', res: 540 }, taau: { scene: 'taau', mode: 'taau', res: 540 } } ),
 	...variants( 'store', store, { plain: { scene: 'taau', mode: 'taau', res: 540 }, bias: { scene: 'taau', mode: 'taau', res: 540, bias: 'auto' } } ),
-	...variants( 'follow', follow, { plain: { scene: 'follow', mode: 'traa', res: 270 }, fixed: { scene: 'follow', mode: 'traa', res: 270, depth: 'motion' } } ),
+	...variants( 'follow', follow, { plain: { scene: 'follow', wheels: 'covers', mode: 'traa', res: 270 }, fixed: { scene: 'follow', wheels: 'covers', mode: 'traa', res: 270, depth: 'motion' } } ),
 };

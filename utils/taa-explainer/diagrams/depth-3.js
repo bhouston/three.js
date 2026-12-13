@@ -4,7 +4,7 @@ import { C, tag } from '../shared/draw.js';
 
 export default function ( d ) {
 
-	d.strips( [ 'follow-plain', 'follow-fixed' ], { wipe: [ 0.85, 0.15 ] } );
-	d.add( tag( 96, 176, 'old check: history dropped', { fill: C.warn } ), tag( 1824, 176, 'own depth remembered: history kept', { anchor: 'end', fill: C.good } ) );
+	d.strips( [ 'follow-plain', 'follow-fixed' ], { wipe: [ 0.74, 0.26 ] } );
+	d.add( tag( 96, 176, 'Camera motion only', { fill: C.warn } ), tag( 1824, 176, 'With object motion', { anchor: 'end', fill: C.good } ) );
 
 }

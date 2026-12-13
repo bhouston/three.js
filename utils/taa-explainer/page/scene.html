@@ -387,6 +387,32 @@
 				car.add( shadow );
 				const wheels = [ 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr' ].map( name => car.getObjectByName( name ) );
 
+				if ( query.get( 'wheels' ) === 'covers' ) {
+
+					// The spokes turn nearly a third of a revolution per frame. Use smooth
+					// covers so their strobing does not obscure the depth comparison.
+					const profile = [
+						[ 0.282, - 0.012 ], [ 0.278, 0.002 ], [ 0.268, 0.009 ], [ 0.259, 0.007 ],
+						[ 0.244, 0.004 ], [ 0.18, 0.007 ], [ 0.09, 0.012 ], [ 0.055, 0.014 ],
+						[ 0.046, 0.017 ], [ 0.038, 0.022 ], [ 0, 0.022 ]
+					];
+					const disk = new THREE.LatheGeometry( profile.map( ( [ r, y ] ) => new THREE.Vector2( r, y ) ), 96 );
+
+					for ( const wheel of wheels ) {
+
+						const rim = car.getObjectByName( wheel.name.replace( 'wheel_', 'rim_' ) );
+						const sign = Math.sign( rim.position.x );
+						const cover = new THREE.Mesh( disk, details );
+						cover.rotation.z = - sign * Math.PI / 2;
+						cover.position.copy( wheel.position );
+						cover.position.x += rim.position.x + sign * 0.017;
+						// The cover is rotationally symmetric. Only the car motion affects its appearance.
+						car.add( cover );
+
+					}
+
+				}
+
 				const follower = new THREE.Group();
 				follower.add( car );
 				scene.add( follower );

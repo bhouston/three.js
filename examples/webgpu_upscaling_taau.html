@@ -52,6 +52,7 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
+				jitterSequence: 'FSR 2',
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -151,9 +152,14 @@
 
 				const gui = renderer.inspector.createParameters( 'Settings' );
 				gui.add( params, 'upscaleMethod', [ 'Bilinear', 'TAAU' ] ).onChange( updatePipeline );
-				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
+				gui.add( params, 'resolutionScale', { '1': 1, '3/4': 0.75, '1/2': 0.5, '1/3': 1 / 3, '1/4': 0.25 } ).onChange( ( value ) => {
 
 					scenePass.setResolutionScale( value );
+
+				} );
+				gui.add( params, 'jitterSequence', [ 'FSR 2', 'Fixed 32' ] ).onChange( ( value ) => {
+
+					taauNode.jitterPhaseCount = value === 'FSR 2' ? null : 32;
 
 				} );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );

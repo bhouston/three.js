@@ -1,7 +1,7 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
 import { exp, float, Fn, max, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, struct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp } from 'three/tsl';
 import { clipAABB, flickerReduction, sampleCurrentDepth } from '../utils/TAAUtils.js';
-import { haltonSequence } from '../../math/Halton.js';
+import { halton } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -136,6 +136,14 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * The length of the jitter sequence. When `null`, it follows FSR 2: `floor( 8 * ( outputWidth / inputWidth )² )`.
+		 *
+		 * @type {?number}
+		 * @default null
+		 */
+		this.jitterPhaseCount = null;
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -143,6 +151,15 @@ class TAAUNode extends Node {
 		 * @default 0
 		 */
 		this._jitterIndex = 0;
+
+		/**
+		 * The length of the current jitter sequence.
+		 *
+		 * @private
+		 * @type {number}
+		 * @default 32
+		 */
+		this._jitterPhaseCount = 32;
 
 		/**
 		 * A uniform node holding the current jitter offset in input-pixel
@@ -268,9 +285,7 @@ class TAAUNode extends Node {
 
 	/**
 	 * Applies the TAAU's current jitter to the projection matrix of the
-	 * scene's camera. The jitter is shrunk to one *output* pixel (rather than one
-	 * input pixel) so that the halton sequence gradually fills the output
-	 * sub-pixel grid over multiple frames.
+	 * scene's camera. The jitter spans one input pixel, as in FSR 2.
 	 *
 	 * @param {number} inputWidth - The width of the input buffers the camera renders into.
 	 * @param {number} inputHeight - The height of the input buffers the camera renders into.
@@ -284,13 +299,8 @@ class TAAUNode extends Node {
 
 		velocity.setProjectionMatrix( this._originalProjectionMatrix );
 
-		// The jitter range must span one output pixel (not one input pixel),
-		// so we shrink the input-pixel-unit offset by the ratio of input to
-		// output resolution.
-
-		const haltonOffset = _haltonOffsets[ this._jitterIndex ];
-		const jitterX = ( haltonOffset[ 0 ] - 0.5 );
-		const jitterY = ( haltonOffset[ 1 ] - 0.5 );
+		const jitterX = halton( this._jitterIndex + 1, 2 ) - 0.5;
+		const jitterY = halton( this._jitterIndex + 1, 3 ) - 0.5;
 
 		this._jitterOffset.value.set( jitterX, jitterY );
 
@@ -323,7 +333,7 @@ class TAAUNode extends Node {
 		// update jitter index
 
 		this._jitterIndex ++;
-		this._jitterIndex = this._jitterIndex % _haltonOffsets.length;
+		this._jitterIndex = this._jitterIndex % this._jitterPhaseCount;
 
 	}
 
@@ -343,6 +353,8 @@ class TAAUNode extends Node {
 		const drawingBufferSize = renderer.getDrawingBufferSize( _size );
 		const outputWidth = drawingBufferSize.width;
 		const outputHeight = drawingBufferSize.height;
+
+		this._jitterPhaseCount = this.jitterPhaseCount ?? Math.floor( 8 * ( outputWidth / this.beautyNode.value.width ) ** 2 );
 
 		//
 
@@ -600,8 +612,6 @@ class TAAUNode extends Node {
 }
 
 export default TAAUNode;
-
-const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
 
 /**
  * TSL function for creating a TAAU node for Temporal Anti-Aliasing Upscaling.

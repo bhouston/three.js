@@ -66,7 +66,7 @@ export default function ( d ) {
 
 	d.add( group( 'again', [
 		column( 'a', xa, linear, C.warn ), title( 'a-title', xa, 'bilinear', C.warn ), note( 'a-note', xa, 'softer every frame', C.warn ),
-		column( 'b', xb, catmullRom, C.good ), title( 'b-title', xb, 'Catmull-Rom bicubic', C.good ), note( 'b-note', xb, 'retains more contrast', C.good ),
+		column( 'b', xb, catmullRom, C.good ), title( 'b-title', xb, 'Catmull-Rom bicubic', C.good ), note( 'b-note', xb, 'keeps more contrast', C.good ),
 		group( 'counts', COUNTS.map( ( count, n ) => text( SAFE.cx, top + n * pitch + 80, count === 0 ? 'a sharp edge' : `${ count } fetches`, { size: 26, fill: C.dim, anchor: 'middle', cls: 'count' } ) ) ),
 	] ) );
 
@@ -81,7 +81,7 @@ export default function ( d ) {
 
 	tl.hide( '#fetch', again - 0.35 ).show( '#again', again );
 	tl.show( '#a-title', again ).show( '#a .row', again, { stagger: 0.45 } ).show( '#counts .count', again, { stagger: 0.45 } );
-	tl.show( '#b .row', d.cue( 'A sharper filter' ), { stagger: 0.3 } ).show( '#b-title', d.cue( 'a Catmull-Rom' ) );
-	tl.show( '#a-note, #b-note', d.cue( 'TAA can look soft' ) );
+	tl.show( '#b .row', d.cue( 'a sharper filter' ), { stagger: 0.3 } ).show( '#b-title', d.cue( 'usually a Catmull-Rom' ) );
+	tl.show( '#a-note, #b-note', d.cue( 'careless TAA' ) );
 
 }

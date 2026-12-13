@@ -65,7 +65,7 @@ const variants = ( name, shot, queries ) => Object.fromEntries( Object.entries( 
 export const shots = {
 	...variants( 'alias', alias, { off: { scene: 'traa', mode: 'off', res: 270 }, on: { scene: 'traa', mode: 'traa', res: 270 }, msaa: { scene: 'traa', mode: 'msaa', res: 270 }, fxaa: { scene: 'traa', mode: 'fxaa', res: 270 }, velocity: { scene: 'traa', mode: 'velocity', res: 270 }, taau: { scene: 'traa', mode: 'taau', res: 540 } } ),
 	...variants( 'spin', spin, { on: { scene: 'traa', mode: 'traa', res: 270 }, velocity: { scene: 'traa', mode: 'velocity', res: 270 } } ),
-	...variants( 'tokyo', tokyo, { native: { scene: 'taau', mode: 'native', res: 540 }, bilinear: { scene: 'taau', mode: 'bilinear', res: 540 }, taau: { scene: 'taau', mode: 'taau', res: 540 } } ),
+	...variants( 'tokyo', tokyo, { native: { scene: 'taau', mode: 'native', res: 540 }, bilinear: { scene: 'taau', mode: 'bilinear', res: 540 }, taau: { scene: 'taau', mode: 'taau', res: 540, bias: 'auto' } } ),
 	...variants( 'store', store, { plain: { scene: 'taau', mode: 'taau', res: 540 }, bias: { scene: 'taau', mode: 'taau', res: 540, bias: 'auto' } } ),
 	...variants( 'follow', follow, { plain: { scene: 'follow', wheels: 'covers', mode: 'traa', res: 270 }, fixed: { scene: 'follow', wheels: 'covers', mode: 'traa', res: 270, depth: 'motion' } } ),
 };

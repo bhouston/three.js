@@ -33,19 +33,19 @@ export default function ( d ) {
 		accum.map( ( _, k ) => rect( bx + k * bw, by, bw - 6, 64, { stroke: C.faint, sw: 2, rx: 4 } ) ),
 		accum.map( ( _, k ) => rect( bx + k * bw, by, bw - 6, 64, { id: `got-${ k }`, fill: C.sun, rx: 4 } ) ),
 	] ) );
-	d.add( text( bx, by + 130, 'still camera, still scene', { id: 'clean', size: 34, weight: 700, fill: C.good } ) );
+	d.add( text( bx, by + 130, 'nothing moves: it gets cleaner', { id: 'clean', size: 34, weight: 700, fill: C.good } ) );
 	d.add( group( 'moves', [
-		text( bx, 690, 'the camera moves', { size: 52, weight: 900, fill: C.warn } ),
+		text( bx, 690, 'Things move', { size: 52, weight: 900, fill: C.warn } ),
 		text( bx, 744, 'and the exposure smears', { size: 34, weight: 700, fill: C.warn } ),
 	] ) );
 
 	// the timeline: sixteen frames while it is still, then the motion in what is left of the segment
 
-	const from = d.cue( 'a long exposure gathers' ), to = d.cue( 'Now watch', - 0.4 );
+	const from = d.cue( 'a long exposure gathers' ), to = d.cue( 'Which brings us', - 0.4 );
 
 	tl.show( '#head', 0.3, { x: - 24 } );
 	tl.show( '#bar', d.cue( 'As long as' ) );
-	tl.show( '#shape', d.cue( 'the camera moves', - 0.3 ), { duration: 0.2 } );
+	tl.show( '#shape', d.cue( 'Things move', - 0.3 ), { duration: 0.2 } );
 
 	for ( let k = 1; k < count; k ++ ) {
 
@@ -57,7 +57,7 @@ export default function ( d ) {
 
 	tl.show( '#clean', d.cue( 'gets cleaner' ), { x: - 24 } );
 
-	const go = d.cue( 'the camera moves' ), step = Math.min( 0.14, ( d.duration - 0.25 - go ) / MOVES );
+	const go = d.cue( 'Things move' ), step = Math.min( 0.14, ( d.duration - 0.25 - go ) / MOVES );
 
 	tl.show( '#moves', go, { x: - 24, duration: 0.3 } );
 	tl.to( '#clean, #bar', { opacity: 0.25, duration: 0.3 }, go );

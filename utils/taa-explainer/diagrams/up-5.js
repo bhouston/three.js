@@ -1,4 +1,4 @@
-// A 1440p render under a 4K image, to scale: compare the two pixel counts without assuming a specific game setting.
+// A 1440p render under a 4K image, to scale: fewer than half the pixels are shaded each frame, and the rest come from history.
 
 import fs from 'fs';
 import path from 'path';
@@ -17,7 +17,7 @@ export default function ( d ) {
 	const pixels = ( [ w, h ] ) => w * h, millions = ( size ) => ( pixels( size ) / 1e6 ).toFixed( 1 ), share = pixels( RENDER ) / pixels( SHOWN );
 	const [ rw, rh ] = RENDER.map( ( v ) => v * SCALE ), [ sw, sh ] = SHOWN.map( ( v ) => v * SCALE ), top = 270, bottom = top + sh;
 
-	d.add( head( 'How many pixels do we shade?' ) );
+	d.add( head( 'In the biggest games' ) );
 
 	// the two frames, to scale, from one corner
 
@@ -40,12 +40,12 @@ export default function ( d ) {
 
 	d.add( group( 'source', [
 		text( side, top + 44, 'Grand Theft Auto 6', { size: 40, weight: 900 } ),
-		text( side, top + 92, 'Example resolutions', { size: 34, weight: 700, fill: C.dim } ),
+		text( side, top + 92, 'PS5 Pro · PSSR', { size: 34, weight: 700, fill: C.dim } ),
 		text( side, top + 140, 'image: Rockstar Games', { size: 24, fill: C.dim } ),
 	] ) );
 
 	d.add( text( side, top + 290, `${ Math.round( share * 100 ) }%`, { id: 'share', size: 120, weight: 900, mono: true, fill: C.sun } ) );
-	d.add( text( side, top + 344, 'as many input pixels', { id: 'share-note', size: 30, fill: C.dim } ) );
+	d.add( text( side, top + 344, 'of the pixels, each frame', { id: 'share-note', size: 30, fill: C.dim } ) );
 
 	// the pixels of the shown image as one bar: the shaded ones, and the rest
 
@@ -57,11 +57,11 @@ export default function ( d ) {
 	] ) );
 	d.add( group( 'shaded', [
 		rect( SAFE.x, y, split, h, { id: 'shaded-bar', fill: C.sun, rx: 10 } ),
-		text( SAFE.x + 24, y + 43, `input · ${ millions( RENDER ) } million`, { id: 'shaded-note', size: 30, weight: 700, fill: C.ground } ),
+		text( SAFE.x + 24, y + 43, `shaded · ${ millions( RENDER ) } million`, { id: 'shaded-note', size: 30, weight: 700, fill: C.ground } ),
 	] ) );
 	d.add( group( 'rest', [
 		rect( SAFE.x + split + 8, y, SAFE.w - split - 8, h, { fill: C.bounce, rx: 10 } ),
-		text( SAFE.x + split + 32, y + 43, 'difference in pixel count', { size: 30, weight: 700, fill: C.ground } ),
+		text( SAFE.x + split + 32, y + 43, 'the rest come from history', { size: 30, weight: 700, fill: C.ground } ),
 	] ) );
 
 	// the timeline
@@ -76,6 +76,6 @@ export default function ( d ) {
 	tl.show( '#bar', fewer - 0.4 ).show( '#shaded', fewer );
 	tl.fromTo( '#shaded-bar', { attr: { width: 0 } }, { attr: { width: split }, duration: 0.8, ease: 'power2.out' }, fewer );
 	tl.show( '#shaded-note', fewer + 0.5 ).show( '#share, #share-note', fewer + 0.3, { y: 12 } );
-	tl.show( '#rest', d.cue( 'Every output pixel' ), { x: 24 } );
+	tl.show( '#rest', d.cue( 'The rest come from history' ), { x: 24 } );
 
 }

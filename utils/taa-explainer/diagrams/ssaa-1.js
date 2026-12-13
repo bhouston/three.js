@@ -45,10 +45,10 @@ export default function ( d ) {
 	tl.show( '#count', d.cue( 'With sixteen samples' ) );
 	tl.show( '#average, #half-note', d.cue( 'comes out half shaded' ) ).hide( '#all-note', d.cue( 'comes out half shaded' ), { duration: 0.2 } );
 
-	const compare = d.cue( 'Compare the same' );
+	const gold = d.cue( 'It is still' );
 
-	tl.hide( '#zoom', compare - 0.3 );
-	tl.show( '#versus', compare, { duration: 0.3 } );
-	tl.show( '#a-image .px, #b-image .px', compare + 0.1, { stagger: 0.003, duration: 0.2 } );
+	tl.hide( '#zoom', gold - 0.3 );
+	tl.show( '#versus', gold, { duration: 0.3 } );
+	tl.show( '#a-image .px, #b-image .px', gold + 0.1, { stagger: 0.003, duration: 0.2 } );
 
 }

@@ -63,7 +63,7 @@ export default function ( d ) {
 
 	// the timeline: the shadow sweeps until the fix is named
 
-	const named = d.cue( 'To catch that' ), each = named / ( FRAMES + 1 );
+	const named = d.cue( 'So the real workhorse' ), each = named / ( FRAMES + 1 );
 
 	tl.set( '#wall .im', { opacity: 0 }, 0 ).set( '#im0', { opacity: 1 }, 0 );
 
@@ -71,7 +71,7 @@ export default function ( d ) {
 
 	tl.show( '#depth', d.cue( 'depth tests miss' ) );
 	names.forEach( ( name, i ) => tl.show( `#miss${ i }`, d.cue( [ 'lighting changes', 'moving shadows', 'reflections', 'particles' ][ i ] ), { x: - 16 } ) );
-	tl.show( '#true', d.cue( 'moving shadows' ) ).show( '#ghost', d.cue( 'change the colour' ) );
+	tl.show( '#true', d.cue( 'moving shadows' ) ).show( '#ghost', d.cue( 'Anything that changes colour' ) );
 
 	tl.hide( '#head, #list, #true, #ghost', named - 0.3 ).to( '#wall, #depth', { opacity: 0.3, duration: 0.4 }, named );
 	tl.show( '#name', d.cue( 'neighbourhood clamping' ), { x: - 24 } );

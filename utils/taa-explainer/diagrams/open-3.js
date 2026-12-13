@@ -26,8 +26,8 @@ export default function ( d ) {
 	] ) ) );
 
 	tl.show( '#last', 0.3, { x: - 24 } );
-	tl.show( '#now', d.cue( 'the last frame' ), { x: - 24 } );
-	tl.show( '#reuse, #word', d.cue( 'this one missed' ) );
+	tl.show( '#now', d.cue( 'Don\'t throw away' ), { x: - 24 } );
+	tl.show( '#reuse, #word', d.cue( 'Reuse it' ) );
 	tl.show( '#axis', d.cue( 'let\'s start' ) );
 	tl.show( eras.map( ( _, i ) => `#era${ i }` ).join( ', ' ), d.cue( 'thirty years' ), { y: 16, stagger: 0.25 } );
 

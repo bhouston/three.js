@@ -29,7 +29,6 @@ export default function ( d ) {
 	] ) );
 	d.add( line( hx, hy, p.X( s.centre[ 0 ] ), p.Y( s.centre[ 1 ] ), { id: 'pull2', stroke: C.bounce, sw: 3, dash: '4 10' } ) );
 	d.add( line( hx, hy, mx, my, { id: 'alternative', stroke: C.good, sw: 4, dash: '10 8' } ) );
-	d.add( text( 1590, 715, 'γ = 1', { id: 'gamma', size: 38, weight: 700, fill: C.good } ) );
 	d.add( text( p.X( s.box.max[ 0 ] ) - 24, p.Y( s.box.max[ 1 ] ) - 20, 'bright neighbour', { id: 'odd', size: 28, weight: 700, anchor: 'end' } ) );
 
 	// the timeline: it starts where clamp-2 ended, the history on the box of the minimum and maximum
@@ -38,7 +37,7 @@ export default function ( d ) {
 
 	const named = d.cue( 'variance clipping' );
 
-	tl.show( '#credit', named );
+	tl.show( '#credit', d.cue( 'Marco Salvi' ) );
 	tl.hide( '#head', named - 0.3 ).show( '#name', named, { x: - 24 } );
 
 	// the old box steps back
@@ -50,17 +49,16 @@ export default function ( d ) {
 	tl.show( '#mean', d.cue( 'the mean of the neighbours' ), { scale: 0.4 } );
 	tl.show( '#variance', d.cue( 'plus or minus' ) );
 
-	tl.show( '#gamma', d.cue( 'gamma equal' ) );
-	tl.show( '#odd', d.cue( 'The bright pixel' ) ).pulse( '#far', d.cue( 'The bright pixel' ), { amount: 1.6 } );
+	tl.show( '#odd', d.cue( 'one bright neighbour' ) ).pulse( '#far', d.cue( 'one bright neighbour' ), { amount: 1.6 } );
 
-	const corner = d.cue( 'Clamping would' ), clip = d.cue( 'draw a line' ), stop = d.cue( 'Stop where' );
+	const corner = d.cue( 'instead of clamping' ), clip = d.cue( 'Draw a line' ), stop = d.cue( 'stop where' );
 
 	tl.hide( '#pull', corner ).to( '#ring', { ...move.corner, duration: 0.8 }, corner );
 	tl.to( '#ring', { x: 0, y: 0, duration: 0.6 }, clip - 0.7 ).show( '#pull2', clip );
 	tl.to( '#ring', { ...move.variance, duration: 0.9, ease: 'power2.inOut' }, stop );
 	tl.set( '#kept-s rect', { fill: css( s.variance ) }, stop ).show( '#kept', stop + 0.5 );
 
-	const blend = d.cue( 'Blend that colour' );
+	const blend = d.cue( 'it cuts more ghosting' );
 
 	tl.set( '#out-s rect', { fill: css( s.blended.variance ) }, blend ).show( '#out', blend ).set( '#pixel', { fill: css( s.blended.variance ) }, blend + 0.3 );
 	tl.show( '#alternative', d.cue( 'aim at the mean' ) );

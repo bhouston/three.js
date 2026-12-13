@@ -25,7 +25,7 @@ export default function ( d ) {
 
 	tl.show( '#viewport', d.cue( 'eight hundred' ) );
 	tl.show( '#display', d.cue( 'device pixel ratio' ) );
-	tl.show( '#scene', d.cue( 'effective resolution' ) );
-	tl.show( '#ui', d.cue( 'text and controls' ), { y: 12 } );
+	tl.show( '#scene', d.cue( 'Render the scene' ) );
+	tl.show( '#ui', d.cue( 'the text and the controls' ), { y: 12 } );
 
 }

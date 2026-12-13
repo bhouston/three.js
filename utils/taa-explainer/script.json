@@ -203,7 +203,7 @@
 		},
 		{
 			"id": "clamp-5",
-			"text": "One case breaks this badly: a wire thinner than a pixel. On one frame, the jitter puts a sample on it. On the next, it slips between all nine samples, so the neighbourhood says it is not there, and clamping throws away the wire that the history remembered. So some upscalers add locks. AMD's FSR 2 has them, and so does TAAU in three.js. There, a pixel that stands out sharply from its neighbours, the way a thin wire does, is locked, and its history skips the clamp. The lock fades over the next few frames, and it is dropped at once where the surface is newly uncovered."
+			"text": "One case breaks this badly: a wire thinner than a pixel. On one frame, the jitter puts a sample on it. On the next, it slips between all nine samples, so the neighbourhood says it is not there, and clamping throws away the wire that the history remembered. AMD's FSR 2 handles this with locks. It looks for thin features, like wires and chain-link fences, in the brightness of each three by three neighbourhood, and locks those pixels. The history of a locked pixel is not clamped. A lock lasts about one pass through the jitter sequence, so every sample position gets a chance to find the feature again. And it is released early if the shading there changes, because then the history really is stale."
 		},
 		{
 			"id": "still-1",
@@ -212,7 +212,20 @@
 		},
 		{
 			"id": "still-2",
-			"text": "Many do. When motion is near zero, they keep a count of how many frames each pixel's history has survived, and as it grows, they blend in less of each new frame. Taken to the limit, the weight becomes one over the number of frames, which is an exact running average. Unreal's Temporal Super Resolution keeps such a count for every pixel, up to a set limit. Blender's EEVEE viewport, while nothing changes, keeps adding jittered samples until it reaches the count you choose. After sixty four still frames, each of sixty four Halton samples has equal weight, and you have true sixty four times supersampling. It is the accumulation buffer from 1990, running one sample per frame. The moment the camera moves, the count starts over wherever the history no longer fits, and it snaps back to the fast, responsive blend."
+			"text": "Unreal's Temporal Super Resolution does. When motion is near zero, it counts how many samples each output pixel's history holds, and as that count grows, it blends in less of each new frame. Taken to the limit, the weight becomes one over the number of samples, which is an exact running average. But the count has a ceiling, the history sample count, so the new frame never weighs less than one over it. A higher ceiling gives a steadier image, but a ghost takes longer to fade. Where the history is rejected, the count drops low, and the detail builds up again. And the moment the camera moves, the history is held to a lower count, trading some stability for sharpness."
+		},
+		{
+			"id": "trans-1",
+			"section": "Glass, smoke and sparks",
+			"text": "Some things do not fit this model at all. A pane of glass shows one surface in front and another behind it, each moving its own way, but a pixel has only one motion vector. Smoke and sparks have no solid surface, and they change from frame to frame. Reproject them, and they smear into ghosts. Engines take one of two ways."
+		},
+		{
+			"id": "trans-2",
+			"text": "The first is to mark where they are drawn, and have TAA trust the history less there. AMD's FSR 2 asks for a reactive mask, and its manual calls it especially important for alpha-blended objects, such as particles. Unreal has a responsive anti-aliasing option on translucent materials, meant for small moving particles like sparks. Inside the mask, the new frame counts for more, so the effect keeps up, at the cost of some aliasing there."
+		},
+		{
+			"id": "trans-3",
+			"text": "The second is to draw them after TAA, on top of the finished frame. Unity's high definition render pipeline allows this with its after post-process pass. They get no anti-aliasing at all, but soft smoke and glowing sparks have few hard edges to alias."
 		},
 		{
 			"id": "up-1",
@@ -254,10 +267,6 @@
 			"text": "And it opened the door to stochastic rendering. An engine can now trace a single noisy ray per pixel for reflections, global illumination or soft shadows, pick a different random sample every frame, and let the history average the noise away over time. If the world barely changes between frames, spread the expensive work across them."
 		},
 		{
-			"id": "why-3",
-			"text": "Some things do not fit this model. A pane of glass shows one surface in front and another behind it, each moving its own way, but a pixel has only one motion vector. Smoke and sparks change from frame to frame. Reproject them, and they ghost. Engines handle them in one of two ways. One is to mark where they are, and have TAA trust the history less there. AMD's FSR 2 asks for a reactive mask, and Unreal has a responsive anti-aliasing option on translucent materials. The other is to draw them after TAA, on top of the finished frame, as Unity's high definition render pipeline allows. They miss out on the anti-aliasing, but smoke and glowing sparks have few hard edges to alias."
-		},
-		{
 			"id": "three-1",
 			"section": "In three.js",
 			"text": "Three.js has both. TRAA is a node you add to the render pipeline. It takes the colour, the depth and the velocity of the scene, jitters the camera along a Halton sequence, and rejects stale history with depth tests and variance clipping. And TAAU does the same from a lower resolution render.",
@@ -265,11 +274,11 @@
 		},
 		{
 			"id": "mobile",
-			"text": "This matters most on a phone. Say the browser gives the page eight hundred by four hundred and fifty CSS pixels. At a device pixel ratio of two, the screen behind them is sixteen hundred by nine hundred. That is four times the pixels to shade. So don't shade them all. Render the scene at one sample per CSS pixel, and let TAAU fill in the full resolution of the display. Then draw the text and the controls on top, at the display's resolution, so they stay sharp."
+			"text": "This matters most on a phone. Say the browser gives the page eight hundred by four hundred and fifty CSS pixels. At a device pixel ratio of two, the screen behind them is sixteen hundred by nine hundred. That is four times the pixels to shade. So don't shade them all. Render the scene at three quarters of the display's resolution in each direction, about half the pixels, and let TAAU fill in the rest. That is a great balance between quality and cost, especially on a phone, where shading every pixel runs it hot until it throttles. Then draw the text and the controls on top, at the display's resolution, so they stay sharp."
 		},
 		{
 			"id": "end-1",
-			"text": "So here is my recommendation. If you are building with three.js, use TAAU. Render fewer pixels, let the history fill in the rest, and you get the best image quality and the best frame rate at the same time. Thanks for watching.",
+			"text": "So here is my recommendation. If you are building with three.js, use TAAU. Render at about three quarters of the resolution, let the history fill in the rest, and you get a great balance between image quality and cost. Thanks for watching.",
 			"pad": 4
 		}
 	]

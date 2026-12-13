@@ -21,7 +21,7 @@ export default function ( d ) {
 
 	d.add( row( 'viewport', 350, 'Viewport in CSS pixels', '800 × 450', C.ink ) );
 	d.add( row( 'display', 530, 'Display at 2× density', '1600 × 900', C.sun ) );
-	d.add( row( 'scene', 710, 'Scene before TAAU', '800 × 450', C.good ) );
+	d.add( row( 'scene', 710, 'Scene at 75%, before TAAU', '1200 × 675', C.good ) );
 
 	tl.show( '#viewport', d.cue( 'eight hundred' ) );
 	tl.show( '#display', d.cue( 'device pixel ratio' ) );

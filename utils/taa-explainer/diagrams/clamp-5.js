@@ -1,5 +1,6 @@
 // Locks: a wire thinner than a pixel slips between all nine samples, so clamping would erase the wire the history remembers.
-// A locked pixel keeps its history, and the lock fades over a few frames.
+// FSR 2's locks: a thin feature found in the 3 × 3 brightness locks the pixel, whose history is then not clamped, for about one pass
+// through the jitter sequence, or until the shading changes.
 
 import { C, arrow, circle, group, line, rect, tag, text } from '../shared/draw.js';
 import { head } from './_ghost.js';
@@ -31,14 +32,14 @@ export default function ( d ) {
 	d.add( group( 'clamped', [ arrow( x0 + sw + 20, y0 + sw / 2, x1 - 20, y0 + sw / 2, { sw: 5, head: 18 } ), swatch( undefined, x1, y0, DARK, 'clamped: erased', C.warn ) ] ) );
 	d.add( group( 'locked', [ arrow( x0 + sw / 2, y0 + sw + 70, x1 - 20, y1 + sw / 2, { sw: 5, head: 18, stroke: C.good } ), swatch( undefined, x1, y1, C.sun, 'locked: kept', C.good ) ] ) );
 
-	// the lock halves every frame
-	const bx = 1440, base = y1 + sw, bars = [ 1, 0.5, 0.25, 0.125, 0.0625 ];
+	// the lock runs down over one pass through the jitter sequence
+	const bx = 1440, base = y1 + sw, bars = [ 1, 0.8, 0.6, 0.4, 0.2 ];
 	d.add( group( 'fade', [
 		bars.map( ( v, k ) => rect( bx + k * 72, base - 180 * v, 48, 180 * v, { fill: C.good, rx: 6 } ) ),
-		text( bx, base + 44, 'the lock fades', { size: 28, weight: 700, fill: C.good } ),
+		text( bx, base + 44, 'one jitter cycle', { size: 28, weight: 700, fill: C.good } ),
 	] ) );
 
-	d.add( tag( 1824, 176, 'AMD FSR 2 · three.js TAAU', { id: 'cite', anchor: 'end' } ) );
+	d.add( tag( 1824, 176, 'AMD FidelityFX Super Resolution 2', { id: 'cite', anchor: 'end' } ) );
 
 	const sampled = d.cue( 'puts a sample on it' ), missed = d.cue( 'slips between' );
 
@@ -47,7 +48,7 @@ export default function ( d ) {
 	tl.hide( '#on, #said-on', missed - 0.2, { duration: 0.2 } ).set( '#hit', { opacity: 0 }, missed ).show( '#off, #said-off', missed );
 	tl.show( '#history', d.cue( 'clamping throws away' ) ).show( '#clamped', d.cue( 'clamping throws away', 0.8 ) );
 	tl.show( '#cite', d.cue( 'AMD' ) );
-	tl.show( '#locked', d.cue( 'is locked' ) );
-	tl.show( '#fade', d.cue( 'The lock fades' ) );
+	tl.show( '#locked', d.cue( 'The history of a locked' ) );
+	tl.show( '#fade', d.cue( 'A lock lasts' ) );
 
 }

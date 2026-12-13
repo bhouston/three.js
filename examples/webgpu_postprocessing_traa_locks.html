@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - postprocessing traa locks</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - postprocessing traa locks">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_postprocessing_traa_locks.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_postprocessing_traa_locks.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>TRAA Locks</span>
+			</div>
+
+			<small>Pixel locks keep thin, sub-pixel wires from flickering under temporal anti-aliasing.</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { mrt, output, pass, velocity } from 'three/tsl';
+			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+
+			const params = {
+				method: 'TRAA',
+				useLocks: true,
+				cameraMotion: true
+			};
+
+			let camera, scene, renderer, renderPipeline, scenePass, traaNode, taauNode, timer;
+
+			init();
+
+			function init() {
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 100 );
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x18222c );
+
+				timer = new THREE.Timer();
+				timer.connect( document );
+
+				// welded wire fence receding into the distance
+
+				const wireMaterial = new THREE.MeshBasicMaterial( { color: 0xd8dce0 } );
+				const spacing = 0.15, length = 30, height = 3, thickness = 0.005;
+
+				const horizontal = new THREE.BoxGeometry( length, thickness, thickness );
+				const vertical = new THREE.BoxGeometry( thickness, height, thickness );
+
+				const rows = Math.floor( height / spacing ) + 1;
+				const columns = Math.floor( length / spacing ) + 1;
+
+				const fence = new THREE.InstancedMesh( horizontal, wireMaterial, rows );
+				const posts = new THREE.InstancedMesh( vertical, wireMaterial, columns );
+				const matrix = new THREE.Matrix4();
+
+				for ( let i = 0; i < rows; i ++ ) fence.setMatrixAt( i, matrix.makeTranslation( 0, i * spacing, 0 ) );
+				for ( let i = 0; i < columns; i ++ ) posts.setMatrixAt( i, matrix.makeTranslation( i * spacing - length / 2, height / 2, 0 ) );
+
+				const group = new THREE.Group();
+				group.position.set( 0, 0, - 9 );
+				group.rotation.y = 0.35;
+				group.add( fence, posts );
+				scene.add( group );
+
+				// power lines
+
+				const cable = new THREE.BoxGeometry( 60, 0.02, 0.02 );
+
+				for ( let i = 0; i < 3; i ++ ) {
+
+					const line = new THREE.Mesh( cable, wireMaterial );
+					line.position.set( 0, 4 + i * 0.4, - 25 - i * 5 );
+					line.rotation.z = 0.05;
+					scene.add( line );
+
+				}
+
+				// renderer
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.setAnimationLoop( animate );
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				// render pipeline
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+				scenePass = pass( scene, camera );
+				scenePass.setMRT( mrt( {
+					output: output,
+					velocity: velocity
+				} ) );
+
+				const scenePassColor = scenePass.getTextureNode( 'output' );
+				const scenePassDepth = scenePass.getTextureNode( 'depth' );
+				const scenePassVelocity = scenePass.getTextureNode( 'velocity' );
+
+				traaNode = traa( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+				taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+
+				// gui
+
+				const gui = renderer.inspector.createParameters( 'Settings' );
+				gui.add( params, 'method', [ 'TRAA', 'TAAU' ] ).onChange( updatePipeline );
+				gui.add( params, 'useLocks' ).name( 'pixel locks' ).onChange( updatePipeline );
+				gui.add( params, 'cameraMotion' ).name( 'camera motion' );
+
+				updatePipeline();
+
+				//
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function updatePipeline() {
+
+				const node = params.method === 'TRAA' ? traaNode : taauNode;
+				node.useLocks = params.useLocks;
+
+				scenePass.setResolutionScale( params.method === 'TRAA' ? 1 : 0.5 );
+
+				renderPipeline.outputNode = node;
+				renderPipeline.needsUpdate = true;
+
+			}
+
+			function onWindowResize() {
+
+				const width = window.innerWidth;
+				const height = window.innerHeight;
+
+				camera.aspect = width / height;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( width, height );
+
+			}
+
+			function animate() {
+
+				timer.update();
+
+				if ( params.cameraMotion ) {
+
+					const time = timer.getElapsed() * 0.2;
+					camera.position.set( Math.sin( time ) * 0.5, 1.6, 4 );
+
+				} else {
+
+					camera.position.set( 0, 1.6, 4 );
+
+				}
+
+				camera.lookAt( 0, 2, - 10 );
+
+				renderPipeline.render();
+
+			}
+
+		</script>
+	</body>
+</html>

@@ -1,6 +1,6 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp } from 'three/tsl';
-import { clipAABB, flickerReduction, sampleCurrentDepth } from '../utils/TAAUtils.js';
+import { float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, outputStruct, struct, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp } from 'three/tsl';
+import { clipAABB, detectThinFeature, flickerReduction, getFarthestPreviousDepth, LumaPyramid, sampleCurrentDepth, updateLock } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -124,6 +124,30 @@ class TRAANode extends Node {
 		this.useSubpixelCorrection = true;
 
 		/**
+		 * Whether pixel locks keep thin features from being clipped out of the history.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.useLocks = true;
+
+		/**
+		 * The luminance pyramid for the shading change detection of pixel locks.
+		 *
+		 * @private
+		 * @type {LumaPyramid}
+		 */
+		this._lumaPyramid = new LumaPyramid( beautyNode );
+
+		/**
+		 * A uniform node mirroring `useLocks`.
+		 *
+		 * @private
+		 * @type {UniformNode<float>}
+		 */
+		this._useLocks = uniform( 1 );
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -146,8 +170,9 @@ class TRAANode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._historyRenderTarget.texture.name = 'TRAA / History';
+		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._historyRenderTarget.textures[ 0 ].name = 'TRAA / History';
+		this._historyRenderTarget.textures[ 1 ].name = 'TRAA / History / Lock';
 
 		/**
 		 * The render target for the resolve.
@@ -155,8 +180,9 @@ class TRAANode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._resolveRenderTarget.texture.name = 'TRAA / Resolve';
+		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._resolveRenderTarget.textures[ 0 ].name = 'TRAA / Resolve';
+		this._resolveRenderTarget.textures[ 1 ].name = 'TRAA / Resolve / Lock';
 
 		/**
 		 * Material used for the resolve step.
@@ -207,6 +233,14 @@ class TRAANode extends Node {
 		 * @type {TextureNode}
 		 */
 		this._historyTextureNode = texture( this._historyRenderTarget.texture );
+
+		/**
+		 * A texture node for the lock history.
+		 *
+		 * @private
+		 * @type {TextureNode}
+		 */
+		this._historyLockNode = texture( this._historyRenderTarget.textures[ 1 ] );
 
 		/**
 		 * Maps the current frame to the previous one.
@@ -316,6 +350,7 @@ class TRAANode extends Node {
 		const { renderer } = frame;
 
 		this._cameraNearFar.value.set( this.camera.near, this.camera.far );
+		this._useLocks.value = this.useLocks ? 1 : 0;
 
 		// keep the TRAA in sync with the dimensions of the beauty node
 
@@ -339,6 +374,7 @@ class TRAANode extends Node {
 		this._resolveRenderTarget = historyRenderTarget;
 
 		this._historyTextureNode.value = this._historyRenderTarget.texture;
+		this._historyLockNode.value = this._historyRenderTarget.textures[ 1 ];
 		this._textureNode.value = this._resolveRenderTarget.texture;
 
 		// every time when the dimensions change we need fresh history data
@@ -353,6 +389,8 @@ class TRAANode extends Node {
 		}
 
 		// resolve
+
+		this._lumaPyramid.render( renderer );
 
 		renderer.setRenderTarget( this._resolveRenderTarget );
 		_quadMesh.material = this._resolveMaterial;
@@ -459,6 +497,7 @@ class TRAANode extends Node {
 		}, { velocityUV: 'vec2', textureSize: 'ivec2', return: 'float' } );
 
 		const historyNode = this._historyTextureNode;
+		const outputs = struct( { color: 'vec4', lock: 'vec4' } );
 
 		const resolve = Fn( () => {
 
@@ -476,7 +515,7 @@ class TRAANode extends Node {
 			// sample the previous depth
 
 			const historyUV = this._reprojection.getHistoryUV( uvNode, closestPositionTexel ).toConst();
-			const previousDepth = this._reprojection.getPreviousDepth( historyUV, this._cameraNearFar );
+			const previousDepth = getFarthestPreviousDepth( this._reprojection, historyUV, this._cameraNearFar );
 
 			// history is considered valid when the UV is in range and there's no disocclusion except on edges
 
@@ -509,18 +548,27 @@ class TRAANode extends Node {
 			const varianceGamma = mix( 0.5, 1, motionFactor.oneMinus().pow2() ); // Reasonable gamma range is [0.75, 2]
 			const clippedHistoryColor = varianceClipping( positionTexel, currentColor, historyColor, varianceGamma );
 
+			// locked pixels keep their history unclipped
+
+			const thin = detectThinFeature( this.beautyNode, positionTexel );
+			const isValid = isValidUV.and( isDisocclusion.not() ).select( 1, 0 );
+			const lock = updateLock( this._historyLockNode.sample( historyUV ).xy, thin, this._lumaPyramid.getShadingLuma( uvNode ), isValid, 1 / _haltonOffsets.length ).toConst();
+			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock.get( 'contribution' ).mul( this._useLocks ) );
+
 			// flicker reduction based on luminance weighing
 
-			const output = flickerReduction( currentColor, clippedHistoryColor, currentWeight );
+			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
 
-			return output;
+			return outputs( output, lock.get( 'lockStatus' ) );
 
 		} );
 
 		// materials
 
 		this._resolveMaterial.contextNode = context( builder.getSharedContext() );
-		this._resolveMaterial.fragmentNode = resolve();
+		this._lumaPyramid.material.contextNode = this._resolveMaterial.contextNode;
+		const resolved = resolve().toConst();
+		this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), resolved.get( 'lock' ) );
 
 		return this._textureNode;
 
@@ -540,6 +588,7 @@ class TRAANode extends Node {
 		this._reprojection.dispose();
 
 		this._resolveMaterial.dispose();
+		this._lumaPyramid.dispose();
 
 	}
 

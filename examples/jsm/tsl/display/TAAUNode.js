@@ -1,6 +1,6 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { exp, float, Fn, max, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, struct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp } from 'three/tsl';
-import { clipAABB, flickerReduction, sampleCurrentDepth } from '../utils/TAAUtils.js';
+import { exp, float, Fn, texture, uniform, uv, vec2, vec4, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, struct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp } from 'three/tsl';
+import { clipAABB, detectThinFeature, flickerReduction, getFarthestPreviousDepth, LumaPyramid, sampleCurrentDepth, updateLock } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -136,6 +136,30 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * Whether pixel locks keep thin features from being clipped out of the history.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.useLocks = true;
+
+		/**
+		 * The luminance pyramid for the shading change detection of pixel locks.
+		 *
+		 * @private
+		 * @type {LumaPyramid}
+		 */
+		this._lumaPyramid = new LumaPyramid( beautyNode );
+
+		/**
+		 * A uniform node mirroring `useLocks`.
+		 *
+		 * @private
+		 * @type {UniformNode<float>}
+		 */
+		this._useLocks = uniform( 1 );
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -172,8 +196,9 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._resolveRenderTarget.texture.name = 'TAAU / Resolve';
+		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._resolveRenderTarget.textures[ 0 ].name = 'TAAU / Resolve';
+		this._resolveRenderTarget.textures[ 1 ].name = 'TAAU / Resolve / Lock';
 
 		/**
 		 * Material used for the resolve step.
@@ -337,6 +362,7 @@ class TAAUNode extends Node {
 		const { renderer } = frame;
 
 		this._cameraNearFar.value.set( this.camera.near, this.camera.far );
+		this._useLocks.value = this.useLocks ? 1 : 0;
 
 		// the output dimensions are derived from the renderer's drawing buffer
 
@@ -377,6 +403,8 @@ class TAAUNode extends Node {
 
 		// resolve
 
+		this._lumaPyramid.render( renderer );
+
 		renderer.setRenderTarget( this._resolveRenderTarget );
 		_quadMesh.material = this._resolveMaterial;
 		_quadMesh.name = 'TAAU';
@@ -385,7 +413,8 @@ class TAAUNode extends Node {
 
 		// update history
 
-		renderer.copyTextureToTexture( this._resolveRenderTarget.texture, this._historyRenderTarget.texture );
+		renderer.copyTextureToTexture( this._resolveRenderTarget.textures[ 0 ], this._historyRenderTarget.textures[ 0 ] );
+		renderer.copyTextureToTexture( this._resolveRenderTarget.textures[ 1 ], this._historyRenderTarget.textures[ 1 ] );
 
 		// store the depth and camera matrices for the next frame
 
@@ -474,7 +503,7 @@ class TAAUNode extends Node {
 			// reproject using the velocity sampled at the dilated depth tap
 
 			const historyUV = this._reprojection.getHistoryUV( uvNode, closestPositionTexel ).toConst();
-			const previousDepth = this._reprojection.getPreviousDepth( historyUV, this._cameraNearFar );
+			const previousDepth = getFarthestPreviousDepth( this._reprojection, historyUV, this._cameraNearFar );
 
 			// history validity
 
@@ -532,34 +561,25 @@ class TAAUNode extends Node {
 			const historyColor = safeClamp( historyNode.sample( historyUV ) );
 			const clippedHistoryColor = clipAABB( mean.clamp( minColor, maxColor ), historyColor, minColor, maxColor );
 
+			// locked pixels keep their history unclipped
+
+			const thin = detectThinFeature( this.beautyNode, closestTapF );
+			const isValid = isValidUV.and( isDisocclusion.not() ).select( 1, 0 );
+			const lock = updateLock( lockNode.sample( historyUV ).xy, thin, this._lumaPyramid.getShadingLuma( uvNode ), isValid, 1 / _haltonOffsets.length ).toConst();
+			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock.get( 'contribution' ).mul( this._useLocks ) );
+
 			// Current weight. Under TAAU a single input frame covers less of
 			// the output grid, so the baseline current weight is lower than
 			// in standard TRAA to give the accumulator more frames to fill
 			// in sub-pixel detail. Motion still biases toward the current
 			// frame to keep disoccluded and fast-moving pixels responsive.
 
-			const currentLuma = luminance( currentColor.rgb );
-			const meanLuma = luminance( mean.rgb ).toConst();
-			const thinFeature = currentLuma.sub( meanLuma ).abs().div( meanLuma ).smoothstep( 0, 0.2 );
-
-			// Gate the lock by a two-sided depth change check. The
-			// existing `isDisocclusion` is one-sided (only fires when
-			// the scene moves farther), but new geometry appearing
-			// closer also makes the history stale.
-			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
-			const canLock = isValidUV.and( isDepthChanged.not() );
-			const gatedThinFeature = canLock.select( thinFeature, float( 0 ) );
-
-			const decay = isDisocclusion.select( 0, 0.5 );
-			const lock = max( gatedThinFeature, lockNode.r.mul( decay ) ).saturate();
-			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
-
 			const currentWeight = float( this.currentFrameWeight ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
 
-			return outputs( output, lock );
+			return outputs( output, lock.get( 'lockStatus' ) );
 
 		} );
 
@@ -574,6 +594,8 @@ class TAAUNode extends Node {
 
 		this._seedMaterial.contextNode = sharedContext;
 		this._seedMaterial.fragmentNode = outputStruct( this.beautyNode.sample( uv() ), vec4( 0 ) );
+
+		this._lumaPyramid.material.contextNode = sharedContext;
 
 		return this._textureNode;
 
@@ -593,6 +615,7 @@ class TAAUNode extends Node {
 		this._reprojection.dispose();
 
 		this._resolveMaterial.dispose();
+		this._lumaPyramid.dispose();
 		this._seedMaterial.dispose();
 
 	}

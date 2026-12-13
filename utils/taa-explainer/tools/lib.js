@@ -8,9 +8,9 @@ import { fileURLToPath } from 'url';
 export const root = path.dirname( path.dirname( fileURLToPath( import.meta.url ) ) );
 export const out = process.env.TAA_EXPLAINER_OUT ?? path.join( os.homedir(), 'Coding/OpenSource/three.js-explainers/taa' );
 
-// A draft is a quarter of the pixels and a third of the frames.
+// A draft is a quarter of the pixels and a third of the frames. TAA_EXPLAINER_DRAFT_FPS=30 keeps every frame, to judge flicker.
 export const modes = {
-	draft: { width: 960, height: 540, fps: 10, quality: 'draft' },
+	draft: { width: 960, height: 540, fps: Number( process.env.TAA_EXPLAINER_DRAFT_FPS ?? 10 ), quality: 'draft' },
 	final: { width: 1920, height: 1080, fps: 30, quality: 'high' },
 };
 

@@ -1,5 +1,5 @@
 {
-	"title": "Understanding temporal anti-aliasing in three.js",
+	"title": "Understanding temporal anti-aliasing and upscaling in three.js",
 	"brand": "ben3d.ca",
 	"voiceId": "ze51kCvuqfZeHmPy38XW",
 	"speed": 1.25,
@@ -72,7 +72,11 @@
 		},
 		{
 			"id": "halton-2",
-			"text": "A Halton sequence is different. Each new point lands in a gap left by the points before it. So any prefix of it is evenly spread: the first four points, the first eight, the first sixteen, each fills the pixel a little more evenly. Sixteen Halton samples, on the edges where a grid struggles, get most of the quality of the full grid. Remember that property. It is about to matter."
+			"text": "A Halton sequence is different. Take one axis first. The first point cuts it in half. The next two cut the halves in half, the next four cut the quarters, and so on. Each new point lands in the biggest gap left by the points before it. The other axis does the same in thirds, so the two never fall into step."
+		},
+		{
+			"id": "halton-3",
+			"text": "So you can stop anywhere. The first four points, the first eight, the first sixteen: each set covers the pixel evenly. And sixteen Halton samples, on the edges where a grid struggles, get most of the quality of the full grid."
 		},
 		{
 			"id": "msaa-1",
@@ -114,7 +118,7 @@
 		},
 		{
 			"id": "taa-3",
-			"text": "And this is why Halton matters. Every prefix of the sequence is well spread, so the image is already decent after a few frames, and it keeps improving. A regular grid would sweep across the pixel row by row, and look lopsided until it finished."
+			"text": "The order of the samples matters here. Every prefix of a Halton sequence is well spread, so the image is already decent after a few frames, and it keeps improving. A regular grid would sweep across the pixel row by row, and look lopsided until it finished."
 		},
 		{
 			"id": "taa-4",
@@ -169,7 +173,12 @@
 		},
 		{
 			"id": "depth-2",
-			"text": "There is a subtle trap here. Say the camera is following a car that is also driving toward us. The car's depth really does change between frames, so a naive test says different surface, and throws away perfectly good history. The car turns jagged exactly when you are looking at it. The fix is to track velocity in depth as well: predict where the surface was last frame, from its own motion, and compare against that. The car keeps its history, and the background it uncovers is still thrown away."
+			"text": "This check has a blind spot: moving objects. Say the camera is chasing a car at the same speed, as in a driving game. On screen the car does not move, and its depth does not change. But the check assumes the world stood still and only the camera moved. So it takes where the car was a frame ago, looks at that spot from where the camera is now, and expects the car to be closer. It is not. It is exactly as far away as before. The check reads that as newly uncovered background, and throws away perfectly good history. The car turns jagged exactly when you are looking at it. The fix is to let each surface remember its own depth from the last frame, the same way it remembers its motion, and compare that with what the camera saw there. They match, so the car keeps its history, and anything that really was hidden is still thrown away."
+		},
+		{
+			"id": "depth-3",
+			"text": "Here is exactly that in three.js: a camera chasing a car down a road. With the old check, the car loses its history every frame, and its edges crawl. With each surface remembering its own depth, they stay smooth.",
+			"pad": 2
 		},
 		{
 			"id": "clamp-1",
@@ -207,7 +216,16 @@
 		},
 		{
 			"id": "up-3",
-			"text": "Two things change. Each rendered pixel now covers several output pixels, so the jitter sequence gets longer, to give every output pixel its share of samples. And the GPU picks texture detail for the smaller render, which is too blurry for the output, so texture lookups are biased toward sharper mip levels."
+			"text": "But one step is new. A low resolution sample does not line up with the output pixels. So each output pixel gathers the samples that landed near it this frame, weighted by how close they are. Where a sample landed right on it, the new frame counts for a lot. Where none came close, it leans on its history."
+		},
+		{
+			"id": "up-3b",
+			"text": "Two more things change. Each rendered pixel now covers several output pixels, so the jitter sequence gets longer, to give every output pixel its share of samples. And the GPU picks texture detail for the smaller render, which is too blurry for the output, so texture lookups are biased toward sharper mip levels."
+		},
+		{
+			"id": "up-3c",
+			"text": "Here is TAAU in three.js at half resolution, without the bias, and with it. The lettering and the wave pattern on the storefront come back.",
+			"pad": 3
 		},
 		{
 			"id": "up-4",

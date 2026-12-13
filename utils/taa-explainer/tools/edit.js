@@ -111,14 +111,14 @@ class Diagram {
 		if ( wipe !== undefined ) {
 
 			// the right clip fills the frame, and the left one is in a box over it whose width is the position of the line
-			const id = `${ this.id }-wipe`;
+			const n = this.wipes = ( this.wipes ?? 0 ) + 1, id = `${ this.id }-wipe${ n }`, divider = n === 1 ? 'divider' : `divider${ n }`;
 
-			this.media.push( `<div class="strip" style="z-index: 1; inset: 0">${ this.clipTag( names[ 1 ], at, duration, mediaStart, 1 ) }</div>` );
-			this.media.push( `<div id="${ id }" class="strip wipe" style="z-index: 2; left: 0; top: 0; height: 100%; width: ${ percent( wipe[ 0 ] ) }">${ this.clipTag( names[ 0 ], at, duration, mediaStart, 2 ) }</div>` );
-			this.add( rect( wipe[ 0 ] * 1920 - 2, 0, 4, 1080, { id: 'divider', fill: C.ink } ) );
+			this.media.push( `<div class="strip" style="z-index: 1; inset: 0">${ this.clipTag( names[ 1 ], at, duration, mediaStart, 2 * n - 1 ) }</div>` );
+			this.media.push( `<div id="${ id }" class="strip wipe" style="z-index: 2; left: 0; top: 0; height: 100%; width: ${ percent( wipe[ 0 ] ) }">${ this.clipTag( names[ 0 ], at, duration, mediaStart, 2 * n ) }</div>` );
+			this.add( rect( wipe[ 0 ] * 1920 - 2, 0, 4, 1080, { id: divider, fill: C.ink } ) );
 
 			base.fromTo( `#${ id }`, { width: percent( wipe[ 0 ] ) }, { width: percent( wipe[ 1 ] ), duration: duration - 1, ease: 'power1.inOut' }, this.start + at + 0.5 );
-			this.tl.fromTo( '#divider', { x: 0 }, { x: ( wipe[ 1 ] - wipe[ 0 ] ) * 1920, duration: duration - 1, ease: 'power1.inOut' }, at + 0.5 );
+			this.tl.fromTo( `#${ divider }`, { x: 0 }, { x: ( wipe[ 1 ] - wipe[ 0 ] ) * 1920, duration: duration - 1, ease: 'power1.inOut' }, at + 0.5 );
 
 		} else {
 

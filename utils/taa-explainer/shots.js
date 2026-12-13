@@ -42,10 +42,30 @@ const tokyo = {
 	}
 };
 
+// The storefronts of Littlest Tokyo, at rest: only the texture detail differs between the two.
+const store = {
+	frames: 240,
+	tracks: {
+		camera: { position: [ - 0.6, 0.1, 12 ], target: [ - 0.6, 0.1, 0 ], fov: 15 },
+		time: [ { frame: 0, value: 0 }, { frame: 239, value: 8, ease: 'linear' } ]
+	}
+};
+
+// A camera carried along with a car at a steady speed: the car rests on the screen while the road goes by.
+const follow = {
+	frames: 240,
+	tracks: {
+		camera: { position: [ 2.5, 1.8, 5 ], target: [ 0, 0.6, 0 ], fov: 45 },
+		travel: [ { frame: 0, value: 0 }, { frame: 239, value: 160, ease: 'linear' } ]
+	}
+};
+
 const variants = ( name, shot, queries ) => Object.fromEntries( Object.entries( queries ).map( ( [ key, query ] ) => [ `${ name }-${ key }`, { ...shot, query } ] ) );
 
 export const shots = {
-	...variants( 'alias', alias, { off: { scene: 'traa', mode: 'off', res: 270 }, on: { scene: 'traa', mode: 'traa', res: 270 }, msaa: { scene: 'traa', mode: 'msaa', res: 270 }, fxaa: { scene: 'traa', mode: 'fxaa', res: 270 }, velocity: { scene: 'traa', mode: 'velocity', res: 270 } } ),
+	...variants( 'alias', alias, { off: { scene: 'traa', mode: 'off', res: 270 }, on: { scene: 'traa', mode: 'traa', res: 270 }, msaa: { scene: 'traa', mode: 'msaa', res: 270 }, fxaa: { scene: 'traa', mode: 'fxaa', res: 270 }, velocity: { scene: 'traa', mode: 'velocity', res: 270 }, taau: { scene: 'traa', mode: 'taau', res: 540 } } ),
 	...variants( 'spin', spin, { on: { scene: 'traa', mode: 'traa', res: 270 }, velocity: { scene: 'traa', mode: 'velocity', res: 270 } } ),
 	...variants( 'tokyo', tokyo, { native: { scene: 'taau', mode: 'native', res: 540 }, bilinear: { scene: 'taau', mode: 'bilinear', res: 540 }, taau: { scene: 'taau', mode: 'taau', res: 540 } } ),
+	...variants( 'store', store, { plain: { scene: 'taau', mode: 'taau', res: 540 }, bias: { scene: 'taau', mode: 'taau', res: 540, bias: 'auto' } } ),
+	...variants( 'follow', follow, { plain: { scene: 'follow', mode: 'traa', res: 270 }, fixed: { scene: 'follow', mode: 'traa', res: 270, depth: 'motion' } } ),
 };

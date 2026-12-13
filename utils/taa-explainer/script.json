@@ -230,7 +230,7 @@
 		},
 		{
 			"id": "up-2",
-			"text": "Make the history 4K, but render each frame at 1440p. Every frame, the jitter lands the low resolution samples in different spots, and over several frames they fill in the finer grid. Reprojection and clamping work exactly as before. That is temporal anti-aliasing upsampling, or TAAU."
+			"text": "Make the history 4K, but render each frame at 1440p. Every frame, the jitter lands the low resolution samples in different spots, and over several frames they fill in the finer grid. Reprojection and clamping work as before. That is temporal anti-aliasing upsampling, or TAAU."
 		},
 		{
 			"id": "up-3",

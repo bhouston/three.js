@@ -6,11 +6,11 @@ export default function ( d ) {
 
 	const { tl } = d, taau = d.cue( 'And TAAU' );
 
-	d.strips( [ 'alias-off', 'alias-on' ], { duration: taau } );
-	d.strips( [ 'tokyo-bilinear', 'tokyo-taau' ], { at: taau, in: 6 } );
+	d.strips( [ 'alias-off', 'alias-on' ], { duration: taau, wipe: [ 0.7, 0.3 ] } );
+	d.strips( [ 'tokyo-bilinear', 'tokyo-taau' ], { at: taau, in: 6, wipe: [ 0.7, 0.3 ] } );
 
-	d.add( group( 'traa', [ tag( 936, 176, 'no anti-aliasing', { anchor: 'end', fill: C.warn } ), tag( 984, 176, 'TRAANode', { fill: C.good } ) ] ) );
-	d.add( group( 'taau', [ tag( 936, 176, 'half resolution, bilinear', { anchor: 'end', fill: C.warn } ), tag( 984, 176, 'half resolution, TAAU', { fill: C.good } ) ] ) );
+	d.add( group( 'traa', [ tag( 96, 176, 'no anti-aliasing', { fill: C.warn } ), tag( 1824, 176, 'TRAANode', { anchor: 'end', fill: C.good } ) ] ) );
+	d.add( group( 'taau', [ tag( 96, 176, 'half resolution, bilinear', { fill: C.warn } ), tag( 1824, 176, 'half resolution, TAAU', { anchor: 'end', fill: C.good } ) ] ) );
 
 	// what TRAA takes and does, left to right, as it is named
 	const steps = [
@@ -39,6 +39,7 @@ export default function ( d ) {
 
 	tl.show( '#traa', 0.3 );
 	tl.hide( '#traa, .step', taau - 0.2, { duration: 0.2 } );
-	tl.show( '#taau', taau, { duration: 0.2 } );
+	tl.show( '#taau, #divider2', taau, { duration: 0.2 } );
+	tl.hide( '#divider', taau - 0.2, { duration: 0.2 } );
 
 }

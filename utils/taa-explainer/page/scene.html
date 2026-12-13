@@ -27,24 +27,29 @@
 			// ?scene=traa  ?mode=off|traa|msaa|fxaa|velocity  an aliasing torture scene, after examples/webgpu_postprocessing_traa.html.
 			//              msaa is 4 samples in the scene pass, fxaa as examples/webgpu_postprocessing_fxaa.html,
 			//              velocity shows the motion vectors: hue is the direction, brightness the distance.
-			// ?scene=taau  ?mode=native|bilinear|taau Littlest Tokyo, as examples/webgpu_upscaling_taau.html
+			// ?scene=taau  ?mode=native|bilinear|taau Littlest Tokyo, as examples/webgpu_upscaling_taau.html (?bias=auto adds the mip bias)
+			// ?scene=follow ?mode=traa  a camera carried along with a car, as examples/webgpu_postprocessing_traa_follow.html.
+			//              ?depth=motion lets TRAA follow the car in its disocclusion test (it needs TRAANode.usePreviousViewZ,
+			//              three.js PR 35716; without it the option does nothing).
 			// ?res=270     the height of the rendered image. It is enlarged to the window without filtering,
 			//              by a whole factor, so its pixels stay visible in the video.
 
 			import * as THREE from 'three/webgpu';
-			import { atan, cos, length, mrt, output, pass, renderOutput, vec3, velocity } from 'three/tsl';
+			import * as TSL from 'three/tsl';
+			import { atan, context, cos, length, mrt, output, pass, renderOutput, uniform, vec3, vec4, velocity } from 'three/tsl';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+			import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 			const query = new URL( location.href ).searchParams;
 			const sceneName = query.get( 'scene' ) ?? 'traa';
-			const mode = query.get( 'mode' ) ?? ( sceneName === 'traa' ? 'traa' : 'taau' );
-			const res = Number( query.get( 'res' ) ?? ( sceneName === 'traa' ? 270 : 540 ) );
+			const mode = query.get( 'mode' ) ?? ( sceneName === 'taau' ? 'taau' : 'traa' );
+			const res = Number( query.get( 'res' ) ?? ( sceneName === 'taau' ? 540 : 270 ) );
 			const DT = 1 / 30;
 			const VELOCITY_GAIN = Number( query.get( 'gain' ) ?? 400 ); // brightness of mode=velocity per unit of velocity
 
@@ -103,11 +108,14 @@
 
 				};
 
-				// a checker without mipmaps: it shimmers towards the horizon
+				// a checker without mipmaps. The floor ends behind the fence, where its squares are still larger than a pixel:
+				// carried on to the horizon they turn into noise that no anti-aliasing here resolves.
 				const checker = new THREE.DataTexture( new Uint8Array( [ 44, 50, 60, 255, 118, 130, 146, 255, 118, 130, 146, 255, 44, 50, 60, 255 ] ), 2, 2 );
 				checker.needsUpdate = true;
 
-				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 60, 60 ), new THREE.MeshStandardMaterial( { map: nearest( checker, 120 ), roughness: 0.55 } ) );
+				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 60, 36 ), new THREE.MeshStandardMaterial( { map: nearest( checker, 1 ), roughness: 0.55 } ) );
+				ground.material.map.repeat.set( 80, 48 );
+				ground.position.z = 14;
 				ground.rotation.x = - Math.PI / 2;
 				ground.receiveShadow = true;
 				scene.add( ground );
@@ -139,15 +147,93 @@
 
 				for ( let i = 0; i < 7; i ++ ) add( new THREE.SphereGeometry( 0.16, 32, 16 ), chrome, - 3 + i, 0.16, 2.6, false );
 
-				// a fence of bars thinner than a pixel
+				// a fence of bars about a pixel wide (?bar= sets their width)
+				const BAR = Number( query.get( 'bar' ) ?? 0.045 );
 				const bar = new THREE.MeshStandardMaterial( { color: 0xf4f1ea, roughness: 0.4 } );
 
-				for ( let i = 0; i <= 90; i ++ ) add( new THREE.BoxGeometry( 0.025, 1.7, 0.025 ), bar, - 9 + i * 0.2, 0.85, - 3.2, false );
+				for ( let i = 0; i <= 90; i ++ ) add( new THREE.BoxGeometry( BAR, 1.7, BAR ), bar, - 9 + i * 0.2, 0.85, - 3.2, false );
 				for ( const y of [ 0.5, 1.6 ] ) add( new THREE.BoxGeometry( 18, 0.03, 0.03 ), bar, 0, y, - 3.2, false );
 
 				animate = ( state ) => {
 
 					for ( const mesh of spinning ) mesh.rotation.set( state.spin * 0.5, state.spin, 0 );
+
+				};
+
+			} else if ( sceneName === 'follow' ) {
+
+				// a road with posts along it, and a car that the camera is carried along with: it never moves on the screen
+				const LENGTH = 2000;
+
+				// lit by a sky alone (?env= names another map of examples/textures/equirectangular)
+				const sky = await new HDRLoader().loadAsync( `../../../examples/textures/equirectangular/${ query.get( 'env' ) ?? 'quarry_01_1k.hdr' }` );
+				sky.mapping = THREE.EquirectangularReflectionMapping;
+
+				scene.background = scene.environment = sky;
+				scene.backgroundBlurriness = 0.15;
+				camera.far = 500;
+
+				// a dark road with a white line across it every ten meters
+				const stripes = new THREE.DataTexture( new Uint8Array( 32 * 4 ).map( ( _, k ) => k % 4 === 3 ? 255 : k < 4 ? 235 : 22 ), 1, 32 );
+				stripes.colorSpace = THREE.SRGBColorSpace;
+				stripes.wrapT = THREE.RepeatWrapping;
+				stripes.repeat.set( 1, LENGTH / 10 );
+				stripes.magFilter = THREE.LinearFilter;
+				stripes.minFilter = THREE.LinearMipmapLinearFilter;
+				stripes.generateMipmaps = true;
+				stripes.anisotropy = 16;
+				stripes.needsUpdate = true;
+
+				const road = new THREE.Mesh( new THREE.PlaneGeometry( 12, LENGTH ), new THREE.MeshStandardMaterial( { map: stripes, roughness: 0.7 } ) );
+				road.rotation.x = - Math.PI / 2;
+				road.position.z = - LENGTH / 2 + 10;
+				scene.add( road );
+
+				const ground = new THREE.Mesh( new THREE.PlaneGeometry( 400, LENGTH ), new THREE.MeshStandardMaterial( { color: 0x6f7568, roughness: 1 } ) );
+				ground.rotation.x = - Math.PI / 2;
+				ground.position.set( 0, - 0.02, - LENGTH / 2 );
+				scene.add( ground );
+
+				const postGeometry = new THREE.BoxGeometry( 0.6, 5, 0.6 );
+				const postMaterials = [ new THREE.MeshStandardMaterial( { color: 0xb5523a, roughness: 0.8 } ), new THREE.MeshStandardMaterial( { color: 0xe8e2d0, roughness: 0.8 } ) ];
+
+				for ( let i = 0; i < LENGTH / 10; i ++ ) for ( const side of [ - 1, 1 ] ) {
+
+					const post = new THREE.Mesh( postGeometry, postMaterials[ i % 2 ] );
+					post.position.set( side * 7, 2.5, - i * 10 );
+					scene.add( post );
+
+				}
+
+				const loader = new GLTFLoader();
+				loader.setDRACOLoader( new DRACOLoader().setDecoderPath( '../../../examples/jsm/libs/draco/gltf/' ) );
+
+				const car = ( await loader.loadAsync( '../../../examples/models/gltf/ferrari.glb' ) ).scene;
+				// car paint and dark glass, after examples/webgl_materials_car.html, polished metal for the rims and the exhaust pipes,
+				// and a semi-gloss black for everything else but the lights, the badges and the display
+				const details = new THREE.MeshStandardMaterial( { color: 0xffffff, metalness: 1, roughness: 0.3 } );
+				const black = new THREE.MeshStandardMaterial( { color: 0x0b0b0c, roughness: 0.4 } );
+				const kept = /^(Taillight_Glass|Projector_Glass|Turn_Signal_LED|Ferrari_Yellow|_0098_DodgerBlue)$/;
+
+				car.traverse( ( object ) => {
+
+					if ( object.isMesh ) object.material = /^metal_/.test( object.material.name ) ? details : kept.test( object.material.name ) ? object.material : black;
+
+				} );
+
+				car.getObjectByName( 'body' ).material = new THREE.MeshPhysicalMaterial( { color: 0xc00000, metalness: 1, roughness: 0.5, clearcoat: 1, clearcoatRoughness: 0.03 } );
+				car.getObjectByName( 'glass' ).material = new THREE.MeshStandardMaterial( { color: 0x101418, metalness: 1, roughness: 0.05 } );
+
+				const follower = new THREE.Group();
+				follower.add( car );
+				scene.add( follower );
+
+				// the camera of a shot is relative to the car
+				animate = ( state ) => {
+
+					follower.position.z = - 300 - state.travel;
+					camera.position.add( follower.position );
+					camera.lookAt( target.add( follower.position ) );
 
 				};
 
@@ -173,13 +259,25 @@
 			// pipeline
 
 			const scenePass = pass( scene, camera, { samples: mode === 'msaa' ? 4 : 0 } );
-			scenePass.setMRT( mrt( { output, velocity } ) );
+			// ?depth=motion: the alpha of the velocity is the change of the view-space depth, for the disocclusion test of TRAA
+			const depthMotion = query.get( 'depth' ) === 'motion';
+
+			scenePass.setMRT( mrt( { output, velocity: depthMotion ? vec4( velocity, 0, TSL.viewZDelta ?? TSL.velocityViewZ ) : velocity } ) );
 			if ( mode === 'bilinear' || mode === 'taau' ) scenePass.setResolutionScale( 0.5 );
+
+			// ?bias=auto picks texture mip levels for the output instead of the smaller render
+			if ( query.get( 'bias' ) === 'auto' ) scenePass.contextNode = context( { textureBias: uniform( Math.log2( scenePass.getResolutionScale() ) ) } );
 
 			const color = scenePass.getTextureNode( 'output' ), depth = scenePass.getTextureNode( 'depth' ), motion = scenePass.getTextureNode( 'velocity' );
 			const pipeline = new THREE.RenderPipeline( renderer );
 
-			if ( mode === 'traa' ) pipeline.outputNode = traa( color, depth, motion, camera );
+			if ( mode === 'traa' ) {
+
+				const node = traa( color, depth, motion, camera );
+				if ( depthMotion ) node.usePreviousViewZ = true;
+				pipeline.outputNode = node;
+
+			}
 			else if ( mode === 'taau' ) pipeline.outputNode = sharpen( taau( color, depth, motion, camera ).getTextureNode(), 0.2 );
 			else if ( mode === 'fxaa' ) {
 
@@ -211,7 +309,7 @@
 
 			}
 
-			apply( sceneName === 'traa' ? { camera: { position: [ 0, 2.2, 7.5 ], target: [ 0, 1.2, 0 ], fov: 45 }, spin: 0 } : { camera: { position: [ - 0.5, 0, 12 ], target: [ - 0.5, 0, 0 ], fov: 25 }, time: 0 } );
+			apply( sceneName === 'traa' ? { camera: { position: [ 0, 2.2, 7.5 ], target: [ 0, 1.2, 0 ], fov: 45 }, spin: 0 } : sceneName === 'follow' ? { camera: { position: [ 2.5, 1.8, 5 ], target: [ 0, 0.6, 0 ], fov: 45 }, travel: 0 } : { camera: { position: [ - 0.5, 0, 12 ], target: [ - 0.5, 0, 0 ], fov: 25 }, time: 0 } );
 
 			// compute() and render() restart the internal loop, which would advance the frame ID on its own
 			const nodeFrame = renderer._nodes.nodeFrame;

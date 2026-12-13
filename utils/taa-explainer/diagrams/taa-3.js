@@ -56,7 +56,7 @@ export default function ( d ) {
 
 	};
 
-	tl.show( '#halton-name', d.cue( 'Halton matters' ) );
+	tl.show( '#halton-name', d.cue( 'Every prefix', - 0.6 ) );
 	tl.show( '#halton-px', d.cue( 'Every prefix', - 0.2 ) );
 	batch( 'halton', 0, d.cue( 'Every prefix' ), d.cue( 'already decent' ) );
 	batch( 'halton', 1, d.cue( 'after a few frames' ) );

@@ -1,4 +1,4 @@
-// FXAA against no anti-aliasing while the scene moves: softer staircases, and the fence still broken.
+// FXAA against no anti-aliasing while the scene moves: softer staircases, and the fence still uneven.
 
 import { C, tag } from '../shared/draw.js';
 

@@ -105,7 +105,7 @@
 		},
 		{
 			"id": "post-4",
-			"text": "Here is FXAA on the same three.js scene. The staircases are softened, but so is everything else. And the thin bars of the fence are still broken, and they still flicker as the camera moves."
+			"text": "Here is FXAA on the same three.js scene. The staircases are softened, but so is everything else. And the thin bars of the fence are still uneven, some heavy and some faint, and they still shimmer as the camera moves."
 		},
 		{
 			"id": "taa-1",

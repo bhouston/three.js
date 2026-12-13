@@ -174,7 +174,7 @@
 		},
 		{
 			"id": "depth-2",
-			"text": "Imagine chasing a car with a camera mounted six metres behind it. Both move forward three metres between these two views. The car stays in the same place on screen, and its depth does not change. Now suppose the depth check assumes the world stood still. Take where the car was last frame and measure the distance from where the camera is now. You get three metres. But the car moved forward too, so the gap is still six. The check mistakes the difference for newly uncovered road and discards a good sample. The car turns jagged even though it barely moves on screen. The fix is to let the surface remember its own depth in the previous frame, then compare that with the saved depth at the reprojected pixel. They match at six metres, so the car keeps its history."
+			"text": "Imagine we're following a moving car at the same speed. The car stays in the same place on screen, and its depth does not change. Now suppose the depth check assumes the world stood still. It looks at where the car was last frame. From where the camera is now, that spot is closer. But the car has moved on too. The check mistakes the difference for newly uncovered road and discards a good sample. The car turns jagged even though it barely moves on screen. The fix is to let the surface remember its own depth in the previous frame, then compare that with the saved depth at the reprojected pixel. They match, so the car keeps its history."
 		},
 		{
 			"id": "depth-3",

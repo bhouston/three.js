@@ -41,7 +41,7 @@ export default function ( d ) {
 
 	};
 
-	column( 'halton', SAFE.x, 'Halton', JITTER, 'spread across the pixel', C.good );
+	column( 'halton', SAFE.x, 'Halton', JITTER, 'decent from the start', C.good );
 	column( 'grid', SAFE.right - side, 'Regular grid', gridPoints( 4 ), 'lopsided until the end', C.warn );
 
 	// the samples of a batch land one by one, the batches before it dim, and its image follows
@@ -56,12 +56,12 @@ export default function ( d ) {
 
 	};
 
-	tl.show( '#halton-name', d.cue( 'The first few', - 0.6 ) );
-	tl.show( '#halton-px', d.cue( 'The first few', - 0.2 ) );
-	batch( 'halton', 0, d.cue( 'The first few' ), d.cue( 'already spread' ) );
+	tl.show( '#halton-name', d.cue( 'Every prefix', - 0.6 ) );
+	tl.show( '#halton-px', d.cue( 'Every prefix', - 0.2 ) );
+	batch( 'halton', 0, d.cue( 'Every prefix' ), d.cue( 'already decent' ) );
 	batch( 'halton', 1, d.cue( 'after a few frames' ) );
-	batch( 'halton', 2, d.cue( 'as we add more' ) );
-	tl.show( '#halton-verdict', d.cue( 'as we add more', 0.9 ) );
+	batch( 'halton', 2, d.cue( 'keeps improving' ) );
+	tl.show( '#halton-verdict', d.cue( 'keeps improving', 0.9 ) );
 
 	const grid = d.cue( 'A regular grid' );
 
@@ -69,6 +69,6 @@ export default function ( d ) {
 	batch( 'grid', 0, d.cue( 'sweep across' ) );
 	batch( 'grid', 1, d.cue( 'row by row' ) );
 	tl.show( '#grid-verdict', d.cue( 'lopsided' ) );
-	batch( 'grid', 2, d.cue( 'until we finish' ) );
+	batch( 'grid', 2, d.cue( 'until it finished' ) );
 
 }

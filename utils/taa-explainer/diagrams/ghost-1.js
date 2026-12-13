@@ -83,6 +83,6 @@ export default function ( d ) {
 
 	}
 
-	tl.show( '#slot1', d.cue( 'two checks' ) ).show( '#slot2', d.cue( 'two checks', 0.3 ) );
+	tl.show( '#slot1', d.cue( 'two main defences' ) ).show( '#slot2', d.cue( 'two main defences', 0.3 ) );
 
 }

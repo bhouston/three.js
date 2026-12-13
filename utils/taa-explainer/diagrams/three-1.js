@@ -4,7 +4,7 @@ import { C, arrow, group, tag, textWidth } from '../shared/draw.js';
 
 export default function ( d ) {
 
-	const { tl } = d, taau = d.cue( 'TAAU uses' );
+	const { tl } = d, taau = d.cue( 'And TAAU' );
 
 	d.strips( [ 'alias-off', 'alias-on' ], { duration: taau, wipe: [ 0.7, 0.3 ] } );
 	d.strips( [ 'tokyo-bilinear', 'tokyo-taau' ], { at: taau, in: 4, wipe: [ 0.7, 0.3 ] } );
@@ -15,7 +15,7 @@ export default function ( d ) {
 	// what TRAA takes and does, left to right, as it is named
 	const steps = [
 		[ 'colour', 'the colour', C.sun ], [ 'depth', 'the depth', C.sun ], [ 'velocity', 'the velocity', C.sun ],
-		[ 'Halton jitter', 'jitters', C.ink, true ], [ 'depth tests + variance clipping', 'checks the history', C.ink, true ]
+		[ 'Halton jitter', 'jitters', C.ink, true ], [ 'depth tests + variance clipping', 'rejects stale history', C.ink, true ]
 	];
 	let x = 96;
 

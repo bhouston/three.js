@@ -74,7 +74,7 @@ export default function ( d ) {
 
 	d.add( group( 'consoles', [
 		text( lx + W * lc / 2, 820, 'PlayStation 3 · Xbox 360', { size: 44, weight: 900, anchor: 'middle' } ),
-		text( lx + W * lc / 2, 872, 'limited memory', { id: 'verdict', size: 34, weight: 700, fill: C.warn, anchor: 'middle' } ),
+		text( lx + W * lc / 2, 872, 'not enough memory', { id: 'verdict', size: 34, weight: 700, fill: C.warn, anchor: 'middle' } ),
 	] ) );
 
 	d.add( text( SAFE.x, 230, 'Deferred shading', { id: 'head', size: 52, weight: 900 } ) );
@@ -82,17 +82,17 @@ export default function ( d ) {
 	// the timeline
 
 	tl.show( '#head', d.cue( 'deferred shading' ), { x: - 24 } );
-	tl.show( '.layer', d.cue( 'write material data' ), { stagger: 0.35, y: - 20 } );
+	tl.show( '.layer', d.cue( 'write all the material data' ), { stagger: 0.35, y: - 20 } );
 
 	const light = d.cue( 'light it afterwards' );
 
 	tl.show( '#then, #one, .first, #pass-name', light ).set( '#many', { opacity: 0 }, 0 );
 	tl.show( '.light', d.cue( 'many lights' ), { stagger: 0.15, scale: 0.3 } ).to( '#many', { opacity: 1, duration: 0.8 }, d.cue( 'many lights' ) );
 
-	const bad = d.cue( 'cost of MSAA' );
+	const bad = d.cue( 'terrible for MSAA' );
 
 	tl.to( '#pass', { opacity: 0.35, duration: 0.4 }, bad );
 	tl.show( '.more', d.cue( 'every one of those buffers' ), { stagger: 0.06, y: 10 } ).show( '#times', d.cue( 'several samples per pixel' ), { x: - 16 } );
-	tl.show( '#consoles', d.cue( 'PlayStation 3' ) ).set( '#verdict', { opacity: 0 }, 0 ).to( '#verdict', { opacity: 1, duration: 0.4 }, d.cue( 'memory was tight' ) );
+	tl.show( '#consoles', d.cue( 'PlayStation 3' ) ).set( '#verdict', { opacity: 0 }, 0 ).to( '#verdict', { opacity: 1, duration: 0.4 }, d.cue( 'non-starter' ) );
 
 }

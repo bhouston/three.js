@@ -265,7 +265,8 @@
 		},
 		{
 			"id": "end-1",
-			"text": "So here is my recommendation. If you are building with three.js, use TAAU. Render fewer pixels, let the history fill in the rest, and you get the best image quality and the best frame rate at the same time. Thanks for watching."
+			"text": "So here is my recommendation. If you are building with three.js, use TAAU. Render fewer pixels, let the history fill in the rest, and you get the best image quality and the best frame rate at the same time. Thanks for watching.",
+			"pad": 4
 		}
 	]
 }

@@ -136,7 +136,8 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
-		 * The length of the jitter sequence. When `null`, it follows FSR 2: `floor( 8 * ( outputWidth / inputWidth )² )`.
+		 * The length of the jitter sequence. When `null`, it follows FSR 2: `floor( 8 * ( outputWidth / inputWidth )² )`,
+		 * and the current frame weight of static pixels is lowered to at most `1 / length`.
 		 *
 		 * @type {?number}
 		 * @default null
@@ -160,6 +161,14 @@ class TAAUNode extends Node {
 		 * @default 32
 		 */
 		this._jitterPhaseCount = 32;
+
+		/**
+		 * The current frame weight of static pixels, low enough for the history to span one jitter cycle.
+		 *
+		 * @private
+		 * @type {UniformNode<float>}
+		 */
+		this._cycleFrameWeight = uniform( 0.025 );
 
 		/**
 		 * A uniform node holding the current jitter offset in input-pixel
@@ -355,6 +364,10 @@ class TAAUNode extends Node {
 		const outputHeight = drawingBufferSize.height;
 
 		this._jitterPhaseCount = this.jitterPhaseCount ?? Math.floor( 8 * ( outputWidth / this.beautyNode.value.width ) ** 2 );
+
+		// with the automatic length, the history spans at least one jitter cycle
+
+		this._cycleFrameWeight.value = this.jitterPhaseCount === null ? Math.min( this.currentFrameWeight, 1 / this._jitterPhaseCount ) : this.currentFrameWeight;
 
 		//
 
@@ -566,7 +579,10 @@ class TAAUNode extends Node {
 			const lock = max( gatedThinFeature, lockNode.r.mul( decay ) ).saturate();
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
-			const currentWeight = float( this.currentFrameWeight ).toVar();
+			// static pixels keep a history of one jitter cycle, moving ones fall back to currentFrameWeight
+
+			const outputVelocity = uvNode.sub( historyUV ).mul( vec2( historyNode.size() ) ).length();
+			const currentWeight = outputVelocity.mul( 16 ).saturate().mix( this._cycleFrameWeight, float( this.currentFrameWeight ) ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );

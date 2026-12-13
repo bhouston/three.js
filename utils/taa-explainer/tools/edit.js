@@ -108,9 +108,10 @@ class Diagram {
 
 	/**
 	 * Shows clips of one shot side by side in one frame, each in its own vertical strip, with a line between them
-	 * and a label at the top of each. With `wipe: [ from, to ]` (0..1 of the width) the line between two clips moves.
+	 * and a label at the top of each. With `wipe: [ from, to ]` (0..1 of the width) the line between two clips moves,
+	 * during `span: [ start, end ]` (seconds of the segment) or the whole slot.
 	 */
-	strips( names, { labels = [], at = 0, duration = this.duration - at, in: mediaStart = 0, wipe } = {} ) {
+	strips( names, { labels = [], at = 0, duration = this.duration - at, in: mediaStart = 0, wipe, span = [ at + 0.5, at + duration - 0.5 ] } = {} ) {
 
 		const base = Object.getPrototypeOf( this.tl ), count = names.length, percent = ( value ) => `${ ( value * 100 ).toFixed( 2 ) }%`;
 
@@ -123,8 +124,8 @@ class Diagram {
 			this.media.push( `<div id="${ id }" class="strip wipe" style="z-index: 2; left: 0; top: 0; height: 100%; width: ${ percent( wipe[ 0 ] ) }">${ this.clipTag( names[ 0 ], at, duration, mediaStart, this.media.length + 1 ) }</div>` );
 			this.add( seam( wipe[ 0 ] * 1920, divider ) );
 
-			base.fromTo( `#${ id }`, { width: percent( wipe[ 0 ] ) }, { width: percent( wipe[ 1 ] ), duration: duration - 1, ease: 'power1.inOut' }, this.start + at + 0.5 );
-			this.tl.fromTo( `#${ divider }`, { x: 0 }, { x: ( wipe[ 1 ] - wipe[ 0 ] ) * 1920, duration: duration - 1, ease: 'power1.inOut' }, at + 0.5 );
+			base.fromTo( `#${ id }`, { width: percent( wipe[ 0 ] ) }, { width: percent( wipe[ 1 ] ), duration: span[ 1 ] - span[ 0 ], ease: 'power1.inOut' }, this.start + span[ 0 ] );
+			this.tl.fromTo( `#${ divider }`, { x: 0 }, { x: ( wipe[ 1 ] - wipe[ 0 ] ) * 1920, duration: span[ 1 ] - span[ 0 ], ease: 'power1.inOut' }, span[ 0 ] );
 
 		} else {
 

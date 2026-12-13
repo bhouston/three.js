@@ -251,7 +251,7 @@
 		},
 		{
 			"id": "why-3",
-			"text": "It is not free. Glass and particles do not have one clean motion vector, so they ghost. Aggressive settings blur fine detail, which is why some players dislike it, and why most engines sharpen the image slightly afterwards. And all of this is a pile of heuristics that each engine tunes by hand."
+			"text": "Some things do not fit this model. A pane of glass has one surface in front and another behind it, each moving its own way, but a pixel has only one motion vector. Smoke and sparks have no solid surface at all. Reproject them, and they ghost. So they are often handled outside of it. The opaque scene goes through TAA. Then the glass and the particles are drawn on top, fresh every frame, on their own layer, and smoothed with a filter like FXAA instead."
 		},
 		{
 			"id": "three-1",

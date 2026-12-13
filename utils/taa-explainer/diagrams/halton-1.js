@@ -36,7 +36,7 @@ export default function ( d ) {
 		text( gx + gw, gy + gh + 46, 'edge position →', { size: 30, fill: C.dim, anchor: 'end' } ),
 		text( gx + 24, gy + 6, 'coverage measured', { size: 30, fill: C.dim } ),
 		text( X( 0.56 ), Y( 0.3 ), 'true coverage', { id: 'true', size: 30, fill: C.dim } ),
-		text( X( 0.12 ), Y( 0.62 ), `only ${ measured.levels } levels`, { id: 'levels', size: 52, weight: 900, fill: C.warn } ),
+		text( X( 0.12 ), Y( 0.62 ), `only ${ measured.levels } steps`, { id: 'levels', size: 52, weight: 900, fill: C.warn } ),
 	] ) );
 
 	tl.show( '#head', d.cue( 'regular grid' ), { x: - 24 } );

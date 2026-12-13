@@ -42,7 +42,7 @@ export default function ( d ) {
 
 	tl.show( '#head', 0.3, { x: - 24 } );
 	tl.show( '#image0, #label0', d.cue( 'single noisy ray' ) );
-	tl.show( '#uses', d.cue( 'reflections' ), { x: - 24 } );
+	tl.show( '#uses', d.cue( 'For reflections' ), { x: - 24 } );
 	tl.show( '#image1, #label1', d.cue( 'every frame' ) );
 	tl.show( '#image2, #label2', d.cue( 'average the noise away' ) );
 

@@ -15,7 +15,7 @@ export default function ( d ) {
 	const frame = ( v ) => [ v.grid( W, H, { stroke: C.edge } ), v.shapes( scene ) ];
 
 	d.add( head( 'head', 'The accumulation buffer' ), head( 'year', '· 1990', { x: SAFE.x + 660, fill: C.dim } ) );
-	d.add( text( SAFE.right, 230, 'one frame of memory', { id: 'memory', size: 40, weight: 900, fill: C.good, anchor: 'end' } ) );
+	d.add( text( SAFE.right, 230, 'one extra colour buffer', { id: 'memory', size: 40, weight: 900, fill: C.good, anchor: 'end' } ) );
 
 	d.add( group( 'render', [
 		a.image( render( scene, W, H ) ),
@@ -44,7 +44,7 @@ export default function ( d ) {
 
 	// the renders, evenly from "Render the scene" to "average the results"
 
-	const first = d.cue( 'Render the scene' ), step = ( d.cue( 'Same answer' ) - 0.5 - first ) / ( offsets.length - 1 );
+	const first = d.cue( 'Render the scene' ), step = ( d.cue( 'the same answer' ) - 0.5 - first ) / ( offsets.length - 1 );
 
 	tl.hide( '#size', first - 0.2, { duration: 0.2 } ).show( '#pass', first, { duration: 0.2 } ).show( '#buffer', first, { duration: 0.3 } );
 	tl.count( '#n', first + step / 2, 1, offsets.length, { duration: step * ( offsets.length - 1 ), ease: 'none' } );
@@ -58,7 +58,7 @@ export default function ( d ) {
 
 	} );
 
-	tl.hide( '#so-far', d.cue( 'Same answer' ) - 0.2, { duration: 0.2 } ).show( '#same', d.cue( 'Same answer' ) );
+	tl.hide( '#so-far', d.cue( 'the same answer' ) - 0.2, { duration: 0.2 } ).show( '#same', d.cue( 'the same answer' ) );
 	tl.show( '#memory', d.cue( 'one frame' ), { x: 24 } );
 
 }

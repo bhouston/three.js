@@ -1,4 +1,4 @@
-// The budget of a frame: what is not spent on shading pixels is spent on everything else.
+// Illustrative frame budgets at native and reduced resolution.
 
 import { C, SAFE, group, rect, text } from '../shared/draw.js';
 
@@ -14,14 +14,14 @@ export default function ( d ) {
 		text( SAFE.right - 28, top + 74, note, { size: 30, weight: 700, fill: C.ground, anchor: 'end' } ),
 	] );
 
-	d.add( text( SAFE.x, 230, 'One frame, one budget', { id: 'head', size: 52, weight: 900 } ) );
+	d.add( text( SAFE.x, 230, 'Example budget at 60 fps · 16.7 ms per frame', { id: 'head', size: 52, weight: 900 } ) );
 	d.add( bar( 'native', y[ 0 ], 'Every pixel, every frame', 0.72, 'the rest' ) );
-	d.add( bar( 'temporal', y[ 1 ], 'Fewer pixels, reused over time', 0.32, 'lighting · shadows · geometry' ) );
-	d.add( text( SAFE.x, 820, 'far more in each frame', { id: 'more', size: 40, weight: 900, fill: C.good } ) );
+	d.add( bar( 'temporal', y[ 1 ], 'Fewer pixels, reused over time', 0.32, 'upscaling · lighting · shadows' ) );
+	d.add( text( SAFE.x, 820, 'allow time for reconstruction', { id: 'more', size: 40, weight: 900, fill: C.good } ) );
 
 	tl.show( '#head', 0.3, { x: - 24 } );
-	tl.show( '#native', d.cue( 'not just anti-aliasing' ), { y: 16 } );
-	tl.show( '#temporal', d.cue( 'budget machine' ), { y: 16 } );
-	tl.show( '#more', d.cue( 'far more' ), { x: - 24 } );
+	tl.show( '#native', d.cue( 'sixteen point seven' ), { y: 16 } );
+	tl.show( '#temporal', d.cue( 'drawing fewer' ), { y: 16 } );
+	tl.show( '#more', d.cue( 'The upscaler' ), { x: - 24 } );
 
 }

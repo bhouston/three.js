@@ -11,7 +11,7 @@ export default function ( d ) {
 	d.add( head( 'head', '2 · Neighbourhood clamping' ), head( 'name', 'Variance clipping' ) );
 	d.add( text( 600, 230, 'Salvi, 2016 · NVIDIA', { id: 'credit', size: 40, weight: 700, fill: C.sun } ) );
 
-	const { s, p, hx, hy, move } = stage( d );
+	const { s, p, hx, hy, move } = stage( d, true );
 
 	d.add( tag( 940, 290, 'this frame', { anchor: 'end', fill: C.sun } ) );
 
@@ -27,8 +27,10 @@ export default function ( d ) {
 		p.box( s.lo, s.hi, { stroke: C.good, sw: 5, fill: C.good, 'fill-opacity': 0.12 } ),
 		text( p.X( s.lo[ 0 ] ), p.Y( s.lo[ 1 ] ) + 46, 'μ ± γσ', { size: 40, weight: 700, fill: C.good, mono: true } ),
 	] ) );
-	d.add( line( hx, hy, p.X( s.variance[ 0 ] ), p.Y( s.variance[ 1 ] ), { id: 'pull2', stroke: C.bounce, sw: 3, dash: '4 10' } ) );
-	d.add( text( p.X( s.box.max[ 0 ] ) - 24, p.Y( s.box.max[ 1 ] ) - 20, 'outlier, left out', { id: 'odd', size: 28, weight: 700, anchor: 'end' } ) );
+	d.add( line( hx, hy, p.X( s.centre[ 0 ] ), p.Y( s.centre[ 1 ] ), { id: 'pull2', stroke: C.bounce, sw: 3, dash: '4 10' } ) );
+	d.add( line( hx, hy, mx, my, { id: 'alternative', stroke: C.good, sw: 4, dash: '10 8' } ) );
+	d.add( text( 1590, 715, 'γ = 1', { id: 'gamma', size: 38, weight: 700, fill: C.good } ) );
+	d.add( text( p.X( s.box.max[ 0 ] ) - 24, p.Y( s.box.max[ 1 ] ) - 20, 'bright neighbour', { id: 'odd', size: 28, weight: 700, anchor: 'end' } ) );
 
 	// the timeline: it starts where clamp-2 ended, the history on the box of the minimum and maximum
 
@@ -36,7 +38,7 @@ export default function ( d ) {
 
 	const named = d.cue( 'variance clipping' );
 
-	tl.show( '#credit', d.cue( 'Marco Salvi' ) );
+	tl.show( '#credit', named );
 	tl.hide( '#head', named - 0.3 ).show( '#name', named, { x: - 24 } );
 
 	// the old box steps back
@@ -48,15 +50,19 @@ export default function ( d ) {
 	tl.show( '#mean', d.cue( 'the mean of the neighbours' ), { scale: 0.4 } );
 	tl.show( '#variance', d.cue( 'plus or minus' ) );
 
-	// the history is pulled further in, and the clamped colour and the output follow
-	const tighter = d.cue( 'It is tighter' );
+	tl.show( '#gamma', d.cue( 'gamma equal' ) );
+	tl.show( '#odd', d.cue( 'The bright pixel' ) ).pulse( '#far', d.cue( 'The bright pixel' ), { amount: 1.6 } );
 
-	tl.hide( '#pull', tighter ).show( '#pull2', tighter ).to( '#ring', { ...move.variance, duration: 0.9, ease: 'power2.inOut' }, tighter );
-	tl.to( '#kept-s rect', { fill: css( s.variance ), duration: 0.5 }, tighter + 0.5 );
-	tl.show( '#odd', d.cue( 'it ignores outliers' ) ).pulse( '#far', d.cue( 'it ignores outliers' ), { amount: 1.6 } );
+	const corner = d.cue( 'Clamping would' ), clip = d.cue( 'draw a line' ), stop = d.cue( 'Stop where' );
 
-	const less = d.cue( 'cuts more ghosting' );
+	tl.hide( '#pull', corner ).to( '#ring', { ...move.corner, duration: 0.8 }, corner );
+	tl.to( '#ring', { x: 0, y: 0, duration: 0.6 }, clip - 0.7 ).show( '#pull2', clip );
+	tl.to( '#ring', { ...move.variance, duration: 0.9, ease: 'power2.inOut' }, stop );
+	tl.set( '#kept-s rect', { fill: css( s.variance ) }, stop ).show( '#kept', stop + 0.5 );
 
-	tl.to( '#out-s rect', { fill: css( s.blended.variance ), duration: 0.5 }, less ).set( '#pixel', { fill: css( s.blended.variance ) }, less + 0.3 );
+	const blend = d.cue( 'Blend that colour' );
+
+	tl.set( '#out-s rect', { fill: css( s.blended.variance ) }, blend ).show( '#out', blend ).set( '#pixel', { fill: css( s.blended.variance ) }, blend + 0.3 );
+	tl.show( '#alternative', d.cue( 'aim at the mean' ) );
 
 }

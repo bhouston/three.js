@@ -44,7 +44,7 @@ export default function ( d ) {
 
 	d.add( group( 'two', [
 		side( left, blind, 'name-blind', 'blended where it lies', C.warn ), side( right, tracked, 'name-tracked', 'reprojected', C.good ),
-		text( SAFE.cx, top + H * cell + 50, 'a long exposure on a tracking mount', { id: 'mount', size: 30, fill: C.dim, anchor: 'middle' } ),
+		text( SAFE.cx, top + H * cell + 50, 'previous position = current position − motion', { id: 'mount', size: 30, fill: C.dim, anchor: 'middle' } ),
 	] ) );
 
 	// the timeline
@@ -59,7 +59,7 @@ export default function ( d ) {
 	tl.show( '#blended, #name-blended', d.cue( 'and blend' ) ).hide( '#name', d.cue( 'and blend' ) );
 	tl.show( '#head', 0.2, { x: - 24 } );
 
-	const mount = d.cue( 'The long exposure' ), each = ( d.duration - 0.8 - mount - 0.8 ) / ( FRAMES - 1 );
+	const mount = d.cue( 'If a point moved' ), each = ( d.duration - 0.8 - mount - 0.8 ) / ( FRAMES - 1 );
 
 	tl.hide( '#one', mount - 0.4 ).show( '#two', mount );
 
@@ -72,6 +72,6 @@ export default function ( d ) {
 
 	}
 
-	tl.show( '#mount', d.cue( 'tracking mount' ) );
+	tl.show( '#mount', d.cue( 'two pixels to the left' ) );
 
 }

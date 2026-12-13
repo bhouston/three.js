@@ -95,7 +95,7 @@ export default function ( d ) {
 	] );
 
 	d.add( line( SAFE.x, lineY, SAFE.right, lineY, { id: 'years', stroke: C.faint, sw: 3 } ) );
-	d.add( entry( 0, 'mlaa', 'MLAA', 2009, [ 'God of War 3' ] ), entry( 1, 'fxaa', 'FXAA', null, [ 'Timothy Lottes · NVIDIA', 'the cheap default' ] ), entry( 2, 'smaa', 'SMAA', 2012, [ 'high quality' ] ) );
+	d.add( entry( 0, 'mlaa', 'MLAA', 2009, [ 'God of War 3' ] ), entry( 1, 'fxaa', 'FXAA', null, [ 'Timothy Lottes · NVIDIA', 'single pass' ] ), entry( 2, 'smaa', 'SMAA', 2012, [ 'diagonal edges' ] ) );
 
 	// the timeline
 
@@ -107,7 +107,7 @@ export default function ( d ) {
 	tl.show( '#after', blend - 0.4 ).set( '#after-after', { opacity: 0 }, 0 ).to( '#after-after', { opacity: 1, duration: 0.8 }, blend + 0.2 ).to( '#after-marks', { opacity: 0, duration: 0.6 }, blend + 0.6 );
 
 	tl.show( '#years', d.cue( 'MLAA appeared', - 0.3 ) ).show( '#mlaa', d.cue( 'MLAA appeared' ), { y: 12 } ).show( '#mlaa-0', d.cue( 'God of War 3' ) );
-	tl.show( '#fxaa', d.cue( 'FXAA' ), { y: 12 } ).show( '#fxaa-0', d.cue( 'Timothy Lottes' ) ).show( '#fxaa-1', d.cue( 'cheap default' ) );
-	tl.show( '#smaa', d.cue( 'SMAA' ), { y: 12 } ).show( '#smaa-0', d.cue( 'high quality' ) );
+	tl.show( '#fxaa', d.cue( 'FXAA' ), { y: 12 } ).show( '#fxaa-0', d.cue( 'Timothy Lottes' ) ).show( '#fxaa-1', d.cue( 'single pass' ) );
+	tl.show( '#smaa', d.cue( 'SMAA' ), { y: 12 } ).show( '#smaa-0', d.cue( 'diagonal edges' ) );
 
 }

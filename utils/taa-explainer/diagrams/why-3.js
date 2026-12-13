@@ -7,10 +7,10 @@ export default function ( d ) {
 	const cut = d.cue( 'Then there' );
 
 	d.video( 'follow-fixed', { duration: cut } );
-	d.strips( [ 'store-plain', 'store-bias' ], { at: cut, wipe: [ 0.8, 0.2 ] } );
+	d.strips( [ 'store-plain', 'store-bias' ], { at: cut, wipe: [ 0.76, 0.24 ] } );
 	d.add( tag( 96, 176, 'TRAA · motion-aware depth test', { id: 'motion' } ) );
 	d.add( group( 'texture', [
-		tag( 96, 176, 'No bias', { fill: C.warn } ),
+		tag( 96, 176, 'TAAU · no mip bias', { fill: C.warn } ),
 		tag( 1824, 176, 'TAAU · mip bias', { fill: C.good, anchor: 'end' } ),
 	] ) );
 

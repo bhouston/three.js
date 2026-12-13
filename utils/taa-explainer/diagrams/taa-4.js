@@ -50,7 +50,7 @@ export default function ( d ) {
 		circle( xx, xy + 44, 9, { id: 'gx', fill: C.sun } ), circle( yx + 50, yy, 9, { id: 'gy', fill: C.sun } ),
 	] ) );
 
-	d.add( text( mx + 2 * cw, top + size + 96, 'camera position unchanged', { id: 'rest', size: 30, weight: 700, anchor: 'middle', fill: C.good } ) );
+	d.add( text( mx + 2 * cw, top + size + 96, 'everything else: unchanged', { id: 'rest', size: 30, weight: 700, anchor: 'middle', fill: C.good } ) );
 
 	// the timeline: a new offset every step, from when it is named to the end
 
@@ -59,7 +59,7 @@ export default function ( d ) {
 	tl.show( '#matrix', d.cue( 'added to' ), { x: 24 } );
 	tl.show( '#gauges', d.cue( 'projection matrix' ) );
 	tl.set( '#matrix .jitter', { opacity: 0 }, d.cue( 'projection matrix' ) );
-	tl.show( '#rest', d.cue( 'The camera itself' ) );
+	tl.show( '#rest', d.cue( 'Everything else' ) );
 
 	for ( let k = 0; k < JITTER.length; k ++ ) tl.set( `#trail-${ k }`, { opacity: 0 }, 0 );
 

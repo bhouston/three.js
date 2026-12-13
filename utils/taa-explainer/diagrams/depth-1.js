@@ -85,7 +85,7 @@ export default function ( d ) {
 	tl.show( '#kept', d.cue( 'After reprojecting' ) );
 	tl.show( '#same', d.cue( 'the depth that was there' ) );
 	tl.show( '#lost', d.cue( 'If they disagree' ) ).show( '#differ', d.cue( 'If they disagree', 0.4 ) );
-	tl.show( '#strip', d.cue( 'throw the history away' ), { stagger: 0.02 } ).show( '#fresh', d.cue( 'start fresh' ) );
+	tl.show( '#strip', d.cue( 'throw it away' ), { stagger: 0.02 } ).show( '#fresh', d.cue( 'start fresh' ) );
 
 	const edges = d.cue( 'The same goes' );
 

@@ -26,7 +26,7 @@ export default function ( d ) {
 | `d.duration` | The length of the segment in seconds. |
 | `d.text`, `d.id` | The voiceover and the id of the segment. A module shared by several segments chooses what to draw by `d.id`. |
 | `d.video( shot, { at, duration, in, rect } )` | A captured clip of `shots.js` under the diagram, full frame or cropped into `rect` (`[ x, y, w, h ]`). The diagram then has no ground of its own: what it draws lies over the clip. |
-| `d.strips( shots, { labels, wipe } )` | Clips of one shot side by side in vertical strips with a label each. `wipe: [ from, to ]` moves the line between two of them. |
+| `d.strips( shots, { labels, wipe } )` | Clips of one shot side by side in vertical strips with a label each. `wipe: [ from, to ]` moves the line between two of them, during `span: [ start, end ]` of the segment if given. |
 | `d.tl` | The timeline: `show`, `hide`, `draw`, `count`, `highlight`, `pulse`, and GSAP's `fromTo`, `to` and `set`. See [shared/timeline.js](../shared/timeline.js). |
 
 Times are in seconds from the start of the segment. Ids and selectors are those of the diagram alone: the edit prefixes them, so `head` in two diagrams does not clash, and `d.tl` reaches only the elements of its own diagram. Use `#id` and `.class` selectors, with descendants (`#tree .leaf`).

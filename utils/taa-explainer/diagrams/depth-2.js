@@ -49,10 +49,10 @@ export default function ( d ) {
 
 	// the depths: what the camera saw a frame ago, what the check expects now, what the camera sees now
 
-	d.add( depth( 'seen', CAM, CAR, 660, 'last frame · 6 m', C.bounce ) );
-	d.add( depth( 'expected', CAM + MOVE, CAR, 730, 'expected · 3 m', C.warn ) );
-	d.add( depth( 'own', CAM, CAR, 730, 'previous depth · 6 m', C.good ) );
-	d.add( depth( 'is-depth', CAM + MOVE, CAR + MOVE, 800, 'this frame · 6 m', C.sun ) );
+	d.add( depth( 'seen', CAM, CAR, 660, 'last frame', C.bounce ) );
+	d.add( depth( 'expected', CAM + MOVE, CAR, 730, 'expected', C.warn ) );
+	d.add( depth( 'own', CAM, CAR, 730, 'previous depth', C.good ) );
+	d.add( depth( 'is-depth', CAM + MOVE, CAR + MOVE, 800, 'this frame', C.sun ) );
 
 	d.add( text( 1480, 742, '=  the same', { id: 'same', size: 40, weight: 900, fill: C.ink } ) );
 	d.add( text( 1480, 772, '≠  reject', { id: 'reject', size: 40, weight: 900, fill: C.warn } ) );
@@ -73,7 +73,7 @@ export default function ( d ) {
 
 	// the timeline
 
-	const chase = d.cue( 'chasing a car' );
+	const chase = d.cue( 'following a moving car' );
 
 	tl.show( '#head', 0.3, { x: - 24 } );
 	tl.show( '#was', chase - 0.4 ).show( '#now', chase + 0.4 );
@@ -85,11 +85,11 @@ export default function ( d ) {
 
 	tl.hide( '#same', stood - 0.3 );
 	tl.show( '#spot', d.cue( 'where the car was' ), { scale: 1.15 } );
-	tl.show( '#expected', d.cue( 'from where the camera is now' ) );
+	tl.show( '#expected', d.cue( 'From where the camera is now' ) );
 
 	const thrown = d.cue( 'newly uncovered' );
 
-	tl.show( '#reject', d.cue( 'the gap is still six' ) ).to( '#car .body', { stroke: C.warn, duration: 0.3 }, thrown ).to( '#car .wheel', { fill: C.warn, duration: 0.3 }, thrown );
+	tl.show( '#reject', d.cue( 'the car has moved on' ) ).to( '#car .body', { stroke: C.warn, duration: 0.3 }, thrown ).to( '#car .wheel', { fill: C.warn, duration: 0.3 }, thrown );
 	tl.show( '#jagged', d.cue( 'The car turns jagged' ) );
 
 	const fix = d.cue( 'The fix is' ), compare = d.cue( 'compare that' );

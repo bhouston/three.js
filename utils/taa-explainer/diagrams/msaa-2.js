@@ -68,13 +68,13 @@ export default function ( d ) {
 
 	// the years start in the middle of the frame, and move up to make room for the catches
 	tl.set( '#era', { y: 260 }, 0 ).show( '#axis', 0.2 ).show( '#year', d.cue( '2001' ), { scale: 0.4 } ).show( '#card', d.cue( 'GeForce 3' ), { x: - 16 } );
-	tl.set( '#reign', { opacity: 0 }, 0 ).set( '#reign', { opacity: 1 }, d.cue( 'became a common choice' ) ).draw( '#reign', d.cue( 'became a common choice' ), { duration: 1.2 } ).show( '#reign-name', d.cue( 'became a common choice', 0.8 ) );
+	tl.set( '#reign', { opacity: 0 }, 0 ).set( '#reign', { opacity: 1 }, d.cue( 'ruled' ) ).draw( '#reign', d.cue( 'ruled' ), { duration: 1.2 } ).show( '#reign-name', d.cue( 'ruled', 0.8 ) );
 
 	const catches = d.cue( 'two catches' );
 
 	tl.to( '#era', { y: 0, opacity: 0.5, duration: 0.5, ease: 'power2.inOut' }, catches - 0.3 ).show( '#box-1, #box-2', catches + 0.1, { y: 16, stagger: 0.2 } );
 
-	const first = d.cue( 'It smooths the edges' );
+	const first = d.cue( 'It only fixes the edges' );
 
 	tl.show( '#head-1', first, { x: - 16 } ).show( '#edge, #edge-note', first + 0.3 ).draw( '#edge .link', first + 0.3, { duration: 0.4 } );
 

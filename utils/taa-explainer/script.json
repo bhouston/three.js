@@ -202,10 +202,6 @@
 			"text": "This is the central trade-off of TAA. Clamp too tightly, and the jitter itself looks like change, so the image flickers. Clamp too loosely, and ghosts get through. Every engine tunes this differently, which is why TAA can look so different from one game to the next."
 		},
 		{
-			"id": "clamp-5",
-			"text": "One case breaks this badly: a wire thinner than a pixel. On one frame, the jitter puts a sample on it. On the next, it slips between all nine samples, so the neighbourhood says it is not there, and clamping throws away the wire that the history remembered. AMD's FSR 2 handles this with locks. It looks for thin features, like wires and chain-link fences, in the brightness of each three by three neighbourhood, and locks those pixels. The history of a locked pixel is not clamped. A lock lasts about one pass through the jitter sequence, so every sample position gets a chance to find the feature again. And it is released early if the shading there changes, because then the history really is stale."
-		},
-		{
 			"id": "still-1",
 			"section": "When nothing moves",
 			"text": "With a fixed blend, the history is only ever an average of the last handful of frames, however long you hold still. But when nothing is moving, there is no risk of ghosting. So why not trust the history more?"

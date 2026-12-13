@@ -49,6 +49,7 @@ export default function ( d ) {
 	] ) );
 
 	d.add( text( 96, 876, [ '64 frames = ', [ '64× supersampling', C.good ]], { id: 'super', size: 40, weight: 900 } ) );
+	d.add( chip( 1824, 832, 'Unreal TSR · Blender EEVEE', { id: 'cite', color: C.dim, anchor: 'end', size: 26, h: 52 } ) );
 	d.add( chip( 1824, 832, 'accumulation buffer, 1990', { id: 'callback', color: C.dim, anchor: 'end', size: 26, h: 52 } ) );
 
 	// the timeline
@@ -72,6 +73,7 @@ export default function ( d ) {
 	tl.show( '#error .eb', start, { duration: 0.1, stagger: step } );
 
 	tl.show( '#super', d.cue( 'true sixty four' ), { x: - 24 } );
+	tl.show( '#cite', d.cue( 'Temporal Super Resolution' ), { y: - 12 } ).hide( '#cite', d.cue( 'accumulation buffer from 1990' ) - 0.3 );
 	tl.show( '#callback', d.cue( 'accumulation buffer from 1990' ), { y: - 12 } );
 
 	// the camera moves: back to the fixed blend

@@ -43,7 +43,7 @@
 
 			const params = {
 				resolutionScale: 0.75,
-				accumulateStill: false,
+				accumulateStillMode: 'off',
 				mipBias: 'Auto',
 				sharpening: true,
 				motion: 'None'
@@ -220,7 +220,7 @@
 					if ( taauNode ) taauNode.dispose();
 					if ( sharpenNode ) sharpenNode.dispose();
 
-					taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera, params.accumulateStill );
+					taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera, params.accumulateStillMode );
 					sharpenNode = sharpen( taauNode.getTextureNode() );
 
 					renderPipeline.outputNode = params.sharpening ? sharpenNode : taauNode;
@@ -237,7 +237,7 @@
 					updateMipBias();
 
 				} );
-				gui.add( params, 'accumulateStill' ).onChange( updatePipeline );
+				gui.add( params, 'accumulateStillMode', [ 'off', 'auto', 'no-clip' ] ).onChange( updatePipeline );
 				gui.add( params, 'mipBias', [ 'Off', 'Auto' ] ).onChange( updateMipBias );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'motion', [ 'None', 'Camera', 'Object' ] );

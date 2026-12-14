@@ -52,7 +52,7 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
-				accumulateStill: false,
+				accumulateStillMode: 'off',
 				paused: false,
 				mipBias: 'Auto',
 				sharpening: true,
@@ -172,7 +172,7 @@
 					updateMipBias();
 
 				} );
-				gui.add( params, 'accumulateStill' ).onChange( ( value ) => {
+				gui.add( params, 'accumulateStillMode', [ 'off', 'auto', 'no-clip' ] ).onChange( ( value ) => {
 
 					taauNode.dispose();
 					sharpenNode.dispose();

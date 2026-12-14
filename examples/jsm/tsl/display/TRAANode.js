@@ -37,11 +37,13 @@ class TRAANode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
-	 * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
+	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
 	 */
-	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) {
+	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) {
 
 		super( 'vec4' );
+
+		const accumulateStill = accumulateStillMode !== 'off';
 
 		/**
 		 * This flag can be used for type testing.
@@ -132,6 +134,7 @@ class TRAANode extends Node {
 		 */
 		this._jitterIndex = 0;
 		this._accumulateStill = accumulateStill;
+		this._noClipStill = accumulateStillMode === 'no-clip';
 		this._haltonOffsets = accumulateStill ? staticOffsets : jitterOffsets;
 
 		/**
@@ -537,7 +540,7 @@ class TRAANode extends Node {
 			if ( this._accumulateStill ) {
 
 				const valid = hasValidHistory.and( this._resetCount.not() );
-				return accumulateStatic( currentColor, clippedHistoryColor, output, valid, motion, this._countNode.r );
+				return accumulateStatic( currentColor, this._noClipStill ? historyColor : clippedHistoryColor, output, valid, motion, this._countNode.r );
 
 			}
 
@@ -584,7 +587,7 @@ export default TRAANode;
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
+ * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
  * @return {TRAANode}
  */
-export const traa = ( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) => new TRAANode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStill );
+export const traa = ( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) => new TRAANode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStillMode );

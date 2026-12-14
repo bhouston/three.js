@@ -47,11 +47,13 @@ class TAAUNode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
-	 * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
+	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
 	 */
-	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) {
+	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) {
 
 		super( 'vec4' );
+
+		const accumulateStill = accumulateStillMode !== 'off';
 
 		/**
 		 * This flag can be used for type testing.
@@ -144,6 +146,7 @@ class TAAUNode extends Node {
 		 */
 		this._jitterIndex = 0;
 		this._accumulateStill = accumulateStill;
+		this._noClipStill = accumulateStillMode === 'no-clip';
 		this._haltonOffsets = accumulateStill ? staticOffsets : jitterOffsets;
 
 		/**
@@ -571,7 +574,7 @@ class TAAUNode extends Node {
 
 			if ( this._accumulateStill ) {
 
-				return accumulateStatic( currentColor, lockedHistoryColor, output, hasValidHistory, motion, countNode.r );
+				return accumulateStatic( currentColor, this._noClipStill ? historyColor : lockedHistoryColor, output, hasValidHistory, motion, countNode.r );
 
 			}
 
@@ -627,7 +630,7 @@ export default TAAUNode;
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @param {boolean} [accumulateStill=false] - Average up to 128 samples on stationary pixels.
+ * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
  * @return {TAAUNode}
  */
-export const taau = ( beautyNode, depthNode, velocityNode, camera, accumulateStill = false ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStill );
+export const taau = ( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStillMode );

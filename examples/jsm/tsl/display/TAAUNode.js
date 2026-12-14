@@ -574,7 +574,7 @@ class TAAUNode extends Node {
 
 			if ( this._accumulateStill ) {
 
-				return accumulateStatic( currentColor, this._noClipStill ? historyColor : lockedHistoryColor, output, hasValidHistory, motion, countNode.r );
+				return accumulateStatic( currentColor, this._noClipStill ? historyColor : lockedHistoryColor, output, hasValidHistory, motion, countNode.r, this._noClipStill );
 
 			}
 

@@ -540,7 +540,7 @@ class TRAANode extends Node {
 			if ( this._accumulateStill ) {
 
 				const valid = hasValidHistory.and( this._resetCount.not() );
-				return accumulateStatic( currentColor, this._noClipStill ? historyColor : clippedHistoryColor, output, valid, motion, this._countNode.r );
+				return accumulateStatic( currentColor, this._noClipStill ? historyColor : clippedHistoryColor, output, valid, motion, this._countNode.r, this._noClipStill );
 
 			}
 

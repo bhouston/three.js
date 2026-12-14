@@ -1168,12 +1168,11 @@
 
 								// the bake reads the emission of the material, the average color of the picture
 
-								tvPicture ??= new THREE.TextureLoader().load( 'textures/land_ocean_ice_cloud_2048.jpg' );
+								tvPicture ??= new THREE.TextureLoader().load( 'textures/the_odyssey.jpg' );
 								tvPicture.colorSpace = THREE.SRGBColorSpace;
-								tvPicture.flipY = false;
 
-								set.overlay[ key ].emissiveNode = texture( tvPicture, uv() ).mul( 4 );
-								set.overlay[ key ].emissive.setRGB( 0.458, 0.459, 0.472 );
+								set.overlay[ key ].emissiveNode = texture( tvPicture, uv() );
+								set.overlay[ key ].emissive.setRGB( 0.159, 0.038, 0.018 );
 								set.overlay[ key ].emissiveIntensity = 4;
 
 							}

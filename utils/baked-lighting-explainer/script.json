@@ -75,7 +75,7 @@
 		{
 			"id": "map-5",
 			"text": "Now bring the small things back. They have no light map, so they get no bounced light. They look pasted in.",
-			"pad": 1.5
+			"pad": 0.5
 		},
 		{
 			"id": "probe-1",
@@ -94,7 +94,7 @@
 		{
 			"id": "probe-4",
 			"text": "One thing is still wrong. Metal and glass should reflect the room, and they reflect nothing.",
-			"pad": 1
+			"pad": 0.5
 		},
 		{
 			"id": "refl-1",
@@ -113,7 +113,7 @@
 		{
 			"id": "reveal-1",
 			"text": "So, all four layers, one at a time. Direct light. The light map. Light probes. Reflection probes.",
-			"pad": 3
+			"pad": 1
 		},
 		{
 			"id": "fast-1",
@@ -136,7 +136,7 @@
 		{
 			"id": "cost-5",
 			"text": "The rooms themselves are small too. Every material is a procedural MaterialX graph, so there are no textures to download. The kitchen's twenty-nine materials come to seventy-five kilobytes, beside a glTF model of one point seven megabytes. Add the baked lighting, and the whole kitchen is under three megabytes. The bathroom is a megabyte and a half, and the living room a little over three.",
-			"pad": 1.5
+			"pad": 0.5
 		},
 		{
 			"id": "fast-2",
@@ -159,7 +159,7 @@
 		{
 			"id": "ship-1",
 			"section": "Shipping it",
-			"text": "The baking can run in the browser. It takes about five to twenty seconds, depending on the machine. But the best experience is to bake once, on a server with a good GPU, and ship the result inside the glTF file. The light maps, in a high dynamic range format such as Ultra HDR JPEG. The light probes, which are tiny. And the reflection probes, as cube maps with their boxes."
+			"text": "The baking can run in the browser. On a laptop it takes twelve to thirty-six seconds, depending on the room. But the best experience is to bake once, on a server with a good GPU, and ship the result inside the glTF file. The light maps, in a high dynamic range format such as Ultra HDR JPEG. The light probes, which are tiny. And the reflection probes, as cube maps with their boxes."
 		},
 		{
 			"id": "end-1",

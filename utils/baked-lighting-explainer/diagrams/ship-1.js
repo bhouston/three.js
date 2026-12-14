@@ -8,18 +8,20 @@ const GX = 700, GW = 640, DX = 1660;
 
 export default function ( d ) {
 
+	const seconds = [ 'Kitchen', 'Bathroom', 'Living Room' ].map( ( name ) => Math.round( room( name ).bake.firstSeconds ) );
+
 	// the bake in the browser: a window with its time
 	d.add( group( 'browser', [
 		panel( 96, 180, 460, 250 ),
 		line( 96, 236, 556, 236, { stroke: C.edge, sw: 2 } ),
 		[ 0, 1, 2 ].map( ( i ) => circle( 130 + i * 30, 208, 8, { fill: C.faint } ) ),
 		text( 326, 310, 'Bake in the browser', { size: 38, weight: 700, anchor: 'middle' } ),
-		text( 326, 390, '5 to 20 s', { id: 'time', size: 60, weight: 900, fill: C.dim, anchor: 'middle' } ),
+		text( 326, 390, `${ Math.min( ...seconds ) } to ${ Math.max( ...seconds ) } s`, { id: 'time', size: 60, weight: 900, fill: C.dim, anchor: 'middle' } ),
 	] ) );
 
 	const better = d.cue( 'But the best' );
 
-	d.tl.show( '#browser', d.cue( 'The baking can run' ) ).show( '#time', d.cue( 'five to twenty' ) ).to( '#browser', { opacity: 0.4, duration: 0.4 }, better );
+	d.tl.show( '#browser', d.cue( 'The baking can run' ) ).show( '#time', d.cue( 'twelve to thirty-six' ) ).to( '#browser', { opacity: 0.4, duration: 0.4 }, better );
 
 	// the better path: one bake on a server
 	d.add( group( 'server', [

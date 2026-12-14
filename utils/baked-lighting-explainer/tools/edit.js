@@ -16,7 +16,7 @@ const seam = ( x, id ) => group( id, [
 	rect( x - 4, 0, 8, 1080, { fill: '#fff' } ),
 ] );
 
-const AGENDA = 2.5; // seconds an agenda card is shown
+const AGENDA = 1.5; // seconds an agenda card is shown
 
 // Breaks a voiceover into caption lines, each from the start of its first word to the start of the next line.
 function captionLines( text, words, spoken ) {

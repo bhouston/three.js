@@ -24,7 +24,8 @@
 
 				const here = new URL( '.', location.href ), query = new URL( location.href ).searchParams;
 				const example = await ( await fetch( 'webgpu_lightmap_baking.html' ) ).text();
-				const driver = await ( await fetch( new URL( 'driver.js', here ) ) ).text();
+				const text = async ( file ) => ( await fetch( new URL( file, here ) ) ).text();
+				const driver = await text( 'driver.js' ) + ( query.has( 'measure' ) ? '\n' + await text( 'measure.js' ) : '' ); // ?measure adds the benchmark of tools/measure.js
 
 				const part = ( type ) => example.match( new RegExp( `<script type="${ type }">([\\s\\S]*?)<\\/script>` ) )[ 1 ];
 				const loop = 'renderer.setAnimationLoop( animate );';

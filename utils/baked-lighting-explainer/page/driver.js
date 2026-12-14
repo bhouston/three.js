@@ -23,9 +23,10 @@ import { LightProbeGridHelper } from 'three/addons/helpers/LightProbeGridHelper.
 import { ReflectionProbesHelper } from 'three/addons/helpers/ReflectionProbesHelper.js';
 
 const __query = Object.fromEntries( new URL( location.href ).searchParams );
-const __own = [ 'sunScale', 'sky', 'exposure', 'tvGain', 'tvLight' ];
+const __own = [ 'sunScale', 'sky', 'exposure', 'tvGain', 'tvLight', 'measure' ];
 
 params.walk = false;
+params.sao = false; // ambient occlusion is not a subject of the video: ?sao=true brings it back
 
 for ( const key in __query ) {
 
@@ -45,16 +46,50 @@ const { prePass: __prePass } = window.__init;
 
 // the scene's own loop, until the light map and the probes are done
 
+// One frame of the example. Once the internal loop is stopped (below), the frame is advanced here: nodes that update
+// once per frame, like the denoiser of a bake, would otherwise not run.
+
+let __frozen = false;
+
+function __frame() {
+
+	if ( __frozen ) {
+
+		const nodeFrame = renderer._nodes.nodeFrame;
+
+		nodeFrame.frameId ++;
+		nodeFrame.deltaTime = 1 / 30;
+		nodeFrame.time += 1 / 30;
+		renderer.info.frame = nodeFrame.frameId;
+		if ( renderer.info.autoReset === true ) renderer.info.reset();
+
+	}
+
+	animate();
+
+}
+
+// the time of each bake, with its probes, and the most GPU memory it held
+
+const __bakes = [];
+
 async function __settle() {
+
+	const start = performance.now();
+	let peak = 0;
 
 	do {
 
-		animate();
+		__frame();
+		peak = Math.max( peak, renderer.info.memory.total );
 		await __wait( 16 );
 
 	} while ( needsBake || ! baked || ! finished || bakeController !== null );
 
-	for ( let i = 0; i < 4; i ++ ) animate();
+	await renderer.backend.device.queue.onSubmittedWorkDone();
+	__bakes.push( { seconds: ( performance.now() - start ) / 1000, peak } );
+
+	for ( let i = 0; i < 4; i ++ ) __frame();
 
 }
 
@@ -87,14 +122,15 @@ if ( world.setSun !== undefined && ( 'elevation' in __query || 'azimuth' in __qu
 
 // compute() and render() restart the internal loop, which would advance the frame ID on its own
 
-const __nodeFrame = renderer._nodes.nodeFrame;
 renderer._animation.stop();
 renderer._animation.start = () => {};
 
-__nodeFrame.frameId = 1 << 20;
-__nodeFrame.time = 0;
+__frozen = true;
 
-const __width = window.innerWidth, __height = window.innerHeight, __DT = 1 / 30;
+renderer._nodes.nodeFrame.frameId = 1 << 20;
+renderer._nodes.nodeFrame.time = 0;
+
+const __width = window.innerWidth, __height = window.innerHeight;
 const __grab = new OffscreenCanvas( __width, __height ).getContext( '2d', { willReadFrequently: true } );
 const __target = new THREE.Vector3();
 
@@ -207,13 +243,7 @@ window.__explainer = {
 
 		for ( let i = 0; i < frames; i ++ ) {
 
-			__nodeFrame.frameId ++;
-			__nodeFrame.deltaTime = __DT;
-			__nodeFrame.time += __DT;
-			renderer.info.frame = __nodeFrame.frameId;
-			if ( renderer.info.autoReset === true ) renderer.info.reset();
-
-			animate();
+			__frame();
 
 			// the canvas is copied before anything is awaited, while it still holds the frame
 			if ( i === frames - 1 ) __grab.drawImage( renderer.domElement, 0, 0, __width, __height );

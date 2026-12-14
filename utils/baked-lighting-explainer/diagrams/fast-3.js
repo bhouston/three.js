@@ -1,6 +1,7 @@
 // The finished kitchen under a small picture of TAAU: about half the pixels are rendered and the full grid is rebuilt from the frames before.
 
 import { C, arrow, group, panel, rect, text, tag } from '../shared/draw.js';
+import { frame, room } from './_measured.js';
 
 // a disc sampled on a grid of n by n pixels, `size` across
 function pixels( x, y, size, n, color ) {
@@ -49,6 +50,12 @@ export default function ( d ) {
 	);
 
 	const refine = d.cue( 'Two refinements' ), linked = d.cue( 'I have a whole video' );
+
+	// what the kitchen measured at 1080p: every pixel shaded, and three quarters of the resolution through TAAU
+	const { allNative, all } = room( 'Kitchen' ).fps;
+
+	d.add( tag( X, Y + 420, `Kitchen, 1080p: ${ frame( allNative ) } → ${ frame( all ) } ms a frame`, { id: 'cost', fill: C.good } ) );
+	d.tl.show( '#cost', d.cue( 'rebuilds the full image', 0.8 ) ).hide( '#cost', refine - 0.3 );
 
 	d.tl.show( '#taau', d.cue( 'We render about half' ) ).show( '#history', d.cue( 'temporal anti-aliasing' ) ).show( '#high', d.cue( 'rebuilds the full image' ) );
 	d.tl.hide( '#taau', refine - 0.3 );

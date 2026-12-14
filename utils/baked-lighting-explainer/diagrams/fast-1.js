@@ -1,6 +1,7 @@
 // What one frame of lighting costs: three texture lookups and the direct light, the only part computed live.
 
 import { C, group, rect, text } from '../shared/draw.js';
+import { frame, room } from './_measured.js';
 import { cubeIcon, dotsIcon, sunIcon, textureIcon } from './_parts.js';
 
 const TOP = 300, STEP = 148, H = 112, BAR = 640, RIGHT = 1824;
@@ -15,6 +16,12 @@ export default function ( d ) {
 	];
 
 	d.add( text( 96, 232, 'Lighting, one frame', { size: 52, weight: 900 } ) );
+
+	// what the kitchen measured at 1080p: the direct light alone, and what the three baked layers add to it
+	const { direct, all } = room( 'Kitchen' ).fps, added = Math.max( 0, 1000 / all - 1000 / direct ).toFixed( 1 );
+
+	d.add( text( RIGHT, 232, [ `Kitchen, 1080p: ${ frame( direct ) } ms live  ·  `, [ `+${ added } ms baked`, C.good ]], { id: 'cost', size: 30, weight: 700, anchor: 'end' } ) );
+	d.tl.show( '#cost', d.cue( 'The only lighting', 1.2 ) );
 
 	rows.forEach( ( [ title, icon, phrase ], i ) => {
 

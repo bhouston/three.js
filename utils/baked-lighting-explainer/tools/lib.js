@@ -79,7 +79,7 @@ export function devUrl() {
 }
 
 // Opens the capture page in the system Chrome, and refuses a software adapter.
-export async function openPage( width, height, query = {} ) {
+export async function openPage( width, height, query = {}, args = [] ) {
 
 	const { default: puppeteer } = await import( 'puppeteer-core' );
 
@@ -88,7 +88,7 @@ export async function openPage( width, height, query = {} ) {
 		headless: true,
 		protocolTimeout: 900000,
 		defaultViewport: { width, height, deviceScaleFactor: 1 },
-		args: [ '--enable-unsafe-webgpu', '--hide-scrollbars' ]
+		args: [ '--enable-unsafe-webgpu', '--hide-scrollbars', ...args ]
 	} );
 
 	try {

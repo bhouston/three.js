@@ -1,0 +1,128 @@
+[
+	{
+		"adapter": "apple metal-3",
+		"scene": "Kitchen",
+		"viewport": [
+			1920,
+			1080
+		],
+		"bake": {
+			"firstSeconds": 19.63159999999404,
+			"againSeconds": 21.52240000000596,
+			"gridSeconds": 3.2332999999970196,
+			"reflectionSeconds": 0.49309999999403953,
+			"peakMB": 593.1356964111328,
+			"lightMap": 2048
+		},
+		"delivered": {
+			"lightMapMB": 0.5015144348144531,
+			"gridKB": 37.96875,
+			"gridProbes": [
+				10,
+				6,
+				12
+			],
+			"reflectionMB": 0.3534202575683594,
+			"reflectionProbes": 5,
+			"totalMB": 0.8920135498046875
+		},
+		"runtime": {
+			"lightMapMB": 42.666666666666664,
+			"gridMB": 0.04486083984375,
+			"reflectionMB": 19.9951171875,
+			"rendererMB": 592.1836671829224,
+			"layersMB": 62.706644694010414
+		},
+		"fps": {
+			"direct": 164.28467246346221,
+			"lightMap": 158.1634579600127,
+			"lightProbes": 158.40713775385018,
+			"all": 158.37727020505548,
+			"allNative": 100.6438100589239
+		}
+	},
+	{
+		"adapter": "apple metal-3",
+		"scene": "Bathroom",
+		"viewport": [
+			1920,
+			1080
+		],
+		"bake": {
+			"firstSeconds": 12.10329999999702,
+			"againSeconds": 12.69229999999702,
+			"gridSeconds": 0.26730000001192095,
+			"reflectionSeconds": 0.26229999999701975,
+			"peakMB": 639.4244594573975,
+			"lightMap": 2048
+		},
+		"delivered": {
+			"lightMapMB": 0.4471473693847656,
+			"gridKB": 20.8828125,
+			"gridProbes": [
+				6,
+				6,
+				11
+			],
+			"reflectionMB": 0.33971500396728516,
+			"reflectionProbes": 5,
+			"totalMB": 0.807255744934082
+		},
+		"runtime": {
+			"lightMapMB": 42.666666666666664,
+			"gridMB": 0.024993896484375,
+			"reflectionMB": 19.9951171875,
+			"rendererMB": 639.2246294021606,
+			"layersMB": 62.68677775065104
+		},
+		"fps": {
+			"direct": 184.82187779753164,
+			"lightMap": 184.07610831006667,
+			"lightProbes": 183.8181689054815,
+			"all": 183.1920136274564,
+			"allNative": 116.92270802192327
+		}
+	},
+	{
+		"adapter": "apple metal-3",
+		"scene": "Living Room",
+		"viewport": [
+			1920,
+			1080
+		],
+		"bake": {
+			"firstSeconds": 35.65560000000894,
+			"againSeconds": 16.293700000002982,
+			"gridSeconds": 2.9271000000089407,
+			"reflectionSeconds": 0.43020000000298025,
+			"peakMB": 629.9257135391235,
+			"lightMap": 2048
+		},
+		"delivered": {
+			"lightMapMB": 0.6224536895751953,
+			"gridKB": 106.3125,
+			"gridProbes": [
+				12,
+				12,
+				14
+			],
+			"reflectionMB": 1.190098762512207,
+			"reflectionProbes": 10,
+			"totalMB": 1.9163732528686523
+		},
+		"runtime": {
+			"lightMapMB": 42.666666666666664,
+			"gridMB": 0.123046875,
+			"reflectionMB": 39.990234375,
+			"rendererMB": 629.6591138839722,
+			"layersMB": 82.77994791666666
+		},
+		"fps": {
+			"direct": 207.62013954976055,
+			"lightMap": 206.01055048096507,
+			"lightProbes": 205.23383868200781,
+			"all": 204.8594868127029,
+			"allNative": 136.55190368598582
+		}
+	}
+]

@@ -1,6 +1,7 @@
 // Shipping: a bake in the browser, or better one bake on a GPU server whose three results travel in the glTF to every device.
 
 import { C, arrow, circle, group, line, panel, rect, text } from '../shared/draw.js';
+import { room, size } from './_measured.js';
 import { cubeIcon, desktop, dotsIcon, laptop, phone, textureIcon } from './_parts.js';
 
 const GX = 700, GW = 640, DX = 1660;
@@ -31,10 +32,13 @@ export default function ( d ) {
 	d.tl.show( '#server', d.cue( 'bake once' ), { y: 30 } ).show( '#gpu', d.cue( 'on a server' ) );
 
 	// the glTF and the three results it carries
+	// with what the kitchen measured: tools/measure.js
+	const { lightMapMB, gridKB, reflectionMB } = room( 'Kitchen' ).delivered;
+
 	const rows = [
-		[ 'Light maps', 'Ultra HDR JPEG', textureIcon, 'The light maps', 'Ultra HDR JPEG' ],
-		[ 'Light probes', 'tiny', dotsIcon, 'The light probes', 'tiny' ],
-		[ 'Reflection probes', 'cube maps + boxes', cubeIcon, 'And the reflection probes', 'cube maps' ],
+		[ 'Light maps', `Ultra HDR JPEG · ${ size( lightMapMB ) }`, textureIcon, 'The light maps', 'Ultra HDR JPEG' ],
+		[ 'Light probes', `tiny · ${ size( gridKB / 1024 ) }`, dotsIcon, 'The light probes', 'tiny' ],
+		[ 'Reflection probes', `cube maps + boxes · ${ size( reflectionMB ) }`, cubeIcon, 'And the reflection probes', 'cube maps' ],
 	];
 
 	d.add(
@@ -63,5 +67,11 @@ export default function ( d ) {
 	] ) );
 
 	d.tl.show( '#devices', d.cue( 'inside the glTF' ), { x: - 30 } );
+
+	// the baked lighting of each room, in all
+	const totals = [ 'Kitchen', 'Bathroom', 'Living Room' ].map( ( name ) => `${ name === 'Living Room' ? 'Living room' : name } ${ size( room( name ).delivered.totalMB ) }` ).join( '  ·  ' );
+
+	d.add( text( GX + GW / 2, 886, totals, { id: 'totals', size: 28, weight: 700, fill: C.good, anchor: 'middle' } ) );
+	d.tl.show( '#totals', d.cue( 'with their boxes' ), { y: 12 } );
 
 }

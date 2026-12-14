@@ -39,7 +39,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { context, mrt, output, pass, uniform, velocity } from 'three/tsl';
+			import { mrt, output, pass, velocity } from 'three/tsl';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 
@@ -53,8 +53,6 @@
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
 				accumulateStillMode: 'off',
-				paused: false,
-				mipBias: 'Auto',
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -117,8 +115,6 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				const scenePass = pass( scene, camera );
-				const textureBias = uniform( 0 );
-				scenePass.contextNode = context( { textureBias } );
 				scenePass.setResolutionScale( params.resolutionScale );
 				scenePass.setMRT( mrt( {
 					output: output,
@@ -136,17 +132,7 @@
 				let taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
 				let sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
 
-				function updateMipBias() {
-
-					const enabled = params.upscaleMethod === 'TAAU' && params.mipBias !== 'Off';
-					const offset = params.mipBias === 'Auto - 1' ? - 1 : 0;
-					textureBias.value = enabled ? Math.log2( scenePass.getResolutionScale() ) + offset : 0;
-
-				}
-
 				function updatePipeline() {
-
-					updateMipBias();
 
 					if ( params.upscaleMethod === 'TAAU' ) {
 
@@ -169,7 +155,6 @@
 				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
 
 					scenePass.setResolutionScale( value );
-					updateMipBias();
 
 				} );
 				gui.add( params, 'accumulateStillMode', [ 'off', 'auto', 'no-clip' ] ).onChange( ( value ) => {
@@ -181,8 +166,6 @@
 					updatePipeline();
 
 				} );
-				gui.add( params, 'paused' );
-				gui.add( params, 'mipBias', [ 'Off', 'Auto', 'Auto - 1' ] ).onChange( updateMipBias );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'sharpness', 0, 2, 0.05 ).onChange( ( value ) => {
 
@@ -219,7 +202,7 @@
 
 				const delta = timer.getDelta();
 
-				if ( mixer && ! params.paused ) {
+				if ( mixer ) {
 			
 					mixer.update( delta );
 			

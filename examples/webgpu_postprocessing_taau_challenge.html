@@ -34,7 +34,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { context, mrt, output, pass, uniform, velocity } from 'three/tsl';
+			import { mrt, output, pass, velocity } from 'three/tsl';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 
@@ -44,7 +44,6 @@
 			const params = {
 				resolutionScale: 0.75,
 				accumulateStillMode: 'off',
-				mipBias: 'Auto',
 				sharpening: true,
 				motion: 'None'
 			};
@@ -195,8 +194,6 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				const scenePass = pass( scene, camera );
-				const textureBias = uniform( 0 );
-				scenePass.contextNode = context( { textureBias } );
 				scenePass.setResolutionScale( params.resolutionScale );
 				scenePass.setMRT( mrt( {
 					output: output,
@@ -208,12 +205,6 @@
 				const scenePassVelocity = scenePass.getTextureNode( 'velocity' );
 
 				let taauNode, sharpenNode;
-
-				function updateMipBias() {
-
-					textureBias.value = params.mipBias === 'Auto' ? Math.log2( scenePass.getResolutionScale() ) : 0;
-
-				}
 
 				function updatePipeline() {
 
@@ -234,15 +225,12 @@
 				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
 
 					scenePass.setResolutionScale( value );
-					updateMipBias();
 
 				} );
 				gui.add( params, 'accumulateStillMode', [ 'off', 'auto', 'no-clip' ] ).onChange( updatePipeline );
-				gui.add( params, 'mipBias', [ 'Off', 'Auto' ] ).onChange( updateMipBias );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );
 				gui.add( params, 'motion', [ 'None', 'Camera', 'Object' ] );
 
-				updateMipBias();
 				updatePipeline();
 
 				window.addEventListener( 'resize', onWindowResize );

@@ -223,7 +223,6 @@
 
 				const ssrNode = ssr( reprojectedBeauty( beautyPass, prePass ), prePassDepth, sceneNormal, {
 					camera,
-					stochastic: true,
 					roughnessNode: prePassMetalRough.g,
 					binaryRefine: params.binaryRefine
 				} ).toInspector( 'SSR' );

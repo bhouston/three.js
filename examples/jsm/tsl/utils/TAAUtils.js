@@ -143,10 +143,13 @@ const accumulation = struct( { color: 'vec4', count: 'float' } );
 
 // Use the normal resolve in motion. A rejected history starts with the
 // current sample alone. Ignore sub-millipixel reprojection noise.
+// Like FSR 2, history resolved in motion counts as 10 samples when the pixel stops.
+const motionSampleCount = 10;
+
 export function accumulateStatic( current, history, resolved, valid, motion, previousCount ) {
 
 	const stationary = motion.lessThan( 0.001 );
-	const count = stationary.select( valid.select( previousCount.add( 1 ).min( staticSampleLimit ), 1 ), 0 ).toConst();
+	const count = stationary.select( valid.select( previousCount.add( 1 ).min( staticSampleLimit ), 1 ), motionSampleCount ).toConst();
 	const average = mix( history, current, float( 1 ).div( count.max( 1 ) ) );
 
 	return accumulation( stationary.select( average, resolved ), count );

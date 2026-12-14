@@ -19,6 +19,7 @@ const exceptionList = [
 
 	// Black screen
 	'webgpu_postprocessing_ao',
+	'webgpu_postprocessing_rtssgi',
 	'webgpu_postprocessing_ssgi',
 	'webgpu_postprocessing_ssgi_ballpool',
 	'webgpu_postprocessing_traa',

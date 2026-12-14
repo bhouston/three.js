@@ -562,12 +562,18 @@ class RecurrentDenoiseNode extends Node {
 				const denoisedRaw = raw.rgb.toVar();
 				const totalWeightRaw = float( 1 ).toVar();
 
-				If( raw.rgb.length().lessThan( 0.0001 ), () => {
+				// a black specular sample is a miss, a black diffuse sample is valid
 
-					denoisedRaw.assign( vec3( 0 ) );
-					totalWeightRaw.assign( 0 );
+				if ( this.mode === 'specular' ) {
 
-				} );
+					If( raw.rgb.length().lessThan( 0.0001 ), () => {
+
+						denoisedRaw.assign( vec3( 0 ) );
+						totalWeightRaw.assign( 0 );
+
+					} );
+
+				}
 
 				const avgAo = this.alphaSource === 'ao' ? raw.a.toConst() : float( 1 );
 				const mappedAvgAo = this.alphaSource === 'ao' ? mapAo( avgAo ) : float( 0 );

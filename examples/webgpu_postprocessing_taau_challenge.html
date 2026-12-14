@@ -109,9 +109,9 @@
 					ctx.fillStyle = '#fafafa';
 					ctx.fillRect( 0, 0, size, size );
 					ctx.fillStyle = '#111';
-					ctx.font = 'bold 64px sans-serif';
+					ctx.font = 'bold 32px sans-serif';
 
-					for ( let i = 0; i < 14; i ++ ) ctx.fillText( 'Temporal 0123 ABCDEFG', 12, 70 + i * 72 );
+					for ( let i = 0; i < 28; i ++ ) ctx.fillText( 'Temporal upscaling 0123456789 ABCDEFG', 12, 34 + i * 36 );
 
 				} );
 
@@ -132,7 +132,7 @@
 
 					}
 
-				} );
+				}, 2 );
 
 				const stripesMesh = new THREE.Mesh( new THREE.PlaneGeometry( 1.4, 1.4 ), new THREE.MeshBasicMaterial( { map: stripes } ) );
 				stripesMesh.position.set( 1.5, 1.7, 0 );
@@ -141,7 +141,7 @@
 
 				// fence of bars thinner than a pixel
 
-				const barGeometry = new THREE.BoxGeometry( 0.008, 1, 0.008 );
+				const barGeometry = new THREE.BoxGeometry( 0.003, 1, 0.003 );
 				const barMaterial = new THREE.MeshBasicMaterial( { color: 0x111111 } );
 				const fence = new THREE.InstancedMesh( barGeometry, barMaterial, 120 );
 				const matrix = new THREE.Matrix4();
@@ -156,7 +156,7 @@
 
 				// wires thinner than a pixel
 
-				const wireGeometry = new THREE.CylinderGeometry( 0.003, 0.003, 12, 6 );
+				const wireGeometry = new THREE.CylinderGeometry( 0.0012, 0.0012, 12, 6 );
 				const wireMaterial = new THREE.MeshBasicMaterial( { color: 0x050505 } );
 
 				for ( let i = 0; i < 6; i ++ ) {

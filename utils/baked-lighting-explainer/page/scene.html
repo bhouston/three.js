@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Baked lighting explainer: capture page</title>
+		<meta charset="utf-8">
+		<base href="../../../examples/">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; }
+			#status { display: none; }
+		</style>
+	</head>
+	<body>
+
+		<span id="status"></span>
+
+		<script>
+
+			// Runs examples/webgpu_lightmap_baking.html itself, so the video shows the example and nothing rebuilt
+			// beside it: its import map and its module are taken from the example, the animation loop is replaced,
+			// and driver.js is appended to the module, where it shares its scope. See driver.js for the query.
+
+			( async () => {
+
+				const here = new URL( '.', location.href ), query = new URL( location.href ).searchParams;
+				const example = await ( await fetch( 'webgpu_lightmap_baking.html' ) ).text();
+				const driver = await ( await fetch( new URL( 'driver.js', here ) ) ).text();
+
+				const part = ( type ) => example.match( new RegExp( `<script type="${ type }">([\\s\\S]*?)<\\/script>` ) )[ 1 ];
+				const loop = 'renderer.setAnimationLoop( animate );';
+
+				let source = part( 'module' );
+
+				// what init() and loadInterior() keep to themselves is handed to the driver
+				const patches = [
+					[ loop, 'window.__init = { taa, prePass, sao };' ],
+					[ 'updateProbe, probeIntensity,', 'updateProbe, __grid: grid, __probes: probes, probeIntensity,' ],
+
+					// ?tvGain= is how bright the picture of the TV shows and ?tvLight= how strongly it lights the room,
+					// which the bake takes from its average color
+					[ 'texture( tvPicture, uv() );', `texture( tvPicture, uv() ).mul( ${ Number( query.get( 'tvGain' ) ?? 1 ) } );` ],
+					[ '.emissiveIntensity = 4;', `.emissiveIntensity = ${ Number( query.get( 'tvLight' ) ?? 4 ) };` ]
+				];
+
+				for ( const [ from, to ] of patches ) {
+
+					if ( source.includes( from ) === false ) throw new Error( `The example no longer has "${ from }", which the capture page replaces.` );
+					source = source.replace( from, to );
+
+				}
+
+				for ( const [ type, text ] of [[ 'importmap', part( 'importmap' ) ], [ 'module', source + '\n' + driver ]] ) {
+
+					const script = document.createElement( 'script' );
+					script.type = type;
+					script.textContent = text;
+					document.body.appendChild( script );
+
+				}
+
+			} )();
+
+		</script>
+	</body>
+</html>

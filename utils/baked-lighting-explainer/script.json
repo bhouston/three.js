@@ -1,0 +1,155 @@
+{
+	"title": "The baked photoreal render pipeline for three.js",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"three.js": "three J S",
+		"Three.js": "Three J S",
+		"TAAU": "T A A U",
+		"glTF": "G L T F",
+		"GPU": "G P U",
+		"UV": "U V",
+		"JPEG": "jay peg",
+		"HDR": "H D R",
+		"TV": "T V"
+	},
+	"segments": [
+		{
+			"id": "thumb",
+			"duration": 1
+		},
+		{
+			"id": "open-1",
+			"text": "This is a kitchen, running live in the browser with three.js. Sunlight comes in through the windows, bounces off the floor and warms the cabinets. The floor shows in the stainless steel."
+		},
+		{
+			"id": "open-2",
+			"text": "This is a bathroom. The mirror and the glass of the shower reflect the room. Here it is with its lights on, and with only the window."
+		},
+		{
+			"id": "open-3",
+			"text": "And this is a living room at night. The picture on the TV lights the room, and its light bounces off the walls and shows in the glass of the windows."
+		},
+		{
+			"id": "open-4",
+			"title": { "kicker": "three.js", "text": "The baked photoreal render pipeline", "sub": "Photoreal interiors on a wide range of devices" },
+			"text": "All of this runs well on a wide range of devices, because almost none of it is computed while you watch. It is baked ahead of time. Here is how it is built, layer by layer."
+		},
+		{
+			"id": "road-1",
+			"text": "There are four layers of lighting: direct light, a light map for bounced light, light probes for small objects, and reflection probes for shiny ones. Then two things that make it pleasant to use: temporal upscaling, and walking through the room in first person. None of this is new. Game engines have shipped it since the 2010s. Unreal Engine has Lightmass and reflection captures. Unity has baked light maps, light probes and box-projected reflection probes. Many games still ship this way today."
+		},
+		{
+			"id": "terms-1",
+			"text": "Two terms before we start. Direct light travels straight from a source to a surface. It gives shadows and highlights, and it is cheap enough to compute live. Indirect light has bounced off other surfaces first. It is soft, it carries their colour, and it is expensive to compute live. So we compute it once, ahead of time, and store it. That is baking."
+		},
+		{
+			"id": "direct-1",
+			"section": "Direct light",
+			"text": "Layer zero is direct light alone: the sun through the windows and the lights of the room. Its shadows are soft. They are ray cast through the shadow map, which is faster than percentage-closer soft shadows."
+		},
+		{
+			"id": "direct-2",
+			"text": "But look at everything the sun does not reach. It is flat and dark. In a real room, light bounces from the floor to the ceiling and fills those shadows. Here, that light is missing."
+		},
+		{
+			"id": "map-1",
+			"section": "The light map",
+			"text": "Bounced light goes into a light map, a texture that covers the surfaces of the room. But not all of them. First we take out every small thing: the handles, the tap, the things on the counter. Small objects cost a lot of triangles and a lot of texture space, and they add almost nothing to the bounced light."
+		},
+		{
+			"id": "map-2",
+			"text": "What is left, the walls, the floor and the cabinets, is unwrapped. Every surface is flattened into one square, so that each point of the room gets its own spot in a texture."
+		},
+		{
+			"id": "map-3",
+			"text": "Then a radiosity solver traces rays from each of those spots, bounce after bounce, until the light settles. This is its result on its own: only bounced light, no materials."
+		},
+		{
+			"id": "map-4",
+			"text": "Put it under the direct light, and the room fills in. Look at the cabinets and the ceiling. They pick up the colour of the floor.",
+			"pad": 2
+		},
+		{
+			"id": "map-5",
+			"text": "Now bring the small things back. They have no light map, so they get no bounced light. They look pasted in.",
+			"pad": 1.5
+		},
+		{
+			"id": "probe-1",
+			"section": "Light probes",
+			"text": "For them we use light probes. A probe is a sample of the bounced light that arrives at one point in space, from every direction. We fill the room with a grid of them, captured from the light-mapped room. An object takes its light from the probes around it."
+		},
+		{
+			"id": "probe-2",
+			"text": "Here they are in the kitchen, drawn as spheres. Each one shows the light it captured. Turn them on, and the small things sit in the room.",
+			"pad": 2
+		},
+		{
+			"id": "probe-3",
+			"text": "And because a probe is a point in space, not a spot on a surface, it also lights things that move. There is one limit. These objects receive bounced light, but they give none back. Their direct light and their shadows are still live."
+		},
+		{
+			"id": "probe-4",
+			"text": "One thing is still wrong. Metal and glass should reflect the room, and they reflect nothing.",
+			"pad": 1
+		},
+		{
+			"id": "refl-1",
+			"section": "Reflection probes",
+			"text": "A reflection probe is a picture of the room in all six directions from one point: a cube map. On its own it is only right at that point, because it acts as if the room were infinitely far away. Box projection fixes that. We give the probe a box the size of the room, find where the reflected ray hits the box, and look the cube map up there. Now the reflections line up with the walls."
+		},
+		{
+			"id": "refl-2",
+			"text": "Here is where I put them in the kitchen: in front of the fridge, in front of the range and in front of the dishwasher, and one over the island for the rest of the room. The rule of thumb is one in front of every large reflective surface that matters."
+		},
+		{
+			"id": "refl-3",
+			"text": "And here is the result. The floor in the stainless steel. The mirror and the shower glass in the bathroom. And the TV in the windows of the living room.",
+			"pad": 1.5
+		},
+		{
+			"id": "reveal-1",
+			"text": "So, all four layers, one at a time. Direct light. The light map. Light probes. Reflection probes.",
+			"pad": 3
+		},
+		{
+			"id": "fast-1",
+			"section": "Making it fast",
+			"text": "What does this cost while you watch? Almost nothing. The light map, the light probes and the reflection probes are all texture lookups. The only lighting computed live is the direct light."
+		},
+		{
+			"id": "fast-2",
+			"text": "The real cost is pixels. A high-density screen on a phone or a laptop has two or three times the pixels along each side, so four to nine times as many to shade. Shade them all, and the device runs hot and throttles."
+		},
+		{
+			"id": "fast-3",
+			"text": "So we don't. We render about half the pixels, and temporal anti-aliasing with upsampling, TAAU, rebuilds the full image from the frames before. This is what modern games do, and it should be the default on the web too. Two refinements keep it sharp. A mip bias keeps textures crisp at the lower render size. And when the camera stops, the frames accumulate into a still that is sharper than any one of them. I have a whole video on TAAU, linked below."
+		},
+		{
+			"id": "walk-1",
+			"section": "Walking through it",
+			"text": "How you move matters as much as the pixels. The usual 3D viewer gives you a camera that floats and orbits. It goes through walls and gets stuck in corners."
+		},
+		{
+			"id": "walk-2",
+			"text": "So we borrow from games again. You walk through the room at eye height, as in a first-person shooter, and the walls stop you. Far more people have played a video game than have learned to fly a camera. Whether a salesperson gives the tour or a customer explores alone, it feels natural."
+		},
+		{
+			"id": "ship-1",
+			"section": "Shipping it",
+			"text": "The baking can run in the browser. It takes about five to twenty seconds, depending on the machine. But the best experience is to bake once, on a server with a good GPU, and ship the result inside the glTF file. The light maps, in a high dynamic range format such as Ultra HDR JPEG. The light probes, which are tiny. And the reflection probes, as cube maps with their boxes."
+		},
+		{
+			"id": "end-1",
+			"section": "Wrap-up",
+			"text": "So that is the baked pipeline. Direct light, computed live. Bounced light in a light map. Light probes for small and moving things. Reflection probes for the shiny ones. Temporal upscaling to make it cheap, and first-person controls to make it easy."
+		},
+		{
+			"id": "end-2",
+			"text": "It has one limitation: everything is baked, so the lighting and the large shapes of the room cannot change while it runs. In return, you get a compact way to deliver high-quality, real-time renders that look great on a wide range of devices, all built with three.js. I have companion videos on TAAU, and on area lights with soft shadows. Thanks for watching.",
+			"pad": 4
+		}
+	]
+}

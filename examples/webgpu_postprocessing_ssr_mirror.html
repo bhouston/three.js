@@ -45,7 +45,7 @@
 
 		import * as THREE from 'three/webgpu';
 		import { pass, mrt, normalView, metalness, roughness, velocity, velocityViewZ, screenUV, color, sample, packNormalToRGB, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, colorSpaceToWorking, builtinIndirectSpecularContext } from 'three/tsl';
-		import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+		import { mirrorSSR } from 'three/addons/tsl/display/MirrorSSRNode.js';
 		import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 		import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 
@@ -182,7 +182,7 @@
 
 			// SSR
 
-			const reflection = ssr( reprojectedBeauty( beautyPass, prePass ), prePassDepth, sceneNormal, {
+			const reflection = mirrorSSR( reprojectedBeauty( beautyPass, prePass ), prePassDepth, sceneNormal, {
 				camera,
 				metalnessNode: prePassMetalRough.r,
 				binaryRefine: params.binaryRefine

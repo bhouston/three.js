@@ -160,6 +160,7 @@ const ADDONS_TSL_IMPORTS = {
 	importanceSampledEnvironment: 'three/addons/tsl/display/ImportanceSampledEnvironment.js',
 	lensflare: 'three/addons/tsl/display/LensflareNode.js',
 	lut3D: 'three/addons/tsl/display/Lut3DNode.js',
+	mirrorSSR: 'three/addons/tsl/display/MirrorSSRNode.js',
 	motionBlur: 'three/addons/tsl/display/MotionBlur.js',
 	outline: 'three/addons/tsl/display/OutlineNode.js',
 	parallaxBarrierPass: 'three/addons/tsl/display/ParallaxBarrierPassNode.js',

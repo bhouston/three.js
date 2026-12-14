@@ -1,5 +1,5 @@
 import { HalfFloatType, RedFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
+import { bool, float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
 import { accumulateStatic, jitterOffsets, resolveOutput, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -37,7 +37,7 @@ class TRAANode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
-	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
+	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips all history clipping and validity tests there, so lighting and material changes on still surfaces ghost.
 	 */
 	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) {
 
@@ -539,7 +539,7 @@ class TRAANode extends Node {
 
 			if ( this._accumulateStill ) {
 
-				const valid = hasValidHistory.and( this._resetCount.not() );
+				const valid = ( this._noClipStill ? bool( true ) : hasValidHistory ).and( this._resetCount.not() );
 				return accumulateStatic( currentColor, this._noClipStill ? historyColor : clippedHistoryColor, output, valid, motion, this._countNode.r, this._noClipStill );
 
 			}
@@ -587,7 +587,7 @@ export default TRAANode;
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
+ * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips all history clipping and validity tests there, so lighting and material changes on still surfaces ghost.
  * @return {TRAANode}
  */
 export const traa = ( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) => new TRAANode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStillMode );

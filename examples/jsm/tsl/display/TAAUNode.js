@@ -1,5 +1,5 @@
 import { HalfFloatType, RedFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { exp, float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
+import { bool, exp, float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
 import { accumulateStatic, jitterOffsets, resolveOutput, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -47,7 +47,7 @@ class TAAUNode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
-	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
+	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips all history clipping and validity tests there, so lighting and material changes on still surfaces ghost.
 	 */
 	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) {
 
@@ -574,7 +574,7 @@ class TAAUNode extends Node {
 
 			if ( this._accumulateStill ) {
 
-				return accumulateStatic( currentColor, this._noClipStill ? historyColor : lockedHistoryColor, output, hasValidHistory, motion, countNode.r, this._noClipStill );
+				return accumulateStatic( currentColor, this._noClipStill ? historyColor : lockedHistoryColor, output, this._noClipStill ? bool( true ) : hasValidHistory, motion, countNode.r, this._noClipStill );
 
 			}
 
@@ -630,7 +630,7 @@ export default TAAUNode;
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips history clipping there, so lighting and material changes on still surfaces ghost.
+ * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips all history clipping and validity tests there, so lighting and material changes on still surfaces ghost.
  * @return {TAAUNode}
  */
 export const taau = ( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStillMode );

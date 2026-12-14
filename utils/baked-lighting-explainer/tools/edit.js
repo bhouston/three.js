@@ -232,7 +232,7 @@ export async function edit( { draft = false, only, layer } = {} ) {
 
 		if ( ! shown ) continue;
 
-		const { spoken, words } = timing( segment );
+		const { spoken, words, measured } = timing( segment );
 		const length = Math.max( segment.duration ?? 0, spoken + ( segment.pad ?? 0.5 ) );
 
 		starts[ id ] = time;
@@ -242,7 +242,8 @@ export async function edit( { draft = false, only, layer } = {} ) {
 
 		if ( text !== '' ) {
 
-			if ( fs.existsSync( path.join( out, 'audio', id + '.wav' ) ) ) audio.push( { id: `${ id }-vo`, src: `audio/${ id }.wav`, start: time, duration: spoken } );
+			// a recording of another wording is left out: the segment is silent until it is spoken again
+			if ( measured && fs.existsSync( path.join( out, 'audio', id + '.wav' ) ) ) audio.push( { id: `${ id }-vo`, src: `audio/${ id }.wav`, start: time, duration: spoken } );
 
 			for ( const [ i, line ] of captionLines( text, words, spoken ).entries() ) captions.push( { id: `${ id }-caption${ i }`, text: line.text, start: time + line.start, duration: line.duration } );
 

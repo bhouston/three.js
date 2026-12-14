@@ -1,5 +1,6 @@
-// Measures what each room costs to bake, to deliver and to render: node tools/measure.js [<scene> …] [--seconds 4] [--rounds 2]
+// Measures what each room costs to bake, to deliver and to render: node tools/measure.js [<scene> …] [--seconds 4] [--rounds 2] [--assets]
 // Writes measurements.json beside script.json, which the diagrams read, and prints a table. Without names, the kitchen, the bathroom and the living room.
+// --assets only refreshes the sizes of the models and the materials in the file, without baking.
 //
 // The page is 1920 by 1080 with vsync and the frame rate limit off. The frame time is the reciprocal of the frames
 // the GPU completes over several seconds, with TAAU at 0.75 of the resolution, and at the full resolution beside it.
@@ -12,9 +13,25 @@ import { openPage, parseArgs, root } from './lib.js';
 
 const { flags, args } = parseArgs();
 const scenes = args.length > 0 ? args : [ 'Kitchen', 'Bathroom', 'Living Room' ];
-const results = [];
+const file = path.join( root, 'measurements.json' );
+const results = flags.assets ? JSON.parse( fs.readFileSync( file, 'utf8' ) ) : [];
 
-for ( const scene of scenes ) {
+// the model and its procedural materials as the example downloads them, the kitchen with one of its three schemes
+function assets( scene ) {
+
+	const name = scene.split( ' ' )[ 0 ].toLowerCase(), examples = path.join( root, '../../examples' );
+	const files = [ '', 'common', 'classic' ].map( ( folder ) => path.join( examples, 'materials', name, folder ) ).filter( ( folder ) => fs.existsSync( folder ) )
+		.flatMap( ( folder ) => fs.readdirSync( folder, { withFileTypes: true } ).filter( ( entry ) => entry.isFile() ).map( ( entry ) => path.join( folder, entry.name ) ) );
+
+	return {
+		modelMB: fs.statSync( path.join( examples, `models/gltf/${ name }.glb` ) ).size / 2 ** 20,
+		materialsKB: files.reduce( ( sum, entry ) => sum + fs.statSync( entry ).size, 0 ) / 1024,
+		materials: files.filter( ( entry ) => entry.endsWith( '.mtlx' ) ).length
+	};
+
+}
+
+for ( const scene of flags.assets ? [] : scenes ) {
 
 	const { browser, page, adapter } = await openPage( 1920, 1080, { scene, measure: 1 }, [ '--disable-gpu-vsync', '--disable-frame-rate-limit' ] );
 
@@ -31,7 +48,9 @@ for ( const scene of scenes ) {
 }
 
 // the diagrams read their numbers from this file, so it is kept with the sources
-fs.writeFileSync( path.join( root, 'measurements.json' ), JSON.stringify( results, null, '\t' ) + '\n' );
+for ( const result of results ) result.assets = assets( result.scene );
+
+fs.writeFileSync( file, JSON.stringify( results, null, '\t' ) + '\n' );
 
 const ms = ( fps ) => ( 1000 / fps ).toFixed( 1 ), fixed = ( value, digits = 1 ) => value.toFixed( digits );
 
@@ -45,6 +64,9 @@ const rows = [
 	[ 'Light probes (KB)', ( r ) => `${ fixed( r.delivered.gridKB, 0 ) } (${ r.delivered.gridProbes.join( ' × ' ) })` ],
 	[ 'Reflection probes, Ultra HDR JPEG (MB)', ( r ) => `${ fixed( r.delivered.reflectionMB, 2 ) } (${ r.delivered.reflectionProbes })` ],
 	[ 'Total baked lighting delivered (MB)', ( r ) => fixed( r.delivered.totalMB, 2 ) ],
+	[ 'glTF model (MB)', ( r ) => fixed( r.assets.modelMB, 2 ) ],
+	[ 'MaterialX materials (KB)', ( r ) => `${ fixed( r.assets.materialsKB, 0 ) } (${ r.assets.materials })` ],
+	[ 'Model, materials and baked lighting (MB)', ( r ) => fixed( r.assets.modelMB + r.assets.materialsKB / 1024 + r.delivered.totalMB, 2 ) ],
 	[ 'Baked layers on the GPU (MB)', ( r ) => fixed( r.runtime.layersMB, 0 ) ],
 	[ 'Frame, direct light only, TAAU 0.75 (ms)', ( r ) => ms( r.fps.direct ) ],
 	[ 'Frame, with the light map (ms)', ( r ) => ms( r.fps.lightMap ) ],

@@ -1,4 +1,4 @@
-// Builds the video: node tools/build.js [--draft] [--say] [--force]
+// Builds the video: node tools/build.js [--draft] [--say] [--no-vo] [--force]
 // Writes <out>/out/draft.mp4 (960 by 540, 10 frames per second) or final.mp4 (1920 by 1080, 30).
 //
 // The clips of shots.js are captured first, from the dev server, when they are stale.
@@ -22,7 +22,8 @@ const { flags } = parseArgs();
 const draft = flags.draft === true, mode = draft ? 'draft' : 'final', { fps, quality } = modes[ mode ];
 const layers = path.join( out, 'out', mode );
 
-await vo( { say: flags.say === true } );
+// --no-vo leaves the voiceover as it is: a new or reworded segment is then silent, timed by the length of its text
+if ( flags[ 'no-vo' ] !== true ) await vo( { say: flags.say === true } );
 
 for ( const name of Object.keys( shots ) ) await capture( name, { draft } );
 

@@ -8,6 +8,7 @@
 		"Three.js": "Three J S",
 		"TAAU": "T A A U",
 		"glTF": "G L T F",
+		"MaterialX": "Material X",
 		"GPU": "G P U",
 		"UV": "U V",
 		"JPEG": "jay peg",
@@ -116,11 +117,30 @@
 		},
 		{
 			"id": "fast-1",
-			"section": "Making it fast",
+			"section": "What does it cost",
 			"text": "What does this cost while you watch? Almost nothing. The light map, the light probes and the reflection probes are all texture lookups. The only lighting computed live is the direct light."
 		},
 		{
+			"id": "cost-2",
+			"text": "Here are the numbers, on a fanless laptop at 1080p. The kitchen takes about six milliseconds a frame. The bathroom and the living room take about five. In each room, the three baked layers together add less than a quarter of a millisecond."
+		},
+		{
+			"id": "cost-3",
+			"text": "The bake is the expensive part, and it happens once. On that laptop it took twelve seconds for the bathroom, twenty for the kitchen and thirty-six for the living room, and about six hundred megabytes of GPU memory while it ran. Once baked, the three layers hold sixty to eighty megabytes on the GPU."
+		},
+		{
+			"id": "cost-4",
+			"text": "And to deliver it? As an Ultra HDR JPEG, the kitchen's light map is half a megabyte. Its light probes are forty kilobytes. Its reflection probes, as five small panoramas, are a third of a megabyte. That is under one megabyte of baked lighting for the kitchen, the same for the bathroom, and under two for the living room.",
+			"pad": 1.5
+		},
+		{
+			"id": "cost-5",
+			"text": "The rooms themselves are small too. Every material is a procedural MaterialX graph, so there are no textures to download. The kitchen's twenty-nine materials come to seventy-five kilobytes, beside a glTF model of one point seven megabytes. Add the baked lighting, and the whole kitchen is under three megabytes. The bathroom is a megabyte and a half, and the living room a little over three.",
+			"pad": 1.5
+		},
+		{
 			"id": "fast-2",
+			"section": "Making it fast",
 			"text": "The real cost is pixels. A high-density screen on a phone or a laptop has two or three times the pixels along each side, so four to nine times as many to shade. Shade them all, and the device runs hot and throttles."
 		},
 		{

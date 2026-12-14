@@ -16,7 +16,7 @@ diagrams/     <segment>.js: the picture of a segment
 shared/       explainer.css (the look), components.js (title, agenda, section, captions, mark),
               draw.js (SVG), timeline.js (tweens)
 tools/        vo.js  capture.js  edit.js  preview.js  build.js  measure.js
-measurements.json   what measure.js found, which three diagrams show
+measurements.json   what measure.js found, which the cost diagrams show
 ```
 
 Nothing a tool writes lands in the repository. Audio, clips, generated projects, stills and videos go to the output root, `~/Coding/OpenSource/three.js-explainers/baked-lighting` by default; set `BAKED_EXPLAINER_OUT` to change it.
@@ -77,10 +77,11 @@ Each stage runs again only when its input changed.
 
 ## Measurements
 
-`node tools/measure.js` bakes each room in a 1920 by 1080 page and writes `measurements.json`, which `fast-1`, `fast-3` and `ship-1` read their numbers from, and prints the table below. Run it again after the example or the rooms change, and build.
+`node tools/measure.js` bakes each room in a 1920 by 1080 page and writes `measurements.json`, which `fast-1`, `fast-3`, `ship-1` and `cost-2` to `cost-5` read their numbers from, and prints the table below. Run it again after the example or the rooms change, and build. `node tools/measure.js --assets` only refreshes the sizes of the models and the materials, without baking.
 
 - **Bake.** The first bake unwraps the room and builds its BVH, a second one only traces. The probe grid and the reflection probes are also timed alone. The memory is the most that `renderer.info.memory` reported during the bake.
 - **Delivered.** No exporter writes the bake into a glTF yet, so the sizes are of what one would hold. The light map is encoded as an Ultra HDR JPEG: a JPEG of the image clamped to the display range and a JPEG of its gain map, both at quality 0.9, without the metadata between them. The probe grid is 27 half floats per probe, the coefficients of its L2 spherical harmonics. Each reflection probe is resampled to a 1024 by 512 latitude-longitude image and encoded like the light map.
+- **Model and materials.** The `.glb` of the room and the `.mtlx` and `materials.json` files it loads, as they are on disk: the kitchen with one of its three schemes. The materials are procedural, so no room downloads a texture for them.
 - **Frame.** With vsync and the frame rate limit off, frames are submitted as fast as the GPU completes them for several seconds, each state in turn, and the frame time is the reciprocal of the frames completed. The view is from the doorway, with TAAU at 0.75 of the resolution and, last, at the full resolution. Ambient occlusion is off, in the measurements and in the clips: `page/driver.js` clears the `sao` of the example.
 
 Measured on 2026-12-14 on an Apple M3 MacBook Air, at the 2048² light map the example bakes by default:
@@ -96,6 +97,9 @@ Measured on 2026-12-14 on an Apple M3 MacBook Air, at the 2048² light map the e
 | Light probes (KB) | 38 (10 × 6 × 12) | 21 (6 × 6 × 11) | 106 (12 × 12 × 14) |
 | Reflection probes, Ultra HDR JPEG (MB) | 0.35 (5) | 0.34 (5) | 1.19 (10) |
 | Total baked lighting delivered (MB) | 0.89 | 0.81 | 1.92 |
+| glTF model (MB) | 1.69 | 0.65 | 1.34 |
+| MaterialX materials (KB) | 75 (29) | 49 (21) | 55 (27) |
+| Model, materials and baked lighting (MB) | 2.65 | 1.51 | 3.31 |
 | Baked layers on the GPU (MB) | 63 | 63 | 83 |
 | Frame, direct light only, TAAU 0.75 (ms) | 6.1 | 5.4 | 4.8 |
 | Frame, with the light map (ms) | 6.3 | 5.4 | 4.9 |

@@ -13,6 +13,6 @@ export default function ( d ) {
 
 	d.tl.show( '#walk', d.cue( 'You walk through the room' ) );
 	d.tl.show( '#collide', d.cue( 'the walls stop you' ) );
-	d.tl.hide( '#walk, #collide', d.cue( 'Whether a salesperson' ) );
+	d.tl.hide( '#walk, #collide', d.cue( 'It feels more natural' ) );
 
 }

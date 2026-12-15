@@ -1,4 +1,4 @@
-import { add, float, Fn, If, luminance, max, struct, vec2, vec4, projectionDepth } from 'three/tsl';
+import { add, float, Fn, If, luminance, max, min, struct, vec2, vec4, projectionDepth } from 'three/tsl';
 
 /**
  * Optimized version of AABB clipping.
@@ -62,10 +62,9 @@ export const flickerReduction = Fn( ( [ currentColor, historyColor, currentWeigh
 } );
 
 /**
- * Samples a texture with a 5-tap Catmull-Rom filter. Compared to bilinear filtering, this keeps the
- * reprojected history sharp under motion since repeated resampling does not accumulate blur. The four
- * corner taps of the 4×4 footprint are skipped since their weights are negligible. Negative lobes
- * are clamped to avoid ringing artifacts.
+ * Samples a texture with a 5-tap Catmull-Rom filter. Unlike bilinear filtering, this keeps a
+ * reprojected history sharp under motion. The corner taps of the 4×4 footprint are skipped since
+ * their weights are negligible.
  *
  * Reference: {@link https://gist.github.com/TheRealMJP/c83b8c0f46b63f3a88a5986f4fa982b1}
  *
@@ -100,13 +99,17 @@ export const sampleCatmullRom = ( textureNode, uv, textureSize ) => {
 	const weight3 = w3.x.mul( w12.y );
 	const weight4 = w12.x.mul( w3.y );
 
-	const result = textureNode.sample( vec2( texPos12.x, texPos0.y ) ).mul( weight0 )
-		.add( textureNode.sample( vec2( texPos0.x, texPos12.y ) ).mul( weight1 ) )
-		.add( textureNode.sample( texPos12 ).mul( weight2 ) )
-		.add( textureNode.sample( vec2( texPos3.x, texPos12.y ) ).mul( weight3 ) )
-		.add( textureNode.sample( vec2( texPos12.x, texPos3.y ) ).mul( weight4 ) );
+	const tap0 = textureNode.sample( vec2( texPos12.x, texPos0.y ) ).toConst();
+	const tap1 = textureNode.sample( vec2( texPos0.x, texPos12.y ) ).toConst();
+	const tap2 = textureNode.sample( texPos12 ).toConst();
+	const tap3 = textureNode.sample( vec2( texPos3.x, texPos12.y ) ).toConst();
+	const tap4 = textureNode.sample( vec2( texPos12.x, texPos3.y ) ).toConst();
 
-	return result.div( add( weight0, weight1, weight2, weight3, weight4 ) ).max( 0 );
+	const result = tap0.mul( weight0 ).add( tap1.mul( weight1 ) ).add( tap2.mul( weight2 ) ).add( tap3.mul( weight3 ) ).add( tap4.mul( weight4 ) )
+		.div( add( weight0, weight1, weight2, weight3, weight4 ) );
+
+	// the negative lobes ring next to strong highlights, so keep the result within the range of the taps
+	return result.clamp( min( tap0, tap1, tap2, tap3, tap4 ), max( tap0, tap1, tap2, tap3, tap4 ) );
 
 };
 

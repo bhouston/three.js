@@ -14,7 +14,7 @@ const livingCamera = [
 
 // the TV alone lights the room, which is exposed for longer than by day. Its picture is dark, so
 // it shows dimmer and lights the room more strongly than the example has it: the screen and the room both read
-const night = { scene: 'Living Room', tv: true, sunScale: 0, sky: 0.001, pendant: false, recessed: false, exposure: 3, tvGain: 0.6, tvLight: 24 };
+const night = { scene: 'Living Room', tv: true, sunScale: 0, sky: 0.001, pendant: false, recessed: false, exposure: 2.25, tvGain: 0.6, tvLight: 24 };
 
 export const rooms = {
 	'b-on': { query: { scene: 'Bathroom' }, frames: ROOM_FRAMES, tracks: { camera: bathCamera } },

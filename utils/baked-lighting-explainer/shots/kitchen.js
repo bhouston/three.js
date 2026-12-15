@@ -19,7 +19,7 @@ export const kitchen = {
 	'k-noprobes': shot( { probes: 0, reflections: 0 } ),
 	'k-probes': shot( { reflections: 0 } ),
 	'k-grid': shot( { reflections: 0, grid: true } ),
-	'k-boxes': shot( { boxes: true } ),
+	'k-boxes': shot( { boxes: true }, 510 ), // as long as its segment
 	'k-full': shot( {} ),
 	'k-full-slow': shot( {}, 840 ), // the same move at half the speed, under a long segment
 };

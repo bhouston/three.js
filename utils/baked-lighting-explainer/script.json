@@ -103,7 +103,11 @@
 		},
 		{
 			"id": "refl-2",
-			"text": "Here is where I put them in the kitchen: in front of the fridge, in front of the range and in front of the dishwasher, and one over the island for the rest of the room. The rule of thumb is one in front of every large reflective surface that matters."
+			"text": "Where do they go? Every room gets one reflection probe at its center, at eye height. Here, that is the one over the island. For higher quality, if you can afford more probes, place one in front of each key reflective surface, such as mirrors, TVs and windows. In the kitchen, that is the fridge, the range and the dishwasher."
+		},
+		{
+			"id": "refl-bounce",
+			"text": "One more detail. Reflection probes are captured twice, which is usually called capturing two bounces. In the first capture, a large perfect reflector such as a mirror comes out black, because it has nothing to reflect yet. So we capture every probe once, apply them to the room, and capture them all again. That is usually enough to fill the gaps where one reflector sees another."
 		},
 		{
 			"id": "refl-3",

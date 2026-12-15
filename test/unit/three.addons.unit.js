@@ -6,6 +6,7 @@ import './addons/utils/GaussianSplatUtils.tests.js';
 import './addons/utils/unwrapUVs.tests.js';
 import './addons/utils/SeamStitchGenerator.tests.js';
 import './addons/lighting/LightMapper.tests.js';
+import './addons/lighting/EmissiveTriangles.tests.js';
 import './addons/lighting/CardAtlas.tests.js';
 import './addons/lighting/CardLighting.tests.js';
 import './addons/lighting/SurfelMath.tests.js';

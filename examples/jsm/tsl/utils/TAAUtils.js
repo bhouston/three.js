@@ -1,4 +1,5 @@
-import { add, float, Fn, If, luminance, max, struct, vec2, vec4, projectionDepth } from 'three/tsl';
+import { add, float, Fn, If, luminance, max, mix, outputStruct, struct, vec2, vec4, projectionDepth } from 'three/tsl';
+import { haltonSequence } from '../../math/Halton.js';
 
 /**
  * Clamps the given color to the finite range of the half float history
@@ -131,3 +132,32 @@ const currentDepthStruct = struct( {
 	closestPositionTexel: 'vec2',
 	farthestDepth: 'float'
 } );
+
+// Keep the reciprocal well above half-float precision. 128 phases also cover
+// 8 / scale² down to the TAAU example's minimum render scale of 0.25.
+const staticSampleLimit = 128;
+export const jitterOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
+export const staticOffsets = /*@__PURE__*/ haltonSequence( 2, 3, staticSampleLimit );
+
+const accumulation = struct( { color: 'vec4', count: 'float' } );
+
+// Use the normal resolve in motion. A rejected history starts with the
+// current sample alone. Ignore sub-millipixel reprojection noise.
+// Like FSR 2, history resolved in motion counts as 10 samples when the pixel stops.
+// Without clipping, nothing would remove its ghosts, so it restarts instead.
+export function accumulateStatic( current, history, resolved, valid, motion, previousCount, noClip ) {
+
+	const stationary = motion.lessThan( 0.001 );
+	const motionSampleCount = noClip ? 0 : 10;
+	const count = stationary.select( valid.select( previousCount.add( 1 ).min( staticSampleLimit ), 1 ), motionSampleCount ).toConst();
+	const average = mix( history, current, float( 1 ).div( count.max( 1 ) ) );
+
+	return accumulation( stationary.select( average, resolved ), count );
+
+}
+
+export function resolveOutput( result, accumulateStill ) {
+
+	return accumulateStill ? outputStruct( result.get( 'color' ), result.get( 'count' ) ) : result;
+
+}

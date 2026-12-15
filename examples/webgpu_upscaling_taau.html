@@ -52,6 +52,7 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
+				accumulateStillMode: 'off',
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -128,8 +129,8 @@
 				} );
 				const scenePassVelocity = scenePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
-				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
-				const sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+				let taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+				let sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
 
 				function updatePipeline() {
 
@@ -154,6 +155,15 @@
 				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
 
 					scenePass.setResolutionScale( value );
+
+				} );
+				gui.add( params, 'accumulateStillMode', [ 'off', 'auto', 'no-clip' ] ).onChange( ( value ) => {
+
+					taauNode.dispose();
+					sharpenNode.dispose();
+					taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera, value );
+					sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+					updatePipeline();
 
 				} );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );

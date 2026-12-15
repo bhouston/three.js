@@ -172,10 +172,21 @@ export function setupGIReference( { renderer, camera, root, lights = [], getEnvi
 			}
 
 			const environment = getEnvironment?.() ?? null;
-			const lightKey = sceneLights.map( light => [
-				light.visible, light.intensity, light.color.getHex(), ...light.position
-			].join( ',' ) ).join( ';' );
-			const key = lightKey + '/' + geometryKey;
+			root.updateWorldMatrix( true, true );
+			const transforms = [];
+			root.traverse( object => {
+
+				if ( object.isMesh ) transforms.push( object.visible, ...object.matrixWorld.elements, object.instanceMatrix?.version );
+
+			} );
+			const lightKey = sceneLights.map( light => {
+
+				light.updateWorldMatrix( true, false );
+				light.target?.updateWorldMatrix( true, false );
+				return [ light.visible, light.intensity, light.color.getHex(), ...light.matrixWorld.elements, ...( light.target?.matrixWorld.elements ?? [] ) ].join( ',' );
+
+			} ).join( ';' );
+			const key = lightKey + '/' + transforms.join( ',' ) + '/' + geometryKey;
 
 			if ( key !== sceneKey ) {
 

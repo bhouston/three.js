@@ -15,7 +15,7 @@ const GUIDE_UNIFORM = 0.25, GUIDE_BLEND = 0.2, GUIDE_FRAMES = 16;
 
 export function createSurfelTracePasses( {
 	geometryRead, light, gridRead, rayRequest, coordinates, listSize, listBase,
-	settings, trace, traceDepth, sampleEnvironment, gatherBounce, directIrradiance, stageHit
+	settings, trace, traceDepth, sampleEnvironment, gatherBounce, directIrradiance, stageHit, directionalBase = null
 } ) {
 
 	const { cellIndex, cellOf, levelOf } = coordinates;
@@ -87,6 +87,9 @@ export function createSurfelTracePasses( {
 		const bitangent = cross( normal, tangent ).toVar();
 		const origin = surfel.xyz.add( normal.mul( RAY_BIAS ) ).toVar();
 		const sum = vec3( 0 ).toVar();
+		const shR = directionalBase !== null ? vec4( 0 ).toVar() : null;
+		const shG = directionalBase !== null ? vec4( 0 ).toVar() : null;
+		const shB = directionalBase !== null ? vec4( 0 ).toVar() : null;
 		const depth = array( 'vec4', DEPTH_ROWS ).toVar();
 		const depthLimit = surfel.w.mul( 2 );
 		const writeDepth = () => {
@@ -219,6 +222,14 @@ export function createSurfelTracePasses( {
 			const u = ring.add( pick.z ).div( float( resolution ) ).toVar();
 			const azimuth = sector.add( hash( seed.bitXor( uint( 0xA511E9B3 ) ) ) ).div( float( resolution ) ).toVar();
 			const angle = azimuth.mul( 2 * Math.PI );
+			if ( directionalBase !== null ) {
+
+				// Uniform hemisphere sampling bounds the inverse PDF for the SH projection.
+				const z = hash( seed.bitXor( uint( 0x4C957F2D ) ) );
+				u.assign( float( 1 ).sub( z.mul( z ) ) );
+
+			}
+
 			const direction = tangent.mul( cos( angle ) ).add( bitangent.mul( sin( angle ) ) ).mul( u.sqrt() ).add( normal.mul( u.oneMinus().sqrt() ) ).normalize().toVar();
 			const hit = trace( origin, direction ).toVar();
 			const normalAndDistance = hit.element( uint( 0 ) );
@@ -257,7 +268,19 @@ export function createSurfelTracePasses( {
 
 			} );
 
-			sum.addAssign( radiance.div( pick.y ) );
+			if ( directionalBase !== null ) {
+
+				const basis = vec4( 1, direction.mul( Math.sqrt( 3 ) ) ).mul( 0.28209479177387814 * 2 * Math.PI );
+				shR.addAssign( basis.mul( radiance.r ) );
+				shG.addAssign( basis.mul( radiance.g ) );
+				shB.addAssign( basis.mul( radiance.b ) );
+				sum.addAssign( radiance.mul( dot( normal, direction ).max( 0 ).mul( 2 ) ) );
+
+			} else {
+
+				sum.addAssign( radiance.div( pick.y ) );
+
+			}
 
 			if ( useGuide ) {
 
@@ -288,6 +311,14 @@ export function createSurfelTracePasses( {
 		} );
 
 		light.element( state.add( 3 ) ).assign( vec4( sum.mul( Math.PI ).div( float( sampleRays ) ), sampleRays ) );
+		if ( directionalBase !== null ) {
+
+			const sh = instanceIndex.mul( 6 ).add( directionalBase );
+			light.element( sh.add( 3 ) ).assign( shR.div( float( sampleRays ) ) );
+			light.element( sh.add( 4 ) ).assign( shG.div( float( sampleRays ) ) );
+			light.element( sh.add( 5 ) ).assign( shB.div( float( sampleRays ) ) );
+
+		}
 
 	} )().computeKernel().setName( useGuide ? 'Surfel Trace Guided' : 'Surfel Trace Cosine' );
 

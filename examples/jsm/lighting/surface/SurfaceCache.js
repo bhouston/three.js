@@ -1,4 +1,4 @@
-import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, float, instanceIndex, int, select, uint, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, dot, float, instanceIndex, int, select, uint, vec2, vec3, vec4 } from 'three/tsl';
 
 // Rotate before octahedral encoding so the common axis-aligned surface normals do
 // not sit on bin boundaries. The basis is orthonormal and fixed in world space.
@@ -73,10 +73,11 @@ export function createSurfaceGridPasses( { grid, geometryRead, hitCount, coordin
 }
 
 // The list can contain concurrent candidates for the same cell. Average them,
-// but only when their geometric normals quantize to the same direction bin.
+// but only when their geometric normals quantize to the same direction bin and
+// their positions lie near the same plane. This avoids sharing light across parallel walls.
 export function createSurfaceGather( { gridRead, coordinates, listSize, listBase } ) {
 
-	const { levelOf, cellOf, inGrid, cellIndex } = coordinates;
+	const { levelOf, cellOf, inGrid, cellIndex, widthAt } = coordinates;
 	return ( geometry, light, depthBank, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
 
 		const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
@@ -89,8 +90,10 @@ export function createSurfaceGather( { gridRead, coordinates, listSize, listBase
 			Loop( { start, end, type: 'uint', condition: '<' }, ( { i } ) => {
 
 				const patch = gridRead.element( i.add( listBase ) ).toVar();
+				const patchPosition = geometry.element( patch.mul( 2 ) ).toVar();
 				const patchNormal = geometry.element( patch.mul( 2 ).add( 1 ) ).xyz;
-				If( geometry.element( patch.mul( 2 ) ).w.greaterThan( 0 ).and( normalBin( patchNormal ).equal( bin ) ), () => {
+				const planeDistance = dot( patchPosition.xyz.sub( position ), normal ).abs();
+				If( patchPosition.w.greaterThan( 0 ).and( normalBin( patchNormal ).equal( bin ) ).and( planeDistance.lessThan( widthAt( level ).mul( 0.1 ) ) ), () => {
 
 					const irradiance = light.element( patch.mul( 5 ).add( slot ) ).toVar();
 					const confidence = confidenceOf( irradiance.w );
@@ -110,13 +113,14 @@ export function createSurfaceGather( { gridRead, coordinates, listSize, listBase
 }
 
 // Resolve simultaneous screen allocations before tracing. All candidates in a
-// cell/bin select the same lowest index; releasing losers returns their slots to
+// cell/bin and plane select the lowest compatible index; releasing losers returns slots to
 // the pool. The grid is rebuilt next frame and gather ignores released slots.
-export function createSurfaceDeduplicate( { gridRead, geometry, coordinates, listSize, listBase, release } ) {
+export function createSurfaceDeduplicate( { gridRead, geometry, coordinates, listSize, listBase, release, losers } ) {
 
-	const { levelOf, cellOf, inGrid, cellIndex } = coordinates;
-	return Fn( () => {
+	const { levelOf, cellOf, inGrid, cellIndex, widthAt } = coordinates;
+	const selectLosers = Fn( () => {
 
+		losers.element( instanceIndex ).assign( uint( 0 ) );
 		const patch = geometry.element( instanceIndex.mul( 2 ) ).toVar();
 		If( patch.w.greaterThan( 0 ), () => {
 
@@ -131,16 +135,26 @@ export function createSurfaceDeduplicate( { gridRead, geometry, coordinates, lis
 				Loop( { start, end, type: 'uint', condition: '<' }, ( { i } ) => {
 
 					const other = gridRead.element( i.add( listBase ) ).toVar();
+					const otherPosition = geometry.element( other.mul( 2 ) ).xyz;
 					const otherNormal = geometry.element( other.mul( 2 ).add( 1 ) ).xyz;
-					If( normalBin( otherNormal ).equal( bin ), () => winner.assign( winner.min( other ) ) );
+					const planeDistance = dot( otherPosition.sub( patch.xyz ), normal ).abs();
+					If( normalBin( otherNormal ).equal( bin ).and( planeDistance.lessThan( widthAt( level ).mul( 0.1 ) ) ), () => winner.assign( winner.min( other ) ) );
 
 				} );
-				If( winner.notEqual( instanceIndex ), () => release( instanceIndex ) );
+				If( winner.notEqual( instanceIndex ), () => losers.element( instanceIndex ).assign( uint( 1 ) ) );
 
 			} );
 
 		} );
 
-	} )().computeKernel().setName( 'Surface Deduplicate' );
+	} )().computeKernel().setName( 'Surface Select Duplicates' );
+
+	const releaseLosers = Fn( () => {
+
+		If( losers.element( instanceIndex ).equal( 1 ), () => release( instanceIndex ) );
+
+	} )().computeKernel().setName( 'Surface Release Duplicates' );
+
+	return { selectLosers, releaseLosers };
 
 }

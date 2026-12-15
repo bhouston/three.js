@@ -543,7 +543,8 @@
 
 				const { clearGrid, countGrid, allocateGrid, scatterGrid } = createSurfelGridPasses( { grid, gridCenter, cascades, tightGrid, geometryRead, hitCount, coordinates, size: GRID, levels: LEVELS, listSize: LIST } );
 
-				const deduplicate = createSurfaceDeduplicate( { gridRead, geometry, coordinates, listSize: LIST, listBase: LIST_BASE, release } );
+				const losers = storage( new THREE.StorageBufferAttribute( new Uint32Array( CAPACITY ), 1 ), 'uint' );
+				const { selectLosers, releaseLosers } = createSurfaceDeduplicate( { gridRead, geometry, coordinates, listSize: LIST, listBase: LIST_BASE, release, losers } );
 
 				const createGather = createSurfelGather( { gridRead, coordinates, listSize: LIST, listBase: LIST_BASE, useVisibility, filterDepth, fourMoments } );
 				const gather = createGather( geometryRead, lightRead, depthTarget );
@@ -925,7 +926,8 @@
 						renderer.compute( countGrid, count );
 						renderer.compute( allocateGrid );
 						renderer.compute( scatterGrid, count );
-						renderer.compute( deduplicate, count );
+						renderer.compute( selectLosers, count );
+						renderer.compute( releaseLosers, count );
 						renderer.compute( tracePass, count );
 						renderer.compute( accumulate, count );
 

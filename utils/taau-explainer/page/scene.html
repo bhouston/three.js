@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>TAAU explainer: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+		</style>
+	</head>
+	<body>
+
+		<script>
+
+			// ?build=dev is the three.js checkout to render with, a folder that tools/lib.js serves beside this page.
+			// It is imported from src/, so a checkout needs no build.
+			const build = '/' + ( new URL( location.href ).searchParams.get( 'build' ) ?? 'dev' ) + '/';
+
+			document.write( `<script type="importmap">${ JSON.stringify( { imports: {
+				'three': build + 'src/Three.WebGPU.js',
+				'three/webgpu': build + 'src/Three.WebGPU.js',
+				'three/tsl': build + 'src/Three.TSL.js',
+				'three/addons/': build + 'examples/jsm/'
+			} } ) }<\/script>` );
+
+		</script>
+
+		<script type="module">
+
+			// TAAU as examples/webgpu_upscaling_taau.html wires it, at half resolution with sharpening, driven frame by frame
+			// through window.__explainer.
+			// ?scene=tokyo      Littlest Tokyo, the scene of that example.
+			// ?scene=challenge  text, stripes, a fence of bars and wires thinner than a pixel, over a checker to the horizon.
+			// ?res=360          the height of the output. It is enlarged to the window without filtering, by a whole factor,
+			//                   so its pixels stay visible in the video.
+			// The scene pass sets the `textureBias` context to log2( resolution scale ), as the example of PR 35987 does.
+			// A build without that PR ignores it.
+
+			import * as THREE from 'three/webgpu';
+			import { context, mrt, output, pass, uniform, velocity } from 'three/tsl';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+			const query = new URL( location.href ).searchParams;
+			const sceneName = query.get( 'scene' ) ?? 'tokyo';
+			const res = Number( query.get( 'res' ) ?? 360 );
+			const DT = 1 / 30;
+
+			const width = window.innerWidth, height = window.innerHeight;
+
+			if ( height % res !== 0 || ( res * width / height ) % 1 !== 0 ) throw new Error( `res=${ res } does not divide the ${ width } by ${ height } window by a whole factor.` );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( 1 );
+			renderer.setSize( res * width / height, res, false );
+			document.body.appendChild( renderer.domElement );
+
+			await renderer.init();
+
+			const camera = new THREE.PerspectiveCamera( 25, width / height, 0.1, 500 );
+			const scene = new THREE.Scene();
+
+			// what the `time` track of a shot moves
+			let animate;
+
+			function paint( size, repeat, draw ) {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = canvas.height = size;
+				draw( canvas.getContext( '2d' ), size );
+
+				const map = new THREE.CanvasTexture( canvas );
+				map.colorSpace = THREE.SRGBColorSpace;
+				map.wrapS = map.wrapT = THREE.RepeatWrapping;
+				map.repeat.setScalar( repeat );
+				return map;
+
+			}
+
+			function place( geometry, map, x, y, z ) {
+
+				const mesh = new THREE.Mesh( geometry, new THREE.MeshBasicMaterial( map.isTexture ? { map } : { color: map } ) );
+				mesh.position.set( x, y, z );
+				scene.add( mesh );
+				return mesh;
+
+			}
+
+			if ( sceneName === 'challenge' ) {
+
+				scene.background = new THREE.Color( 0x8a96a3 );
+
+				const checker = paint( 256, 40, ( ctx, size ) => {
+
+					const n = 16, w = size / n;
+
+					for ( let y = 0; y < n; y ++ ) for ( let x = 0; x < n; x ++ ) {
+
+						ctx.fillStyle = ( x + y ) % 2 ? '#f0f0f0' : '#202020';
+						ctx.fillRect( x * w, y * w, w, w );
+
+					}
+
+				} );
+
+				place( new THREE.PlaneGeometry( 200, 200 ), checker, 0, 0, 0 ).rotation.x = - Math.PI / 2;
+
+				const text = paint( 1024, 1, ( ctx, size ) => {
+
+					ctx.fillStyle = '#fafafa';
+					ctx.fillRect( 0, 0, size, size );
+					ctx.fillStyle = '#111';
+					ctx.font = 'bold 64px sans-serif';
+					for ( let i = 0; i < 14; i ++ ) ctx.fillText( 'Temporal 0123 ABCDEFG', 12, 70 + i * 72 );
+
+				} );
+
+				place( new THREE.PlaneGeometry( 1.6, 1.6 ), text, - 1.6, 1.6, 0 );
+
+				const stripes = paint( 256, 1, ( ctx, size ) => {
+
+					for ( let x = 0; x < size; x += 8 ) {
+
+						ctx.fillStyle = '#111';
+						ctx.fillRect( x, 0, 4, size );
+						ctx.fillStyle = '#eee';
+						ctx.fillRect( x + 4, 0, 4, size );
+
+					}
+
+				} );
+
+				place( new THREE.PlaneGeometry( 1.4, 1.4 ), stripes, 1.5, 1.7, 0 ).rotation.z = 0.12;
+
+				const fence = new THREE.InstancedMesh( new THREE.BoxGeometry( 0.008, 1, 0.008 ), new THREE.MeshBasicMaterial( { color: 0x111111 } ), 120 );
+				const matrix = new THREE.Matrix4();
+				for ( let i = 0; i < 120; i ++ ) fence.setMatrixAt( i, matrix.makeTranslation( - 3 + i * 0.05, 0.5, 1.5 ) );
+				scene.add( fence );
+
+				for ( let i = 0; i < 6; i ++ ) place( new THREE.CylinderGeometry( 0.003, 0.003, 12, 6 ), 0x050505, 0, 2.7 + i * 0.12, - i * 0.5 ).rotation.z = Math.PI / 2 + 0.03 * ( i - 2.5 );
+
+				animate = () => {};
+
+			} else {
+
+				scene.background = new THREE.Color( 0xbfe3dd );
+				scene.environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.04 ).texture;
+
+				const loader = new GLTFLoader();
+				loader.setDRACOLoader( new DRACOLoader() );
+
+				const gltf = await loader.loadAsync( build + 'examples/models/gltf/LittlestTokyo.glb' );
+				gltf.scene.scale.setScalar( 0.01 );
+				scene.add( gltf.scene );
+
+				const mixer = new THREE.AnimationMixer( gltf.scene );
+				mixer.clipAction( gltf.animations[ 0 ] ).play();
+
+				animate = ( state ) => mixer.setTime( state.time );
+
+			}
+
+			// pipeline
+
+			const scenePass = pass( scene, camera );
+			scenePass.setResolutionScale( 0.5 );
+			scenePass.contextNode = context( { textureBias: uniform( Math.log2( scenePass.getResolutionScale() ) ) } );
+			scenePass.setMRT( mrt( { output, velocity } ) );
+
+			const taauNode = taau( scenePass.getTextureNode( 'output' ), scenePass.getTextureNode( 'depth' ), scenePass.getTextureNode( 'velocity' ), camera );
+
+			const pipeline = new THREE.RenderPipeline( renderer );
+			pipeline.outputNode = sharpen( taauNode.getTextureNode(), 0.2 );
+
+			// the state of a frame
+
+			const state = {};
+			const target = new THREE.Vector3();
+
+			function apply( values ) {
+
+				Object.assign( state, values );
+
+				camera.position.fromArray( state.camera.position );
+				camera.fov = state.camera.fov;
+				camera.updateProjectionMatrix();
+				camera.lookAt( target.fromArray( state.camera.target ) );
+
+				animate( state );
+
+			}
+
+			apply( { camera: { position: [ - 0.5, 0, 12 ], target: [ - 0.5, 0, 0 ], fov: 25 }, time: 0 } );
+
+			// compute() and render() restart the internal loop, which would advance the frame ID on its own
+			const nodeFrame = renderer._nodes.nodeFrame;
+			renderer._animation.stop();
+			renderer._animation.start = () => {};
+
+			nodeFrame.frameId = 1 << 20;
+			nodeFrame.time = 0;
+
+			// the frame as the video shows it: enlarged to the window, pixel for pixel
+			const grab = new OffscreenCanvas( width, height ).getContext( '2d', { willReadFrequently: true } );
+			grab.imageSmoothingEnabled = false;
+
+			const explainer = {
+
+				apply,
+
+				// Renders the given number of frames and resolves when the GPU has finished the last one.
+				async step( frames = 1 ) {
+
+					for ( let i = 0; i < frames; i ++ ) {
+
+						nodeFrame.frameId ++;
+						nodeFrame.deltaTime = DT;
+						nodeFrame.time += DT;
+						renderer.info.frame = nodeFrame.frameId;
+						if ( renderer.info.autoReset === true ) renderer.info.reset();
+
+						const pending = pipeline.render();
+
+						// the canvas is copied before anything is awaited, while it still holds the frame
+						if ( i === frames - 1 ) grab.drawImage( renderer.domElement, 0, 0, width, height );
+
+						await pending;
+
+					}
+
+					await renderer.backend.device.queue.onSubmittedWorkDone();
+
+				},
+
+				// The RGBA bytes of the last frame of step(), at the size of the window.
+				pixels: () => grab.getImageData( 0, 0, width, height ).data
+
+			};
+
+			explainer.ready = explainer.step( 2 );
+
+			window.__explainer = explainer;
+
+		</script>
+	</body>
+</html>

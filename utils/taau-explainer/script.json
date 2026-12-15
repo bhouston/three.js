@@ -1,0 +1,95 @@
+{
+	"title": "Improving ThreeJS's Temporal Antialiasing Upscaler",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"three.js": "three J S",
+		"Three.js": "Three J S",
+		"TAAU": "T A A U",
+		"DLSS": "D L S S",
+		"FSR 2": "F S R two",
+		"XeSS": "zess",
+		"TSR": "T S R",
+		"GPU": "G P U",
+		"1080p": "ten eighty P",
+		"35986": "three five nine eight six",
+		"35987": "three five nine eight seven",
+		"35989": "three five nine eight nine",
+		"M3": "M three"
+	},
+	"segments": [
+		{
+			"id": "thumb",
+			"duration": 1
+		},
+		{
+			"id": "open-1",
+			"text": "This is the temporal anti-aliasing upscaler of three.js, TAAU, rendering Littlest Tokyo at half resolution. On one side of each line is three.js today. On the other is the same scene, at the same half resolution, after three pull requests. The lettering is sharper, thin lines hold together, and the shimmer settles."
+		},
+		{
+			"id": "open-2",
+			"text": "Every modern game renders fewer pixels than the screen shows, and rebuilds the rest over time. DLSS, FSR, XeSS and Unreal's TSR all work this way. The web should too: phones and laptops have the most to gain. So the upscaler in three.js should be as good as the ones in games. Why upscaling works is the subject of my other video, linked in the description. This one is about three changes that bring TAAU up to industry best practice."
+		},
+		{
+			"id": "recap-1",
+			"text": "A quick recap. Each frame, TAAU renders the scene at half resolution, shifted by a fraction of a pixel. That is one new sample for every four pixels of the output. It blends that frame into a history at full resolution, and over many frames the samples fill in every pixel."
+		},
+		{
+			"id": "cov-1",
+			"section": "Weight samples by coverage",
+			"text": "The first change is about how much each pixel trusts the new frame. Today, every output pixel takes the same share of it, whether a sample landed right on that pixel or nowhere near. To reach the pixels that got nothing, the reconstruction filter has to be wide. And a wide filter is a blurry one."
+		},
+		{
+			"id": "cov-2",
+			"text": "FSR 2 does it differently. It sizes the filter in output pixels, and uses the filter's total weight as a confidence. Where a sample landed on the pixel, the new frame counts for a lot. Where none came close, the pixel leans on its history. Pull request 35986 brings that to TAAU."
+		},
+		{
+			"id": "cov-3",
+			"text": "Here is three.js today against that pull request, both at half resolution: a still camera on the left, a pan on the right. Detail that stayed soft now resolves. Against a supersampled reference, the error on this scene drops by up to one point seven decibels, and sharpness rises from fifty three to sixty two percent of the reference. It costs a hundredth of a millisecond per frame."
+		},
+		{
+			"id": "mip-1",
+			"section": "Bias the mip level",
+			"text": "The second change is in texture sampling. The GPU picks a mip level from the size of the pixels it is rendering. At half resolution those pixels are twice as large, so it picks a mip one level blurrier than the output can show. However long TAAU accumulates, it cannot bring back detail the texture lookup never returned."
+		},
+		{
+			"id": "mip-2",
+			"text": "The integration guides of DLSS and FSR 2 ask for the same fix: bias every texture lookup by the base two logarithm of the resolution scale. At half resolution that is minus one, a mip level sharper. Pull request 35987 adds a texture bias to the context of a pass, so the scene pass gets it and nothing else changes."
+		},
+		{
+			"id": "mip-3",
+			"text": "Before and after, at half resolution. Watch the lettering on the storefronts. Against the reference that is three to six tenths of a decibel on real scenes, and up to a full decibel on text, for four hundredths of a millisecond. Sharper mips do shimmer slightly more at rest, and that is what the last change deals with."
+		},
+		{
+			"id": "acc-1",
+			"section": "Accumulate per pixel",
+			"text": "The last change is the largest. Today, TAAU blends with a fixed weight. A pixel that has gathered two frames and a pixel that has gathered a hundred take the same share of every new frame. So when the camera stops, the image never quite settles. Thin lines keep flickering, and text stays smeared."
+		},
+		{
+			"id": "acc-2",
+			"text": "FSR 2 keeps one more number beside the color of each pixel: the weight it has accumulated. The share of the new frame is its weight over the total, a true running average, so a pixel that has seen a hundred frames barely moves. Under motion the total is capped low, and the pixel stays responsive. Where the history is rejected, it starts again from zero."
+		},
+		{
+			"id": "acc-3",
+			"text": "Pull request 35989 adds that to TAAU, with two details. The color clamp is wider where nothing moves, as in FSR 2 and Godot. And the depth test no longer lets a feature thinner than a pixel reset its own history."
+		},
+		{
+			"id": "acc-4",
+			"text": "On the left is a torture test of text and bars thinner than a pixel, with the camera still. On the right, Littlest Tokyo under a pan. At rest, flicker drops by sixty to eighty percent, and the error falls by about a decibel, still or moving. For a few frames after the camera stops, flicker is briefly higher while the longer average converges. This is the one change with a real cost: about three tenths of a millisecond at 1080p."
+		},
+		{
+			"id": "all-1",
+			"section": "All together",
+			"text": "Now all of it together, against three.js today, still at half resolution. Across twenty six test scenarios the error drops by two and a half decibels on average, and by more than four and a half on a still Littlest Tokyo. Sharpness goes from about half of the reference to three quarters, and flicker at rest falls by forty percent."
+		},
+		{
+			"id": "all-2",
+			"text": "And the cost, at 1080p on an Apple M3. Coverage weighting: one hundredth of a millisecond. The mip bias: four hundredths. Per-pixel accumulation: twenty eight hundredths. A cleanup that swaps the history buffers, where TAAU copied them, gives seventeen hundredths back. Together, TAAU goes from one point six four milliseconds to about one point eight."
+		},
+		{
+			"id": "end-1",
+			"text": "Three pull requests: 35986, 35987 and 35989. Each one follows what FSR 2, DLSS and Godot already do, and each is measured against a supersampled reference. If you use TAAU in three.js, try them on your own scenes, and say what you see on the pull requests. The links are in the description."
+		}
+	]
+}

@@ -241,6 +241,22 @@ class TAAUNode extends Node {
 		this._cameraNearFar = uniform( new Vector2() );
 
 		/**
+		 * A texture node for the history.
+		 *
+		 * @private
+		 * @type {TextureNode}
+		 */
+		this._historyTextureNode = texture( this._historyRenderTarget.texture );
+
+		/**
+		 * A texture node for the sample count history.
+		 *
+		 * @private
+		 * @type {?TextureNode}
+		 */
+		this._historyCountNode = accumulateStill ? texture( this._historyRenderTarget.textures[ 1 ] ) : null;
+
+		/**
 		 * Maps the current frame to the previous one.
 		 *
 		 * @private
@@ -368,6 +384,16 @@ class TAAUNode extends Node {
 
 		this.setSize( outputWidth, outputHeight );
 
+		// swap history and resolve
+
+		const historyRenderTarget = this._historyRenderTarget;
+		this._historyRenderTarget = this._resolveRenderTarget;
+		this._resolveRenderTarget = historyRenderTarget;
+
+		this._historyTextureNode.value = this._historyRenderTarget.texture;
+		if ( this._accumulateStill ) this._historyCountNode.value = this._historyRenderTarget.textures[ 1 ];
+		this._textureNode.value = this._resolveRenderTarget.texture;
+
 		// every time the dimensions change we need fresh history data
 
 		if ( needsRestart === true ) {
@@ -393,16 +419,6 @@ class TAAUNode extends Node {
 		_quadMesh.name = 'TAAU';
 		_quadMesh.render( renderer );
 		renderer.setRenderTarget( null );
-
-		// Keep the output texture stable for downstream passes such as sharpening.
-
-		renderer.copyTextureToTexture( this._resolveRenderTarget.texture, this._historyRenderTarget.texture );
-
-		if ( this._accumulateStill ) {
-
-			renderer.copyTextureToTexture( this._resolveRenderTarget.textures[ 1 ], this._historyRenderTarget.textures[ 1 ] );
-
-		}
 
 		// store the depth and camera matrices for the next frame
 
@@ -449,8 +465,8 @@ class TAAUNode extends Node {
 
 		}
 
-		const historyNode = texture( this._historyRenderTarget.texture );
-		const countNode = this._accumulateStill ? texture( this._historyRenderTarget.textures[ 1 ] ) : null;
+		const historyNode = this._historyTextureNode;
+		const countNode = this._historyCountNode;
 
 		// --- TAAU resolve ---
 		//

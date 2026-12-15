@@ -29,7 +29,7 @@ let _rendererState;
 /**
  * A scene prepared for diffuse ray tracing with a {@link https://github.com/gkjohnson/three-mesh-bvh three-mesh-bvh}
  * BVH, used by {@link LightMapper}. `gather()` returns the irradiance at a point from cosine-distributed rays,
- * with shadow rays to the emissive surfaces, the sky and the directional, point and spot lights.
+ * with shadow rays to the emissive surfaces, the sky and the directional, point, spot and rect area lights.
  *
  * The visible meshes are merged into one world space geometry when it is created: create a new one after changing
  * the scene or the lighting. Meshes with light map UVs in `uv1` reflect light, the others only block it. The light
@@ -110,7 +110,7 @@ class RayTracedScene {
 	 * @param {Node<vec3>} positionNode - The world-space position.
 	 * @param {Node<vec3>} normalNode - The world-space normal.
 	 * @param {Texture} cacheTexture - The irradiance of the surfaces in `uv1`, read where rays hit them.
-	 * @param {UniformNode<bool>} directLightsNode - Whether to add the direct light of the directional, point and spot lights.
+	 * @param {UniformNode<bool>} directLightsNode - Whether to add the direct light of the directional, point, spot and rect area lights.
 	 * @return {Node<vec3>} The irradiance.
 	 */
 	gather( positionNode, normalNode, cacheTexture, directLightsNode ) {
@@ -293,7 +293,11 @@ class RayTracedScene {
 
 					const cosReceiver = dot( normal, direction ).toVar();
 
-					If( cosReceiver.greaterThan( 0 ).and( cosLight.greaterThan( 0 ) ).and( dot( direction, faceNormal ).greaterThan( 0 ) ), () => {
+					// the direct light of a rect area light is left to the materials, like that of the other lights
+
+					const enabled = edge2.w.lessThan( 4 ).or( directLightsNode );
+
+					If( enabled.and( cosReceiver.greaterThan( 0 ) ).and( cosLight.greaterThan( 0 ) ).and( dot( direction, faceNormal ).greaterThan( 0 ) ), () => {
 
 						// keep sample contributions unclamped to avoid bias
 
@@ -542,6 +546,23 @@ class RayTracedScene {
 					object.target.updateWorldMatrix( true, false );
 					_b.setFromMatrixPosition( object.target.matrixWorld ).subVectors( _a, _b ).normalize();
 					lights.push( _a.x, _a.y, _a.z, 2, color.r, color.g, color.b, 0, object.distance, object.decay, Math.cos( object.angle ), Math.cos( object.angle * ( 1 - object.penumbra ) ), _b.x, _b.y, _b.z, 0 );
+
+				}
+
+			}
+
+			// rect area lights are emitters of two triangles that emit along the negative z axis of the light
+
+			if ( object.isRectAreaLight === true ) {
+
+				const emission = new Color().copy( object.color ).multiplyScalar( object.intensity );
+				const [ a, b, c, d ] = [[ - 1, - 1 ], [ 1, - 1 ], [ 1, 1 ], [ - 1, 1 ]].map( ( [ x, y ] ) => new Vector3( x * object.width / 2, y * object.height / 2, 0 ).applyMatrix4( object.matrixWorld ) );
+
+				for ( const [ p1, p2 ] of [[ c, b ], [ d, c ]] ) {
+
+					const e1 = p1.clone().sub( a );
+					const e2 = p2.clone().sub( a );
+					emitters.push( { a, e1, e2, area: _normal.crossVectors( e1, e2 ).length() / 2, emission, side: FrontSide, runtime: true } );
 
 				}
 
@@ -833,7 +854,7 @@ class RayTracedScene {
 /**
  * Packs the emissive triangles for sampling by their power: the corner and the cumulative share of
  * the power, the edges with the area and the emitting sides, and the emission with the share of the
- * power of the triangle.
+ * power of the triangle. The sides are `4` for a triangle of a rect area light.
  *
  * @private
  * @param {Array<Object>} emitters - The emissive triangles.
@@ -849,14 +870,14 @@ function createEmitters( emitters ) {
 
 	for ( let i = 0; i < emitters.length; i ++ ) {
 
-		const { a, e1, e2, area, emission, side } = emitters[ i ];
+		const { a, e1, e2, area, emission, side, runtime } = emitters[ i ];
 
 		cumulative += powers[ i ];
 
 		data.push(
 			a.x, a.y, a.z, i === emitters.length - 1 ? 1 : cumulative / total,
 			e1.x, e1.y, e1.z, area,
-			e2.x, e2.y, e2.z, side === DoubleSide ? 2 : ( side === BackSide ? 1 : 0 ),
+			e2.x, e2.y, e2.z, runtime ? 4 : ( side === DoubleSide ? 2 : ( side === BackSide ? 1 : 0 ) ),
 			emission.r, emission.g, emission.b, powers[ i ] / total
 		);
 

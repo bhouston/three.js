@@ -54,6 +54,8 @@
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { rtssShadowFilter } from 'three/addons/tsl/shadows/RTSSShadowFilter.js';
 			import { pcssShadowFilter } from 'three/addons/tsl/shadows/PCSSShadowFilter.js';
+			import { rectAreaShadowFilter } from 'three/addons/tsl/shadows/RectAreaShadowFilter.js';
+			import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTexturesLib.js';
 			import { ReflectionProbe, ReflectionProbes } from 'three/addons/lighting/ReflectionProbes.js';
 			import { reflectionProbes } from 'three/addons/tsl/lighting/ReflectionProbesNode.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
@@ -76,7 +78,7 @@
 			let camera, scene, renderer, renderPipeline, controls, status;
 			let world, meshes, materials;
 			let lightMapper, denoiseNode = null, seamStitch, gutterFill, stitchedTarget, filledTarget, stitchedAtlas = null;
-			let scenePass, plainContext, occludedContext, occluded = false;
+			let scenePass, plainContext, occludedContext, occluded = false, createTAA, still = false;
 			let sunFolder, lightsFolder, probesFolder, bakeTimeout, schemeController;
 			const lightControllers = {};
 			let bakedNode = null, irradianceMaterial, uvMaterial;
@@ -95,7 +97,6 @@
 				fillGutters: true,
 				output: 'combined',
 				resolutionScale: 0.75,
-				restFrames: 0,
 				softShadows: 'rtss',
 				lightRadius: 0.05,
 				sao: true,
@@ -153,14 +154,19 @@
 
 				await renderer.init();
 
+				THREE.RectAreaLightNode.setLTC( RectAreaLightTexturesLib.init() );
+
 				// a depth pre-pass with the velocity, then the scene shades only its visible surfaces against that
-				// depth: invariant positions make both passes rasterize to the same depth. TAAU upscales the result
+				// depth: invariant positions make both passes rasterize to the same depth. TAAU upscales the result, the
+				// mip bias of the textures makes up for the lower resolution
+
+				const textureBias = uniform( Math.log2( params.resolutionScale ) );
 
 				const prePass = pass( scene, camera );
 				prePass.name = 'Pre-Pass';
 				prePass.transparent = false;
 				prePass.setMRT( mrt( { output: velocity, normal: normalView } ) );
-				prePass.contextNode = context( { invariant: true } );
+				prePass.contextNode = context( { invariant: true, textureBias } );
 				prePass.setResolutionScale( params.resolutionScale );
 
 				// ambient occlusion at half the resolution of the pre-pass, from the nearest depth of every two by two
@@ -173,17 +179,17 @@
 				sao.radius.value = params.saoRadius;
 				sao.intensity.value = params.saoIntensity;
 
-				plainContext = context( { invariant: true } );
-				occludedContext = context( { invariant: true, ao: sao.getTextureNode().sample( screenUV ).r } );
+				plainContext = context( { invariant: true, textureBias } );
+				occludedContext = context( { invariant: true, textureBias, ao: sao.getTextureNode().sample( screenUV ).r } );
 
 				scenePass = pass( scene, camera, { depthTexture: prePass.getTexture( 'depth' ), autoClearDepth: false } );
 				scenePass.contextNode = plainContext;
 				scenePass.setResolutionScale( params.resolutionScale );
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
-				const taa = taau( scenePass, prePass.getTextureNode( 'depth' ), prePass.getTextureNode( 'output' ), camera );
+				createTAA = ( mode ) => taau( scenePass, prePass.getTextureNode( 'depth' ), prePass.getTextureNode( 'output' ), camera, mode );
 
-				renderPipeline.outputNode = taa;
+				renderPipeline.outputNode = createTAA( 'off' );
 
 				// Controls
 
@@ -224,10 +230,10 @@
 
 					prePass.setResolutionScale( value );
 					scenePass.setResolutionScale( value );
+					textureBias.value = Math.log2( value );
 
 				} );
 				gui.add( params, 'softShadows', { 'None': 'none', 'PCF': 'pcf', 'PCSS': 'pcss', 'RTSS': 'rtss' } ).name( 'Soft Shadows' ).onChange( updateShadows );
-				gui.add( params, 'restFrames', 0, 256, 1 ).name( 'TAA Rest Frames' ).onChange( ( value ) => taa.restFrames.value = value );
 				gui.add( params, 'lightRadius', 0, 0.3, 0.005 ).name( 'Light Radius' ).onChange( ( value ) => lightRadius.value = value );
 				gui.add( params, 'sao' ).name( 'SAO' );
 				gui.add( params, 'saoRadius', 0.05, 1, 0.01 ).name( 'SAO Radius' ).onChange( ( value ) => sao.radius.value = value );
@@ -367,6 +373,8 @@
 
 			const lightRadius = uniform( params.lightRadius );
 
+			const tvColor = new THREE.Color( 0.159, 0.038, 0.018 ), tvIntensity = 4;
+
 			const shadowFilters = {
 				none: null,
 				pcf: null,
@@ -451,7 +459,7 @@
 
 				scene.traverse( ( object ) => {
 
-					if ( object.isLight && object.shadow !== undefined ) object.shadow.filterNode = shadowFilters[ mode ];
+					if ( object.isLight && object.shadow !== undefined ) object.shadow.filterNode = ( object.userData.shadowFilters ?? shadowFilters )[ mode ] ?? null;
 					if ( object.isMesh ) object.material.needsUpdate = true;
 
 				} );
@@ -1072,9 +1080,7 @@
 						if ( copy.receiveShadow === false ) panes.push( copy );
 						copy.castShadow = copy.receiveShadow && ! emitter && mesh.userData.castShadow !== 0;
 
-						// the screen of the TV stays in the bake, which samples the emissive surfaces as area lights
-
-						if ( isOverlay ) ( copy.castShadow || name === 'emitter_tv' ? casters : overlay ).attach( copy );
+						if ( isOverlay ) ( copy.castShadow ? casters : overlay ).attach( copy );
 
 					}
 
@@ -1137,7 +1143,28 @@
 
 				} );
 
-				// an emitter with a group and no light of its own, like the screen of the TV, is toggled too
+				// the screen of the TV is a rect area light, with soft shadows traced through its shadow map. The bake
+				// adds its bounces
+
+				const screen = parts.find( ( part ) => part[ 1 ] === 'emitter_tv' )?.[ 0 ];
+
+				if ( screen !== undefined ) {
+
+					const box = new THREE.Box3().setFromObject( screen );
+					const light = new THREE.RectAreaLight( tvColor, tvIntensity, box.max.x - box.min.x, box.max.y - box.min.y );
+					box.getCenter( light.position ).z = box.max.z + 0.01; // the screen looks along +Z
+					light.lookAt( light.position.x, light.position.y, light.position.z + 1 );
+					light.castShadow = true;
+					light.shadow.mapSize.setScalar( 2048 );
+					light.shadow.camera.near = 0.05;
+					light.shadow.camera.far = 20;
+					light.userData.shadowFilters = { pcss: rectAreaShadowFilter( light, { method: 'pcss' } ), rtss: rectAreaShadowFilter( light ) };
+					root.add( light );
+					lights.tv = [ light ];
+
+				}
+
+				// an emitter with a group and no light of its own is toggled too
 
 				for ( const part of parts ) if ( part[ 3 ] !== undefined ) lights[ part[ 3 ] ] ??= [];
 
@@ -1166,14 +1193,12 @@
 
 							if ( material === 'emitter_tv' && ! off ) {
 
-								// the bake reads the emission of the material, the average color of the picture
+								// the light of the screen has the average color of the picture
 
 								tvPicture ??= new THREE.TextureLoader().load( 'textures/the_odyssey.jpg' );
 								tvPicture.colorSpace = THREE.SRGBColorSpace;
 
 								set.overlay[ key ].emissiveNode = texture( tvPicture, uv() );
-								set.overlay[ key ].emissive.setRGB( 0.159, 0.038, 0.018 );
-								set.overlay[ key ].emissiveIntensity = 4;
 
 							}
 
@@ -1674,6 +1699,17 @@
 					occluded = ! occluded;
 					scenePass.contextNode = occluded ? occludedContext : plainContext;
 					scenePass.needsUpdate = true;
+
+				}
+
+				// walking the baked scene, still pixels average up to 128 frames without clipping their history
+
+				if ( still !== ( walking && baked && finished ) ) {
+
+					still = ! still;
+					renderPipeline.outputNode.dispose();
+					renderPipeline.outputNode = createTAA( still ? 'no-clip' : 'off' );
+					renderPipeline.needsUpdate = true;
 
 				}
 

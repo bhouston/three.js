@@ -21,6 +21,7 @@
 			<small>
 				Real-time multi-bounce diffuse GI from world-space surface patches that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
 				Prototype: world-space normal-binned patches with directional L1 SH irradiance; dense cell allocation is not implemented.<br/>
+				<span class="gi-scene-controls"></span><br/>
 				<span id="status"></span>
 			</small>
 		</div>
@@ -56,6 +57,7 @@
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, frameGIScene, setupGISun, reportGISetup } from 'three/addons/lighting/GIScenes.js';
+			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
@@ -120,7 +122,7 @@
 
 			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, clampSamples: true, sampling: 'Cosine', guideShare: GUIDE_SHARE, fineGuide: true, visibility: false, depthProbes: false, filterDepth: true, fourMoments: false, cascades: true, tightGrid: true, indirectDispatch: true, hitTextures: true, rayWeightedHistory: true, exposure: 0.6, hour: 10.5, emissiveBounce: true };
 
-			let camera, scene, renderer, renderPipeline, controls, timer, status;
+			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
 			let giSun, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
 
@@ -227,6 +229,18 @@
 				newSurfels.add( params, 'maxFrames', 1, MAX_FRAMES, 1 ).name( 'Max Frames' );
 
 				setView();
+
+				giReference = setupGIReference( {
+					renderer, camera, root, lights: [ giSun.sun ],
+					getEnvironment: () => giSun.environment,
+					isBeauty: () => params.view === 'Beauty',
+					onEnable: () => {
+
+						params.view = 'Beauty';
+						setView();
+
+					}
+				} );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -717,7 +731,7 @@
 
 				} );
 
-				const lightData = Array.from( { length: lights.length * 4 }, () => new THREE.Vector4() );
+				const lightData = Array.from( { length: Math.max( lights.length, 1 ) * 4 }, () => new THREE.Vector4() );
 				const lightArray = uniformArray( lightData, 'vec4' );
 				const lightCount = uniform( 0, 'uint' );
 				const lightPosition = new THREE.Vector3(), lightDirection = new THREE.Vector3();
@@ -1040,6 +1054,7 @@
 				renderer.toneMappingExposure = params.exposure;
 
 				simulate();
+				giReference.update( params.hour );
 
 				// the number of surfels in use, read back now and then
 

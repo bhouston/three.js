@@ -202,16 +202,13 @@
 
 				const rayFolder = gui.addFolder( 'Rays' );
 				rayFolder.add( params, 'rays', 8192, 262144, 1024 ).name( 'Rays per Frame' );
-				rayFolder.add( params, 'guideShare', 0, 1, 0.01 ).name( 'Guide Sharing' );
 				rayFolder.add( params, 'clampSamples' ).name( 'Clamp Bright Samples' );
 
 
 				const experiments = gui.addFolder( 'Cache Experiments' );
 				experiments.add( params, 'cascades' ).name( 'Grid Cascades' );
-				experiments.add( params, 'tightGrid' ).name( 'Tight Cell Overlap' );
 				experiments.add( params, 'indirectDispatch' ).name( 'Indirect Dispatch' );
 				experiments.add( params, 'hitTextures' ).name( 'Sample Hit Textures' );
-				experiments.add( params, 'fineGuide' ).name( 'Fine Ray Guide' );
 				experiments.add( params, 'rayWeightedHistory' ).name( 'Ray-weighted History' );
 
 				// a new surfel asks for more rays and takes a part of its sample from its neighbours for a number of

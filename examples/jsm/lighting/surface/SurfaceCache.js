@@ -1,4 +1,4 @@
-import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, dot, float, instanceIndex, int, select, uint, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, dot, float, instanceIndex, int, ivec3, select, uint, vec2, vec3, vec4 } from 'three/tsl';
 
 // Rotate before octahedral encoding so the common axis-aligned surface normals do
 // not sit on bin boundaries. The basis is orthonormal and fixed in world space.
@@ -99,13 +99,57 @@ export function createSurfaceGather( { gridRead, coordinates, listSize, listBase
 					const confidence = confidenceOf( irradiance.w );
 					result.addAssign( vec4( irradiance.rgb.mul( confidence ), confidence ) );
 					coverage.addAssign( 1 );
-					if ( shown !== undefined ) shown.addAssign( vec4( irradiance.rgb, 1 ).mul( irradiance.w.smoothstep( 4, 32 ) ) );
 
 				} );
 
 			} );
 
 		} );
+		// Reconstruct only the displayed image across cell boundaries. Keep coverage
+		// cell-local so interpolation does not suppress new patch allocation.
+		if ( shown !== undefined ) {
+
+			const width = widthAt( level ).toVar();
+			Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<' }, ( { i: z } ) => {
+
+				Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<' }, ( { i: y } ) => {
+
+					Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<' }, ( { i: x } ) => {
+
+						const neighbor = cell.add( ivec3( x, y, z ) ).toVar();
+						If( inGrid( neighbor ), () => {
+
+							const index = cellIndex( neighbor, level ).toVar(), start = gridRead.element( index ).toVar();
+							const end = start.add( gridRead.element( index.add( 1 ) ) ).min( uint( listSize ) );
+							Loop( { start, end, type: 'uint', condition: '<' }, ( { i } ) => {
+
+								const patch = gridRead.element( i.add( listBase ) ).toVar();
+								const patchPosition = geometry.element( patch.mul( 2 ) ).toVar();
+								const patchNormal = geometry.element( patch.mul( 2 ).add( 1 ) ).xyz;
+								const offset = patchPosition.xyz.sub( position ).toVar();
+								const planeDistance = dot( offset, normal ).abs();
+								const distanceWeight = float( 1 ).sub( offset.length().div( width ) ).max( 0 ).toVar();
+								const normalWeight = dot( normal, patchNormal ).smoothstep( 0.9, 1 );
+								If( patchPosition.w.greaterThan( 0 ).and( planeDistance.lessThan( width.mul( 0.1 ) ) ).and( distanceWeight.greaterThan( 0 ) ), () => {
+
+									const irradiance = light.element( patch.mul( 5 ).add( slot ) ).toVar();
+									const weight = distanceWeight.mul( distanceWeight ).mul( normalWeight ).mul( irradiance.w.smoothstep( 4, 32 ) );
+									shown.addAssign( vec4( irradiance.rgb, 1 ).mul( weight ) );
+
+								} );
+
+							} );
+
+						} );
+
+					} );
+
+				} );
+
+			} );
+
+		}
+
 		return vec4( result.rgb.div( result.a.max( 1e-4 ) ), coverage );
 
 	} );

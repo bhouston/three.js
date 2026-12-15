@@ -33,7 +33,7 @@
 		},
 		{
 			"id": "recap-1",
-			"text": "A quick recap. Each frame, TAAU renders the scene at half resolution, shifted by a fraction of a pixel. That is one new sample for every four pixels of the output. It blends that frame into a history at full resolution, and over many frames the samples fill in every pixel."
+			"text": "A quick recap. Each frame, TAAU renders the scene below the output resolution, shifted by a fraction of a pixel. The scale is yours to choose: three quarters is common, and this video uses half resolution, the harder case. At half, that is one new sample for every four pixels of the output. It blends that frame into a history at full resolution, and over many frames the samples fill in every pixel."
 		},
 		{
 			"id": "cov-1",

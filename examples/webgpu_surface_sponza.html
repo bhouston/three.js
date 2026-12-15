@@ -516,8 +516,6 @@
 				const light = storage( lightAttribute, 'vec4' ), lightRead = storage( lightAttribute, 'vec4' ).toReadOnly();
 				const pool = storage( poolAttribute, 'int' ).toAtomic(), freeTop = pool.element( CAPACITY ), hitCount = pool.element( CAPACITY + 2 );
 				const grid = storage( gridAttribute, 'uint' ).toAtomic(), gridRead = storage( gridAttribute, 'uint' ).toReadOnly();
-				// Rank 0 patches can seed one generation of offscreen rank 1 patches.
-				const rank = storage( new THREE.StorageBufferAttribute( new Uint32Array( CAPACITY ), 1 ), 'uint' );
 
 				const cellSize = uniform( 0.25 ), gridCenter = uniform( new THREE.Vector3() );
 				const cascades = uniform( true, 'bool' ), tightGrid = uniform( true, 'bool' );
@@ -531,8 +529,7 @@
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
 				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
 				const { allocate, release, reset } = createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity: CAPACITY,
-					frame, guideRows: GUIDE, guideBase: GUIDE_BASE, guideSize: GUIDE_SIZE, depthBase: DEPTH_BASE, depthBankSize: DEPTH_BANK_SIZE,
-					onAllocate: ( index, value ) => rank.element( index ).assign( uint( value ) ) } );
+					frame, guideRows: GUIDE, guideBase: GUIDE_BASE, guideSize: GUIDE_SIZE, depthBase: DEPTH_BASE, depthBankSize: DEPTH_BANK_SIZE } );
 				const guideSource = uniform( GUIDE_BASE, 'uint' ), guideTarget = uniform( GUIDE_BASE, 'uint' ), guideShare = uniform( GUIDE_SHARE );
 				const depthSource = uniform( DEPTH_BASE, 'uint' ), depthTarget = uniform( DEPTH_BASE, 'uint' );
 				const useVisibility = uniform( params.visibility, 'bool' );
@@ -622,7 +619,7 @@
 
 				const recycle = createSurfelRecycle( { geometry, lightRead, freeTop, capacity: CAPACITY, release,
 					frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE, maxAge: 240, onSeen: ( index ) => rank.element( index ).assign( uint( 0 ) ) } );
+					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE, maxAge: 240 } );
 
 				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
 				// a radius in proportion to its distance. It starts with the light that is gathered there
@@ -632,7 +629,7 @@
 					spawnCoverage: SPAWN_COVERAGE, spawnChance: SPAWN_CHANCE } );
 
 				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
-				const spawnHits = createSurfelHitSpawn( { hitCount, hitBase: HIT_BASE, light, allocate, widthAt, levelOf } );
+				const spawnHits = createSurfelHitSpawn( { hitCount, hitBase: HIT_BASE, light, allocate, widthAt, levelOf, rank: 1 } );
 
 
 				// Trace: each surfel traces rays over its hemisphere, with a cosine distribution. A hit is lit
@@ -821,7 +818,7 @@
 					directIrradiance,
 					stageHit: ( seed, coverage, point, hitNormal ) => {
 
-						If( rank.element( instanceIndex ).equal( 0 ).and( coverage.lessThan( HIT_COVERAGE ) ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
+						If( geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).w.fract().lessThan( 0.25 ).and( coverage.lessThan( HIT_COVERAGE ) ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
 
 							const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
 

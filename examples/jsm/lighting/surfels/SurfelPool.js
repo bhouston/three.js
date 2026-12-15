@@ -11,7 +11,7 @@ export function createSurfelDispatchArgs( attribute, count ) {
 
 export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, release,
 	frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage } ) {
+	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage, maxAge = Infinity } ) {
 
 	return Fn( () => {
 
@@ -46,7 +46,9 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 
 		chance.addAssign( select( frame.sub( lastSeen ).greaterThan( 120 ), used.smoothstep( 0.75, 1 ).mul( 0.02 ), 0 ) );
 
-		If( inMovedRegion( surfel.xyz, surfel.w ).or( inCache( surfel.xyz ).not() ).or( random( 1 ).lessThan( chance ) ), () => {
+		const expired = maxAge === Infinity ? false : frame.sub( lastSeen ).greaterThan( maxAge );
+
+		If( inMovedRegion( surfel.xyz, surfel.w ).or( inCache( surfel.xyz ).not() ).or( expired ).or( random( 1 ).lessThan( chance ) ), () => {
 
 			release( instanceIndex );
 

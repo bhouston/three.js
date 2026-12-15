@@ -619,7 +619,7 @@
 
 				const recycle = createSurfelRecycle( { geometry, lightRead, freeTop, capacity: CAPACITY, release,
 					frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE } );
+					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE, maxAge: 240 } );
 
 				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
 				// a radius in proportion to its distance. It starts with the light that is gathered there

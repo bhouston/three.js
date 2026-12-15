@@ -34,10 +34,12 @@ const { values: options } = parseArgs( { options: {
 const methods = {
 	surfels: 'webgpu_surfels_dynamic.html',
 	cards: 'webgpu_cards_dynamic.html',
-	vxgi: 'webgpu_vxgi_dynamic.html'
+	vxgi: 'webgpu_vxgi_dynamic.html',
+	surface: 'webgpu_surface_cornell.html'
 };
 const variants = {
 	surfels: { method: 'surfels', params: {} },
+	surface: { method: 'surface', params: {} },
 	'surfels-no-visibility': { method: 'surfels', params: { visibility: false } },
 	'surfels-no-clamp': { method: 'surfels', params: { clampSamples: false } },
 	'surfels-visibility': { method: 'surfels', params: { visibility: true } },
@@ -81,6 +83,7 @@ const maxMs = options[ 'max-ms' ] === undefined ? null : Number( options[ 'max-m
 if ( maxMs !== null && ( ! Number.isFinite( maxMs ) || maxMs <= 0 ) ) throw new Error( 'Use a positive frame budget.' );
 const settings = options.settings ? JSON.parse( await readFile( options.settings, 'utf8' ) ) : {};
 if ( ! [ 'reference', 'quality', 'timing', 'recovery', 'convergence', 'all' ].includes( stage ) ) throw new Error( 'Unknown stage: ' + stage );
+if ( cases.includes( 'surface' ) && stage !== 'convergence' ) throw new Error( 'The surface case supports --stage=convergence only.' );
 if ( cases.some( name => ! Object.hasOwn( variants, name ) ) || new Set( cases ).size !== cases.length ) throw new Error( 'Unknown or duplicate case.' );
 if ( scenarios.some( name => ! [ 'reveal', 'light', 'move' ].includes( name ) ) || new Set( scenarios ).size !== scenarios.length ) throw new Error( 'Unknown or duplicate recovery scenario.' );
 if ( [ width, height, frames, samples, rounds, ptBounces ].some( value => ! Number.isInteger( value ) || value < 1 ) || ! Number.isFinite( seconds ) || seconds < 5 ) {
@@ -274,6 +277,13 @@ async function run() {
 				if ( giImages ) {
 
 					result.convergence = giImages.map( ( { frames, rgb } ) => ( { frames, quality: scoreBeauty( rgb, pathReference ) } ) );
+					const interior = result.convergence.at( - 1 ).quality.Interior;
+					if ( name === 'surface' && interior?.referenceMeanRadiance > 1e-4 && interior.meanRadiance === 0 ) {
+
+						throw new Error( 'Surface capture is black despite a lit reference; check the benchmark lighting context and capture.' );
+
+					}
+
 					await saveImage( name, giImages.at( - 1 ).rgb );
 					await writeFile( resolve( output, name + '-linear.json' ), JSON.stringify( { width, height, giImages } ) );
 
@@ -383,22 +393,44 @@ async function run() {
 
 function patch( source, method, settings, fixture ) {
 
-	const replacements = fixture ? [
+	const replacements = fixture && method !== 'surface' ? [
 		[ sceneSelection, sceneSelection + roomModule( fixture ) ],
 		[ 'await loadGIScene( preset )', 'createLightingRoom()' ],
 	] : [];
-	let expose = 'window.giComparison = { renderer, animate, THREE, preset: preset.id';
+	let expose = method === 'surface' ? 'window.giComparison = { renderer, animate, THREE' : 'window.giComparison = { renderer, animate, THREE, preset: preset.id';
 	if ( convergence ) {
 
-		const model = { cards: 'cardRoot', surfels: 'root', vxgi: 'model' }[ method ];
+		const model = { cards: 'cardRoot', surfels: 'root', vxgi: 'model', surface: 'root' }[ method ];
 		expose += `, camera, model: ${ model }`;
+		if ( method === 'surface' ) expose += ', preset: \'room\'';
 		replacements.push( [ 'import * as THREE from \'three/webgpu\';', 'import * as THREE from \'three/webgpu\'; import { createGIPathTracer } from \'three/addons/lighting/GIReference.js\';' ] );
 		expose += ', createGIPathTracer';
 
 	}
 
 	if ( fixture ) expose += ', setCamera: pose => frameLightingRoom( camera, controls, pose )';
-	if ( method === 'vxgi' ) {
+	if ( method === 'surface' ) {
+
+		replacements.push(
+			[ 'const CAPACITY = 65536;', roomModule( fixture ) + '\nconst CAPACITY = 65536;' ],
+			[ 'const root = createCornellBox();', 'const root = createLightingRoom();' ],
+			[ 'frameGIScene( camera, controls, root.userData.camera );', 'frameLightingRoom( camera, controls );' ],
+			[ 'sampleEnvironment: ( direction ) => cubeTexture( skyTexture, direction ).level( 0 ).rgb,', 'sampleEnvironment: () => vec3( 0 ),' ],
+			[ 'const { north, declination } = root.userData.sun;', '' ],
+			[ 'giSun = setupGISun( scene, renderer, root, north, declination );', 'giSun = { update() {} }; scene.add( new THREE.AmbientLight( 0xffffff, 0 ) );' ],
+			[ 'renderPipeline = new THREE.RenderPipeline( renderer );', 'renderPipeline = new THREE.RenderPipeline( renderer ); renderPipeline.outputColorTransform = false;' ],
+			[ 'renderer.setAnimationLoop( animate );', `
+				for ( const [ key, value ] of Object.entries( ${ JSON.stringify( settings ) } ) ) {
+
+					if ( ! ( key in params ) ) throw new Error( 'Unknown surface setting: ' + key );
+					params[ key ] = value;
+
+				}
+				${ expose }, parameters: { ...params } };
+			` ]
+		);
+
+	} else if ( method === 'vxgi' ) {
 
 		replacements.push(
 			[ 'renderer.setAnimationLoop( animate );', '' ],

@@ -183,7 +183,7 @@ class Diagram {
 		// the two halves are apart
 		this.add( rect( 954, 0, 12, 1080, { fill: C.ground } ) );
 
-		this.add( tag( EDGE, 248, `Rendered at half resolution · ${ Math.round( this.tl.scale * 1080 / shots[ halves[ 0 ].before ].query.res ) }× zoom`, { id: `split${ n }-zoom` } ) );
+		this.add( tag( EDGE, 968, `Half resolution · ${ Math.round( this.tl.scale * 1080 / shots[ halves[ 0 ].before ].query.res ) }× zoom`, { id: `split${ n }-zoom` } ) );
 
 	}
 

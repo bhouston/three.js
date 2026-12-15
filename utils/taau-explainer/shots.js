@@ -34,8 +34,8 @@ const tokyoPan = {
 	}
 };
 
-// The challenge scene at rest: the text, the wires thinner than a pixel and the checker to the horizon.
-const challengeStill = { frames, tracks: { camera: view( [ - 1.3, 1.9, 6.5 ], [ - 1.3, 1.9, 0 ], 26 ), time: 0 } };
+// The challenge scene at rest: the text, wires and bars around a rendered pixel thick, and the checker to the horizon.
+const challengeStill = { frames, tracks: { camera: view( [ - 1.3, 2, 6.5 ], [ - 1.3, 2, 0 ], 30 ), time: 0 } };
 
 const variants = ( name, shot, scene, builds ) => Object.fromEntries( builds.map( ( build ) => [ `${ name }-${ build }`, { ...shot, query: { build, scene, res: 360 } } ] ) );
 

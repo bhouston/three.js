@@ -1,4 +1,4 @@
-import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, dot, float, instanceIndex, int, ivec3, select, uint, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, dot, float, instanceIndex, int, ivec3, mix, select, uint, vec2, vec3, vec4 } from 'three/tsl';
 
 // Rotate before octahedral encoding so the common axis-aligned surface normals do
 // not sit on bin boundaries. The basis is orthonormal and fixed in world space.
@@ -75,10 +75,10 @@ export function createSurfaceGridPasses( { grid, geometryRead, hitCount, coordin
 // The list can contain concurrent candidates for the same cell. Average them,
 // but only when their geometric normals quantize to the same direction bin and
 // their positions lie near the same plane. This avoids sharing light across parallel walls.
-export function createSurfaceGather( { gridRead, coordinates, listSize, listBase } ) {
+export function createSurfaceGather( { gridRead, coordinates, listSize, listBase, directionalBase = null } ) {
 
 	const { levelOf, cellOf, inGrid, cellIndex, widthAt } = coordinates;
-	return ( geometry, light, depthBank, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown ] ) => {
+	return ( geometry, light, depthBank, slot = 0, confidenceOf = ( frames ) => frames.div( 32 ).clamp( 0.02, 1 ) ) => Fn( ( [ position, normal, shown, shadingNormal ] ) => {
 
 		const result = vec4( 0 ).toVar(), coverage = float( 0 ).toVar();
 		const level = levelOf( position ).toVar(), cell = cellOf( position, level ).toVar();
@@ -134,7 +134,23 @@ export function createSurfaceGather( { gridRead, coordinates, listSize, listBase
 
 									const irradiance = light.element( patch.mul( 5 ).add( slot ) ).toVar();
 									const weight = distanceWeight.mul( distanceWeight ).mul( normalWeight ).mul( irradiance.w.smoothstep( 4, 32 ) );
-									shown.addAssign( vec4( irradiance.rgb, 1 ).mul( weight ) );
+									if ( directionalBase !== null && shadingNormal !== undefined ) {
+
+										const sh = patch.mul( 6 ).add( directionalBase );
+										const basis = vec4( Math.PI * 0.28209479177387814, shadingNormal.mul( 2 * Math.PI / 3 * 0.4886025119029199 ) );
+										const reference = vec4( Math.PI * 0.28209479177387814, patchNormal.mul( 2 * Math.PI / 3 * 0.4886025119029199 ) );
+										const directional = vec3( dot( light.element( sh ), basis ), dot( light.element( sh.add( 1 ) ), basis ), dot( light.element( sh.add( 2 ) ), basis ) ).max( 0 );
+										const anchor = vec3( dot( light.element( sh ), reference ), dot( light.element( sh.add( 1 ) ), reference ), dot( light.element( sh.add( 2 ) ), reference ) ).max( 1e-4 );
+										// Anchor to the robust scalar history; bound the noisy first-order correction.
+										const confidence = light.element( patch.mul( 5 ).add( 4 ) ).z.smoothstep( 0, 8 );
+										const ratio = mix( vec3( 1 ), directional.div( anchor ).clamp( 0.5, 2 ), confidence );
+										shown.addAssign( vec4( irradiance.rgb.mul( ratio ), 1 ).mul( weight ) );
+
+									} else {
+
+										shown.addAssign( vec4( irradiance.rgb, 1 ).mul( weight ) );
+
+									}
 
 								} );
 

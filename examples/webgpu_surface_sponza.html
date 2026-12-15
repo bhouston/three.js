@@ -20,7 +20,7 @@
 
 			<small>
 				Real-time multi-bounce diffuse GI from world-space surface patches that are spawned, traced and recycled as the camera moves. Drag to look, WASD to move. By <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a>.<br/>
-				Prototype: world-space normal-binned patches with cosine sampling and RGB irradiance; L1 SH and dense cell allocation are not implemented.<br/>
+				Prototype: world-space normal-binned patches with directional L1 SH irradiance; dense cell allocation is not implemented.<br/>
 				<span id="status"></span>
 			</small>
 		</div>
@@ -48,7 +48,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, atomicAdd, atomicLoad, builtinIndirectDiffuseContext, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, mix, mrt, negateOnBackSide, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, storage, texture, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, atomicAdd, atomicLoad, builtinIndirectDiffuseContext, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, mix, mrt, negateOnBackSide, normalWorld, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, storage, texture, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -109,6 +109,7 @@
 			const HIT_BASE = GUIDE_BASE + 2 * GUIDE_SIZE;
 			const DEPTH_BANK_SIZE = CAPACITY * DEPTH_ROWS;
 			const DEPTH_BASE = HIT_BASE + CAPACITY * 2;
+			const DIRECTIONAL_BASE = DEPTH_BASE + 2 * DEPTH_BANK_SIZE;
 
 			// The part of its guide that a surfel takes per frame from one surfel around it
 
@@ -505,7 +506,7 @@
 				// A radius of zero marks a free surfel
 
 				const geometryAttribute = new THREE.StorageBufferAttribute( new Float32Array( CAPACITY * 8 ), 4 );
-				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( ( DEPTH_BASE + 2 * DEPTH_BANK_SIZE ) * 4 ), 4 );
+				const lightAttribute = new THREE.StorageBufferAttribute( new Float32Array( ( DIRECTIONAL_BASE + CAPACITY * 6 ) * 4 ), 4 );
 				const gridAttribute = new THREE.StorageBufferAttribute( new Uint32Array( CURSOR + 1 ), 1 );
 
 				// The stack of free IDs, its top, the requested ray count, and the staged hit count.
@@ -529,7 +530,7 @@
 				const frame = uniform( 0 ), surfelSize = uniform( 0.04 ), cameraPosition = uniform( camera.position );
 				const boostFrames = uniform( 32 ), boostRays = uniform( 4 ), boostShare = uniform( 0.9 ), averageFrames = uniform( 256 ), maxFrames = uniform( MAX_FRAMES );
 				const { allocate, release, reset } = createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity: CAPACITY,
-					frame, guideRows: GUIDE, guideBase: GUIDE_BASE, guideSize: GUIDE_SIZE, depthBase: DEPTH_BASE, depthBankSize: DEPTH_BANK_SIZE } );
+					frame, guideRows: GUIDE, guideBase: GUIDE_BASE, guideSize: GUIDE_SIZE, depthBase: DEPTH_BASE, depthBankSize: DEPTH_BANK_SIZE, directionalBase: DIRECTIONAL_BASE } );
 				const guideSource = uniform( GUIDE_BASE, 'uint' ), guideTarget = uniform( GUIDE_BASE, 'uint' ), guideShare = uniform( GUIDE_SHARE );
 				const depthSource = uniform( DEPTH_BASE, 'uint' ), depthTarget = uniform( DEPTH_BASE, 'uint' );
 				const useVisibility = uniform( params.visibility, 'bool' );
@@ -543,7 +544,7 @@
 				const losers = storage( new THREE.StorageBufferAttribute( new Uint32Array( CAPACITY ), 1 ), 'uint' );
 				const { selectLosers, releaseLosers } = createSurfaceDeduplicate( { gridRead, geometry, coordinates, listSize: LIST, listBase: LIST_BASE, release, losers } );
 
-				const createGather = createSurfelGather( { gridRead, coordinates, listSize: LIST, listBase: LIST_BASE, useVisibility, filterDepth, fourMoments } );
+				const createGather = createSurfelGather( { gridRead, coordinates, listSize: LIST, listBase: LIST_BASE, useVisibility, filterDepth, fourMoments, directionalBase: DIRECTIONAL_BASE } );
 				const gather = createGather( geometryRead, lightRead, depthTarget );
 
 				// G-buffer: depth and world normal, downsampled to the resolution of the gather
@@ -554,8 +555,9 @@
 				prePass.transparent = false;
 				prePass.lighting = new THREE.Lighting();
 				prePass.lighting.enabled = false;
-				prePass.setMRT( mrt( { output: packNormalToRGB( negateOnBackSide( normalWorldGeometry ) ) } ) );
+				prePass.setMRT( mrt( { output: packNormalToRGB( negateOnBackSide( normalWorldGeometry ) ), shaded: packNormalToRGB( normalWorld ) } ) );
 				prePass.getTexture( 'output' ).type = THREE.UnsignedByteType;
+				prePass.getTexture( 'shaded' ).type = THREE.UnsignedByteType;
 
 				const prePassDepth = prePass.getTextureNode( 'depth' );
 
@@ -579,7 +581,7 @@
 
 					If( depth.lessThan( 1 ), () => {
 
-						gathered.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize(), shown ) );
+						gathered.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize(), shown, unpackRGBToNormal( prePass.getTextureNode( 'shaded' ).sample( uv() ).rgb ).normalize() ) );
 
 					} );
 
@@ -805,7 +807,7 @@
 
 				const gatherBounce = createGather( geometryRead, light, depthSource );
 				const skyTexture = giSun.environment;
-				const { traceCosine, traceGuided } = createSurfelTracePasses( {
+				const { traceCosine } = createSurfelTracePasses( {
 					geometryRead, light, gridRead, rayRequest: pool.element( CAPACITY + 1 ), coordinates, listSize: LIST, listBase: LIST_BASE,
 					settings: {
 						frame, boostFrames, boostRays, rayScale, guideSource, guideTarget, guideShare, guideResolution,
@@ -815,7 +817,7 @@
 					traceDepth,
 					sampleEnvironment: ( direction ) => cubeTexture( skyTexture, direction ).level( 0 ).rgb,
 					gatherBounce,
-					directIrradiance,
+					directIrradiance, directionalBase: DIRECTIONAL_BASE,
 					stageHit: ( seed, coverage, point, hitNormal ) => {
 
 						If( light.element( instanceIndex.mul( LIGHT ).add( 4 ) ).y.equal( 0 ).and( coverage.lessThan( HIT_COVERAGE ) ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
@@ -847,7 +849,7 @@
 				const motionRecovery = uniform( false, 'bool' );
 				const clampSamples = uniform( true, 'bool' );
 
-				const accumulate = createSurfelAccumulation( { light, geometryRead, gatherSamples, boostFrames, boostShare, averageFrames, maxFrames, maxHistoryRays: MAX_FRAMES * MAX_RAYS, rayWeightedHistory, motionRecovery, clampSamples } );
+				const accumulate = createSurfelAccumulation( { light, geometryRead, gatherSamples, boostFrames, boostShare, averageFrames, maxFrames, maxHistoryRays: MAX_FRAMES * MAX_RAYS, rayWeightedHistory, motionRecovery, clampSamples, directionalBase: DIRECTIONAL_BASE } );
 
 				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
 
@@ -869,7 +871,6 @@
 					depthProbes.value = params.depthProbes;
 					filterDepth.value = params.filterDepth;
 					rayWeightedHistory.value = params.rayWeightedHistory;
-					const guided = params.sampling !== 'Cosine';
 					guideShare.value = params.sampling === 'Guided + Sharing' ? params.guideShare : 0;
 
 					if ( surfelSize.value !== params.surfelSize || clampSamples.value !== params.clampSamples || useHitTextures.value !== params.hitTextures || fourMoments.value !== params.fourMoments || guideResolution.value !== ( params.fineGuide ? 8 : 4 ) ) {
@@ -917,7 +918,7 @@
 						if ( useVisibility.value ) depthBank = depthBank === DEPTH_BASE ? DEPTH_BASE + DEPTH_BANK_SIZE : DEPTH_BASE;
 						depthTarget.value = depthBank;
 
-						const tracePass = guided ? traceGuided : traceCosine;
+						const tracePass = traceCosine;
 						const count = params.indirectDispatch ? dispatchArgs : CAPACITY;
 						renderer.compute( recycle, count );
 						renderer.compute( [ spawn, clearGrid, dispatchSurfels ] );

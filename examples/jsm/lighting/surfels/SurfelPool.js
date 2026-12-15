@@ -64,7 +64,7 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 
 }
 
-export function createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity, frame, guideRows, guideBase, guideSize, depthBase, depthBankSize } ) {
+export function createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity, frame, guideRows, guideBase, guideSize, depthBase, depthBankSize, directionalBase = null } ) {
 
 	// Pop and push happen in separate dispatches, so a reserved stack slot cannot be overwritten.
 	const allocate = ( position, normal, radius, irradiance, rank = 0 ) => {
@@ -85,6 +85,13 @@ export function createSurfelPool( { geometry, light, pool, freeTop, highWater, c
 			light.element( state.add( 2 ) ).assign( vec4( 0 ) );
 			light.element( state.add( 3 ) ).assign( vec4( 0 ) );
 			light.element( state.add( 4 ) ).assign( vec4( irradiance.w, rank, 0, 0 ) );
+
+			if ( directionalBase !== null ) {
+
+				const sh = index.mul( 6 ).add( directionalBase );
+				for ( let i = 0; i < 6; i ++ ) light.element( sh.add( i ) ).assign( vec4( 0 ) );
+
+			}
 
 			const guide = index.mul( guideRows ).add( guideBase ).toVar();
 

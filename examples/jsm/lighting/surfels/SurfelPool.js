@@ -11,7 +11,7 @@ export function createSurfelDispatchArgs( attribute, count ) {
 
 export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, release,
 	frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage, maxAge = Infinity } ) {
+	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage, maxAge = Infinity, onSeen = () => {} } ) {
 
 	return Fn( () => {
 
@@ -35,6 +35,7 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 				const young = lightRead.element( instanceIndex.mul( LIGHT ) ).w.lessThan( 64 );
 
 				lastSeen.assign( frame );
+				onSeen( instanceIndex );
 				surfel.w.assign( mix( surfel.w, surfelRadius( surfel.xyz, cameraPosition, surfelSize, widthAt( levelOf( surfel.xyz ) ) ), 0.05 ) );
 				chance.assign( select( textureLoad( coverageTexture, texel ).a.greaterThan( maxCoverage ), select( young, 0.1, 0.005 ), 0 ) );
 
@@ -63,10 +64,10 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 
 }
 
-export function createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity, frame, guideRows, guideBase, guideSize, depthBase, depthBankSize } ) {
+export function createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity, frame, guideRows, guideBase, guideSize, depthBase, depthBankSize, onAllocate = () => {} } ) {
 
 	// Pop and push happen in separate dispatches, so a reserved stack slot cannot be overwritten.
-	const allocate = ( position, normal, radius, irradiance ) => {
+	const allocate = ( position, normal, radius, irradiance, rank = 0 ) => {
 
 		const top = atomicSub( freeTop, int( 1 ) ).toVar();
 
@@ -75,6 +76,7 @@ export function createSurfelPool( { geometry, light, pool, freeTop, highWater, c
 			const index = uint( atomicLoad( pool.element( top.sub( 1 ) ) ) ).toVar();
 			const id = index.mul( 2 ).toVar(), state = index.mul( LIGHT ).toVar();
 			atomicMax( highWater, index.add( 1 ) );
+			onAllocate( index, rank );
 
 			geometry.element( id ).assign( vec4( position, radius ) );
 			geometry.element( id.add( 1 ) ).assign( vec4( normal, frame ) );
@@ -197,7 +199,7 @@ export function createSurfelHitSpawn( { hitCount, hitBase, light, allocate, widt
 		const hit = instanceIndex.mul( 2 ).add( hitBase ).toVar();
 
 		const position = light.element( hit ).xyz.toVar();
-		allocate( position, light.element( hit.add( 1 ) ).xyz, widthAt( levelOf( position ) ), vec4( 0 ) );
+		allocate( position, light.element( hit.add( 1 ) ).xyz, widthAt( levelOf( position ) ), vec4( 0 ), 1 );
 
 	} )().computeKernel().setName( 'Surfel Spawn Hits' );
 

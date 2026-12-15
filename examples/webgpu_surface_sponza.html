@@ -535,7 +535,7 @@
 				const depthSource = uniform( DEPTH_BASE, 'uint' ), depthTarget = uniform( DEPTH_BASE, 'uint' );
 				const useVisibility = uniform( params.visibility, 'bool' );
 
-				const coordinates = createSurfelGrid( GRID, cellSize, gridCenter, cascades );
+				const coordinates = createSurfelGrid( GRID, cellSize, gridCenter, cascades, true );
 				const { widthAt, levelOf, cellOf, inGrid, cellIndex } = coordinates;
 				const inCache = ( position ) => inGrid( cellOf( position, levelOf( position ) ) );
 

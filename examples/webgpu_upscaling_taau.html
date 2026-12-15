@@ -53,6 +53,7 @@
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
 				accumulateStillMode: 'off',
+				useSampleWeighting: true,
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -167,7 +168,14 @@
 					taauNode.dispose();
 					sharpenNode.dispose();
 					taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera, value );
+					taauNode.useSampleWeighting = params.useSampleWeighting;
 					sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+					updatePipeline();
+
+				} );
+				gui.add( params, 'useSampleWeighting' ).onChange( ( value ) => {
+
+					taauNode.useSampleWeighting = value;
 					updatePipeline();
 
 				} );

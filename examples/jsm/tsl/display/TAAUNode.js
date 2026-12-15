@@ -138,6 +138,15 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * Whether to scale the current frame weight by how close this frame's samples
+		 * landed to each output pixel, as in FSR 2.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.useSampleWeighting = true;
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -523,6 +532,10 @@ class TAAUNode extends Node {
 			const moment1 = vec4( 0 ).toVar();
 			const moment2 = vec4( 0 ).toVar();
 
+			// with sample weighting, the kernel is sized in output pixels while the history is valid (FSR 2)
+
+			const kernelScale = this.useSampleWeighting ? hasValidHistory.select( vec2( historyNode.size() ).div( inputSizeF ), vec2( 1 ) ).toConst() : vec2( 1 );
+
 			const offsets = [
 				[ - 1, - 1 ], [ 0, - 1 ], [ 1, - 1 ],
 				[ - 1, 0 ], [ 0, 0 ], [ 1, 0 ],
@@ -533,7 +546,7 @@ class TAAUNode extends Node {
 
 				const tap = closestTap.add( ivec2( x, y ) );
 				const tapCenter = vec2( tap ).add( vec2( 0.5 ).add( this._jitterOffset ) );
-				const delta = pIn.sub( tapCenter );
+				const delta = pIn.sub( tapCenter ).mul( kernelScale );
 				const d2 = delta.dot( delta );
 				const w = exp( d2.mul( - 2.29 ) );
 
@@ -584,6 +597,15 @@ class TAAUNode extends Node {
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
 			const currentWeight = float( this.currentFrameWeight ).toVar();
+
+			if ( this.useSampleWeighting ) {
+
+				// sumWeight relative to its average: high where a sample landed on the pixel, low where none came close
+
+				currentWeight.mulAssign( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ).mul( 2.29 / Math.PI ) );
+
+			}
+
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
@@ -606,6 +628,7 @@ class TAAUNode extends Node {
 
 		this._resolveMaterial.contextNode = sharedContext;
 		this._resolveMaterial.fragmentNode = resolveOutput( resolved, this._accumulateStill );
+		this._resolveMaterial.needsUpdate = true;
 
 		this._seedMaterial.contextNode = sharedContext;
 		const seed = this.beautyNode.sample( uv() );

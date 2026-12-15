@@ -11,7 +11,7 @@ export function createSurfelDispatchArgs( attribute, count ) {
 
 export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, release,
 	frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage, maxAge = Infinity } ) {
+	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage, maxAge = Infinity, onSeen = () => {} } ) {
 
 	return Fn( () => {
 
@@ -35,6 +35,7 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 				const young = lightRead.element( instanceIndex.mul( LIGHT ) ).w.lessThan( 64 );
 
 				lastSeen.assign( frame );
+				onSeen( instanceIndex );
 				surfel.w.assign( mix( surfel.w, surfelRadius( surfel.xyz, cameraPosition, surfelSize, widthAt( levelOf( surfel.xyz ) ) ), 0.05 ) );
 				chance.assign( select( textureLoad( coverageTexture, texel ).a.greaterThan( maxCoverage ), select( young, 0.1, 0.005 ), 0 ) );
 
@@ -77,14 +78,13 @@ export function createSurfelPool( { geometry, light, pool, freeTop, highWater, c
 			atomicMax( highWater, index.add( 1 ) );
 
 			geometry.element( id ).assign( vec4( position, radius ) );
-			// The fractional stamp marks a bounce patch; seeing it replaces the stamp with an integer.
-			geometry.element( id.add( 1 ) ).assign( vec4( normal, frame.add( float( rank ).mul( 0.5 ) ) ) );
+			geometry.element( id.add( 1 ) ).assign( vec4( normal, frame ) );
 			light.element( state ).assign( irradiance );
 			light.element( state.add( 1 ) ).assign( vec4( irradiance.rgb, 1 ) );
 
 			light.element( state.add( 2 ) ).assign( vec4( 0 ) );
 			light.element( state.add( 3 ) ).assign( vec4( 0 ) );
-			light.element( state.add( 4 ) ).assign( vec4( irradiance.w, 0, 0, 0 ) );
+			light.element( state.add( 4 ) ).assign( vec4( irradiance.w, rank, 0, 0 ) );
 
 			const guide = index.mul( guideRows ).add( guideBase ).toVar();
 

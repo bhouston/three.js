@@ -617,9 +617,9 @@
 				// When the pool is nearly full, also reclaim surfels that have been off screen for a while.
 				// A surfel on screen follows the radius that fits its distance.
 
-				const recycle = createSurfelRecycle( { geometry, lightRead, freeTop, capacity: CAPACITY, release,
+				const recycle = createSurfelRecycle( { geometry, lightRead: light, freeTop, capacity: CAPACITY, release,
 					frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE, maxAge: 240 } );
+					surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage: MAX_COVERAGE, maxAge: 240, onSeen: ( index ) => light.element( index.mul( LIGHT ).add( 4 ) ).y.assign( 0 ) } );
 
 				// Spawn: each tile finds its pixel with the least coverage and may spawn a surfel there, with
 				// a radius in proportion to its distance. It starts with the light that is gathered there
@@ -818,7 +818,7 @@
 					directIrradiance,
 					stageHit: ( seed, coverage, point, hitNormal ) => {
 
-						If( geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).w.fract().lessThan( 0.25 ).and( coverage.lessThan( HIT_COVERAGE ) ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
+						If( light.element( instanceIndex.mul( LIGHT ).add( 4 ) ).y.equal( 0 ).and( coverage.lessThan( HIT_COVERAGE ) ).and( hash( seed.bitXor( uint( 0x51ED270B ) ) ).lessThan( HIT_CHANCE ) ).and( inCache( point ) ), () => {
 
 							const candidate = uint( atomicAdd( hitCount, int( 1 ) ) ).toVar();
 
@@ -930,7 +930,11 @@
 						renderer.compute( accumulate, count );
 						renderer.compute( spawnHits, CAPACITY );
 
-						renderer.compute( dispatchSurfels );
+						// Newly allocated IDs may have occupied cells referenced by the old grid.
+						renderer.compute( [ clearGrid, dispatchSurfels ] );
+						renderer.compute( countGrid, count );
+						renderer.compute( allocateGrid );
+						renderer.compute( scatterGrid, count );
 
 					}
 

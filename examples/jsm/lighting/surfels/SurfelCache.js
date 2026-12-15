@@ -221,7 +221,7 @@ export function createSurfelAccumulation( { light, geometryRead, gatherSamples, 
 		const warmingUp = count.lessThan( averageFrames );
 		const warmUp = select( warmingUp, warmBlend, 0 ).toVar();
 		const shortBlend = select( rayWeightedHistory, own.w.div( - 12.5 ).exp().oneMinus().clamp( 0.01, 0.10 ), 0.08 );
-		light.element( state.add( 4 ) ).assign( vec4( historyRays.min( maxHistoryRays ), 0, 0, 0 ) );
+		light.element( state.add( 4 ) ).assign( vec4( historyRays.min( maxHistoryRays ), history.y, 0, 0 ) );
 		const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
 		const sample = own.rgb.toVar();
 

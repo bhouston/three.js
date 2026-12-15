@@ -128,7 +128,7 @@ export function createSurfaceGather( { gridRead, coordinates, listSize, listBase
 								const patchNormal = geometry.element( patch.mul( 2 ).add( 1 ) ).xyz;
 								const offset = patchPosition.xyz.sub( position ).toVar();
 								const planeDistance = dot( offset, normal ).abs();
-								const distanceWeight = float( 1 ).sub( offset.length().div( width ) ).max( 0 ).toVar();
+								const distanceWeight = float( 1 ).sub( offset.length().div( width.mul( 2 ) ) ).max( 0 ).toVar();
 								const normalWeight = dot( normal, patchNormal ).smoothstep( 0.9, 1 );
 								If( patchPosition.w.greaterThan( 0 ).and( planeDistance.lessThan( width.mul( 0.1 ) ) ).and( distanceWeight.greaterThan( 0 ) ), () => {
 
@@ -202,3 +202,4 @@ export function createSurfaceDeduplicate( { gridRead, geometry, coordinates, lis
 	return { selectLosers, releaseLosers };
 
 }
+

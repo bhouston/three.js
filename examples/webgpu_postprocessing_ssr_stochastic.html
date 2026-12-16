@@ -107,6 +107,7 @@
 				thickness: 0.1,
 				maxLuminance: 35,
 				binaryRefine: false,
+				rayReuse: true,
 				stepExponent: 3,
 				screenEdgeFade: 0.2
 			},
@@ -258,8 +259,10 @@
 			ssrNode = ssr( reprojectedBeauty( beautyPass, prePass ), prePassDepth, sceneNormal, {
 				camera,
 				stochastic: true,
+				metalnessNode: prePassMetalRough.r,
 				roughnessNode: prePassMetalRough.g,
-				binaryRefine: params.ssr.binaryRefine
+				binaryRefine: params.ssr.binaryRefine,
+				rayReuse: params.ssr.rayReuse
 			} ).toInspector( 'SSR' );
 
 			const ssrHitDistance = ssrNode.getHitDistanceNode();
@@ -336,6 +339,7 @@
 			ssrGui.add( params.ssr, 'intensity', 0, 1 ).name( 'Intensity' ).onChange( applyParams );
 			ssrGui.add( params.ssr, 'quality', 0, 1, 0.01 ).name( 'Quality' ).onChange( applyParams );
 			ssrGui.add( params.ssr, 'binaryRefine' ).name( 'Binary refine' ).onChange( applyParams );
+			ssrGui.add( params.ssr, 'rayReuse' ).name( 'Ray reuse' ).onChange( applyParams );
 			ssrGui.add( params.ssr, 'maxDistance', 0, 5 ).name( 'Max distance' ).onChange( applyParams );
 			ssrGui.add( params.ssr, 'thickness', 0, 0.25 ).name( 'Thickness' ).onChange( applyParams );
 
@@ -395,6 +399,7 @@
 			// them recompiles the SSR material (the setters no-op when the value is unchanged).
 			ssrNode.stepExponent = params.ssr.stepExponent;
 			ssrNode.binaryRefine = params.ssr.binaryRefine;
+			ssrNode.rayReuse = params.ssr.rayReuse;
 			ssrNode.maxDistance.value = params.ssr.maxDistance;
 			ssrNode.intensity.value = params.ssr.intensity;
 			ssrNode.thickness.value = params.ssr.thickness;

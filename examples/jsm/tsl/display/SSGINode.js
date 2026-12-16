@@ -1,5 +1,6 @@
 import { RenderTarget, Vector2, Node, QuadMesh, NodeMaterial, RendererUtils, MathUtils, RGBFormat, RedFormat, UnsignedInt101111Type, UnsignedByteType } from 'three/webgpu';
 import { clamp, normalize, reference, Fn, NodeUpdateType, uniform, vec4, passTexture, uv, getViewPosition, screenCoordinate, float, sub, fract, dot, vec2, rand, vec3, Loop, mul, PI, cos, sin, uint, cross, acos, sign, pow, luminance, If, max, abs, Break, sqrt, HALF_PI, div, ceil, shiftRight, convertToTexture, bool, getNormalFromDepth, countOneBits, interleavedGradientNoise, outputStruct, context, isBackgroundDepth, min, projectionDepth, textureSize, depthToViewZ } from 'three/tsl';
+import { R2_STEPS } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
@@ -396,8 +397,8 @@ class SSGINode extends Node {
 
 			// R2 sequence: the direction and the offset are independent and do not repeat
 
-			this._temporalDirection.value = ( frameId * 0.7548776662466927 ) % 1;
-			this._temporalOffset.value = ( frameId * 0.5698402909980532 ) % 1;
+			this._temporalDirection.value = ( Math.imul( frameId, R2_STEPS[ 0 ] ) >>> 0 ) / 2 ** 32;
+			this._temporalOffset.value = ( Math.imul( frameId, R2_STEPS[ 1 ] ) >>> 0 ) / 2 ** 32;
 
 		} else {
 

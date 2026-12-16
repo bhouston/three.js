@@ -239,6 +239,14 @@ class SSGINode extends Node {
 		this._temporalOffset = uniform( 0 );
 
 		/**
+		 * Temporal shift of the direction noise pattern in pixels.
+		 *
+		 * @private
+		 * @type {UniformNode<float>}
+		 */
+		this._temporalShift = uniform( 0 );
+
+		/**
 		 * Resolution scale uniform.
 		 *
 		 * @private
@@ -400,10 +408,15 @@ class SSGINode extends Node {
 			this._temporalDirection.value = rSample( frameId, R2_STEPS[ 0 ] );
 			this._temporalOffset.value = rSample( frameId, R2_STEPS[ 1 ] );
 
+			// scrolls the interleaved gradient noise each frame, so its diagonals do not accumulate
+
+			this._temporalShift.value = 5.588238 * ( frameId % 64 );
+
 		} else {
 
 			this._temporalDirection.value = 1;
 			this._temporalOffset.value = 1;
+			this._temporalShift.value = 0;
 
 		}
 
@@ -592,7 +605,7 @@ class SSGINode extends Node {
 
 			//
 
-			const noiseDirection = interleavedGradientNoise( screenCoordinate );
+			const noiseDirection = interleavedGradientNoise( screenCoordinate.add( this._temporalShift ) );
 			const initialRayStep = fract( rand( uvNode ).add( this._temporalOffset ) );
 
 			const ao = float( 0 );

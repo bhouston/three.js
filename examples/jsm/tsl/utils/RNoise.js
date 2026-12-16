@@ -1,4 +1,4 @@
-import { float, Fn, fract, int, uint, uvec2, uvec3, uvec4, vec2, vec3, vec4 } from 'three/tsl';
+import { float, Fn, uint, uvec2, uvec3, uvec4, vec2, vec3, vec4 } from 'three/tsl';
 
 /**
  * Per-dimension steps (0.32 fixed point) of the R1, R2, R3 and R4 generalized golden ratio
@@ -30,48 +30,32 @@ export const rSequence = ( index, dimensions ) => {
 
 };
 
+// Per-dimension pixel steps (0.32 fixed point): each dimension is a lattice over the screen with its own direction.
+const PIXEL_X_STEPS = [ R2_STEPS[ 0 ], R2_STEPS[ 1 ], R3_STEPS[ 0 ], R3_STEPS[ 2 ] ];
+const PIXEL_Y_STEPS = [ R2_STEPS[ 1 ], R2_STEPS[ 0 ], R3_STEPS[ 1 ], R1_STEPS[ 0 ] ];
+const SEED_STEPS = [ R4_STEPS[ 1 ], R4_STEPS[ 2 ], R4_STEPS[ 3 ], R4_STEPS[ 0 ] ];
+
 /**
- * Returns a TSL function that samples texture-free analytic R² noise.
- * Index 0 uses continuous screen pixels; other indices tile-shift with an R²
- * sequence into a 64×64 period. Values are four independent R² dimensions
- * hashed from the sample coordinates.
+ * Returns a TSL function that samples texture-free analytic noise with four independent dimensions.
+ * Each dimension is a low-discrepancy lattice over the pixels with its own direction, and advances
+ * with the sample index by its own step of the R4 sequence.
  *
  * @param {UniformNode<Vector2>} resolution
- * @param {number} [seed=0] - Added to the coordinate hash so each pass gets an independent R² phase.
+ * @param {number} [seed=0] - Shifts the phase of each dimension so each pass gets its own noise.
+ * @return {Function} Takes a uv and a frame or sample index, returns a `vec4` of samples in [0,1).
  */
 export function bindAnalyticNoise( resolution, seed = 0 ) {
 
-	const seedOffset = int( seed );
-
-	const r4 = ( coords ) => {
-
-		const P = 1.32471795724474602596;
-
-		const t = coords.x.mul( 1 / P ).add( coords.y.mul( 1 / P ** 2 ) ).add( float( seed ) );
-
-		return vec4(
-			fract( t.mul( P ).mul( 1 / P ) ),
-			fract( t.mul( P * 2 ).mul( 1 / P ** 2 ) ),
-			fract( t.mul( P * 3 ).mul( 0.4198754210 ) ), // this is not 1 / P ** 3, however this magic constant gives better noise
-			fract( t.mul( P * 4 ).mul( 1 / P ** 3 ) )
-		);
-
-	};
-
 	return Fn( ( [ uvCoord, sampleIndex ] ) => {
 
-		const index = int( sampleIndex ).add( seedOffset );
-		const noise = vec4().toVar();
+		const pixel = uvec2( uvCoord.mul( resolution ).floor() );
 
-		const tileSize = float( 32 );
+		const values = uvec4( ...PIXEL_X_STEPS ).mul( pixel.x )
+			.add( uvec4( ...PIXEL_Y_STEPS ).mul( pixel.y ) )
+			.add( uvec4( ...R4_STEPS ).mul( uint( sampleIndex ) ) )
+			.add( uvec4( ...SEED_STEPS ).mul( uint( seed ) ) );
 
-		const screenPixel = uvCoord.mul( resolution ).floor();
-		const offset = rSequence( index, 2 ).mul( tileSize ).floor();
-		const coords = screenPixel.add( offset ).mod( tileSize );
-
-		noise.assign( r4( coords ) );
-
-		return noise;
+		return vec4( values.shiftRight( uvec4( 8 ) ) ).mul( 2 ** - 24 );
 
 	} );
 

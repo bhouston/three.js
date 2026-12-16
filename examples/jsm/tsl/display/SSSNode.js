@@ -1,11 +1,10 @@
 import { RedFormat, RenderTarget, Vector2, RendererUtils, QuadMesh, Node, NodeMaterial, NodeUpdateType, UnsignedByteType } from 'three/webgpu';
 import { reference, getViewPosition, interleavedGradientNoise, screenCoordinate, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { R1_STEPS, rSample } from '../utils/RNoise.js';
 import { traceLinear } from '../utils/traceLinear.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
-
-const _spatialOffsets = [ 0, 0.5, 0.25, 0.75 ];
 
 let _rendererState;
 
@@ -300,7 +299,7 @@ class SSSNode extends Node {
 
 			const frameId = frame.frameId;
 
-			this._temporalOffset.value = _spatialOffsets[ frameId % 4 ];
+			this._temporalOffset.value = rSample( frameId, R1_STEPS[ 0 ] );
 			this._frameId = frame.frameId;
 
 		} else {

@@ -1,12 +1,10 @@
 import { DataTexture, RenderTarget, RepeatWrapping, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, RedFormat } from 'three/webgpu';
 import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, interleavedGradientNoise, screenCoordinate, fract, rand, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
+import { R2_STEPS, rSample } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
 
-// From Activision GTAO paper: https://www.activision.com/cdn/research/s2016_pbs_activision_occlusion.pptx
-const _temporalRotations = [ 60, 300, 180, 240, 120, 0 ];
-const _spatialOffsets = [ 0, 0.5, 0.25, 0.75 ];
 
 let _rendererState;
 
@@ -354,8 +352,10 @@ class GTAONode extends Node {
 
 			const frameId = frame.frameId;
 
-			this._temporalDirection.value = _temporalRotations[ frameId % 6 ] / 360;
-			this._temporalOffset.value = _spatialOffsets[ frameId % 4 ];
+			// R2 sequence: the direction and the offset are independent and do not repeat
+
+			this._temporalDirection.value = rSample( frameId, R2_STEPS[ 0 ] );
+			this._temporalOffset.value = rSample( frameId, R2_STEPS[ 1 ] );
 
 		} else {
 
@@ -497,7 +497,7 @@ class GTAONode extends Node {
 			Loop( { start: int( 0 ), end: int( DIRECTIONS ), type: 'int', condition: '<' }, ( { i } ) => {
 
 				// Slices are spaced π / DIRECTIONS apart. The temporal rotation is a fraction of that
-				// spacing, so the six rotations cover the gap between two slices evenly over time.
+				// spacing, so the rotations cover the gap between two slices evenly over time.
 				const angle = float( i ).add( this._temporalDirection ).div( DIRECTIONS ).mul( PI ).toConst();
 				const sampleDir = kernelMatrix.mul( vec3( cos( angle ), sin( angle ), 0 ) ).toConst();
 				const clipDirRadius = this._cameraProjectionMatrix.mul( vec4( sampleDir, 0.0 ) ).mul( radius ).toConst();

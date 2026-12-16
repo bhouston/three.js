@@ -11,7 +11,10 @@
 		"R2": "R two",
 		"Jarzynski": "Jar zin ski",
 		"Jorge Jimenez": "Hor hay Him en ez",
-		"Cranley-Patterson": "Cranley Patterson"
+		"Cranley-Patterson": "Cranley Patterson",
+		"DLSS": "D L S S",
+		"FSR": "F S R",
+		"TSR": "T S R"
 	},
 	"segments": [
 		{
@@ -23,17 +26,21 @@
 			"text": "These are two renders of the same rough reflection in three.js. The same scene, the same number of rays, the same cost. On one side of the line the reflection is streaked, and it never quite settles. On the other it is clean. The only difference is the random numbers that chose the rays."
 		},
 		{
-			"id": "open-2",
-			"text": "That is a surprising amount of difference to come from random numbers. But screen space reflections, ambient occlusion and global illumination all work the same way: take a few random samples per pixel, and average. So the picture is only as good as the random numbers. This video is about making good ones on a GPU, with a formula and no texture. We will start with why renderers use random numbers at all, then meet two tools, hash functions and the golden ratio, and along the way the three mistakes that leave patterns in a render. One idea runs through all of it: a good sample lands where the others have not."
+			"id": "taa-1",
+			"section": "Averaging over time",
+			"text": "Every modern renderer averages frames together. Temporal anti-aliasing blends each new frame into a history of the frames before it, and DLSS, FSR and Unreal's TSR are all built on it. How that works is the subject of my other video, linked in the description. What matters here is what it allows. A frame no longer has to be finished. It can be noisy, as long as the frames average out to the right picture. That is what stochastic effects rely on: they take one or two random samples per pixel each frame, far too few on their own, and let the average over time do the rest."
 		},
 		{
 			"id": "why-1",
-			"section": "Why renderers roll dice",
-			"text": "So why random numbers at all? Take ambient occlusion: how dark a corner or a crease should be. A pixel wants to know how much of the hemisphere above it is blocked. The exact answer is an integral over every direction, and a real-time renderer can afford one or two. So it has to guess from very little. If every pixel picks the same directions, every pixel makes the same mistake, and it shows as bands. If every pixel picks different directions, the mistakes differ, and the error becomes noise. Estimating an integral from random samples has a name: Monte Carlo integration."
+			"text": "Take ambient occlusion as the example: how dark a corner or a crease should be. A pixel wants to know how much of the hemisphere above it is blocked. The exact answer is an integral over every direction, and a real-time renderer can afford one or two per frame. If every pixel picks the same directions, every pixel makes the same mistake, and it shows as bands. If every pixel picks different directions, the mistakes differ, and the error becomes noise. Estimating an integral from random samples has a name: Monte Carlo integration. And with temporal anti-aliasing, the renderer is doing it over time: every frame is one more sample of the same estimate."
 		},
 		{
 			"id": "why-2",
-			"text": "And noise is the better kind of error, because it averages away. A filter averages over neighboring pixels. Temporal anti-aliasing averages over frames, which makes every frame one more sample of the same estimate: the renderer is doing Monte Carlo integration over time. That is the trick behind modern real-time rendering: a few samples now, and the rest borrowed from neighbors and from the past. But averaging only helps when the samples differ, from pixel to pixel and from frame to frame. Wherever they repeat, the average stops improving. So the job of the random numbers is to make sure they never do."
+			"text": "Noise is the right kind of error for this, because it averages away. A filter averages over neighboring pixels. Temporal anti-aliasing averages over frames. But averaging only helps when the samples differ, from pixel to pixel and from frame to frame. Wherever they repeat, the average stops improving, and whatever pattern they share stays in the picture."
+		},
+		{
+			"id": "open-2",
+			"text": "This is the basis of a great many effects today. Soft shadows, ambient occlusion, global illumination and rough reflections all take a few random samples per pixel, and average over time. So the picture is only as good as the random numbers, and the reflection at the start showed how much that can be. This video is about making good ones on a GPU, with a formula and no texture: two tools, hash functions and the golden ratio, and the three mistakes that leave patterns in a render. One idea runs through all of it: a good sample lands where the others have not."
 		},
 		{
 			"id": "where-1",
@@ -42,7 +49,7 @@
 		},
 		{
 			"id": "three-1",
-			"text": "Each of those numbers is a dimension. So a sample is really a point: one coordinate per dimension, for every pixel, on every frame. And a sampling setup has to spread those points in three ways: across dimensions, across pixels, and across frames. Each has its own classic mistake, and each mistake leaves its own mark on the picture. We will take them one at a time."
+			"text": "Each of those numbers is a dimension. So a sample is really a point: one coordinate per dimension, for every pixel, on every frame. All of those points end up in the same average. And a sampling setup has to spread them in three ways: across dimensions, across pixels, and across frames. Each has its own classic mistake, and each mistake leaves its own mark on the picture. We will take them one at a time."
 		},
 		{
 			"id": "dim-1",
@@ -56,7 +63,7 @@
 		{
 			"id": "pix-1",
 			"section": "Across pixels",
-			"text": "Next, pixels. Now the question is how one pixel's numbers relate to its neighbor's. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so every pixel along that line traces nearly the same ray. That is banding: streaks along the lattice. A small tile that repeats does the same, and adds seams. It is the same failure as before, in a different place: samples that should differ are nearly the same."
+			"text": "Next, pixels. Filters average across neighbors too, so now the question is how one pixel's numbers relate to its neighbor's. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so every pixel along that line traces nearly the same ray. That is banding: streaks along the lattice. A small tile that repeats does the same, and adds seams. It is the same failure as before, in a different place: samples that should differ are nearly the same."
 		},
 		{
 			"id": "pix-2",
@@ -73,7 +80,7 @@
 		{
 			"id": "time-1",
 			"section": "Across frames",
-			"text": "That leaves frames. Temporal accumulation treats every frame as a sample, so every frame needs a new one. A common setup is a pair of short tables: six rotations for the slice direction and four offsets for the step, each indexed by the frame number. Six times four should be twenty four combinations. But both tables advance together, so the pairs repeat after twelve frames, and half of the combinations never occur."
+			"text": "That leaves frames, the axis that temporal anti-aliasing averages along. Temporal accumulation only works if every frame brings a new sample. A common setup is a pair of short tables: six rotations for the slice direction and four offsets for the step, each indexed by the frame number. Six times four should be twenty four combinations. But both tables advance together, so the pairs repeat after twelve frames, and half of the combinations never occur."
 		},
 		{
 			"id": "time-2",

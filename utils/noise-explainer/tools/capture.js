@@ -45,12 +45,12 @@ function sample( track, frame ) {
 
 const stateAt = ( shot, frame ) => Object.fromEntries( Object.entries( shot.tracks ?? {} ).map( ( [ name, track ] ) => [ name, sample( track, frame ) ] ) );
 
-// The hash of everything a clip depends on: the shot, the page, and what its build renders TAAU with.
+// The hash of everything a clip depends on: the shot, the page, and the noise and the effects of its build.
 export function cacheKey( shot, mode ) {
 
 	const hash = crypto.createHash( 'sha256' ).update( JSON.stringify( shot ) + mode ).update( fs.readFileSync( path.join( root, 'page/scene.html' ) ) );
 
-	for ( const file of [ 'examples/jsm/tsl/display/TAAUNode.js', 'examples/jsm/tsl/display/SharpenNode.js', 'examples/jsm/tsl/utils/TAAUtils.js', 'src/nodes/accessors/TextureNode.js' ] ) hash.update( fs.readFileSync( path.join( builds, shot.query.build, file ) ) );
+	for ( const file of [ 'examples/jsm/tsl/utils/RNoise.js', 'examples/jsm/tsl/display/SSRNode.js', 'examples/jsm/tsl/display/GTAONode.js', 'examples/jsm/tsl/display/SSGINode.js' ] ) hash.update( fs.readFileSync( path.join( builds, shot.query.build, file ) ) );
 
 	return hash.digest( 'hex' );
 
@@ -60,7 +60,7 @@ export function cacheKey( shot, mode ) {
  * Captures a shot unless its clip is up to date.
  *
  * @param {string} name - A shot of shots.js.
- * @param {Object} [options] - `draft` captures for the 1280 by 720 frame, `force` ignores the cache, `still` is the one frame to write as a PNG.
+ * @param {Object} [options] - `draft` captures for the 960 by 540 frame, `force` ignores the cache, `still` is the one frame to write as a PNG.
  * @return {Promise<boolean>} Whether anything was captured.
  */
 export async function capture( name, { draft = false, force = false, still } = {} ) {
@@ -76,7 +76,7 @@ export async function capture( name, { draft = false, force = false, still } = {
 
 	fs.mkdirSync( path.dirname( base ), { recursive: true } );
 	fs.mkdirSync( path.join( out, 'stills' ), { recursive: true } );
-	fs.rmSync( base + '.key', { force: true } );
+	if ( still === undefined ) fs.rmSync( base + '.key', { force: true } ); // a still leaves the clip as it is
 
 	const { page, close, adapter } = await openPage( width, height, shot.query );
 
@@ -89,10 +89,8 @@ export async function capture( name, { draft = false, force = false, still } = {
 
 		}, stateAt( shot, frame ), frames );
 
+		// the page lets the effects settle on its own before it is ready
 		const first = still ?? 0, count = still === undefined ? shot.frames : 1;
-
-		// the temporal history settles on the first frame before the recording starts
-		await render( first, shot.warmup ?? 30 );
 
 		const ffmpeg = encoder( still !== undefined ? [ '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${ width }x${ height }`, '-i', '-', '-frames:v', '1', path.join( out, 'stills', `${ name }-${ still }.png` ) ] : [
 			'-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${ width }x${ height }`, '-r', '30', '-i', '-',

@@ -163,12 +163,13 @@ class Diagram {
 
 			} );
 
-			// a label is hidden while the line is on it or has passed it, so it never names the other clip
+			// a label is hidden while the line is on it or has passed it, so it never names the other clip. The labels are a row
+			// below the title of the half: a label that says what a setup does is too long to share its row.
 			const names = [ [ `split${ n }-before${ h }`, labels[ 0 ], x + EDGE, 'start', C.warn, ( EDGE + tagW( labels[ 0 ] ) + 16 ) / 960, true ], [ `split${ n }-after${ h }`, labels[ 1 ], x + 960 - EDGE, 'end', C.good, 1 - ( EDGE + tagW( labels[ 1 ] ) + 16 ) / 960, false ] ];
 
 			for ( const [ name, label, tx, anchor, fill, edge, shownRight ] of names ) {
 
-				this.add( tag( tx, 176, label, { id: name, anchor, fill } ) );
+				this.add( tag( tx, 248, label, { id: name, anchor, fill } ) );
 
 				if ( fixed === undefined && ( keys[ 0 ][ 1 ] === 1 ) !== shownRight ) this.tl.set( `#${ name }`, { opacity: 0 }, 0 );
 
@@ -183,7 +184,7 @@ class Diagram {
 		// the two halves are apart
 		this.add( rect( 954, 0, 12, 1080, { fill: C.ground } ) );
 
-		this.add( tag( EDGE, 968, `Half resolution · ${ Math.round( this.tl.scale * 1080 / shots[ halves[ 0 ].before ].query.res ) }× zoom`, { id: `split${ n }-zoom` } ) );
+		this.add( tag( EDGE, 968, `${ Math.round( this.tl.scale * 1080 / shots[ halves[ 0 ].before ].query.res ) }× zoom`, { id: `split${ n }-zoom` } ) );
 
 	}
 

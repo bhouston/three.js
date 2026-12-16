@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Noise explainer: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; image-rendering: pixelated; }
+		</style>
+	</head>
+	<body>
+
+		<script>
+
+			// ?build=ssr-before is the three.js checkout to render with, a folder that tools/lib.js serves beside this page.
+			// It is imported from src/, so a checkout needs no build.
+			const build = '/' + ( new URL( location.href ).searchParams.get( 'build' ) ?? 'ssr-before' ) + '/';
+
+			document.write( `<script type="importmap">${ JSON.stringify( { imports: {
+				'three': build + 'src/Three.WebGPU.js',
+				'three/webgpu': build + 'src/Three.WebGPU.js',
+				'three/tsl': build + 'src/Three.TSL.js',
+				'three/addons/': build + 'examples/jsm/'
+			} } ) }<\/script>` );
+
+		</script>
+
+		<script type="module">
+
+			// The raw output of a stochastic screen-space effect, before any denoiser, driven frame by frame through window.__explainer.
+			// ?scene=ssr    stochastic reflections as examples/webgpu_postprocessing_ssr_animation.html wires them, output "SSR".
+			// ?scene=gtao   ambient occlusion as examples/webgpu_postprocessing_ao.html, GTAO with temporal filtering, "aoOnly".
+			// ?scene=ssgi   global illumination as examples/webgpu_postprocessing_ssgi.html, output "GI".
+			// ?view=raw     every shown frame is one frame of the effect.
+			// ?view=mean    every shown frame is the mean of ?frames=16 new frames of the effect.
+			// ?view=running the mean of the first `count` frames since it last restarted: `count` is a track of the shot, and
+			//               the mean restarts when it falls.
+			// ?frame=540    the height of the 16:9 frame the effect renders at.
+			// ?res=270      the height of the part of that frame that is shown, at the `crop` of the shot. It is enlarged to the
+			//               window without filtering, by a whole factor, so its pixels stay visible in the video. Without
+			//               ?frame, the frame is this part alone.
+			// A mean is taken of the linear output in a float32 target. Tone mapping and the sRGB transfer come after it.
+
+			import * as THREE from 'three/webgpu';
+			import { pass, mrt, normalView, metalness, roughness, color, positionLocal, screenUV, sample, packNormalToOctahedral, unpackOctahedralToNormal, packNormalToRGB, unpackRGBToNormal, vec2, vec3, vec4, mix, velocity, velocityViewZ, builtinIndirectSpecularContext, builtinIndirectDiffuseContext, builtinAOContext, rtt, Fn, uniform, uv, texture, passTexture, nodeObject, select } from 'three/tsl';
+			import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+			import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+			import { ao } from 'three/addons/tsl/display/GTAONode.js';
+			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+			import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+			const query = new URL( location.href ).searchParams;
+			const sceneName = query.get( 'scene' ) ?? 'ssr';
+			const view = query.get( 'view' ) ?? 'raw';
+			const meanFrames = view === 'mean' ? Number( query.get( 'frames' ) ?? 16 ) : 1;
+			const res = Number( query.get( 'res' ) ?? 270 );
+			const DT = 1 / 30;
+
+			const width = window.innerWidth, height = window.innerHeight;
+			const cropWidth = res * width / height;
+
+			if ( height % res !== 0 || cropWidth % 1 !== 0 ) throw new Error( `res=${ res } does not divide the ${ width } by ${ height } window by a whole factor.` );
+
+			const frameHeight = Number( query.get( 'frame' ) ?? res ), frameWidth = query.has( 'frame' ) ? Math.round( frameHeight * 16 / 9 ) : cropWidth;
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( 1 );
+			renderer.setSize( frameWidth, frameHeight );
+			document.body.appendChild( renderer.domElement );
+
+			await renderer.init();
+
+			const scene = new THREE.Scene();
+			const camera = new THREE.PerspectiveCamera( 50, frameWidth / frameHeight, 0.1, 100 );
+
+			// what a scene sets: the linear output of its effect, the view the example opens with, and what `time` moves
+			let source, home, animate = () => {};
+
+			// Renders a pass whose output is not shown: the effects trace the last beauty frame, so it has to stay current.
+			const keep = ( passColor ) => Fn( () => {
+
+				passColor.toVar();
+
+			} )();
+
+			const standard = ( parameters ) => new THREE.MeshStandardMaterial( { metalness: 0, ...parameters } );
+
+			function add( geometry, material, x = 0, y = 0, z = 0, parent = scene ) {
+
+				const mesh = new THREE.Mesh( geometry, material );
+				mesh.position.set( x, y, z );
+				parent.add( mesh );
+				return mesh;
+
+			}
+
+			if ( sceneName === 'ssr' ) {
+
+				home = { position: [ 7, 4.8, 9 ], target: [ 0, 1, 0 ], fov: 50 };
+
+				scene.background = new THREE.Color( 0x18212c );
+				scene.add( new THREE.HemisphereLight( 0xddeeff, 0x3b2620, 1.5 ) );
+
+				const dirLight = new THREE.DirectionalLight( 0xffffff, 4 );
+				dirLight.position.set( 4, 8, 4 );
+				scene.add( dirLight );
+
+				const ROUGHNESS = 0.18;
+
+				add( new THREE.PlaneGeometry( 18, 18 ), new THREE.MeshStandardNodeMaterial( { color: 0xb8c4d5, metalness: 0.85, roughness: ROUGHNESS } ) ).rotation.x = - Math.PI / 2;
+
+				for ( let i = 0; i < 11; i ++ ) add( new THREE.BoxGeometry( 1, 5, 0.25 ), new THREE.MeshStandardNodeMaterial( { color: i % 2 ? 0xdacbbb : 0x183444, roughness: 0.8 } ), i - 5, 2.5, - 4 );
+
+				const spheres = [ 0xff4030, 0x30e0a0, 0x4080ff ].map( ( tint, i ) => {
+
+					const stripe = positionLocal.y.mul( 12 ).add( positionLocal.x.mul( 8 ) ).sin().smoothstep( - 0.1, 0.1 );
+					const material = new THREE.MeshStandardNodeMaterial( { metalness: 0.9, roughness: ROUGHNESS } );
+					material.colorNode = mix( color( tint ), color( 0xffffff ), stripe.mul( 0.35 ) );
+
+					return add( new THREE.SphereGeometry( 0.9, 64, 32 ), material, ( i - 1 ) * 2.5, 1.1, 0 );
+
+				} );
+
+				const torusKnot = add( new THREE.TorusKnotGeometry( 0.45, 0.16, 96, 16 ), new THREE.MeshStandardNodeMaterial( { color: 0xffb020, emissive: 0xff5000, emissiveIntensity: 1.5, roughness: 0.35 } ) );
+
+				animate = ( { time } ) => {
+
+					spheres.forEach( ( sphere, i ) => {
+
+						sphere.rotation.set( time * 0.35, time * ( 0.7 + i * 0.2 ), 0.25 );
+						sphere.position.y = 1.1 + Math.sin( time * 1.4 + i ) * 0.18;
+
+					} );
+
+					torusKnot.position.set( Math.sin( time ) * 3.5, 1.3, - 1.5 );
+					torusKnot.rotation.set( time * 0.5, time, 0 );
+
+				};
+
+				renderer.toneMapping = THREE.AgXToneMapping;
+				renderer.toneMappingExposure = 1.2;
+
+				scene.environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment() ).texture;
+				scene.environmentIntensity = 0.6;
+
+				// Pre-Pass -> SSR -> Temporal Reprojection -> Denoise -> Beauty. The reflections trace the last beauty frame,
+				// so the denoiser runs although its output is not what is shown.
+
+				const prePass = pass( scene, camera );
+				prePass.transparent = false;
+				prePass.setMRT( mrt( { output: packNormalToOctahedral( normalView ), metalrough: vec2( metalness, roughness ), velocity: vec3( velocity, velocityViewZ ) } ) );
+
+				const normalTexture = prePass.getTexture( 'output' );
+				normalTexture.format = THREE.RGFormat;
+				normalTexture.minFilter = normalTexture.magFilter = THREE.NearestFilter;
+
+				const prePassNormal = prePass.getTextureNode();
+				const prePassDepth = prePass.getTextureNode( 'depth' );
+				const prePassVelocity = prePass.getTextureNode( 'velocity' );
+
+				const normalDecode = ( value ) => unpackOctahedralToNormal( value.rg );
+				const sceneNormal = sample( ( uv ) => normalDecode( prePassNormal.sample( uv ) ) );
+				const prePassMetalRough = prePass.getTextureNode( 'metalrough' );
+
+				const metalRoughTexture = prePass.getTexture( 'metalrough' );
+				metalRoughTexture.type = THREE.UnsignedByteType;
+				metalRoughTexture.format = THREE.RGFormat;
+
+				prePass.getTexture( 'velocity' ).format = THREE.RGBAFormat;
+
+				const beautyPass = pass( scene, camera );
+				const beautyPassColor = beautyPass.getTextureNode( 'output' );
+
+				const ssrNode = ssr( reprojectedBeauty( beautyPass, prePass ), prePassDepth, sceneNormal, { camera, stochastic: true, roughnessNode: prePassMetalRough.g, binaryRefine: false } );
+				ssrNode.quality.value = 0.5;
+				ssrNode.maxDistance.value = 20;
+				ssrNode.thickness.value = 0.12;
+
+				const ssrHitDistance = ssrNode.getHitDistanceNode();
+
+				const temporalReprojectNode = temporalReproject( ssrNode, prePassDepth, prePassNormal, prePassVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance: ssrHitDistance } );
+				temporalReprojectNode.maxFrames.value = 16;
+				temporalReprojectNode.clampIntensity.value = 0.25;
+
+				const denoiseNode = recurrentDenoise( temporalReprojectNode, camera, { depth: prePassDepth, normal: sceneNormal, raw: ssrNode, hitDistance: ssrHitDistance, metalRoughness: prePassMetalRough, mode: 'specular', accumulate: true } );
+				denoiseNode.depthPhi.value = 20;
+				denoiseNode.normalPhi.value = 0.3;
+				denoiseNode.radius.value = 1.5;
+				denoiseNode.alphaPhi.value = 5;
+				denoiseNode.strength.value = 0.725;
+				denoiseNode.adaptiveTrust.value = 1;
+				denoiseNode.lumaPhi.value = 0.75;
+
+				temporalReprojectNode.setHistoryTexture( denoiseNode );
+
+				beautyPass.contextNode = builtinIndirectSpecularContext( denoiseNode.getTextureNode().sample( screenUV ) );
+
+				source = vec4( ssrNode.getTextureNode().rgb, 1 ).bypass( keep( beautyPassColor ) );
+
+			} else if ( sceneName === 'gtao' ) {
+
+				home = { position: [ 1, 3, 7 ], target: [ 0, 1.2, 0 ], fov: 45 };
+
+				scene.background = new THREE.Color( 0x666666 );
+
+				const prePass = pass( scene, camera, { type: THREE.UnsignedByteType } );
+				prePass.transparent = false;
+				prePass.setMRT( mrt( { output: packNormalToRGB( normalView ), velocity } ) );
+				prePass.getTexture( 'velocity' ).type = THREE.HalfFloatType;
+
+				const prePassNormal = sample( ( uv ) => unpackRGBToNormal( prePass.getTextureNode().sample( uv ) ) );
+
+				const aoPass = ao( prePass.getTextureNode( 'depth' ), prePassNormal, camera );
+				aoPass.samples.value = 16;
+				aoPass.radius.value = 0.4;
+				aoPass.resolutionScale = 0.5;
+				aoPass.scale.value = 1.5;
+				aoPass.thickness.value = 1;
+				aoPass.useTemporalFiltering = true;
+
+				source = vec4( vec3( aoPass.getTextureNode().sample( screenUV ).r ), 1 );
+
+				// the room of the example, without its lights: the occlusion is of depth and normals alone
+
+				const floorCanvas = document.createElement( 'canvas' );
+				floorCanvas.width = floorCanvas.height = 16 * 32;
+				const floorCtx = floorCanvas.getContext( '2d' );
+
+				for ( let x = 0; x < 16; x ++ ) for ( let z = 0; z < 16; z ++ ) {
+
+					floorCtx.fillStyle = ( x + z ) % 2 === 0 ? '#d8d0c8' : '#b8b0a8';
+					floorCtx.fillRect( x * 32, z * 32, 32, 32 );
+
+				}
+
+				const floorTexture = new THREE.CanvasTexture( floorCanvas );
+				floorTexture.colorSpace = THREE.SRGBColorSpace;
+
+				add( new THREE.PlaneGeometry( 16, 16 ), standard( { map: floorTexture, roughness: 0.7, metalness: 0.05 } ), 0, - 2, 0 ).rotation.x = - Math.PI / 2;
+
+				const wallMat = standard( { color: '#e0d8d0', roughness: 0.9 } );
+				add( new THREE.PlaneGeometry( 16, 10 ), wallMat, 0, 3, - 5 );
+				add( new THREE.PlaneGeometry( 16, 10 ), wallMat, - 5.5, 3, 0 ).rotation.y = Math.PI / 2;
+
+				const pedestalMat = standard( { color: '#f0ece8', roughness: 0.4, metalness: 0.05 } );
+
+				add( new THREE.CylinderGeometry( 0.9, 1.0, 0.2, 32 ), pedestalMat, 0, - 1.9, 0 );
+				add( new THREE.CylinderGeometry( 0.55, 0.65, 1.5, 32 ), pedestalMat, 0, - 1.05, 0 );
+				add( new THREE.CylinderGeometry( 0.8, 0.7, 0.25, 32 ), pedestalMat, 0, - 0.18, 0 );
+				add( new THREE.TorusKnotGeometry( 0.5, 0.17, 128, 32 ), standard( { color: '#c0a060', roughness: 0.45 } ), 0, 0.82, 0 );
+
+				const columnMat = standard( { color: '#e8e4de', roughness: 0.5 } );
+
+				for ( const [ x, z ] of [ [ - 5.05, - 4.55 ], [ 4.5, - 4.55 ], [ - 5.05, 3 ] ] ) {
+
+					const column = new THREE.Group();
+					add( new THREE.BoxGeometry( 0.6, 0.2, 0.6 ), columnMat, 0, - 1.9, 0, column );
+					add( new THREE.CylinderGeometry( 0.18, 0.22, 5, 16 ), columnMat, 0, 0.7, 0, column );
+					add( new THREE.BoxGeometry( 0.55, 0.25, 0.55 ), columnMat, 0, 3.35, 0, column );
+					column.scale.setScalar( 1.5 );
+					column.position.set( x, 1, z );
+					scene.add( column );
+
+				}
+
+				// a vase and a bust, each on a pedestal
+
+				for ( const [ x, z ] of [ [ - 5, - 2 ], [ - 3, - 3.2 ] ] ) {
+
+					add( new THREE.CylinderGeometry( 0.6, 0.7, 0.15, 32 ), pedestalMat, x, - 1.925, z );
+					add( new THREE.CylinderGeometry( 0.35, 0.42, 1, 32 ), pedestalMat, x, - 1.35, z );
+					add( new THREE.CylinderGeometry( 0.55, 0.48, 0.15, 32 ), pedestalMat, x, - 0.775, z );
+
+				}
+
+				const vaseProfile = [ [ 0, 0.5 ], [ 0.12, 0.5 ], [ 0.18, 0.7 ], [ 0.28, 0.9 ], [ 0.32, 1.0 ], [ 0.3, 1.1 ], [ 0.22, 1.15 ], [ 0.2, 1.2 ], [ 0.22, 1.25 ], [ 0, 1.25 ] ].map( ( [ x, y ] ) => new THREE.Vector2( x, y ) );
+				add( new THREE.LatheGeometry( vaseProfile, 24 ), standard( { color: '#d4806a', roughness: 0.6, metalness: 0.02 } ), - 5, - 1.6, - 2 ).scale.setScalar( 1.8 );
+
+				const woodMat = standard( { color: '#8b6840', roughness: 0.8 } ), fabricMat = standard( { color: '#8b3a3a', roughness: 0.9 } );
+
+				const chair = new THREE.Group();
+				add( new RoundedBoxGeometry( 0.9, 0.25, 0.8, 4, 0.06 ), fabricMat, 0, - 1.35, 0, chair );
+				add( new RoundedBoxGeometry( 0.9, 0.6, 0.12, 4, 0.04 ), fabricMat, 0, - 0.95, - 0.4, chair ).rotation.x = - 0.3;
+
+				for ( const side of [ - 1, 1 ] ) {
+
+					add( new THREE.BoxGeometry( 0.1, 0.25, 0.7 ), woodMat, side * 0.5, - 1.2, 0, chair );
+					add( new THREE.BoxGeometry( 0.14, 0.06, 0.8 ), woodMat, side * 0.5, - 1.07, 0, chair );
+					for ( const z of [ - 0.32, 0.32 ] ) add( new THREE.CylinderGeometry( 0.03, 0.035, 0.2, 8 ), woodMat, side * 0.38, - 1.575, z, chair );
+
+				}
+
+				chair.scale.setScalar( 1.76 );
+				chair.position.set( 4, 0.948, - 2.5 );
+				chair.rotation.y = - 0.6;
+				scene.add( chair );
+
+				const table = new THREE.Group();
+				add( new THREE.CylinderGeometry( 0.4, 0.4, 0.05, 24 ), woodMat, 0, - 1.05, 0, table );
+				add( new THREE.CylinderGeometry( 0.04, 0.06, 0.9, 8 ), woodMat, 0, - 1.5, 0, table );
+				add( new THREE.CylinderGeometry( 0.25, 0.28, 0.06, 24 ), woodMat, 0, - 1.92, 0, table );
+				add( new THREE.CylinderGeometry( 0.1, 0.08, 0.2, 16 ), standard( { color: '#f0ece0', roughness: 0.4, metalness: 0.05 } ), 0.15, - 0.98, 0, table ).scale.setScalar( 1 / 2.2 );
+				table.scale.setScalar( 2.2 );
+				table.position.set( 2, 2.29, - 4 );
+				scene.add( table );
+
+				add( new THREE.BoxGeometry( 6, 0.02, 5 ), standard( { color: '#c8a0a8', roughness: 0.95 } ), 0, - 1.99, 0.5 );
+				add( new THREE.BoxGeometry( 6.3, 0.015, 5.3 ), standard( { color: '#d4b880', roughness: 0.95 } ), 0, - 1.9925, 0.5 );
+
+				// picture frames
+
+				for ( const [ x, y, z, w, h, paint, rotY = 0 ] of [ [ - 3.2, 2.0, - 4.9, 1.8, 1.2, '#e8a8a0' ], [ - 0.5, 2.6, - 4.9, 1.1, 1.6, '#a0c0e0' ], [ 2, 1.8, - 4.9, 2.0, 1.4, '#a0d0a8' ], [ - 5.4, 2.2, - 3, 1.5, 1.1, '#d0b0d8', Math.PI / 2 ], [ - 5.4, 1.8, 1, 1.8, 1.3, '#e0c8a0', Math.PI / 2 ] ] ) {
+
+					const corners = ( w, h ) => [ [ - w / 2, - h / 2 ], [ w / 2, - h / 2 ], [ w / 2, h / 2 ], [ - w / 2, h / 2 ] ].map( ( [ x, y ] ) => new THREE.Vector2( x, y ) );
+					const shape = new THREE.Shape( corners( w + 0.2, h + 0.2 ) );
+					shape.holes.push( new THREE.Path( corners( w, h ) ) );
+
+					const frame = new THREE.Group();
+					add( new THREE.ExtrudeGeometry( shape, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 } ), standard( { color: '#8b6840', roughness: 0.7 } ), 0, 0, 0, frame );
+					add( new THREE.PlaneGeometry( w, h ), standard( { color: paint, roughness: 0.95 } ), 0, 0, 0.001, frame );
+					frame.position.set( x, y, z );
+					frame.rotation.y = rotY;
+					scene.add( frame );
+
+				}
+
+				const loader = new GLTFLoader();
+				loader.setDRACOLoader( new DRACOLoader() );
+
+				const bust = ( await loader.loadAsync( build + 'examples/models/gltf/tennyson-bust.glb' ) ).scene;
+				bust.rotation.y = Math.PI;
+				bust.scale.setScalar( 2.64 / new THREE.Box3().setFromObject( bust ).getSize( new THREE.Vector3() ).y );
+
+				const fitBox = new THREE.Box3().setFromObject( bust ), center = fitBox.getCenter( new THREE.Vector3() );
+				bust.position.set( - 3 - center.x, - 0.7 - fitBox.min.y, - 3.2 - center.z + 0.1 );
+				scene.add( bust );
+
+			} else {
+
+				home = { position: [ 0, 10, 30 ], target: [ 0, 7, 0 ], fov: 40 };
+
+				scene.background = new THREE.Color( 0xaaaaaa );
+				renderer.shadowMap.enabled = true;
+
+				// Pre-Pass -> SSGI -> Beauty. The rays gather the last beauty frame.
+
+				const prePass = pass( scene, camera, { type: THREE.UnsignedByteType } );
+				prePass.setMRT( mrt( { output: packNormalToRGB( normalView ), velocity: vec3( velocity, velocityViewZ ) } ) );
+				prePass.getTexture( 'velocity' ).type = THREE.HalfFloatType;
+
+				const passNormal = prePass.getTextureNode();
+				const sceneNormal = sample( ( uv ) => unpackRGBToNormal( passNormal.sample( uv ) ) );
+
+				const beautyPass = pass( scene, camera );
+				const beautyPassColor = beautyPass.getTextureNode( 'output' );
+
+				const giPass = ssgi( rtt( reprojectedBeauty( beautyPass, prePass ) ), prePass.getTextureNode( 'depth' ), sceneNormal, camera );
+				giPass.stepCount.value = 8;
+				giPass.giIntensity.value = 8;
+
+				const aoNode = giPass.getAONode(), gi = giPass.getGINode();
+
+				beautyPass.contextNode = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb.mul( Math.PI ), aoNode.sample( screenUV ).r.oneMinus() ) );
+
+				source = vec4( gi, 1 ).bypass( keep( beautyPassColor ) );
+
+				// the box of the example
+
+				const wall = ( material, sx, sy, rotation, x, y, z ) => {
+
+					const mesh = add( new THREE.PlaneGeometry( 1, 1 ), material, x, y, z );
+					mesh.scale.set( sx, sy, 1 );
+					mesh.rotation.set( ...rotation );
+					mesh.receiveShadow = true;
+
+				};
+
+				const white = new THREE.MeshPhysicalMaterial( { color: '#fff' } );
+
+				wall( new THREE.MeshPhysicalMaterial( { color: '#ff0000' } ), 20, 15, [ 0, Math.PI * 0.5, 0 ], - 10, 7.5, 0 );
+				wall( new THREE.MeshPhysicalMaterial( { color: '#00ff00' } ), 20, 15, [ 0, Math.PI * - 0.5, 0 ], 10, 7.5, 0 );
+				wall( white, 20, 20, [ Math.PI * - 0.5, 0, 0 ], 0, 0, 0 );
+				wall( white, 15, 20, [ 0, 0, Math.PI * - 0.5 ], 0, 7.5, - 10 );
+				wall( white, 20, 20, [ Math.PI * 0.5, 0, 0 ], 0, 15, 0 );
+
+				for ( const [ size, rotation, position ] of [ [ [ 5, 7, 5 ], Math.PI * 0.25, [ - 3, 3.5, - 2 ] ], [ [ 4, 4, 4 ], Math.PI * - 0.1, [ 4, 2, 4 ] ] ] ) {
+
+					const box = add( new THREE.BoxGeometry( ...size ), white, ...position );
+					box.rotation.y = rotation;
+					box.castShadow = box.receiveShadow = true;
+
+				}
+
+				add( new THREE.CylinderGeometry( 2.5, 2.5, 1, 64 ), new THREE.MeshBasicMaterial(), 0, 15, 0 );
+
+				const pointLight = new THREE.PointLight( '#ffffff', 100 );
+				pointLight.position.set( 0, 13, 0 );
+				pointLight.distance = 100;
+				pointLight.castShadow = true;
+				pointLight.shadow.mapSize.set( 1024, 1024 );
+				scene.add( pointLight );
+
+				scene.add( new THREE.AmbientLight( '#0c0c0c' ) );
+
+			}
+
+			// The mean of the frames of a node in a float32 target: each frame is blended in with `alpha`, 1 over their number.
+			// It renders in updateBefore(), as the effects do, so the pipeline samples what this frame wrote.
+			class MeanNode extends THREE.Node {
+
+				constructor( inputNode ) {
+
+					super( 'vec4' );
+
+					this.inputNode = inputNode;
+					this.alpha = uniform( 1 );
+
+					this._targets = [ 0, 1 ].map( () => {
+
+						const target = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.FloatType } );
+						target.texture.minFilter = target.texture.magFilter = THREE.NearestFilter;
+						return target;
+
+					} );
+
+					this._previous = texture( this._targets[ 1 ].texture );
+					this._textureNode = passTexture( this, this._targets[ 0 ].texture );
+					this._material = new THREE.NodeMaterial();
+					this._quad = new THREE.QuadMesh( this._material );
+
+					this.updateBeforeType = THREE.NodeUpdateType.FRAME;
+
+				}
+
+				updateBefore( { renderer } ) {
+
+					const state = THREE.RendererUtils.resetRendererState( renderer );
+					const [ target, previous ] = this._targets;
+
+					target.setSize( frameWidth, frameHeight );
+					previous.setSize( frameWidth, frameHeight );
+
+					this._previous.value = previous.texture;
+					this._textureNode.value = target.texture;
+
+					renderer.setRenderTarget( target );
+					this._quad.render( renderer );
+
+					this._targets.reverse();
+
+					THREE.RendererUtils.restoreRendererState( renderer, state );
+
+				}
+
+				setup() {
+
+					// a first frame replaces the mean, whatever it held
+					this._material.fragmentNode = select( this.alpha.greaterThanEqual( 1 ), this.inputNode, mix( this._previous.sample( uv() ), this.inputNode, this.alpha ) );
+					this._material.needsUpdate = true;
+
+					return this._textureNode;
+
+				}
+
+			}
+
+			const mean = new MeanNode( source );
+
+			const pipeline = new THREE.RenderPipeline( renderer );
+			pipeline.outputNode = nodeObject( mean );
+
+			// the state of a frame
+
+			const state = {};
+			const target = new THREE.Vector3();
+
+			function apply( values ) {
+
+				Object.assign( state, values );
+
+				camera.position.fromArray( state.camera.position );
+				camera.fov = state.camera.fov;
+				camera.updateProjectionMatrix();
+				camera.lookAt( target.fromArray( state.camera.target ) );
+
+				animate( state );
+
+			}
+
+			// `crop` is the left and top of the part that is shown, in pixels of the frame
+			apply( { camera: home, time: 0, count: 1, crop: [ ( frameWidth - cropWidth ) / 2, ( frameHeight - res ) / 2 ] } );
+
+			// compute() and render() restart the internal loop, which would advance the frame ID on its own
+			const nodeFrame = renderer._nodes.nodeFrame;
+			renderer._animation.stop();
+			renderer._animation.start = () => {};
+
+			nodeFrame.frameId = 0;
+			nodeFrame.time = 0;
+
+			// the frame as the video shows it: the crop enlarged to the window, pixel for pixel
+			const grab = new OffscreenCanvas( width, height ).getContext( '2d', { willReadFrequently: true } );
+			grab.imageSmoothingEnabled = false;
+
+			// the number of frames in the mean
+			let averaged = 0;
+
+			async function render( shown ) {
+
+				nodeFrame.frameId ++;
+				nodeFrame.deltaTime = DT;
+				nodeFrame.time += DT;
+				renderer.info.frame = nodeFrame.frameId;
+				if ( renderer.info.autoReset === true ) renderer.info.reset();
+
+				mean.alpha.value = 1 / ++ averaged;
+
+				const pending = pipeline.render();
+
+				// the canvas is copied before anything is awaited, while it still holds the frame
+				if ( shown ) grab.drawImage( renderer.domElement, state.crop[ 0 ], state.crop[ 1 ], cropWidth, res, 0, 0, width, height );
+
+				await pending;
+
+			}
+
+			const explainer = {
+
+				apply,
+
+				// Renders the given number of shown frames and resolves when the GPU has finished the last one. A shown frame
+				// is one frame of the effect, the mean of ?frames new ones, or with ?view=running the mean of the first
+				// `count`: then only the frames that are missing are rendered, and none holds the picture.
+				async step( frames = 1 ) {
+
+					for ( let i = 0; i < frames; i ++ ) {
+
+						let todo = meanFrames;
+
+						if ( view === 'running' ) {
+
+							const count = Math.max( 1, Math.floor( state.count ) );
+							if ( count < averaged ) averaged = 0;
+							todo = count - averaged;
+
+						} else {
+
+							averaged = 0;
+
+						}
+
+						for ( let j = 0; j < todo; j ++ ) await render( i === frames - 1 && j === todo - 1 );
+
+					}
+
+					await renderer.backend.device.queue.onSubmittedWorkDone();
+
+				},
+
+				// The RGBA bytes of the last frame of step(), at the size of the window.
+				pixels: () => grab.getImageData( 0, 0, width, height ).data
+
+			};
+
+			// the effects that trace the last frame settle before anything is shown
+			explainer.ready = ( async () => {
+
+				for ( let i = 0; i < 48; i ++ ) {
+
+					averaged = 0;
+					await render( true );
+
+				}
+
+				averaged = 0;
+
+			} )();
+
+			window.__explainer = explainer;
+
+		</script>
+	</body>
+</html>

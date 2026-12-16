@@ -580,7 +580,7 @@ class TAAUNode extends Node {
 				const w = d2.oneMinus().mul( taper.pow2() ).mul( taper );
 
 				// Use safeClamp() to prevent NaN, negative and infinite values from propagating.
-				const c = safeClamp( this.beautyNode.load( tap.clamp( ivec2( 0 ), inputSize.sub( 1 ) ) ) );
+				const c = safeClamp( this.beautyNode.load( tap.clamp( ivec2( 0 ), ivec2( inputSize ).sub( 1 ) ) ) );
 
 				if ( x === 0 && y === 0 ) {
 

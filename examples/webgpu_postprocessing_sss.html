@@ -85,6 +85,23 @@
 
 				// scene.add( new THREE.CameraHelper( dirLight.shadow.camera ) );
 
+				const pointLight = new THREE.PointLight( 0xffffff, 60 );
+				const spotLight = new THREE.SpotLight( 0xffffff, 100, 0, Math.PI / 5, 0.5 );
+
+				for ( const light of [ pointLight, spotLight ] ) {
+
+					light.position.set( - 1.5, 5, - 4 );
+					light.castShadow = true;
+					light.shadow.bias = - 0.005;
+					light.shadow.radius = 2;
+					light.shadow.mapSize.set( 1024, 1024 );
+					light.visible = false;
+					scene.add( light );
+
+				}
+
+				const lights = { directional: dirLight, point: pointLight, spot: spotLight };
+
 				// ground
 
 				const mesh = new THREE.Mesh( new THREE.PlaneGeometry( 100, 100 ), new THREE.MeshPhongMaterial( { color: 0xcbcbcb, depthWrite: false } ) );
@@ -166,6 +183,24 @@
 
 				scenePass.contextNode = sssContext;
 
+				// the point and spot light get a pass and context of their own, with the settings of the first
+
+				const sssPasses = { directional: sssPass };
+				const sssContexts = { directional: sssContext };
+
+				for ( const type of [ 'point', 'spot' ] ) {
+
+					const pass = sss( prePassDepth, camera, lights[ type ] );
+					pass.maxDistance = sssPass.maxDistance;
+					pass.thickness = sssPass.thickness;
+					pass.shadowIntensity = sssPass.shadowIntensity;
+					pass.quality = sssPass.quality;
+
+					sssPasses[ type ] = pass;
+					sssContexts[ type ] = builtinShadowContext( pass.getTextureNode().sample( screenUV ).r, lights[ type ] );
+
+				}
+
 				// traa
 
 				const traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
@@ -183,13 +218,15 @@
 				//
 
 				const params = {
-					output: 0
+					output: 0,
+					light: 'directional'
 				};
 
 				const types = { 'Scene with Shadow Maps + SSS': 0, 'Scene with Shadow Maps': 1, 'SSS': 2, };
 
 				const gui = renderer.inspector.createParameters( 'SSS settings' );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
+				gui.add( params, 'light', Object.keys( lights ) ).onChange( updatePostprocessing );
 				gui.add( sssPass.shadowIntensity, 'value', 0, 1 ).name( 'shadow intensity' );
 				gui.add( sssPass.maxDistance, 'value', 0.01, 1 ).name( 'max ray distance' );
 				gui.add( sssPass.quality, 'value', 0, 1 ).name( 'quality' );
@@ -198,11 +235,17 @@
 
 				function updatePostprocessing() {
 
-					scenePass.contextNode = params.output !== 1 ? sssContext : null;
+					for ( const type in lights ) lights[ type ].visible = type === params.light;
+
+					const pass = sssPasses[ params.light ];
+					pass.useTemporalFiltering = sssPass.useTemporalFiltering;
+
+					scenePass.contextNode = params.output !== 1 ? sssContexts[ params.light ] : null;
+					scenePass.needsUpdate = true; // the pass caches its context
 
 					if ( params.output === 2 ) {
 
-						renderPipeline.outputNode = vec4( vec3( sssPass.r ), 1 );
+						renderPipeline.outputNode = vec4( vec3( pass.r ), 1 );
 
 					} else {
 

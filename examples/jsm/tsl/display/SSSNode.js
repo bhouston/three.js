@@ -1,5 +1,5 @@
 import { RedFormat, RenderTarget, Vector2, RendererUtils, QuadMesh, Node, NodeMaterial, NodeUpdateType, UnsignedByteType } from 'three/webgpu';
-import { reference, getViewPosition, interleavedGradientNoise, screenCoordinate, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { reference, getViewPosition, interleavedGradientNoise, screenCoordinate, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, vec4, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
 import { traceLinear } from '../utils/traceLinear.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -32,8 +32,8 @@ let _rendererState;
  * - Ideally the maximum shadow length should not exceed `1` meter. Otherwise the effect gets
  * computationally very expensive since more samples during the ray marching process are evaluated.
  * You can mitigate this issue by reducing the `quality` parameter.
- * - The effect can only be used with a single directional light, the main light of your scene.
- * This main light usually represents the sun or daylight.
+ * - The effect can only be used with a single directional, point or spot light, the main light
+ * of your scene.
  * - Like other Screen-Space techniques SSS can only honor objects in the shadowing computation that
  * are currently visible within the camera's view.
  *
@@ -57,7 +57,7 @@ class SSSNode extends Node {
 	 *
 	 * @param {TextureNode} depthNode - A texture node that represents the scene's depth.
 	 * @param {Camera} camera - The camera the scene is rendered with.
-	 * @param {DirectionalLight} mainLight - The main directional light of the scene.
+	 * @param {(DirectionalLight|PointLight|SpotLight)} mainLight - The main light of the scene.
 	 */
 	constructor( depthNode, camera, mainLight ) {
 
@@ -210,7 +210,7 @@ class SSSNode extends Node {
 		 * A reference to the scene's main light.
 		 *
 		 * @private
-		 * @type {DirectionalLight}
+		 * @type {(DirectionalLight|PointLight|SpotLight)}
 		 */
 		this._mainLight = mainLight;
 
@@ -350,8 +350,26 @@ class SSSNode extends Node {
 			// compute ray position and direction (in view-space)
 
 			const rayStartPosition = getViewPosition( uvNode, depth, this._cameraProjectionMatrixInverse ).toVar( 'rayStartPosition' );
-			const rayDirection = this._cameraViewMatrix.transformDirection( lightPosition( this._mainLight ).sub( lightTargetPosition( this._mainLight ) ) ).toConst( 'rayDirection' );
-			const rayEndPosition = rayStartPosition.add( rayDirection.mul( this.maxDistance ) ).toConst( 'rayEndPosition' );
+
+			let rayDirection, rayLength;
+
+			if ( this._mainLight.isDirectionalLight === true ) {
+
+				rayDirection = this._cameraViewMatrix.transformDirection( lightPosition( this._mainLight ).sub( lightTargetPosition( this._mainLight ) ) ).toConst( 'rayDirection' );
+				rayLength = this.maxDistance;
+
+			} else {
+
+				// point and spot lights are traced towards the light and not past it
+
+				const lightVector = this._cameraViewMatrix.mul( vec4( lightPosition( this._mainLight ), 1 ) ).xyz.sub( rayStartPosition ).toConst( 'lightVector' );
+
+				rayDirection = lightVector.normalize().toConst( 'rayDirection' );
+				rayLength = this.maxDistance.min( lightVector.length() );
+
+			}
+
+			const rayEndPosition = rayStartPosition.add( rayDirection.mul( rayLength ) ).toConst( 'rayEndPosition' );
 
 			// the ray in UV and projected depth, where it is linear, and its viewZ
 
@@ -416,7 +434,7 @@ export default SSSNode;
  * @function
  * @param {TextureNode} depthNode - A texture node that represents the scene's depth.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @param {DirectionalLight} mainLight - The main directional light of the scene.
+ * @param {(DirectionalLight|PointLight|SpotLight)} mainLight - The main light of the scene.
  * @returns {SSSNode}
  */
 export const sss = ( depthNode, camera, mainLight ) => new SSSNode( depthNode, camera, mainLight );

@@ -1,0 +1,121 @@
+{
+	"title": "Sampling Noise in Real-Time Rendering",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"three.js": "three J S",
+		"GPU": "G P U",
+		"GPUs": "G P Us",
+		"PCG": "P C G",
+		"R2": "R two",
+		"Jarzynski": "Jar zin ski",
+		"Jorge Jimenez": "Hor hay Him en ez",
+		"Cranley-Patterson": "Cranley Patterson"
+	},
+	"segments": [
+		{
+			"id": "thumb",
+			"duration": 1
+		},
+		{
+			"id": "open-1",
+			"text": "These are two renders of the same rough reflection in three.js. The same scene, the same number of rays, the same cost. On one side of the line the reflection is streaked, and it never quite settles. On the other it is clean. The only difference is the random numbers that chose the rays."
+		},
+		{
+			"id": "open-2",
+			"text": "Screen space reflections, ambient occlusion and global illumination all work the same way: take a few random samples per pixel, and average. So the picture is only as good as the random numbers. This video is about making good ones on a GPU, with a formula and no texture: hash functions, the golden ratio, and the three mistakes that leave patterns in a render."
+		},
+		{
+			"id": "why-1",
+			"section": "Why renderers roll dice",
+			"text": "Take ambient occlusion. A pixel wants to know how much of the hemisphere above it is blocked. The exact answer is an integral over every direction, and a real-time renderer can afford one or two. If every pixel picks the same directions, the error is the same everywhere, and it shows as bands. If every pixel picks different directions, the error becomes noise. This is Monte Carlo integration."
+		},
+		{
+			"id": "why-2",
+			"text": "Noise is the better error, because it averages away. A filter averages over neighboring pixels. Temporal anti-aliasing averages over frames. But averaging only helps when the samples differ, from pixel to pixel and from frame to frame. Wherever they repeat, the average stops improving."
+		},
+		{
+			"id": "where-1",
+			"section": "Noise from a formula",
+			"text": "The numbers can come from a texture, such as a tile of blue noise. Or they can be computed in the shader, from the pixel coordinate and the frame number: nothing to load, nothing to tile, and as many values per pixel as you need. Ground truth ambient occlusion needs two: the direction of a slice, and an offset along it. Screen space global illumination needs the same two. A stochastic reflection needs two to choose a direction, and one more to offset the ray march."
+		},
+		{
+			"id": "three-1",
+			"text": "Each of those numbers is a dimension. And a sampling setup has to hold up in three ways: across dimensions, across pixels, and across frames. Each has its own classic mistake, and each mistake leaves its own mark on the picture."
+		},
+		{
+			"id": "dim-1",
+			"section": "Across dimensions",
+			"text": "Start with dimensions. A reflection ray needs two numbers. A tempting shortcut is to compute one, and derive the second from it by scaling it. Plot the pairs. Two independent numbers fill the square. Two numbers from one source fall on lines. However many samples are taken, most of the square is never visited, so most directions are never traced."
+		},
+		{
+			"id": "dim-2",
+			"text": "The rule is one independent source per dimension. An effect that needs four numbers needs four that have nothing to do with each other. It is an easy rule to break without noticing, because each number on its own still looks perfectly random."
+		},
+		{
+			"id": "pix-1",
+			"section": "Across pixels",
+			"text": "Next, pixels. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so neighboring pixels trace nearly the same ray. That is banding: streaks along the lattice. A small tile that repeats does the same, and adds seams."
+		},
+		{
+			"id": "pix-2",
+			"text": "A hash function fixes this. It takes integers, here the pixel coordinates, and scrambles their bits until the output has no visible relation to the input. Neighboring pixels get unrelated values: white noise. Not every hash is good. The famous one-liner built on a sine shows patterns, and differs between GPUs. Jarzynski and Olano tested the common ones, and their pick is PCG. Its four dimensional version takes four integers in and gives four out: one hash for four dimensions."
+		},
+		{
+			"id": "pix-3",
+			"text": "Not every lattice is a mistake. Interleaved gradient noise, by Jorge Jimenez, is a lattice with carefully chosen constants. In any three by three block of pixels its nine values are spread evenly, so a small blur or temporal anti-aliasing removes it almost completely. But it is one dimension. Use it for a second number and you are back on the lines. A hash has no structure at all: it gives as many dimensions as you ask for, but its neighbors do not help each other."
+		},
+		{
+			"id": "pix-4",
+			"text": "Here is that reflection again. Before, one lattice value fed every dimension, and it repeated in a small tile. After, each pixel gets a hashed value per dimension. On the left is a single frame, on the right sixteen frames averaged. The streaks are gone: the correlation between nearby pixels drops by more than eighty percent. And the average has about a quarter less error."
+		},
+		{
+			"id": "time-1",
+			"section": "Across frames",
+			"text": "Last, frames. Temporal accumulation needs a new sample every frame. A common setup is a pair of short tables: six rotations for the slice direction and four offsets for the step, each indexed by the frame number. Six times four should be twenty four combinations. But both tables advance together, so the pairs repeat after twelve frames, and half of the combinations never occur."
+		},
+		{
+			"id": "time-2",
+			"text": "After those twelve frames, a pixel has seen everything it will ever see. The error falls for twelve frames, and then it goes flat. However long the history, a fixed pattern stays in the picture."
+		},
+		{
+			"id": "time-3",
+			"text": "This is ambient occlusion on the left and screen space global illumination on the right, each accumulating from the first frame with the camera still. With the tables, a pattern settles in and stays. With a sequence that never repeats, the picture keeps getting cleaner. After sixty four frames, the error is less than half."
+		},
+		{
+			"id": "gold-1",
+			"section": "The golden ratio",
+			"text": "So what is a sequence that never repeats, and still covers evenly? Bend the range from zero to one into a circle, and take a fixed step around it every frame. If the step is a simple fraction, like a quarter, it is back where it started after four frames. That was the table. An irrational step never comes back. But some irrational numbers sit very close to a fraction, and those nearly repeat."
+		},
+		{
+			"id": "gold-2",
+			"text": "The golden ratio is the number that is furthest from every fraction. Step by one over the golden ratio, and every new point lands in the largest gap that is left. However many points there are, the gaps come in at most three sizes: that is the three gap theorem. Sunflowers place their seeds this way. In the literature this is a Kronecker sequence, or a Weyl sequence, with the golden ratio as its step."
+		},
+		{
+			"id": "gold-3",
+			"text": "Two dimensions need two steps, and the two must not be related. Use the golden ratio for both, and the points fall on a diagonal. Use two arbitrary numbers, and they often line up in stripes. Martin Roberts found the generalization. The golden ratio solves x squared equals x plus one. Raise the power to three, and the solution is the plastic number. One over it, and one over its square, are the two steps. He calls this the R2 sequence, and there is one for every number of dimensions."
+		},
+		{
+			"id": "gold-4",
+			"text": "The payoff is in how fast the error falls. With random numbers, it falls with the square root of the sample count: four times the frames for half the error. A low discrepancy sequence like this one can come close to falling with the count itself: twice the frames, half the error. Over the frames that a temporal filter keeps, that is a visibly cleaner picture."
+		},
+		{
+			"id": "fixed-1",
+			"text": "One practical detail. Multiplying the frame number by the step in floating point loses precision as the frame number grows. Within minutes the samples turn coarse, and neighboring values start to collide. So store the step as a thirty two bit integer. One integer multiply gives the sample, the overflow is the trip around the circle, and it is exactly as precise at frame one million as at frame one."
+		},
+		{
+			"id": "recipe-1",
+			"section": "The proper setup",
+			"text": "Now put the two halves together. The hash answers where each pixel starts: a random offset per pixel and per dimension. The sequence answers how it moves: every frame, each dimension advances by its own step. Shifting a shared sequence by a random offset has a name: a Cranley-Patterson rotation. And give each effect its own seed, so that ambient occlusion and reflections do not share their noise."
+		},
+		{
+			"id": "recipe-2",
+			"text": "Three more things to check. Do not add extra white noise on top of a good sequence: the sum is white noise, and the benefit is gone. Add the per frame offset to the noise value, not to the pixel coordinate. And judge noise with your eyes as well as with an error number, because structure can hide behind a good average."
+		},
+		{
+			"id": "end-1",
+			"text": "One thing is still missing. A hash makes neighboring pixels unrelated, when ideally they would cooperate, each one taking the sample its neighbors missed, so that even a single frame filters cleanly. That is stratified noise, and blue noise is its best known form. It is the subject of the next video. Until then: one independent number per dimension, a hash across pixels, and the golden ratio across frames."
+		}
+	]
+}

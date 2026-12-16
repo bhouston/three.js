@@ -4,10 +4,6 @@ import { clamp, normalize, reference, Fn, NodeUpdateType, uniform, vec4, passTex
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
 
-// From Activision GTAO paper: https://www.activision.com/cdn/research/s2016_pbs_activision_occlusion.pptx
-const _temporalRotations = [ 60, 300, 180, 240, 120, 0 ];
-const _spatialOffsets = [ 0, 0.5, 0.25, 0.75 ];
-
 let _rendererState;
 
 /**
@@ -398,8 +394,10 @@ class SSGINode extends Node {
 
 			const frameId = frame.frameId;
 
-			this._temporalDirection.value = _temporalRotations[ frameId % 6 ] / 360;
-			this._temporalOffset.value = _spatialOffsets[ frameId % 4 ];
+			// R2 sequence: the direction and the offset are independent and do not repeat
+
+			this._temporalDirection.value = ( frameId * 0.7548776662466927 ) % 1;
+			this._temporalOffset.value = ( frameId * 0.5698402909980532 ) % 1;
 
 		} else {
 

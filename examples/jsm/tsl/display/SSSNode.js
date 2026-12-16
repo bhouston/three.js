@@ -1,5 +1,5 @@
 import { RedFormat, RenderTarget, Vector2, RendererUtils, QuadMesh, Node, NodeMaterial, NodeUpdateType, UnsignedByteType } from 'three/webgpu';
-import { reference, getViewPosition, interleavedGradientNoise, screenCoordinate, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { reference, getViewPosition, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
 import { R1_STEPS, rSample } from '../utils/RNoise.js';
 import { traceLinear } from '../utils/traceLinear.js';
 
@@ -348,18 +348,19 @@ class SSSNode extends Node {
 			const end = getScreenPositionAndDepth( rayEndPosition, this._cameraProjectionMatrix ).toConst();
 			const rayZ = ( s ) => getViewPosition( mix( origin.xy, end.xy, s ), mix( origin.z, end.z, s ), this._cameraProjectionMatrixInverse ).z;
 
-			// compute noise based ray offset
-			const noise = interleavedGradientNoise( screenCoordinate );
-			const offset = fract( noise.add( this._temporalOffset ) ).add( rand( uvNode.add( this._temporalOffset ) ) ).toConst( 'offset' );
+			// noise based ray offset
+			const offset = fract( rand( uvNode ).add( this._temporalOffset ) ).toConst( 'offset' );
 
 			// step by pixels of the ray
 
 			const pixels = end.xy.sub( uvNode ).mul( this._resolution ).abs();
-			const steps = int( pixels.x.max( pixels.y ).mul( this.quality.clamp() ) ).toConst();
+			const pixelCount = pixels.x.max( pixels.y ).toConst();
+			const steps = int( pixelCount.mul( this.quality.clamp() ) ).toConst();
 
 			const result = traceLinear( this.depthNode, origin, end, {
 				steps,
-				parameter: ( index ) => index.add( offset ).div( float( steps ) ),
+				// one pixel further, so the first sample never lands on the shaded pixel
+				parameter: ( index ) => index.add( offset ).div( float( steps ) ).add( pixelCount.reciprocal() ),
 				near: this._cameraNear,
 				far: this._cameraFar,
 				// an occluder is at most `thickness` in front of the ray

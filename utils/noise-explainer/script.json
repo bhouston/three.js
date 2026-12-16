@@ -54,7 +54,7 @@
 		{
 			"id": "dim-1",
 			"section": "Across dimensions",
-			"text": "Start with dimensions, because this mistake is the easiest to make. A reflection ray needs two numbers. A tempting shortcut is to compute one, and derive the second from it by scaling it. It looks harmless. Plot the pairs, one number on each axis. Two independent numbers fill the square. Two numbers from one source fall on lines. However many samples are taken, most of the square is never visited, so most directions are never traced. The samples are not landing where the others have not: they are landing on top of each other."
+			"text": "Start with dimensions, because this mistake is the easiest to make. A reflection ray needs two numbers. A tempting shortcut is to compute one random number, and derive the second from it, with a multiply or some other small formula. It looks harmless. But a number derived from another is not independent of it: the two are correlated. Plot the pairs, one number on each axis. Two independent numbers fill the square. A number and one derived from it fall on lines. However many samples are taken, most of the square is never visited, so most directions are never traced. The samples are not landing where the others have not: they are landing on top of each other."
 		},
 		{
 			"id": "dim-2",
@@ -63,11 +63,11 @@
 		{
 			"id": "pix-1",
 			"section": "Across pixels",
-			"text": "Next, pixels. Filters average across neighbors too, so now the question is how one pixel's numbers relate to its neighbor's. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so every pixel along that line traces nearly the same ray. That is banding: streaks along the lattice. A small tile that repeats does the same, and adds seams. It is the same failure as before, in a different place: samples that should differ are nearly the same."
+			"text": "Next, pixels. Filters average across neighbors too, so now the question is how one pixel's numbers relate to its neighbor's. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so every pixel along that line traces nearly the same ray. That is banding: streaks along the lattice. A small tile of noise, repeated across the screen, fails differently. Every pixel has an exact twin one tile away, and from further back the repeat shows as a grid. It is the same failure as before, in a different place: samples that should differ are the same, or nearly."
 		},
 		{
 			"id": "pix-2",
-			"text": "What we want is the opposite: neighbors with nothing in common. A hash function does that. It takes integers, here the pixel coordinates, and scrambles their bits until the output has no visible relation to the input. Neighboring pixels get unrelated values: white noise. Not every hash is good. The famous one-liner built on a sine leans on floating point rounding: it differs between GPUs, and it breaks down when its input grows large. Jarzynski and Olano tested over a hundred hashes, and for several dimensions they recommend their own, in the style of Melissa O'Neill's PCG generator. It takes four integers in and gives four out: one hash for four dimensions, which also takes care of the first rule."
+			"text": "What we want is the opposite: neighbors with nothing in common. A hash function does that. It takes integers, here the pixel coordinates, and scrambles their bits until the output has no visible relation to the input. Neighboring pixels get unrelated values: white noise. Not every hash is good. One of the first popular noise functions in shaders is a one-liner built on a sine, and it is still in countless tutorials and engines. But it is not a great choice for Monte Carlo sampling. It leans on floating point rounding: it differs between GPUs, and it breaks down when its input grows large. Jarzynski and Olano tested over a hundred hashes, and for several dimensions they recommend their own, in the style of Melissa O'Neill's PCG generator. It takes four integers in and gives four out: one hash for four dimensions, which also takes care of the first rule."
 		},
 		{
 			"id": "pix-3",

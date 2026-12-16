@@ -1,5 +1,5 @@
 // The two numbers of a reflection ray, plotted against each other: two independent numbers fill the square,
-// a number and a scaled copy of it fall on lines, and the rest of the square is never visited.
+// a number and one derived from it fall on lines, and the rest of the square is never visited.
 
 import { C, arrow, circle, group, rect, text } from '../shared/draw.js';
 import { hash, oneSource } from '../shared/noise.js';
@@ -53,7 +53,7 @@ export default function ( d ) {
 		chip( CX, 620, CW, 110, 'second number', C.sun, { id: 'second', size: 40 } ),
 		group( 'derive', [
 			arrow( CX + CW / 2, 456, CX + CW / 2, 604, { stroke: C.warn, sw: 6, head: 22 } ),
-			text( CX + CW / 2 + 36, 544, 'scaled', { size: 40, weight: 900, fill: C.warn } ),
+			text( CX + CW / 2 + 36, 544, 'derived', { size: 40, weight: 900, fill: C.warn } ),
 		] ),
 	] ) );
 
@@ -69,7 +69,7 @@ export default function ( d ) {
 
 	d.add(
 		plot( 'free', LX, 'Two independent numbers', ( i, j ) => hash( i, j ) ),
-		plot( 'tied', RX, 'One number, scaled', ( i, j ) => oneSource( i, j ), true ),
+		plot( 'tied', RX, 'Second derived from the first', ( i, j ) => oneSource( i, j ), true ),
 		group( 'fills', [ text( MX, 440, 'fills the square', { size: 38, weight: 900, fill: C.good, anchor: 'middle' } ), arrow( MX + 80, 480, MX - 150, 480, { stroke: C.good, sw: 5, head: 20 } ) ] ),
 		group( 'never', [ text( MX, 640, 'never visited', { size: 38, weight: 900, fill: C.warn, anchor: 'middle' } ), arrow( MX - 80, 680, MX + 150, 680, { stroke: C.warn, sw: 5, head: 20 } ) ] ),
 	);
@@ -77,7 +77,7 @@ export default function ( d ) {
 	tl.show( '#free, #tied', plots, { y: 16 } );
 	tl.show( '#free .batch', d.cue( 'Two independent numbers' ), { stagger: 0.12, duration: 0.25 } );
 	tl.show( '#fills', d.cue( 'fill the square' ) );
-	tl.show( '#tied .batch', d.cue( 'Two numbers from one source' ), { stagger: 0.12, duration: 0.25 } );
+	tl.show( '#tied .batch', d.cue( 'A number and one derived' ), { stagger: 0.12, duration: 0.25 } );
 	tl.show( '.holes', d.cue( 'most of the square' ) );
 	tl.show( '#never', d.cue( 'most of the square' ) );
 

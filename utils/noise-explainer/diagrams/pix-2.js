@@ -69,9 +69,15 @@ export default function ( d ) {
 			text( GL, GY + G + 44, 'sine one-liner', { size: 30, fill: C.dim } ),
 		] ),
 		text( X, 340, 'The sine one-liner', { id: 'sinehead', size: 40, weight: 700 } ),
-		text( X, 420, 'breaks down', { id: 'patterns', size: 40, weight: 700, fill: C.warn } ),
-		text( X, 464, 'far from the origin', { id: 'far', size: 28, fill: C.dim } ),
-		text( X, 550, 'differs between GPUs', { id: 'gpus', size: 40, weight: 700, fill: C.warn } ),
+		text( X, 290, 'one of the first popular noise functions', { id: 'popular', size: 28, fill: C.dim } ),
+		group( 'sinecode', [
+			rect( X, 380, 690, 124, { fill: C.panel, stroke: C.edge, sw: 2, rx: 12 } ),
+			text( X + 24, 430, 'fract( sin( dot( p, vec2( 12.9898,', { size: 30, mono: true } ),
+			text( X + 24, 474, '  78.233 ) ) ) * 43758.5453 )', { size: 30, mono: true } ),
+		] ),
+		text( X, 590, 'differs between GPUs', { id: 'gpus', size: 40, weight: 700, fill: C.warn } ),
+		text( X, 680, 'breaks down', { id: 'patterns', size: 40, weight: 700, fill: C.warn } ),
+		text( X, 724, 'far from the origin', { id: 'far', size: 28, fill: C.dim } ),
 
 		// the pick
 		text( X, 300, 'Jarzynski & Olano, 2020', { id: 'credit', size: 40, weight: 700 } ),
@@ -105,17 +111,18 @@ export default function ( d ) {
 	tl.show( '#hash', d.cue( 'Neighboring pixels' ), { duration: 0.8 } );
 	tl.show( '#white', d.cue( 'white noise' ), { y: 12 } );
 
-	const sine = d.cue( 'The famous one-liner' );
+	const sine = d.cue( 'One of the first' );
 
 	tl.hide( '#flow, #lat, #white', d.cue( 'Not every hash' ) );
-	tl.show( '#sinehead', sine, { y: 12 } );
+	tl.show( '#sinehead, #popular', sine, { y: 12 } );
+	tl.show( '#sinecode', d.cue( 'built on a sine' ), { y: 12 } );
 	tl.show( '#sine', sine + 0.3, { duration: 0.8 } );
 	tl.show( '#patterns, #far', d.cue( 'breaks down' ) );
 	tl.show( '#gpus', d.cue( 'differs between GPUs' ) );
 
 	const pick = d.cue( 'Jarzynski and Olano' );
 
-	tl.hide( '#sinehead, #patterns, #far, #gpus, #sine', pick - 0.3 );
+	tl.hide( '#sinehead, #popular, #sinecode, #patterns, #far, #gpus, #sine', pick - 0.3 );
 	tl.show( '#credit', pick, { y: 12 } );
 	tl.show( '#pcg', d.cue( 'PCG' ), { scale: 0.8 } );
 	tl.to( '#hashname', { textContent: 'PCG', fill: C.good, duration: 0.01 }, d.cue( 'PCG' ) );

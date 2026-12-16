@@ -1,8 +1,8 @@
 // The lattice: x times a constant plus y times another, keep the fraction. It is a plane wave, so the pixels along
-// its fronts get nearly the same value. Then the incorrect setup's tile of it, 32 by 32, with its seams.
+// its fronts get nearly the same value. Then a small tile of noise, repeated: every pixel has a twin one tile away.
 
-import { C, SAFE, group, line, polygon, rect, text } from '../shared/draw.js';
-import { lattice, oneSource, phi } from '../shared/noise.js';
+import { C, SAFE, group, line, rect, text } from '../shared/draw.js';
+import { hash, lattice, phi } from '../shared/noise.js';
 import { outline, pixels, swatch } from './_pix.js';
 
 export default function ( d ) {
@@ -24,9 +24,7 @@ export default function ( d ) {
 
 	};
 
-	// the tile, and the enlarged corner where four of them meet
-	const H8 = 32 * CELL / 2, ZX = R, ZY = 350, ZC = 30;
-	const mark = ( x, y, dx, dy ) => polygon( [ [ x, y ], [ x - dx * 26 - dy * 13, y - dy * 26 - dx * 13 ], [ x - dx * 26 + dy * 13, y - dy * 26 + dx * 13 ] ], { fill: C.warn } );
+	const T = 8, tiled = ( i, j ) => hash( i % T, j % T )[ 0 ];
 
 	const c0 = A * ( chain[ 0 ][ 0 ] + 0.5 ) + B * ( chain[ 0 ][ 1 ] + 0.5 );
 
@@ -59,28 +57,24 @@ export default function ( d ) {
 		text( R, 812, 'Banding', { id: 'band', size: 52, weight: 900, fill: C.warn } ),
 		text( R, 862, 'streaks along the lattice', { id: 'streaks', size: 30, fill: C.warn } ),
 
-		// the tile: two across, with its seams
-		group( 'tile', [
-			pixels( X, Y, 64, 44, CELL / 2, ( i, j ) => oneSource( i, j )[ 0 ] ),
-			rect( X, Y, 32 * CELL / 2, 32 * CELL / 2, { stroke: C.sun, sw: 4 } ),
-			group( 'seams', [
-				mark( X + W / 2, Y, 0, 1 ), mark( X + W / 2, Y + H, 0, - 1 ),
-				mark( X, Y + H8, 1, 0 ), mark( X + W, Y + H8, - 1, 0 ),
-				rect( X + 24 * CELL / 2, Y + 24 * CELL / 2, 16 * CELL / 2, 16 * CELL / 2, { stroke: C.warn, sw: 4 } ),
-			] ),
+		// a small tile of noise, stamped across the screen: every pixel has a twin one tile away
+		group( 'tile1', [ pixels( X, Y, T, T, CELL, tiled ), rect( X, Y, T * CELL, T * CELL, { stroke: C.sun, sw: 5 } ) ] ),
+		group( 'tiled', [
+			pixels( X, Y, COLS, ROWS, CELL, tiled ),
+			[ 1, 2, 3 ].map( ( k ) => line( X + k * T * CELL, Y, X + k * T * CELL, Y + H, { stroke: C.sun, sw: 2, opacity: 0.6, dash: '8 8' } ) ),
+			[ 1, 2 ].map( ( k ) => line( X, Y + k * T * CELL, X + W, Y + k * T * CELL, { stroke: C.sun, sw: 2, opacity: 0.6, dash: '8 8' } ) ),
+			rect( X, Y, T * CELL, T * CELL, { stroke: C.sun, sw: 5 } ),
 		] ),
+		group( 'twins', [ 0, 1, 2, 3 ].flatMap( ( a ) => [ 0, 1, 2 ].filter( ( b ) => 3 + b * T < ROWS ).map( ( b ) => outline( X, Y, CELL, 2 + a * T, 3 + b * T, 1, 1, { stroke: C.warn, sw: 5 } ) ) ) ),
 		group( 'tilewords', [
 			text( R, 222, 'A small tile', { size: 52, weight: 900 } ),
-			text( R, 290, '32 × 32, repeating', { size: 30, fill: C.sun } ),
+			text( R, 290, 'the same block, repeated', { size: 30, fill: C.sun } ),
 		] ),
-		// the corner where four tiles meet, enlarged
+		text( R, 352, 'an exact twin, one tile away', { id: 'twinword', size: 30, fill: C.warn } ),
 		group( 'zoom', [
-			pixels( ZX, ZY, 16, 16, ZC, ( i, j ) => oneSource( 24 + i, 24 + j )[ 0 ], { frame: false } ),
-			rect( ZX, ZY, 16 * ZC, 16 * ZC, { stroke: C.warn, sw: 4 } ),
-			mark( ZX + 8 * ZC, ZY, 0, 1 ), mark( ZX + 8 * ZC, ZY + 16 * ZC, 0, - 1 ),
-			mark( ZX, ZY + 8 * ZC, 1, 0 ), mark( ZX + 16 * ZC, ZY + 8 * ZC, - 1, 0 ),
+			pixels( R, 400, 144, 80, 5, tiled ),
+			text( R, 400 + 80 * 5 + 56, 'A grid', { size: 52, weight: 900, fill: C.warn } ),
 		] ),
-		text( ZX + 16 * ZC + 40, ZY + 8 * ZC + 18, 'Seams', { id: 'seamword', size: 52, weight: 900, fill: C.warn } ),
 	);
 
 	tl.show( '#head', d.cue( 'a lattice' ), { y: 12 } );
@@ -104,10 +98,11 @@ export default function ( d ) {
 	const tile = d.cue( 'A small tile' );
 
 	tl.hide( '#lat, #head, #formula, #wave, #same, #ray, #band, #streaks', tile - 0.2 );
-	tl.show( '#tile', tile );
+	tl.show( '#tile1', tile );
 	tl.show( '#tilewords', tile, { y: 12 } );
-	tl.show( '#seams, #zoom', d.cue( 'adds seams' ) );
-	tl.show( '#seamword', d.cue( 'adds seams' ), { y: 12 } );
+	tl.show( '#tiled', d.cue( 'repeated across' ), { duration: 0.8 } );
+	tl.show( '#twins, #twinword', d.cue( 'exact twin' ) );
+	tl.show( '#zoom', d.cue( 'from further back' ), { duration: 0.8 } );
 
 }
 

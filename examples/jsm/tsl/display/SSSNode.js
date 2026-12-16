@@ -1,11 +1,10 @@
 import { RedFormat, RenderTarget, Vector2, RendererUtils, QuadMesh, Node, NodeMaterial, NodeUpdateType, UnsignedByteType } from 'three/webgpu';
-import { reference, getViewPosition, interleavedGradientNoise, screenCoordinate, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { reference, getViewPosition, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { R1_STEPS, rSample } from '../utils/RNoise.js';
 import { traceLinear } from '../utils/traceLinear.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
-
-const _spatialOffsets = [ 0, 0.5, 0.25, 0.75 ];
 
 let _rendererState;
 
@@ -199,14 +198,6 @@ class SSSNode extends Node {
 		this._temporalOffset = uniform( 0 );
 
 		/**
-		 * The frame ID use when temporal filtering is enabled.
-		 *
-		 * @private
-		 * @type {UniformNode<uint>}
-		 */
-		this._frameId = uniform( 0 );
-
-		/**
 		 * A reference to the scene's main light.
 		 *
 		 * @private
@@ -300,13 +291,11 @@ class SSSNode extends Node {
 
 			const frameId = frame.frameId;
 
-			this._temporalOffset.value = _spatialOffsets[ frameId % 4 ];
-			this._frameId = frame.frameId;
+			this._temporalOffset.value = rSample( frameId, R1_STEPS[ 0 ] );
 
 		} else {
 
 			this._temporalOffset.value = 0;
-			this._frameId = 0;
 
 		}
 
@@ -359,18 +348,19 @@ class SSSNode extends Node {
 			const end = getScreenPositionAndDepth( rayEndPosition, this._cameraProjectionMatrix ).toConst();
 			const rayZ = ( s ) => getViewPosition( mix( origin.xy, end.xy, s ), mix( origin.z, end.z, s ), this._cameraProjectionMatrixInverse ).z;
 
-			// compute noise based ray offset
-			const noise = interleavedGradientNoise( screenCoordinate );
-			const offset = fract( noise.add( this._temporalOffset ) ).add( rand( uvNode.add( this._frameId ) ) ).toConst( 'offset' );
+			// noise based ray offset
+			const offset = fract( rand( uvNode ).add( this._temporalOffset ) ).toConst( 'offset' );
 
 			// step by pixels of the ray
 
 			const pixels = end.xy.sub( uvNode ).mul( this._resolution ).abs();
-			const steps = int( pixels.x.max( pixels.y ).mul( this.quality.clamp() ) ).toConst();
+			const pixelCount = pixels.x.max( pixels.y ).toConst();
+			const steps = int( pixelCount.mul( this.quality.clamp() ) ).toConst();
 
 			const result = traceLinear( this.depthNode, origin, end, {
 				steps,
-				parameter: ( index ) => index.add( offset ).div( float( steps ) ),
+				// one pixel further, so the first sample never lands on the shaded pixel
+				parameter: ( index ) => index.add( offset ).div( float( steps ) ).add( pixelCount.reciprocal() ),
 				near: this._cameraNear,
 				far: this._cameraFar,
 				// an occluder is at most `thickness` in front of the ray

@@ -184,6 +184,26 @@ export const interleavedGradientNoise = /*@__PURE__*/ Fn( ( [ position ] ) => {
 }, { position: 'vec2', return: 'float' } );
 
 /**
+ * Interleaved Gradient Noise scrolled by the frame, so each pixel is also well distributed over time.
+ * Use it when the result is accumulated over frames, e.g. by TRAA.
+ *
+ * Reference: {@link https://blog.demofox.org/2022/01/01/interleaved-gradient-noise-a-different-kind-of-low-discrepancy-sequence/}
+ *
+ * @tsl
+ * @function
+ * @param {Node<vec2>} position - The input position, usually screen coordinates.
+ * @param {Node<uint>} frame - The frame index, e.g. `frameId`.
+ * @return {Node<float>} The noise value.
+ */
+export const temporalInterleavedGradientNoise = /*@__PURE__*/ Fn( ( [ position, frame ] ) => {
+
+	// the frame wraps to keep float precision
+
+	return interleavedGradientNoise( position.add( float( frame.mod( 64 ) ).mul( 5.588238 ) ) );
+
+}, { position: 'vec2', frame: 'uint', return: 'float' } );
+
+/**
  * Clamps the given color to the finite range of half float render targets
  * so NaN, negative and infinite values can't enter them.
  *

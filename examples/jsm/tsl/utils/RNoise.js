@@ -30,18 +30,13 @@ export const rSequence = ( index, dimensions ) => {
 
 };
 
-// Per-dimension pixel steps (0.32 fixed point): each dimension is a lattice over the screen with its own direction.
-const PIXEL_X_STEPS = [ R2_STEPS[ 0 ], R2_STEPS[ 1 ], R3_STEPS[ 0 ], R3_STEPS[ 2 ] ];
-const PIXEL_Y_STEPS = [ R2_STEPS[ 1 ], R2_STEPS[ 0 ], R3_STEPS[ 1 ], R1_STEPS[ 0 ] ];
-const SEED_STEPS = [ R4_STEPS[ 1 ], R4_STEPS[ 2 ], R4_STEPS[ 3 ], R4_STEPS[ 0 ] ];
-
 /**
  * Returns a TSL function that samples texture-free analytic noise with four independent dimensions.
- * Each dimension is a low-discrepancy lattice over the pixels with its own direction, and advances
- * with the sample index by its own step of the R4 sequence.
+ * Each pixel gets a hashed offset per dimension, and each dimension advances with the sample index
+ * by its own step of the R4 sequence.
  *
  * @param {UniformNode<Vector2>} resolution
- * @param {number} [seed=0] - Shifts the phase of each dimension so each pass gets its own noise.
+ * @param {number} [seed=0] - Hashed with the pixel so each pass gets independent noise.
  * @return {Function} Takes a uv and a frame or sample index, returns a `vec4` of samples in [0,1).
  */
 export function bindAnalyticNoise( resolution, seed = 0 ) {
@@ -50,10 +45,24 @@ export function bindAnalyticNoise( resolution, seed = 0 ) {
 
 		const pixel = uvec2( uvCoord.mul( resolution ).floor() );
 
-		const values = uvec4( ...PIXEL_X_STEPS ).mul( pixel.x )
-			.add( uvec4( ...PIXEL_Y_STEPS ).mul( pixel.y ) )
-			.add( uvec4( ...R4_STEPS ).mul( uint( sampleIndex ) ) )
-			.add( uvec4( ...SEED_STEPS ).mul( uint( seed ) ) );
+		// pcg4d, Jarzynski and Olano 2020, "Hash Functions for GPU Rendering"
+
+		const v = uvec4( pixel.x, pixel.y, uint( seed ), uint( 0x9e3779b9 ) ).mul( uint( 1664525 ) ).add( uint( 1013904223 ) ).toVar();
+
+		const mix = () => {
+
+			v.x.addAssign( v.y.mul( v.w ) );
+			v.y.addAssign( v.z.mul( v.x ) );
+			v.z.addAssign( v.x.mul( v.y ) );
+			v.w.addAssign( v.y.mul( v.z ) );
+
+		};
+
+		mix();
+		v.assign( v.bitXor( v.shiftRight( uvec4( 16 ) ) ) );
+		mix();
+
+		const values = v.add( uvec4( ...R4_STEPS ).mul( uint( sampleIndex ) ) );
 
 		return vec4( values.shiftRight( uvec4( 8 ) ) ).mul( 2 ** - 24 );
 

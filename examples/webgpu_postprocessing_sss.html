@@ -243,6 +243,7 @@
 					sssPass.useTemporalFiltering = params.temporalFiltering;
 
 					scenePass.contextNode = params.output !== 1 ? sssContexts[ params.light ] : null;
+					scenePass.needsUpdate = true; // the pass caches its context
 
 					if ( params.output === 2 ) {
 

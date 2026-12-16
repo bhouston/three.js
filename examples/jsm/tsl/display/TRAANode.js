@@ -1,6 +1,6 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, max, texture, uniform, uv, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp } from 'three/tsl';
-import { clipAABB, flickerReduction, sampleCurrentDepth } from '../utils/TAAUtils.js';
+import { float, Fn, max, texture, uniform, uv, vec2, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, safeClamp, depthToViewZ } from 'three/tsl';
+import { clipAABB, flickerReduction, sampleCatmullRom, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -122,6 +122,25 @@ class TRAANode extends Node {
 		 * @default true
 		 */
 		this.useSubpixelCorrection = true;
+
+		/**
+		 * How the reprojected history is sampled. `'linear'` uses a single bilinear fetch which is cheaper
+		 * but blurs the image under motion, since the history is resampled every frame. `'catmull-rom'`
+		 * uses a 5-tap Catmull-Rom filter that keeps the history sharp.
+		 *
+		 * @type {('linear'|'catmull-rom')}
+		 * @default 'catmull-rom'
+		 */
+		this.historySampling = 'catmull-rom';
+
+		/**
+		 * Whether to test for disocclusion with the view-space depth change stored in
+		 * the z component of the velocity texture, see `velocityViewZ`.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.usePreviousViewZ = false;
 
 		/**
 		 * The jitter index selects the current camera offset value.
@@ -476,19 +495,38 @@ class TRAANode extends Node {
 			// sample the previous depth
 
 			const historyUV = this._reprojection.getHistoryUV( uvNode, closestPositionTexel ).toConst();
-			const previousDepth = this._reprojection.getPreviousDepth( historyUV, this._cameraNearFar );
 
 			// history is considered valid when the UV is in range and there's no disocclusion except on edges
 
 			const isValidUV = historyUV.greaterThanEqual( 0 ).all().and( historyUV.lessThanEqual( 1 ).all() );
 			const isEdge = farthestDepth.sub( closestDepth ).greaterThan( this.edgeDepthDiff );
-			const isDisocclusion = closestDepth.sub( previousDepth ).greaterThan( this.depthThreshold );
+			let isDisocclusion;
+
+			if ( this.usePreviousViewZ ) {
+
+				// compare where the surface was with what the previous camera saw there, in view space
+
+				const previousNearFar = this._reprojection.previousCameraNearFar;
+				const seenDistance = depthToViewZ( this._reprojection.previousDepthNode.sample( historyUV ).r, previousNearFar.x, previousNearFar.y, this.camera ).negate();
+				const currentViewZ = depthToViewZ( this.depthNode.load( closestPositionTexel ).r, this._cameraNearFar.x, this._cameraNearFar.y, this.camera );
+				const expectedDistance = currentViewZ.sub( this.velocityNode.load( closestPositionTexel ).z ).negate().toConst();
+
+				isDisocclusion = expectedDistance.sub( seenDistance ).greaterThan( expectedDistance.mul( 0.002 ) );
+
+			} else {
+
+				const previousDepth = this._reprojection.getPreviousDepth( historyUV, this._cameraNearFar );
+
+				isDisocclusion = closestDepth.sub( previousDepth ).greaterThan( this.depthThreshold );
+
+			}
+
 			const hasValidHistory = isValidUV.and( isEdge.or( isDisocclusion.not() ) );
 
 			// sample the current and previous colors, clamped since a NaN or infinite value would never leave the history
 
 			const currentColor = safeClamp( this.beautyNode.sample( uvNode ) );
-			const historyColor = safeClamp( historyNode.sample( historyUV ) );
+			const historyColor = safeClamp( this.historySampling === 'catmull-rom' ? sampleCatmullRom( historyNode, historyUV, vec2( textureSize ) ) : historyNode.sample( historyUV ) );
 
 			// increase the weight towards the current frame under motion
 

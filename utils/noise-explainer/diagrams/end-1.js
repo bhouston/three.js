@@ -1,5 +1,5 @@
 // What is missing, and the summary: a hash, whose neighbours are unrelated, against a pattern whose
-// neighbours cooperate, with the nine values of a 3 by 3 block of each on the range 0 to 1.
+// neighbors cooperate, with the nine values of a 3 by 3 block of each on the range 0 to 1.
 
 import { C, group, line, rect, text } from '../shared/draw.js';
 import { gaps, hash, random } from '../shared/noise.js';
@@ -7,7 +7,7 @@ import { image, numberLine, range } from './_gold.js';
 
 const N = 16, SIZE = 480, CELL = SIZE / N, TOP = 250, X = [ 96, 1344 ];
 
-// A pattern whose neighbours cooperate: the values of a tile that wraps are swapped, two at a time, whenever that
+// A pattern whose neighbors cooperate: the values of a tile that wraps are swapped, two at a time, whenever that
 // leaves nearby pixels with less similar values (blue-noise dithered sampling, Georgiev and Fajardo 2016).
 // ponytail: a fixed number of greedy swaps, enough for a tile this small; anneal for a tile to ship.
 function cooperating( n, swaps = 60000 ) {
@@ -67,14 +67,9 @@ function typical( value ) {
 
 const SIDES = [
 	{ id: 'hash', head: 'a hash', verdict: 'unrelated', fill: C.warn },
-	{ id: 'blue', head: 'neighbours cooperate', verdict: 'spread evenly', fill: C.good },
+	{ id: 'blue', head: 'neighbors cooperate', verdict: 'spread evenly', fill: C.good },
 ];
 
-const RECAP = [
-	[ 'one independent number', 'per dimension', 'one independent number' ],
-	[ 'a hash', 'across pixels', 'a hash across' ],
-	[ 'the golden ratio', 'across frames', 'the golden ratio across' ],
-];
 
 export default function ( d ) {
 
@@ -116,17 +111,5 @@ export default function ( d ) {
 	tl.show( '#stratified', d.cue( 'stratified noise' ), { y: 16 } );
 	tl.show( '#blue-noise', d.cue( 'blue noise' ), { y: 16 } );
 	tl.show( '#next', d.cue( 'the next video' ), { y: 16 } );
-
-	// the summary
-	const then = d.cue( 'Until then' );
-
-	d.add( group( 'recap', RECAP.map( ( [ what, where ], k ) => group( `recap${ k }`, [
-		line( 960, 330 + k * 170, 960, 410 + k * 170, { stroke: C.sun, sw: 6 } ),
-		text( 920, 390 + k * 170, what, { size: 60, weight: 900, anchor: 'end' } ),
-		text( 1000, 390 + k * 170, where, { size: 60, weight: 700, fill: C.sun } ),
-	] ) ) ) );
-
-	tl.hide( '#hash, #blue, #names', then - 0.3 );
-	RECAP.forEach( ( [ , , phrase ], k ) => tl.show( `#recap${ k }`, d.cue( phrase ), { y: 16 } ) );
 
 }

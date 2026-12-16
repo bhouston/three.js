@@ -33,7 +33,7 @@
 		},
 		{
 			"id": "why-2",
-			"text": "Noise is the better error, because it averages away. A filter averages over neighboring pixels. Temporal anti-aliasing averages over frames. But averaging only helps when the samples differ, from pixel to pixel and from frame to frame. Wherever they repeat, the average stops improving."
+			"text": "Noise is the better error, because it averages away. A filter averages over neighboring pixels. Temporal anti-aliasing averages over frames, which makes every frame one more sample of the same estimate: the renderer is doing Monte Carlo integration over time. But averaging only helps when the samples differ, from pixel to pixel and from frame to frame. Wherever they repeat, the average stops improving."
 		},
 		{
 			"id": "where-1",
@@ -114,8 +114,13 @@
 			"text": "Three more things to check. Do not add extra white noise on top of a good sequence: the sum is white noise, and the benefit is gone. Add the per frame offset to the noise value, not to the pixel coordinate. And judge noise with your eyes as well as with an error number, because structure can hide behind a good average."
 		},
 		{
+			"id": "best-1",
+			"section": "Best practices",
+			"text": "So, the best practices. Per dimension: one independent value for every number an effect needs. Per pixel: a good integer hash of the pixel coordinates and a seed, such as PCG. Per frame: a Kronecker sequence with golden ratio steps, one step per dimension, computed in integers. What not to do: do not derive one dimension from another, do not spread a bare lattice or a small tile across pixels, do not cycle through a short table, and do not pile white noise on top. And why it matters: temporal anti-aliasing turns every frame into a sample, so better numbers give a cleaner picture from the same number of rays."
+		},
+		{
 			"id": "end-1",
-			"text": "One thing is still missing. A hash makes neighboring pixels unrelated, when ideally they would cooperate, each one taking the sample its neighbors missed, so that even a single frame filters cleanly. That is stratified noise, and blue noise is its best known form. It is the subject of the next video. Until then: one independent number per dimension, a hash across pixels, and the golden ratio across frames."
+			"text": "One thing is still missing. A hash makes neighboring pixels unrelated, when ideally they would cooperate, each one taking the sample its neighbors missed, so that even a single frame filters cleanly. That is stratified noise, and blue noise is its best known form. It is the subject of the next video."
 		}
 	]
 }

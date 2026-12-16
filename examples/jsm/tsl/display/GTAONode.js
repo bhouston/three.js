@@ -1,12 +1,10 @@
 import { DataTexture, RenderTarget, RepeatWrapping, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, RedFormat } from 'three/webgpu';
-import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, interleavedGradientNoise, screenCoordinate, fract, rand, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
+import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, fract, rand, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
+import { R2_STEPS, rSample } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
 
-// From Activision GTAO paper: https://www.activision.com/cdn/research/s2016_pbs_activision_occlusion.pptx
-const _temporalRotations = [ 60, 300, 180, 240, 120, 0 ];
-const _spatialOffsets = [ 0, 0.5, 0.25, 0.75 ];
 
 let _rendererState;
 
@@ -354,8 +352,10 @@ class GTAONode extends Node {
 
 			const frameId = frame.frameId;
 
-			this._temporalDirection.value = _temporalRotations[ frameId % 6 ] / 360;
-			this._temporalOffset.value = _spatialOffsets[ frameId % 4 ];
+			// R2 sequence: the direction and the offset are independent and do not repeat
+
+			this._temporalDirection.value = rSample( frameId, R2_STEPS[ 0 ] );
+			this._temporalOffset.value = rSample( frameId, R2_STEPS[ 1 ] );
 
 		} else {
 
@@ -487,17 +487,15 @@ class GTAONode extends Node {
 
 			const ao = float( 0 ).toVar();
 
-			// Per-pixel offset of the ray-march steps in [0, 1), so all steps stay inside the radius.
-			// The per-frame hash decorrelates the pattern over time, which helps TAA convergence.
-			const noiseJitterIdx = this._temporalDirection.mul( 0.02 );
-			const stepJitter = fract( interleavedGradientNoise( screenCoordinate.add( this._temporalOffset ) ).add( rand( uvNode.add( noiseJitterIdx ) ) ) );
+			// Per-pixel offset of the ray-march steps in [0, 1).
+			const stepJitter = fract( rand( uvNode ).add( this._temporalOffset ) );
 
 			// Each iteration analyzes one vertical "slice" of the 3D space around the fragment.
 
 			Loop( { start: int( 0 ), end: int( DIRECTIONS ), type: 'int', condition: '<' }, ( { i } ) => {
 
 				// Slices are spaced π / DIRECTIONS apart. The temporal rotation is a fraction of that
-				// spacing, so the six rotations cover the gap between two slices evenly over time.
+				// spacing, so the rotations cover the gap between two slices evenly over time.
 				const angle = float( i ).add( this._temporalDirection ).div( DIRECTIONS ).mul( PI ).toConst();
 				const sampleDir = kernelMatrix.mul( vec3( cos( angle ), sin( angle ), 0 ) ).toConst();
 				const clipDirRadius = this._cameraProjectionMatrix.mul( vec4( sampleDir, 0.0 ) ).mul( radius ).toConst();
@@ -522,6 +520,9 @@ class GTAONode extends Node {
 				const cosHorizon = dot( viewDir, tangentToNormalInSlice ).toConst();
 				const cosHorizons = vec2( cosHorizon, cosHorizon.negate() ).toVar();
 
+				// One pixel as a fraction of the radius: the nearest sample never lands on the center pixel.
+				const pixelDist = clipDirRadius.xy.div( clipPosition.w ).mul( this._resolution ).mul( 0.5 ).length().reciprocal().toConst();
+
 				// For each slice, the inner loop performs ray marching to find the horizons.
 
 				Loop( { end: int( STEPS ), type: 'int', name: 'j', condition: '<' }, ( { j } ) => {
@@ -529,7 +530,7 @@ class GTAONode extends Node {
 					// Quadratic step distribution ( sampleDist = t² ) concentrates samples in the
 					// near-field. (Blender's Eevee adaptation)
 					const t = float( j ).add( stepJitter ).mul( invSteps ).toConst();
-					const sampleDist = t.mul( t );
+					const sampleDist = t.mul( t ).add( pixelDist );
 					const clipOffset = clipDirRadius.mul( sampleDist ).toConst();
 
 					// The loop marches in two opposite directions (x and y) along the slice's line to find the horizon on both sides.

@@ -13,6 +13,15 @@ export const R3_STEPS = [ 3518319155, 2882110345, 2360945575 ];
 export const R4_STEPS = [ 3679390609, 3152041523, 2700274806, 2313257605 ];
 
 /**
+ * Returns one dimension of an R sequence at an index as a number, the CPU counterpart of `rSequence()`.
+ *
+ * @param {number} index - The sample index.
+ * @param {number} step - The step of the dimension, one of the `R*_STEPS`.
+ * @return {number} The sample in [0, 1).
+ */
+export const rSample = ( index, step ) => ( Math.imul( index, step ) >>> 0 ) / 2 ** 32;
+
+/**
  * Returns the sample of the R1, R2, R3 or R4 sequence at an index, in [0, 1) per dimension.
  *
  * @param {Node<uint>} index - The sample index.

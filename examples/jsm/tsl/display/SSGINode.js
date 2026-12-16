@@ -1,5 +1,5 @@
 import { RenderTarget, Vector2, Node, QuadMesh, NodeMaterial, RendererUtils, MathUtils, RGBFormat, RedFormat, UnsignedInt101111Type, UnsignedByteType } from 'three/webgpu';
-import { clamp, normalize, reference, Fn, NodeUpdateType, uniform, vec4, passTexture, uv, getViewPosition, screenCoordinate, float, fract, dot, vec2, rand, vec3, Loop, mul, PI, cos, sin, uint, cross, acos, sign, pow, luminance, If, max, abs, Break, sqrt, HALF_PI, div, ceil, shiftRight, convertToTexture, bool, getNormalFromDepth, countOneBits, interleavedGradientNoise, outputStruct, context, isBackgroundDepth, min, projectionDepth, textureSize, depthToViewZ } from 'three/tsl';
+import { clamp, normalize, reference, Fn, NodeUpdateType, uniform, vec4, passTexture, uv, getViewPosition, screenCoordinate, float, fract, dot, vec2, rand, vec3, Loop, mul, PI, cos, sin, uint, cross, acos, sign, pow, luminance, If, max, abs, Break, sqrt, HALF_PI, div, ceil, shiftRight, convertToTexture, bool, getNormalFromDepth, countOneBits, temporalInterleavedGradientNoise, outputStruct, context, isBackgroundDepth, min, projectionDepth, textureSize, depthToViewZ } from 'three/tsl';
 import { R2_STEPS, rSample } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -239,12 +239,12 @@ class SSGINode extends Node {
 		this._temporalOffset = uniform( 0 );
 
 		/**
-		 * Temporal shift of the direction noise pattern in pixels.
+		 * The frame of the direction noise.
 		 *
 		 * @private
-		 * @type {UniformNode<float>}
+		 * @type {UniformNode<uint>}
 		 */
-		this._temporalShift = uniform( 0 );
+		this._temporalFrame = uniform( 0, 'uint' );
 
 		/**
 		 * Resolution scale uniform.
@@ -408,15 +408,13 @@ class SSGINode extends Node {
 			this._temporalDirection.value = rSample( frameId, R2_STEPS[ 0 ] );
 			this._temporalOffset.value = rSample( frameId, R2_STEPS[ 1 ] );
 
-			// scrolls the interleaved gradient noise each frame, so its diagonals do not accumulate
-
-			this._temporalShift.value = 5.588238 * ( frameId % 64 );
+			this._temporalFrame.value = frameId;
 
 		} else {
 
 			this._temporalDirection.value = 1;
 			this._temporalOffset.value = 1;
-			this._temporalShift.value = 0;
+			this._temporalFrame.value = 0;
 
 		}
 
@@ -605,7 +603,7 @@ class SSGINode extends Node {
 
 			//
 
-			const noiseDirection = interleavedGradientNoise( screenCoordinate.add( this._temporalShift ) );
+			const noiseDirection = temporalInterleavedGradientNoise( screenCoordinate, this._temporalFrame );
 			const initialRayStep = fract( rand( uvNode ).add( this._temporalOffset ) );
 
 			const ao = float( 0 );

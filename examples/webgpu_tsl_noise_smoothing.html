@@ -53,7 +53,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, float, hash, interleavedGradientNoise, mix, screenCoordinate, screenSize, screenUV, texture, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
+			import { Fn, float, hash, temporalInterleavedGradientNoise, mix, screenCoordinate, screenSize, screenUV, texture, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
 
 			import { hierarchicalHashedWeyl } from 'three/addons/tsl/utils/HierarchicalHashedWeyl.js';
 			import { gaussianBlur } from 'three/addons/tsl/display/GaussianBlurNode.js';
@@ -91,11 +91,9 @@
 				const left = screenUV.x.lessThan( 0.5 );
 				const white = hash( uint( screenCoordinate.x ).add( uint( screenCoordinate.y ).mul( 4096 ) ).add( index.mul( 16777259 ) ) );
 
-				// interleaved gradient noise scrolls diagonally per frame, wrapping the index to keep float precision
-
 				const noises = {
 					'Hierarchical Hashed Weyl': hierarchicalHashedWeyl( screenCoordinate, index, 1 ),
-					'Interleaved Gradient Noise': interleavedGradientNoise( screenCoordinate.add( float( index.mod( 256 ) ).mul( 5.588238 ) ) )
+					'Interleaved Gradient Noise': temporalInterleavedGradientNoise( screenCoordinate, index )
 				};
 
 				// the same shaded sphere over a gradient in each half

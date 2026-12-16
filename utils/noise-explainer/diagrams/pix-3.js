@@ -88,7 +88,7 @@ export default function ( d ) {
 	tl.show( '#hashblock', d.cue( 'so a small blur' ) );
 	tl.show( '#hashline', d.cue( 'so a small blur' ) + 0.2 );
 	tl.show( '.hashline-v', d.cue( 'so a small blur' ) + 0.4, { stagger: 0.08, scale: 0.3 } );
-	tl.show( '#hashline-mean', d.cue( 'removes it' ) );
+	tl.show( '#hashline-mean', d.cue( 'removes far more' ) );
 
 	const one = d.cue( 'But it is one dimension' );
 

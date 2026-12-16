@@ -98,7 +98,7 @@ export default function ( d ) {
 
 	d.add( group( 'half-r2', [
 		text( PX + 40, PY + PH - 110, '2× the frames', { size: 40, weight: 900, fill: C.sun } ),
-		text( PX + 40, PY + PH - 60, '→ ½ the error', { size: 40, weight: 900, fill: C.sun } ),
+		text( PX + 40, PY + PH - 60, '→ ≈ ½ the error', { size: 40, weight: 900, fill: C.sun } ),
 	] ) );
 
 	const random_ = d.cue( 'With random numbers' ), low = d.cue( 'A low discrepancy sequence' );

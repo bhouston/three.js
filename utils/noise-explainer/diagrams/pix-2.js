@@ -69,7 +69,7 @@ export default function ( d ) {
 			text( GL, GY + G + 44, 'sine one-liner', { size: 30, fill: C.dim } ),
 		] ),
 		text( X, 340, 'The sine one-liner', { id: 'sinehead', size: 40, weight: 700 } ),
-		text( X, 420, 'shows patterns', { id: 'patterns', size: 40, weight: 700, fill: C.warn } ),
+		text( X, 420, 'breaks down', { id: 'patterns', size: 40, weight: 700, fill: C.warn } ),
 		text( X, 464, 'far from the origin', { id: 'far', size: 28, fill: C.dim } ),
 		text( X, 550, 'differs between GPUs', { id: 'gpus', size: 40, weight: 700, fill: C.warn } ),
 
@@ -110,7 +110,7 @@ export default function ( d ) {
 	tl.hide( '#flow, #lat, #white', d.cue( 'Not every hash' ) );
 	tl.show( '#sinehead', sine, { y: 12 } );
 	tl.show( '#sine', sine + 0.3, { duration: 0.8 } );
-	tl.show( '#patterns, #far', d.cue( 'shows patterns' ) );
+	tl.show( '#patterns, #far', d.cue( 'breaks down' ) );
 	tl.show( '#gpus', d.cue( 'differs between GPUs' ) );
 
 	const pick = d.cue( 'Jarzynski and Olano' );

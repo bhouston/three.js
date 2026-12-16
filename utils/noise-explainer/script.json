@@ -51,20 +51,20 @@
 		},
 		{
 			"id": "dim-2",
-			"text": "The rule is one independent source per dimension. An effect that needs four numbers needs four that have nothing to do with each other. It is an easy rule to break without noticing, because each number on its own still looks perfectly random."
+			"text": "The rule is one independent source per dimension. An effect that needs four numbers needs four that have nothing to do with each other. It is an easy rule to break without noticing, because each number on its own still covers the whole range."
 		},
 		{
 			"id": "pix-1",
 			"section": "Across pixels",
-			"text": "Next, pixels. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so neighboring pixels trace nearly the same ray. That is banding: streaks along the lattice. A small tile that repeats does the same, and adds seams."
+			"text": "Next, pixels. The simplest formula is a lattice: multiply x by one constant and y by another, add them, and keep the fraction. It is cheap, and it is a plane wave. Along one direction on screen the value barely changes, so every pixel along that line traces nearly the same ray. That is banding: streaks along the lattice. A small tile that repeats does the same, and adds seams."
 		},
 		{
 			"id": "pix-2",
-			"text": "A hash function fixes this. It takes integers, here the pixel coordinates, and scrambles their bits until the output has no visible relation to the input. Neighboring pixels get unrelated values: white noise. Not every hash is good. The famous one-liner built on a sine shows patterns, and differs between GPUs. Jarzynski and Olano tested the common ones, and their pick is PCG. Its four dimensional version takes four integers in and gives four out: one hash for four dimensions."
+			"text": "A hash function fixes this. It takes integers, here the pixel coordinates, and scrambles their bits until the output has no visible relation to the input. Neighboring pixels get unrelated values: white noise. Not every hash is good. The famous one-liner built on a sine leans on floating point rounding: it differs between GPUs, and it breaks down when its input grows large. Jarzynski and Olano tested the common ones, and their pick is PCG. Its four dimensional version takes four integers in and gives four out: one hash for four dimensions."
 		},
 		{
 			"id": "pix-3",
-			"text": "Not every lattice is a mistake. Interleaved gradient noise, by Jorge Jimenez, is a lattice with carefully chosen constants. In any three by three block of pixels its nine values are spread evenly, so a small blur or temporal anti-aliasing removes it almost completely. But it is one dimension. Use it for a second number and you are back on the lines. A hash has no structure at all: it gives as many dimensions as you ask for, but its neighbors do not help each other."
+			"text": "Not every lattice is a mistake. Interleaved gradient noise, by Jorge Jimenez, is a lattice with carefully chosen constants. In any three by three block of pixels its nine values are spread evenly, so a small blur or temporal anti-aliasing removes far more of it than of white noise. But it is one dimension. Use it for a second number and you are back on the lines. A hash has no structure at all: it gives as many dimensions as you ask for, but its neighbors do not help each other."
 		},
 		{
 			"id": "pix-4",
@@ -77,7 +77,7 @@
 		},
 		{
 			"id": "time-2",
-			"text": "After those twelve frames, a pixel has seen everything it will ever see. The error falls for twelve frames, and then it goes flat. However long the history, a fixed pattern stays in the picture."
+			"text": "After those twelve frames, a pixel has seen everything it will ever see. The error falls for twelve frames, and then it goes flat. However long the history, a fixed pattern stays in the picture. A sequence that never repeats keeps improving."
 		},
 		{
 			"id": "time-3",
@@ -102,7 +102,7 @@
 		},
 		{
 			"id": "fixed-1",
-			"text": "One practical detail. Multiplying the frame number by the step in floating point loses precision as the frame number grows. Within minutes the samples turn coarse, and neighboring values start to collide. So store the step as a thirty two bit integer. One integer multiply gives the sample, the overflow is the trip around the circle, and it is exactly as precise at frame one million as at frame one."
+			"text": "One practical detail. Multiplying the frame number by the step in floating point loses precision as the frame number grows. The whole turns use up the digits, and after a few hours only a handful of distinct values are left. So store the step as a thirty two bit integer. One integer multiply gives the sample, the overflow is the trip around the circle, and it is exactly as precise at frame one million as at frame one."
 		},
 		{
 			"id": "recipe-1",

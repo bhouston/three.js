@@ -301,12 +301,12 @@ class SSSNode extends Node {
 			const frameId = frame.frameId;
 
 			this._temporalOffset.value = _spatialOffsets[ frameId % 4 ];
-			this._frameId = frame.frameId;
+			this._frameId.value = ( frameId % 64 ) / 64; // small, keeps rand() precise
 
 		} else {
 
 			this._temporalOffset.value = 0;
-			this._frameId = 0;
+			this._frameId.value = 0;
 
 		}
 

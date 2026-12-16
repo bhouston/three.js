@@ -1,5 +1,5 @@
 import { DataTexture, RenderTarget, RepeatWrapping, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, RedFormat } from 'three/webgpu';
-import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, interleavedGradientNoise, screenCoordinate, fract, rand, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
+import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, rand, fract, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
 import { R2_STEPS, rSample } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -488,9 +488,7 @@ class GTAONode extends Node {
 			const ao = float( 0 ).toVar();
 
 			// Per-pixel offset of the ray-march steps in [0, 1), so all steps stay inside the radius.
-			// The per-frame hash decorrelates the pattern over time, which helps TAA convergence.
-			const noiseJitterIdx = this._temporalDirection.mul( 0.02 );
-			const stepJitter = fract( interleavedGradientNoise( screenCoordinate.add( this._temporalOffset ) ).add( rand( uvNode.add( noiseJitterIdx ) ) ) );
+			const stepJitter = fract( rand( uvNode ).add( this._temporalOffset ) );
 
 			// Each iteration analyzes one vertical "slice" of the 3D space around the fragment.
 
@@ -522,6 +520,9 @@ class GTAONode extends Node {
 				const cosHorizon = dot( viewDir, tangentToNormalInSlice ).toConst();
 				const cosHorizons = vec2( cosHorizon, cosHorizon.negate() ).toVar();
 
+				// One pixel as a fraction of the radius: the nearest sample never lands on the center pixel.
+				const pixelDist = clipDirRadius.xy.div( clipPosition.w ).mul( this._resolution ).mul( 0.5 ).length().reciprocal().toConst();
+
 				// For each slice, the inner loop performs ray marching to find the horizons.
 
 				Loop( { end: int( STEPS ), type: 'int', name: 'j', condition: '<' }, ( { j } ) => {
@@ -529,7 +530,7 @@ class GTAONode extends Node {
 					// Quadratic step distribution ( sampleDist = t² ) concentrates samples in the
 					// near-field. (Blender's Eevee adaptation)
 					const t = float( j ).add( stepJitter ).mul( invSteps ).toConst();
-					const sampleDist = t.mul( t );
+					const sampleDist = t.mul( t ).add( pixelDist );
 					const clipOffset = clipDirRadius.mul( sampleDist ).toConst();
 
 					// The loop marches in two opposite directions (x and y) along the slice's line to find the horizon on both sides.

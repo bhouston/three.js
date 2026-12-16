@@ -1,5 +1,5 @@
 import { RedFormat, RenderTarget, Vector2, RendererUtils, QuadMesh, Node, NodeMaterial, NodeUpdateType, UnsignedByteType } from 'three/webgpu';
-import { reference, getViewPosition, interleavedGradientNoise, screenCoordinate, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { reference, getViewPosition, Fn, passTexture, uv, uniform, depthToViewZ, vec3, lightPosition, lightTargetPosition, fract, rand, mix, context, float, int, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
 import { R1_STEPS, rSample } from '../utils/RNoise.js';
 import { traceLinear } from '../utils/traceLinear.js';
 
@@ -348,9 +348,8 @@ class SSSNode extends Node {
 			const end = getScreenPositionAndDepth( rayEndPosition, this._cameraProjectionMatrix ).toConst();
 			const rayZ = ( s ) => getViewPosition( mix( origin.xy, end.xy, s ), mix( origin.z, end.z, s ), this._cameraProjectionMatrixInverse ).z;
 
-			// compute noise based ray offset
-			const noise = interleavedGradientNoise( screenCoordinate );
-			const offset = fract( noise.add( this._temporalOffset ) ).add( rand( uvNode.add( this._temporalOffset ) ) ).toConst( 'offset' );
+			// stratified ray offset, half a step in on average
+			const offset = fract( rand( uvNode ).add( this._temporalOffset ) ).add( 0.5 ).toConst( 'offset' );
 
 			// step by pixels of the ray
 

@@ -37,7 +37,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { vec2, vec3, Fn, texture3D, screenUV, uniform, screenCoordinate, pass, depthPass, mrt, output, velocity, fract, interleavedGradientNoise } from 'three/tsl';
+			import { vec3, Fn, texture3D, screenUV, uniform, screenCoordinate, pass, depthPass, mrt, output, velocity, frameId, temporalInterleavedGradientNoise } from 'three/tsl';
 
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
@@ -143,8 +143,7 @@
 				temporalRotation = uniform( 0 );
 				shaderTime = uniform( 0 );
 
-				const temporalJitter2D = vec2( temporalOffset, temporalRotation );
-				volumetricMaterial.offsetNode = fract( interleavedGradientNoise( screenCoordinate.add( temporalJitter2D.mul( 100 ) ) ).add( temporalOffset ) );
+				volumetricMaterial.offsetNode = temporalInterleavedGradientNoise( screenCoordinate, frameId );
 				volumetricMaterial.scatteringNode = Fn( ( { positionRay } ) => {
 
 					const timeScaled = vec3( shaderTime, 0, shaderTime.mul( .3 ) );

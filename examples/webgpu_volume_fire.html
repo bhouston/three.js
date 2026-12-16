@@ -44,7 +44,7 @@
 				smoothstep, mix, min, max, floor,
 				mx_noise_float, storage, storageTexture, If, cameraPosition, hue,
 				Loop, positionWorld, positionLocal,
-				interleavedGradientNoise, frameId, fract,
+				temporalInterleavedGradientNoise, frameId,
 				saturation, cos, sin, atan
 			} from 'three/tsl';
 
@@ -532,7 +532,7 @@
 				volumetricMaterial.depthWrite = false;
 
 				// Dithering to reduce banding
-				volumetricMaterial.offsetNode = fract( interleavedGradientNoise( screenCoordinate ).add( float( frameId ).mul( 0.618033988749895 ) ) );
+				volumetricMaterial.offsetNode = temporalInterleavedGradientNoise( screenCoordinate, frameId );
 
 				// blackbody-style fire ramp: start color -> mid color -> end color
 				const fireRamp = Fn( ( [ t ] ) => {

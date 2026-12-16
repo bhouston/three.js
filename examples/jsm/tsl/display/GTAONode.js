@@ -1,5 +1,5 @@
 import { DataTexture, RenderTarget, RepeatWrapping, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, RedFormat } from 'three/webgpu';
-import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, rand, fract, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
+import { reference, getNormalFromDepth, getViewPosition, getScreenPositionFromClip, nodeObject, Fn, float, NodeUpdateType, uv, uniform, Loop, vec2, vec3, vec4, int, dot, max, min, pow, abs, If, textureSize, sin, cos, PI, texture, passTexture, mat3, normalize, cross, mix, acos, clamp, fract, rand, context, isBackgroundDepth, projectionDepth } from 'three/tsl';
 import { R2_STEPS, rSample } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -487,7 +487,7 @@ class GTAONode extends Node {
 
 			const ao = float( 0 ).toVar();
 
-			// Per-pixel offset of the ray-march steps in [0, 1), so all steps stay inside the radius.
+			// Per-pixel offset of the ray-march steps in [0, 1).
 			const stepJitter = fract( rand( uvNode ).add( this._temporalOffset ) );
 
 			// Each iteration analyzes one vertical "slice" of the 3D space around the fragment.

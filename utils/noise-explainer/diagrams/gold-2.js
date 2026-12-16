@@ -21,7 +21,7 @@ function split( n ) {
 
 export default function ( d ) {
 
-	const { tl } = d, step = d.cue( 'Step by one over' ), many = d.cue( 'However many' ), three = d.cue( 'at most three sizes' );
+	const { tl } = d, step = d.cue( 'Step by one over' ), many = d.cue( 'however many' ), three = d.cue( 'at most three sizes' );
 	const flower = d.cue( 'Sunflowers' ), names = d.cue( 'In the literature' );
 
 	// the gaps of all the points, colored by size

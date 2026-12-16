@@ -59,7 +59,7 @@ export default function ( d ) {
 	tl.show( '#float-early, #word', d.cue( 'Multiplying the frame number' ) );
 	tl.show( '#float-late, #legend', d.cue( 'as the frame number grows' ) );
 	tl.show( '#left', d.cue( 'use up the digits' ), { y: 16 } );
-	tl.pulse( '#left', d.cue( 'only a handful' ) );
+	tl.pulse( '#left', d.cue( 'only a few dozen' ) );
 
 	// a 32 bit integer: the circle is the whole range of it
 	const CX = 215, CY = 770, R = 88;

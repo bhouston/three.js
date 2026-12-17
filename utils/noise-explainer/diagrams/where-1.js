@@ -9,6 +9,8 @@ const [ , PIXELS, FRAMES ] = AXES.map( ( axis ) => axis.color );
 
 export default function ( d ) {
 
+	if ( d.id === 'need-1' ) return effects( d );
+
 	const { tl } = d;
 
 	// a tile of blue noise, repeated, with its seams
@@ -48,12 +50,17 @@ export default function ( d ) {
 	tl.to( '#texture', { opacity: 0.35, duration: 0.4 }, d.cue( 'nothing to load' ) );
 	tl.show( '.value', d.cue( 'as many values' ), { stagger: 0.15, duration: 0.3 } );
 
+}
+
+// How many numbers one sample of each effect takes: the segment need-1.
+function effects( d ) {
+
+	const { tl } = d;
+
 	// the three effects and the numbers each of them asks for
 	const users = d.cue( 'Ground truth' ), Y = 205, W = 552, H = 660, card = ( i ) => 96 + i * 588;
 
-	tl.hide( '#texture, #formula', users - 0.35 );
-
-	const need = ( id, x, y, numbers, label, color ) => group( id, [
+	const count = ( id, x, y, numbers, label, color ) => group( id, [
 		numbers.map( ( n, k ) => chip( x + k * 66, y, 56, 56, String( n ), color, { size: 30 } ) ),
 		text( x + numbers.length * 66 + 10, y + 39, label, { size: 30, weight: 700 } ),
 	] );
@@ -73,8 +80,8 @@ export default function ( d ) {
 			group( `slice${ e }`, line( cx - R * cos, cy - R * sin, cx + R * cos, cy + R * sin, { stroke: C.sun, sw: 6 } ) ),
 			group( `steps${ e }`, dots ),
 			rect( cx - 15, cy - 15, 30, 30, { fill: C.sun, stroke: C.ground, sw: 3, rx: 4 } ),
-			need( `a${ e }`, x + 40, Y + 480, [ 1 ], 'slice direction', C.sun ),
-			need( `b${ e }`, x + 40, Y + 560, [ 2 ], 'offset along it', C.ink ),
+			count( `a${ e }`, x + 40, Y + 480, [ 1 ], 'slice direction', C.sun ),
+			count( `b${ e }`, x + 40, Y + 560, [ 2 ], 'offset along it', C.ink ),
 		] );
 
 	};
@@ -92,8 +99,8 @@ export default function ( d ) {
 			placed( null, card( 2 ) + 16, Y + 96, S, [ lobe(), surface() ] ),
 			placed( 'slice2', card( 2 ) + 16, Y + 96, S, arrow( P[ 0 ], P[ 1 ], end[ 0 ], end[ 1 ], { stroke: C.sun, sw: 5, head: 16 } ) ),
 			placed( 'steps2', card( 2 ) + 16, Y + 96, S, Array.from( { length: MARCH }, ( _, k ) => circle( ...on( ( k + u3 ) / ( MARCH + 0.5 ) ), 8, { fill: C.ink, stroke: C.ground, sw: 2.5 } ) ) ),
-			need( 'a2', card( 2 ) + 40, Y + 480, [ 1, 2 ], 'direction in the lobe', C.sun ),
-			need( 'b2', card( 2 ) + 40, Y + 560, [ 3 ], 'ray march offset', C.ink ),
+			count( 'a2', card( 2 ) + 40, Y + 480, [ 1, 2 ], 'direction in the lobe', C.sun ),
+			count( 'b2', card( 2 ) + 40, Y + 560, [ 3 ], 'ray march offset', C.ink ),
 		] ),
 	);
 

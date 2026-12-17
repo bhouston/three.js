@@ -3,13 +3,14 @@
 
 import { results } from '../shared/draw.js';
 
-// Stochastic reflections, raw: one frame, and sixteen frames averaged.
-export const reflections = [
-	{ title: 'One frame', before: 'ssr-raw-before', after: 'ssr-raw-after' },
-	{ title: '16 frames averaged', before: 'ssr-mean-before', after: 'ssr-mean-after' },
+// Ray traced global illumination, raw: one frame, and the running mean from the first frame.
+export const traced = [
+	{ title: 'One frame', before: 'rtgi-raw-before', after: 'rtgi-raw-after' },
+	{ title: 'Frames averaged', before: 'rtgi-mean-before', after: 'rtgi-mean-after' },
 ];
 
-export const LATTICE = [ 'One lattice for everything', 'A hash per dimension' ];
+export const HOOK = [ 'Poor random numbers', 'Good random numbers' ];
+export const SCROLLED = [ 'One scrolled noise for everything', 'A shifted R3 point per ray' ];
 
 // The running mean of raw ambient occlusion and of raw global illumination, from the first frame.
 export const occlusion = [
@@ -17,11 +18,11 @@ export const occlusion = [
 	{ title: 'Global illumination', before: 'ssgi-before', after: 'ssgi-after' },
 ];
 
-export const TABLES = [ 'Tables: repeat every 12 frames', 'R2 sequence: never repeats' ];
+export const TABLES = [ 'Tables: repeat every 12 frames', 'A sequence that never repeats' ];
 
 /**
  * @param {Object} d - The diagram.
- * @param {Array<Object>} halves - `reflections` or `occlusion`.
+ * @param {Array<Object>} halves - `traced` or `occlusion`.
  * @param {Array<string>} labels - What is left and right of the lines.
  * @param {Array<Object>} [stats] - { value, label, fill, cue }: `cue` is the phrase of the voiceover at which it appears.
  * @param {Object} [options] - Of d.split().

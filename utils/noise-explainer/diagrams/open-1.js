@@ -1,3 +1,4 @@
-import { LATTICE, compare, reflections } from './_wipe.js';
+import { RESTART } from '../shots.js';
+import { HOOK, compare, traced } from './_wipe.js';
 
-export default ( d ) => compare( d, reflections, LATTICE, [], { rest: 2.4 } );
+export default ( d ) => compare( d, traced, HOOK, [], { rest: RESTART / 2 - 1.5, sweep: 1.5 } );

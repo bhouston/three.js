@@ -1,11 +1,11 @@
-// The first frame, which players show as the thumbnail: the title over the wipe of the reflections, held at the middle.
+// The first frame, which players show as the thumbnail: the title over the wipe of the global illumination, held at the middle.
 
 import { C, rect, text } from '../shared/draw.js';
-import { LATTICE, reflections } from './_wipe.js';
+import { HOOK, traced } from './_wipe.js';
 
 export default function ( d ) {
 
-	d.split( reflections, { labels: LATTICE, fixed: 0.5, in: 4 } );
+	d.split( traced, { labels: HOOK, fixed: 0.5, in: 6 } );
 
 	d.add(
 		rect( 0, 392, 1920, 296, { fill: C.ground, 'fill-opacity': 0.9 } ),

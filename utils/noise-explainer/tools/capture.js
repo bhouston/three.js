@@ -50,7 +50,12 @@ export function cacheKey( shot, mode ) {
 
 	const hash = crypto.createHash( 'sha256' ).update( JSON.stringify( shot ) + mode ).update( fs.readFileSync( path.join( root, 'page/scene.html' ) ) );
 
-	for ( const file of [ 'examples/jsm/tsl/utils/RNoise.js', 'examples/jsm/tsl/display/SSRNode.js', 'examples/jsm/tsl/display/GTAONode.js', 'examples/jsm/tsl/display/SSGINode.js' ] ) hash.update( fs.readFileSync( path.join( builds, shot.query.build, file ) ) );
+	for ( const name of [ 'utils/RNoise.js', 'display/SSRNode.js', 'display/GTAONode.js', 'display/SSGINode.js', 'display/RTSSGINode.js' ] ) {
+
+		const file = path.join( builds, shot.query.build, 'examples/jsm/tsl', name );
+		if ( fs.existsSync( file ) ) hash.update( fs.readFileSync( file ) );
+
+	}
 
 	return hash.digest( 'hex' );
 

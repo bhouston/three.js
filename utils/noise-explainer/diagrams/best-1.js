@@ -2,9 +2,9 @@ import { C, group, line, text } from '../shared/draw.js';
 
 const rows = [
 	[ 'Count the dimensions', 'Joint coverage', 'R1 rotation    ·    R2 slice    ·    R3 ray + march offset' ],
-	[ 'Match the neighborhood', 'Local coverage', 'Per-pixel shifts or stratified blocks' ],
+	[ 'Match the neighborhood', 'Local coverage', 'Hashed shift, stratified blocks or blue noise' ],
 	[ 'Keep the shift', 'Fixed shift', 'index = frame × rays per pixel + ray' ],
-	[ 'Test every pass', 'Raw and filtered', 'Spectrum, outliers, reference error and motion' ],
+	[ 'Test every pass', 'Raw and filtered', 'Pairs, error, convergence and spectrum' ],
 ];
 
 export default function ( d ) {

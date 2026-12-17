@@ -12,10 +12,6 @@ export const RESTART = 8.5, RATE = 10;
 
 const frames = CLIP * 30, period = RESTART * 30;
 
-// Stochastic reflections at 1920 by 1080, around the reflection of the red sphere in the floor, where the streaks are strongest.
-// `raw` is one frame, a new one every frame of the clip. `mean` is 16 new frames averaged.
-const reflection = ( build, view ) => ( { frames, query: { build, scene: 'ssr', view, frame: 1080, res: 270 }, tracks: { crop: [ 680, 540 ] } } );
-
 // The number of frames in the running mean: one more every 30 / RATE frames of the clip, and from one again every `period`.
 const count = Array.from( { length: Math.ceil( frames / period ) }, ( _, i ) => [
 	{ frame: i * period, value: 1 },
@@ -30,9 +26,12 @@ const KNOT = { camera: { position: [ 0.6, 1.3, 2.3 ], target: [ 0, 0.6, 0 ], fov
 
 const pair = ( name, shot ) => ( { [ `${ name }-before` ]: shot( 'before' ), [ `${ name }-after` ]: shot( 'after' ) } );
 
+// Ray traced global illumination at 960 by 540, one ray per pixel: one frame of the raw rays, and their running mean.
+const traced = ( build, view, tracks ) => ( { frames, query: { build, scene: 'rtssgi', view, frame: 540, res: 270 }, tracks: { ...BOX, ...tracks } } );
+
 export const shots = {
-	...pair( 'ssr-raw', ( side ) => reflection( `ssr-${ side }`, 'raw' ) ),
-	...pair( 'ssr-mean', ( side ) => reflection( `ssr-${ side }`, 'mean' ) ),
+	...pair( 'rtgi-raw', ( side ) => traced( `rtssgi-${ side }`, 'raw' ) ),
+	...pair( 'rtgi-mean', ( side ) => traced( `rtssgi-${ side }`, 'running', { count } ) ),
 	...pair( 'gtao', ( side ) => occlusion( `ao-${ side }`, 'gtao', KNOT ) ),
 	...pair( 'ssgi', ( side ) => occlusion( `ao-${ side }`, 'ssgi', BOX ) ),
 };

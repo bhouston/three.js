@@ -3,8 +3,8 @@
 # Makes one detached worktree per build below NOISE_EXPLAINER_BUILDS (~/Coding/.worktrees/noise-explainer-builds),
 # from the remote REMOTE (bhouston, github.com/bhouston/three.js) of the repository.
 #
-#   ssr-before  the merge-base of ssr-after and dev: one lattice value per pixel feeds all four noise dimensions, in a 32 × 32 tile
-#   ssr-after   06f8d086c330 (branch ssr-noise-axes): a pcg4d hash per pixel and dimension
+#   rtssgi-before  231c45210702, the parent of rtssgi-after: one scrolled interleaved gradient noise feeds all three dimensions of a ray
+#   rtssgi-after   4f710bafb694 (branch rtssgi-shifted-r3): one R3 point per ray, shifted by three hashed offsets of the pixel
 #   ao-before   the merge-base of ao-after and dev: slice rotation and step offset from tables of 6 and 4, indexed by the frame
 #   ao-after    6ebdd17dc172 (branch gtao-noise-axes): both advance with the R2 sequence, in GTAO and SSGI
 #
@@ -16,13 +16,13 @@ REPO=${1:-$PWD}
 BUILDS=${NOISE_EXPLAINER_BUILDS:-$HOME/Coding/.worktrees/noise-explainer-builds}
 GIT=${GIT:-git-dedup}
 REMOTE=${REMOTE:-bhouston}
-SSR=06f8d086c330
+RTSSGI=4f710bafb694
 AO=6ebdd17dc172
 FAST=98781c8152e5edef408d9e42c4f2aa7667eab7b7
 
 cd "$REPO"
 
-$GIT fetch -q "$REMOTE" dev:refs/noise-explainer/dev ssr-noise-axes:refs/noise-explainer/ssr gtao-noise-axes:refs/noise-explainer/ao fast-blue-noise:refs/noise-explainer/fast
+$GIT fetch -q "$REMOTE" dev:refs/noise-explainer/dev rtssgi-shifted-r3:refs/noise-explainer/rtssgi gtao-noise-axes:refs/noise-explainer/ao fast-blue-noise:refs/noise-explainer/fast
 
 # Keep the two FAST volumes and their license alongside the other inputs.
 MASKS=${NOISE_EXPLAINER_OUT:-$HOME/Coding/OpenSource/three.js-explainers/noise}/fast
@@ -50,12 +50,11 @@ before() {
 
 }
 
-SSR_BEFORE=$(before $SSR)
 AO_BEFORE=$(before $AO)
 
-build ssr-before "$SSR_BEFORE"
-build ssr-after $SSR
+build rtssgi-before "$RTSSGI^"
+build rtssgi-after $RTSSGI
 build ao-before "$AO_BEFORE"
 build ao-after $AO
 
-for name in ssr-before ssr-after ao-before ao-after; do echo "$name $($GIT -C "$BUILDS/$name" log -1 --format='%h %s')"; done
+for name in rtssgi-before rtssgi-after ao-before ao-after; do echo "$name $($GIT -C "$BUILDS/$name" log -1 --format='%h %s')"; done

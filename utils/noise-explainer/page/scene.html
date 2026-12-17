@@ -31,6 +31,7 @@
 			// ?scene=ssr    stochastic reflections as examples/webgpu_postprocessing_ssr_animation.html wires them, output "SSR".
 			// ?scene=gtao   ambient occlusion as examples/webgpu_postprocessing_ao.html, GTAO with temporal filtering, "aoOnly".
 			// ?scene=ssgi   global illumination as examples/webgpu_postprocessing_ssgi.html, output "GI".
+			// ?scene=rtssgi the same scene with the method "Ray traced", output "Raw GI". Its builds alone have RTSSGINode.js.
 			// ?view=raw     every shown frame is one frame of the effect.
 			// ?view=mean    every shown frame is the mean of ?frames=16 new frames of the effect.
 			// ?view=running the mean of the first `count` frames since it last restarted: `count` is a track of the shot, and
@@ -359,15 +360,44 @@
 				const beautyPass = pass( scene, camera );
 				const beautyPassColor = beautyPass.getTextureNode( 'output' );
 
-				const giPass = ssgi( rtt( reprojectedBeauty( beautyPass, prePass ) ), prePass.getTextureNode( 'depth' ), sceneNormal, camera );
-				giPass.stepCount.value = 8;
-				giPass.giIntensity.value = 8;
+				if ( sceneName === 'rtssgi' ) {
 
-				const aoNode = giPass.getAONode(), gi = giPass.getGINode();
+					// Ray traced: RTSSGI -> Temporal Reprojection -> Denoise -> Beauty, as the example wires it. What is shown is the raw rays.
 
-				beautyPass.contextNode = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb.mul( Math.PI ), aoNode.sample( screenUV ).r.oneMinus() ) );
+					const { rtssgi } = await import( 'three/addons/tsl/display/RTSSGINode.js' );
 
-				source = vec4( gi, 1 ).bypass( keep( beautyPassColor ) );
+					const passDepth = prePass.getTextureNode( 'depth' ), passVelocity = prePass.getTextureNode( 'velocity' );
+
+					const rtPass = rtssgi( rtt( reprojectedBeauty( beautyPass, prePass ) ), passDepth, sceneNormal, camera );
+					rtPass.radius.value = 20;
+
+					const reprojected = temporalReproject( rtPass, passDepth, passNormal, passVelocity, camera );
+					const denoised = recurrentDenoise( reprojected, camera, { depth: passDepth, normal: sceneNormal, raw: rtPass } );
+					reprojected.setHistoryTexture( denoised );
+
+					reprojected.clampIntensity.value = 0;
+					reprojected.stretchIntensity.value = 0;
+					denoised.flickerSuppression.value = 0;
+					denoised.lumaPhi.value = 0;
+					denoised.radius.value = 2.4;
+
+					beautyPass.contextNode = builtinIndirectDiffuseContext( denoised.getTextureNode().sample( screenUV ) );
+
+					source = vec4( rtPass.getTextureNode().rgb, 1 ).bypass( keep( beautyPassColor ) );
+
+				} else {
+
+					const giPass = ssgi( rtt( reprojectedBeauty( beautyPass, prePass ) ), prePass.getTextureNode( 'depth' ), sceneNormal, camera );
+					giPass.stepCount.value = 8;
+					giPass.giIntensity.value = 8;
+
+					const aoNode = giPass.getAONode(), gi = giPass.getGINode();
+
+					beautyPass.contextNode = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb.mul( Math.PI ), aoNode.sample( screenUV ).r.oneMinus() ) );
+
+					source = vec4( gi, 1 ).bypass( keep( beautyPassColor ) );
+
+				}
 
 				// the box of the example
 

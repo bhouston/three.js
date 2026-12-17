@@ -72,12 +72,12 @@ export default function ( d ) {
 	} ) ) );
 
 	d.add( group( 'words', [
-		text( X[ 0 ], 690, [[ 'hash', C.bounce ], ': where it starts' ], { id: 'starts', size: 44, weight: 700 } ),
+		text( X[ 0 ], 690, [[ 'offset', C.bounce ], ': where it starts' ], { id: 'starts', size: 44, weight: 700 } ),
 		text( X[ 0 ], 760, [[ 'sequence', C.sun ], ': how it moves' ], { id: 'moves', size: 44, weight: 700 } ),
 		text( X[ 0 ], 862, 'Cranley–Patterson rotation', { id: 'rotation', size: 60, weight: 900 } ),
 	] ) );
 
-	const starts = d.cue( 'The hash answers' ), moves = d.cue( 'The sequence answers' ), shifting = d.cue( 'Shifting a shared sequence' );
+	const starts = d.cue( 'The offset answers' ), moves = d.cue( 'The sequence answers' ), shifting = d.cue( 'Shifting a shared sequence' );
 
 	tl.show( '#pixels .start', starts + 0.3, { stagger: 0.02, duration: 0.2, scale: 2 } );
 	tl.show( '#starts', starts, { y: 16 } );
@@ -97,8 +97,8 @@ export default function ( d ) {
 	d.add( group( 'effects', [
 		text( 96, TOP - 24, 'ambient occlusion', { id: 'head-ao', size: 34, weight: 700 } ),
 		text( 760, TOP - 24, 'reflections', { id: 'head-reflections', size: 34, weight: 700 } ),
-		text( 1410, 500, 'one seed', { id: 'seed', size: 68, weight: 900, fill: C.sun } ),
-		text( 1410, 580, 'per effect', { id: 'per', size: 68, weight: 900 } ),
+		text( 1410, 500, 'its own offsets', { id: 'seed', size: 52, weight: 900, fill: C.sun } ),
+		text( 1410, 566, 'for each effect', { id: 'per', size: 52, weight: 900 } ),
 	] ) );
 
 	tl.hide( '#squares, #words, #head-pixels, #pixels .mark', effect - 0.3 );

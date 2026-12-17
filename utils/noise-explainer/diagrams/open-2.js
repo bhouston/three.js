@@ -55,41 +55,42 @@ export default function ( d ) {
 	tl.show( '.mean', d.cue( 'and average' ) );
 	tl.show( '#numbers', d.cue( 'only as good' ), { y: 16 } );
 
-	// the plan: where good numbers come from, and how a setup fails
+	// the plan: what good means, the ideal, and its cheap versions
 	const plan = d.cue( 'This video' );
 
 	tl.hide( '.effect, #numbers', plan - 0.3 );
 
-	d.add( text( 96, 240, [ 'Random numbers ', [ 'from a formula', C.sun ] ], { id: 'head', size: 52, weight: 900 } ) );
-	tl.show( '#head', d.cue( 'making good ones' ), { y: 16 } );
+	d.add( text( 96, 240, [ 'Choosing ', [ 'random numbers', C.sun ] ], { id: 'head', size: 52, weight: 900 } ) );
+	tl.show( '#head', d.cue( 'choosing them well' ), { y: 16 } );
 
 	const CY = 300, CH = 520, card = ( i ) => 96 + i * 588;
 	const title = ( i, label ) => text( card( i ) + W / 2, CY + CH - 50, label, { size: 42, weight: 900, anchor: 'middle' } );
 
-	// white noise from the hash
-	const N = 22, CELL = 14, golden = rSteps( 1 )[ 0 ], SEEDS = 144, cx = card( 1 ) + W / 2, cy = CY + 204;
+	const N = 22, CELL = 14, SIDE = N * CELL, R2 = rSteps( 2 );
 
 	d.add(
-		group( 'hashes', [
-			panel( card( 0 ), CY, W, CH, { accent: C.sun } ),
-			image( card( 0 ) + ( W - N * CELL ) / 2, CY + 50, CELL, N, N, ( i, j ) => gray( hash( i, j )[ 0 ] ) ),
-			title( 0, 'Hash functions' ),
+		group( 'good', [
+			panel( card( 0 ), CY, W, CH, { accent: C.warn } ),
+			AXES.map( ( { key }, k ) => icon( key, card( 0 ) + 46 + k * 166, CY + 152, 128 ) ),
+			title( 0, 'What good means' ),
 		] ),
-		// seeds a golden angle apart, as a sunflower places them
-		group( 'golden', [
+		// a low-discrepancy point set
+		group( 'ideal', [
 			panel( card( 1 ), CY, W, CH, { accent: C.sun } ),
-			Array.from( { length: SEEDS }, ( _, k ) => { const a = 2 * Math.PI * kronecker( k, golden ), r = 152 * Math.sqrt( ( k + 0.5 ) / SEEDS ); return circle( cx + r * Math.cos( a ), cy + r * Math.sin( a ), 6, { fill: C.sun } ); } ),
-			title( 1, 'The golden ratio' ),
+			rect( card( 1 ) + ( W - SIDE ) / 2, CY + 50, SIDE, SIDE, { fill: C.ground, stroke: C.faint, sw: 2 } ),
+			Array.from( { length: 96 }, ( _, k ) => circle( card( 1 ) + ( W - SIDE ) / 2 + kronecker( k + 1, R2[ 0 ] ) * SIDE, CY + 50 + kronecker( k + 1, R2[ 1 ] ) * SIDE, 6, { fill: C.sun } ) ),
+			title( 1, 'The ideal, in theory' ),
 		] ),
-		group( 'mistakes', [
-			panel( card( 2 ), CY, W, CH, { accent: C.warn } ),
-			AXES.map( ( { key }, k ) => icon( key, card( 2 ) + 46 + k * 166, CY + 152, 128 ) ),
-			title( 2, 'Three mistakes' ),
+		// white noise from a hash
+		group( 'web', [
+			panel( card( 2 ), CY, W, CH, { accent: C.bounce } ),
+			image( card( 2 ) + ( W - SIDE ) / 2, CY + 50, CELL, N, N, ( i, j ) => gray( hash( i, j )[ 0 ] ) ),
+			title( 2, 'Real time, on the web' ),
 		] ),
 	);
 
-	tl.show( '#hashes', d.cue( 'hash functions' ), { y: 24 } );
-	tl.show( '#golden', d.cue( 'the golden ratio' ), { y: 24 } );
-	tl.show( '#mistakes', d.cue( 'the three mistakes' ), { y: 24 } );
+	tl.show( '#good', d.cue( 'First,' ), { y: 24 } );
+	tl.show( '#ideal', d.cue( 'Second,' ), { y: 24 } );
+	tl.show( '#web', d.cue( 'Third,' ), { y: 24 } );
 
 }

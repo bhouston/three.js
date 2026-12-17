@@ -1,6 +1,8 @@
 # Explainer video: sampling noise in real-time rendering
 
-The sources of a video on the random numbers behind stochastic screen-space effects (ambient occlusion, global illumination, reflections): Monte Carlo integration, hash functions (pcg4d, Jarzynski and Olano 2020), interleaved gradient noise (Jimenez 2014), Kronecker sequences with the golden ratio and Roberts' R sequences, and the three ways a setup fails: across dimensions, across pixels and across frames.
+The sources of a video on the random numbers behind stochastic screen-space effects (ambient occlusion, global illumination, reflections): Monte Carlo integration, hash functions (pcg4d, Jarzynski and Olano 2020), interleaved gradient noise (Jimenez 2014), Kronecker sequences with the golden ratio and Roberts' R sequences.
+
+It has five parts: Monte Carlo integration over time, what makes samples good (bias, variance, convergence, structure, and the three ways a setup fails), ideal sampling in theory (stratification, low-discrepancy sequences, Cranley–Patterson rotation, blue noise), the real-time versions of those on the web, and one effect that uses all of them.
 
 The pipeline is that of `utils/taau-explainer` (bhouston/three.js#329): the narration is `script.json`, each of its segments has a module in `diagrams/` that draws SVG, places captured clips and times both against the words of the voiceover, and `tools/edit.js` generates a [HyperFrames](https://www.npmjs.com/package/hyperframes) project from them. Nothing is timed by hand.
 
@@ -26,8 +28,8 @@ The clips compare two noise setups of three.js, each before and after its fix. `
 
 | Build | three.js | Noise |
 | --- | --- | --- |
-| `ssr-before` | the merge-base of `ssr-after` and `dev` | Reflections: one lattice value per pixel feeds all four dimensions, in a 32 × 32 tile. |
-| `ssr-after` | `06f8d086c330`, branch `ssr-noise-axes` | Reflections: a pcg4d hash per pixel and dimension. |
+| `rtssgi-before` | `231c45210702`, the parent of `rtssgi-after` | Ray traced global illumination: one interleaved gradient noise, scrolled, feeds the radius, the azimuth and the march offset. |
+| `rtssgi-after` | `4f710bafb694`, branch `rtssgi-shifted-r3` | One R3 point per ray, shifted by three hashed offsets of the pixel. |
 | `ao-before` | the merge-base of `ao-after` and `dev` | Ambient occlusion and global illumination: slice rotation and step offset from tables of 6 and 4 indexed by the frame, a cycle of 12. |
 | `ao-after` | `6ebdd17dc172`, branch `gtao-noise-axes` | Both advance with the R2 sequence. |
 
@@ -43,7 +45,7 @@ The setup script extracts the [FAST atlases and license](https://github.com/bhou
 
 - `bias` estimates the area of a quadrant in 96 trials. Reusing one coordinate for both axes changes the expected hit rate from 25% to 50%.
 - `quad` shows the four angle and distance ranks from [the SSGI analysis](https://github.com/bhouston/three.js/pull/346#issuecomment-7793762834). The common shift preserves one sample per quarter on each axis. The scalar tests use the first axis.
-- `spectrum` shows the first cosine harmonic of a sample and its 128×128 power spectrum. It removes the spatial mean, applies a separable Hann window and averages power over 16 frames. All plots use the same log mapping relative to mean power. IGN scrolls here to test whether its peaks move. The separate `wall` scene quotes the measured Three.js residuals and outlier counts from the SSGI analysis.
+- `spec-1`, `blue-1` and `spectrum` share one module: the measure on white noise and a lattice, white against blue noise, and every sampler. It shows the first cosine harmonic of a sample and its 128×128 power spectrum. It removes the spatial mean, applies a separable Hann window and averages power over 16 frames. All plots use the same log mapping relative to mean power. IGN scrolls here to test whether its peaks move.
 - `sphere` and `curves` share a deterministic one-bit threshold experiment in `diagrams/_experiment.js`. Each pixel contributes once per frame. Both the running mean and analytic intensity receive the same separable [1, 2, 1] blur before computing RMSE over all 128×128 pixels. The residual display multiplies signed differences by eight around mid-gray. The graph samples powers of two through 1,024. The hash and fresh draws share frame one. IGN, hash and block shifts remain fixed as R1 advances.
 - `end-1` compares both FAST volumes and a single spatial slice advanced with R1. The volumes follow the original red-channel addressing and shift by (37, 71) every 32 frames. The test uses a running mean. The temporal mask was optimized for exponential history with weight 0.1, so rankings can change with reconstruction.
 
@@ -54,7 +56,7 @@ The setup script extracts the [FAST atlases and license](https://github.com/bhou
 | | |
 | --- | --- |
 | `?build=` | A folder of the builds. |
-| `?scene=` | `ssr` (stochastic reflections of `webgpu_postprocessing_ssr_animation`, output "SSR"), `gtao` (`webgpu_postprocessing_ao`, GTAO with temporal filtering, "aoOnly") or `ssgi` (`webgpu_postprocessing_ssgi`, output "GI"). |
+| `?scene=` | `rtssgi` (`webgpu_postprocessing_ssgi`, method "Ray traced", output "Raw GI"), `ssr` (stochastic reflections of `webgpu_postprocessing_ssr_animation`, output "SSR"), `gtao` (`webgpu_postprocessing_ao`, GTAO with temporal filtering, "aoOnly") or `ssgi` (`webgpu_postprocessing_ssgi`, output "GI"). |
 | `?view=` | `raw`: every shown frame is one frame of the effect. `mean`: the mean of `?frames=16` new frames. `running`: the mean of the first `count` frames since it last restarted. |
 | `?frame=` | The height of the 16:9 frame the effect renders at. |
 | `?res=270` | The height of the part of it that is shown. It is enlarged to the window without filtering, by a whole factor: 2× in a draft and 4× in the final video, the same pixels in both. |
@@ -63,8 +65,8 @@ The page renders only through `window.__explainer.step()`, with the camera and t
 
 | Shots | Shown in | |
 | --- | --- | --- |
-| `ssr-raw-before`, `ssr-raw-after` | `thumb`, `open-1`, `pix-4`, left | One frame of the reflections at 1920 × 1080, around the reflection of the red sphere. |
-| `ssr-mean-before`, `ssr-mean-after` | the same, right | 16 new frames averaged, for every frame of the clip. |
+| `rtgi-raw-before`, `rtgi-raw-after` | `thumb`, `open-1`, `case-2`, left | One frame of the raw rays at 960 × 540, around the tall box. |
+| `rtgi-mean-before`, `rtgi-mean-after` | the same, right | Their running mean: 10 frames per second, restarting every 8.5 seconds. |
 | `gtao-before`, `gtao-after` | `time-3`, left | The running mean of the ambient occlusion at 960 × 540, with the camera close on the torus knot. It takes 10 frames per second and restarts every 8.5 seconds. |
 | `ssgi-before`, `ssgi-after` | `time-3`, right | The same of the global illumination at 960 × 540, around the tall box. |
 
@@ -73,4 +75,4 @@ node tools/capture.js --draft                             # every shot that is s
 node tools/capture.js gtao-before --draft --still 189     # one frame of a shot, to <output root>/stills/
 ```
 
-A clip is captured again when its shot, the page, or `RNoise.js`, `SSRNode.js`, `GTAONode.js` or `SSGINode.js` of its build changed.
+A clip is captured again when its shot, the page, or `RNoise.js`, `SSRNode.js`, `GTAONode.js`, `SSGINode.js` or `RTSSGINode.js` of its build changed.

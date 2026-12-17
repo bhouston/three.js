@@ -1,5 +1,5 @@
 import { RenderTarget, Vector2, Node, QuadMesh, NodeMaterial, RendererUtils, MathUtils, RGBFormat, RedFormat, UnsignedInt101111Type, UnsignedByteType } from 'three/webgpu';
-import { clamp, normalize, reference, Fn, NodeUpdateType, uniform, vec4, passTexture, uv, getViewPosition, screenCoordinate, float, fract, dot, vec2, rand, vec3, Loop, mul, PI, cos, sin, uint, cross, acos, sign, pow, luminance, If, max, abs, Break, sqrt, HALF_PI, div, ceil, shiftRight, convertToTexture, bool, getNormalFromDepth, countOneBits, temporalInterleavedGradientNoise, outputStruct, context, isBackgroundDepth, min, projectionDepth, textureSize, depthToViewZ } from 'three/tsl';
+import { clamp, normalize, reference, Fn, NodeUpdateType, uniform, vec4, passTexture, uv, getViewPosition, screenCoordinate, float, fract, hash, uvec2, dot, vec2, vec3, Loop, mul, PI, cos, sin, uint, cross, acos, sign, pow, luminance, If, max, abs, Break, sqrt, HALF_PI, div, ceil, shiftRight, convertToTexture, bool, getNormalFromDepth, countOneBits, outputStruct, context, isBackgroundDepth, min, projectionDepth, textureSize, depthToViewZ } from 'three/tsl';
 import { R2_STEPS, rSample } from '../utils/RNoise.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -239,14 +239,6 @@ class SSGINode extends Node {
 		this._temporalOffset = uniform( 0 );
 
 		/**
-		 * The frame of the direction noise.
-		 *
-		 * @private
-		 * @type {UniformNode<uint>}
-		 */
-		this._temporalFrame = uniform( 0, 'uint' );
-
-		/**
 		 * Resolution scale uniform.
 		 *
 		 * @private
@@ -403,18 +395,15 @@ class SSGINode extends Node {
 
 			const frameId = frame.frameId;
 
-			// R2 sequence: the direction and the offset are independent and do not repeat
+			// R2 sequence: advance the two phases with different steps
 
 			this._temporalDirection.value = rSample( frameId, R2_STEPS[ 0 ] );
 			this._temporalOffset.value = rSample( frameId, R2_STEPS[ 1 ] );
 
-			this._temporalFrame.value = frameId;
-
 		} else {
 
-			this._temporalDirection.value = 1;
-			this._temporalOffset.value = 1;
-			this._temporalFrame.value = 0;
+			this._temporalDirection.value = 0;
+			this._temporalOffset.value = 0;
 
 		}
 
@@ -603,8 +592,22 @@ class SSGINode extends Node {
 
 			//
 
-			const noiseDirection = temporalInterleavedGradientNoise( screenCoordinate, this._temporalFrame );
-			const initialRayStep = fract( rand( uvNode ).add( this._temporalOffset ) );
+			// Each 2x2 block gets four evenly spaced phases on each axis.
+			// Translate the pattern modulo one per block to break up repetition.
+
+			const pixel = uvec2( screenCoordinate ).toConst();
+			const block = pixel.shiftRight( uvec2( 1 ) ).toConst();
+			const seed = block.x.add( block.y.shiftLeft( 16 ) ).toConst();
+			const phase = vec2( hash( seed ), hash( seed.bitXor( uint( 0x80000000 ) ) ) ).toConst();
+
+			const x = pixel.x.bitAnd( 1 );
+			const y = pixel.y.bitAnd( 1 );
+			const parity = x.bitXor( y );
+			const ranks = vec2( parity.mul( 2 ).add( y ), x.mul( 2 ).add( parity ) );
+			const shift = vec2( this._temporalDirection, this._temporalOffset );
+			const noise = fract( ranks.mul( 0.25 ).add( phase ).add( shift ) ).toConst();
+			const noiseDirection = noise.x;
+			const initialRayStep = noise.y;
 
 			const ao = float( 0 );
 			const color = vec3( 0 );
@@ -634,7 +637,7 @@ class SSGINode extends Node {
 
 			Loop( { start: uint( 0 ), end: ROTATION_COUNT, type: 'uint', condition: '<' }, ( { i } ) => {
 
-				const rotationAngle = mul( float( i ).add( noiseDirection ).add( this._temporalDirection ), PI.div( float( ROTATION_COUNT ) ) ).toConst();
+				const rotationAngle = mul( float( i ).add( noiseDirection ), PI.div( float( ROTATION_COUNT ) ) ).toConst();
 				const sliceDir = vec3( vec2( cos( rotationAngle ), sin( rotationAngle ) ), 0 ).toConst();
 				const slideDirTexelSize = sliceDir.xy.mul( float( 1 ).div( this._resolution ) ).toConst();
 

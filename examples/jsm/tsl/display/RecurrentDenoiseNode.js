@@ -1,6 +1,6 @@
-import { abs, atan, bool, convertToTexture, cos, cross, Discard, dot, EPSILON, exp, float, Fn, getScreenPosition, getViewPosition, If, int, log, Loop, luminance, mat2, max, mix, nodeObject, NodeUpdateType, normalize, orthonormalBasis, outputStruct, passTexture, PI, property, reflect, sin, smoothstep, sqrt, struct, tan, texture, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth } from 'three/tsl';
+import { abs, atan, bool, convertToTexture, cos, cross, Discard, dot, EPSILON, exp, float, Fn, fract, hash, screenCoordinate, uint, getScreenPosition, getViewPosition, If, int, log, Loop, luminance, mat2, max, mix, nodeObject, NodeUpdateType, normalize, orthonormalBasis, outputStruct, passTexture, PI, property, reflect, sin, smoothstep, sqrt, struct, tan, texture, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth } from 'three/tsl';
 import { HalfFloatType, MathUtils, Matrix4, NodeMaterial, RedFormat, QuadMesh, RendererUtils, RenderTarget, Node, Vector2 } from 'three/webgpu';
-import { bindAnalyticNoise } from '../utils/RNoise.js';
+import { bindAnalyticNoise, R1_STEPS, rSample } from '../utils/RNoise.js';
 import { ENV_RAY_LENGTH_THRESHOLD } from '../utils/SpecularHelpers.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -405,7 +405,11 @@ class RecurrentDenoiseNode extends Node {
 
 		}
 
-		if ( frame.frameId !== undefined ) this._noiseIndex.value = frame.frameId;
+		if ( frame.frameId !== undefined ) {
+
+			this._noiseIndex.value = this.mode === 'diffuse' ? rSample( frame.frameId, R1_STEPS[ 0 ] ) : frame.frameId;
+
+		}
 
 		// Denoise renders via an internal _quadMesh, not through the RenderPipeline output graph.
 		// Upstream passes (e.g. TemporalReprojectNode) referenced by a PassTextureNode input are
@@ -530,8 +534,14 @@ class RecurrentDenoiseNode extends Node {
 				const roughness = roughnessMetalness.g;
 				const metalness = roughnessMetalness.r;
 
-				const noiseTexel = sampleAnalyticNoise( uvCoord, this._noiseIndex );
-				const rotationMatrix = noiseRotationMatrix( noiseTexel.r );
+				// Diffuse needs one rotation. Shift the golden-ratio sequence per pixel,
+				// using a separate hash seed from the ray directions and step offset.
+
+				const pixel = uint( screenCoordinate.x ).add( uint( screenCoordinate.y ).shiftLeft( 16 ) );
+				const rotation = this.mode === 'diffuse'
+					? fract( hash( pixel.bitXor( uint( 0xc0000000 ) ) ).add( this._noiseIndex ) )
+					: sampleAnalyticNoise( uvCoord, this._noiseIndex ).r;
+				const rotationMatrix = noiseRotationMatrix( rotation );
 
 				const texelFrameWeight = sampleFrameWeight( uvCoord ).toConst();
 				const frameNum = float( 1 ).div( texelFrameWeight );

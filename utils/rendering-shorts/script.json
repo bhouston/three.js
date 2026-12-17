@@ -1,0 +1,1804 @@
+{
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"GPU": "G P U",
+		"sRGB": "S R G B",
+		"direction, d,": "direction, dee,",
+		"normal, n.": "normal, en.",
+		"d minus two times d dot n, times n": "dee, minus two times dee dot en, times en",
+		"GGX": "G G X",
+		"R2": "R two",
+		"Jorge Jimenez": "Hor hay Him en ez",
+		"coordinate, w,": "coordinate, double you,",
+		"BRDF": "B R D F",
+		"BTDF": "B T D F",
+		"BSDF": "B S D F",
+		"HDR": "H D R",
+		"PQ": "P Q",
+		"HLG": "H L G",
+		"BBC": "B B C",
+		"NHK": "N H K",
+		"AgX": "A G X",
+		"DLSS": "D L S S",
+		"FSR": "F S R",
+		"Rec 2020": "Rec twenty twenty",
+		"four K": "four kay",
+		"Hi-Z": "high zee",
+		"Bézier": "Bezzy-ay",
+		"de Casteljau's": "duh Castel-jow's",
+		"NURBS": "nurbs",
+		"PBR": "P B R",
+		"Set w to zero": "Set double you to zero",
+		"depth into w,": "depth into double you,",
+		"Divide by w,": "Divide by double you,",
+		"bokeh": "boh-kay",
+		"glTF": "G L T F",
+		"GLB": "G L B",
+		"OBJ": "O B J",
+		"STL": "S T L",
+		"PLY": "P L Y",
+		"USDZ": "U S D Z",
+		"IES": "I E S",
+		"PNG": "P N G",
+		"WebP": "web pee",
+		"AVIF": "ay-viff",
+		"AV1": "A V one",
+		"JPEG XL": "jay-peg X L",
+		"JSON": "jay-son",
+		"EXR": "E X R",
+		"MaterialX": "Material X"
+	},
+	"segments": [
+		{
+			"id": "reflection",
+			"category": "Math foundations",
+			"title": [
+				"Calculating",
+				"a reflection"
+			],
+			"style": "blueprint",
+			"takeaway": "One line bounces every ray.",
+			"text": "How does a renderer bounce a ray off a surface? With one line of math. Take the incoming direction, d, and the surface normal, n. The dot product tells you how much of the direction goes into the surface. Subtract that part once, and the ray slides along the surface. Subtract it twice, and it bounces back out. That is the reflection vector: d minus two times d dot n, times n. Every mirror and every highlight starts with this line."
+		},
+		{
+			"id": "depth-buffer",
+			"category": "How a frame gets drawn",
+			"title": [
+				"The depth",
+				"buffer"
+			],
+			"style": "neon",
+			"takeaway": "Per pixel, nearest wins.",
+			"text": "How does a GPU know what is in front? It does not need to sort anything. Every pixel remembers one number: the distance to the nearest thing drawn there so far. That is the depth buffer. When a new triangle arrives, each of its pixels compares its distance with the stored one. Closer wins, and overwrites the colour and the depth. Farther loses, and is thrown away. So opaque triangles can be drawn in any order, and the picture comes out the same. Per pixel, nearest wins."
+		},
+		{
+			"id": "linear-vs-srgb",
+			"category": "Colour",
+			"title": [
+				"Linear",
+				"vs sRGB"
+			],
+			"style": "paper",
+			"takeaway": "Lighting math belongs in linear.",
+			"text": "Why does this blend look muddy, and this one clean? Same two colours. The difference is where the math happened. The numbers stored in an image are sRGB. They are bent by a curve, so that more of them go to the darks, where your eye is most sensitive. They are not amounts of light. Average two sRGB numbers, and the result is too dark. So convert to linear first, do the math on real light, then convert back. Lighting math belongs in linear."
+		},
+		{
+			"id": "golden-ratio",
+			"category": "Sampling and noise",
+			"title": [
+				"The golden",
+				"ratio"
+			],
+			"style": "ink",
+			"takeaway": "Golden ratio steps never repeat.",
+			"text": "Watch where each new point lands: always in the largest gap. Nobody is choosing. Each point is just one fixed step around the circle from the last. Step by a simple fraction, and the points repeat. Step by the golden ratio, the number that is hardest to approximate with a fraction, and they never repeat. Stop after any number of points, and the circle is covered: no clumps, no big holes. That is why renderers use it to place samples, frame after frame."
+		},
+		{
+			"id": "shadow-maps",
+			"category": "Shadows",
+			"title": [
+				"How shadow",
+				"maps work"
+			],
+			"style": "dusk",
+			"takeaway": "Depth from the light, then compare.",
+			"text": "How does a GPU know this point is in shadow? It asks the light. First, render the scene from the light's point of view, and keep only the depth: how far the light can see in each direction. That picture is the shadow map. Then, for every pixel the camera sees, measure its distance to the light, and compare. Same as the map: it is lit. Farther than the map: something is in the way, and it is in shadow. Render depth from the light, then compare."
+		},
+		{
+			"id": "dot-product",
+			"category": "Math foundations",
+			"title": [
+				"The dot",
+				"product"
+			],
+			"style": "ink",
+			"takeaway": "One number: how aligned two directions are.",
+			"text": "How much does this surface face the light? One number answers that: the dot product. Take two directions of length one. Multiply them component by component, and add. The result is the cosine of the angle between them. Pointing the same way, it is one. At a right angle, zero. Facing away, negative. That is the test behind diffuse lighting, back-face culling, and nearly every shader ever written. The dot product: how aligned are two directions."
+		},
+		{
+			"id": "orthonormal-basis",
+			"category": "Math foundations",
+			"title": [
+				"Orthonormal",
+				"basis"
+			],
+			"style": "blueprint",
+			"takeaway": "Three perpendicular unit axes.",
+			"text": "A normal map stores directions. But directions relative to what? To a little coordinate frame that sits on the surface: an orthonormal basis. Three axes. Each has length one, and each is perpendicular to the other two. On a surface they are the tangent, the bitangent and the normal. Because they are perpendicular and unit length, moving a vector into the frame is just three dot products, and moving it back out is just as cheap. That frame is tangent space."
+		},
+		{
+			"id": "refraction",
+			"category": "Math foundations",
+			"title": [
+				"Calculating",
+				"refraction"
+			],
+			"style": "paper",
+			"takeaway": "Snell's law bends the ray.",
+			"text": "Why does a straw look broken in a glass of water? Light changes speed when it enters the water, and that bends it. How much is Snell's law: the sine of the angle on each side, times that side's index of refraction, must match. Going into the denser material, the ray bends toward the normal. Coming back out, it bends away. And past a critical angle it cannot get out at all: all of it reflects. That is total internal reflection."
+		},
+		{
+			"id": "perspective-projection",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Perspective",
+				"projection"
+			],
+			"style": "neon",
+			"takeaway": "Divide by distance: that is perspective.",
+			"text": "Why do far things look small? Picture the camera as a point, with a screen in front of it. To draw a point of the scene, run a line from it to the camera and mark where it crosses the screen. By similar triangles, that spot is the point's position divided by its distance. Twice as far, half as big. The GPU does exactly this. A matrix puts the distance into a fourth coordinate, w, and then everything is divided by it. That is the perspective divide."
+		},
+		{
+			"id": "painters-algorithm",
+			"category": "How a frame gets drawn",
+			"title": [
+				"The painter's",
+				"algorithm"
+			],
+			"style": "dusk",
+			"takeaway": "Back to front works, until shapes overlap in a cycle.",
+			"text": "The oldest way to get what is in front right: paint like a painter. Sort everything by distance, draw the farthest first, and let nearer things paint over it. It is simple, and it works, until it does not. Three shapes can overlap in a cycle, each one in front of the next, and then no order is correct. Two shapes can pass through each other. And sorting every frame is slow. That is why renderers moved to the depth buffer, and keep sorting only for transparent things."
+		},
+		{
+			"id": "depth-prepass",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Depth",
+				"prepass"
+			],
+			"style": "ink",
+			"takeaway": "Depth first, then shade each pixel once.",
+			"text": "The depth buffer gets the picture right, but it can waste work. If far things are drawn first, their pixels are shaded, and then painted over by nearer ones. That is overdraw: expensive shading, thrown away. The fix is to draw the scene twice. First, depth only, which is very cheap. Now the depth buffer already holds the nearest surface at every pixel. Then draw again with full shading, keeping only the pixels that match that depth. Every pixel is shaded exactly once."
+		},
+		{
+			"id": "transparency",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Transparency"
+			],
+			"style": "blueprint",
+			"takeaway": "Opaque first, then transparent, back to front.",
+			"text": "Why is glass so hard for a renderer? Blending mixes a new colour with what is already on screen, so the order matters. Red glass over blue is not the same picture as blue over red. And the depth buffer cannot help: it keeps one surface per pixel, but through glass you see several. So renderers split the frame. Opaque things first, in any order, with the depth buffer. Then transparent things, sorted back to front, blended on top, without writing depth."
+		},
+		{
+			"id": "mipmaps",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Mipmaps"
+			],
+			"style": "paper",
+			"takeaway": "Pre-shrunk copies, so a pixel never skips texels.",
+			"text": "Why does a distant texture shimmer? Far away, one pixel on screen covers many texels of the texture. But the GPU only reads a few of them, and which few changes as the camera moves. So the pixel flickers. Mipmaps fix it ahead of time. Store the texture again at half the size, and again, and again, down to a single texel, each one an average of the level before. Then every pixel reads from the level where one texel is about one pixel. All of it costs one third more memory."
+		},
+		{
+			"id": "normal-mapping",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Normal",
+				"mapping"
+			],
+			"style": "neon",
+			"takeaway": "Flat geometry, bent normals.",
+			"text": "These bumps are not there. The surface is perfectly flat. Lighting depends on the normal, the direction a surface faces, so if you change the normal, you change the lighting, without touching the shape. A normal map is a texture that stores a direction for every texel. The shader reads it, tilts the normal, and lights the pixel as if the bump were real. The silhouette gives it away: the edge is still flat. Detail for the price of a texture read."
+		},
+		{
+			"id": "what-is-srgb",
+			"category": "Colour",
+			"title": [
+				"What is",
+				"sRGB"
+			],
+			"style": "dusk",
+			"takeaway": "sRGB spends its numbers where your eye sees steps.",
+			"text": "Almost every image you have ever seen is sRGB. It is a standard for what the numbers in a pixel mean. With only 256 levels per channel, you cannot afford to waste any. Your eye sees small steps in the dark much better than in the bright. So sRGB bends the scale with a curve: many levels for dark tones, few for bright ones. Store light directly instead, and the shadows break into visible bands. The curve is called the transfer function. People used to call it gamma."
+		},
+		{
+			"id": "colour-space",
+			"category": "Colour",
+			"title": [
+				"What is a",
+				"colour space"
+			],
+			"style": "ink",
+			"takeaway": "A colour is numbers plus a colour space.",
+			"text": "The same three numbers, one, zero, zero, can be two different reds. Numbers alone are not a colour. A colour space is what gives them meaning, and it has three parts. The primaries: exactly which red, which green and which blue you are mixing. The white point: what colour you get when all three are equal. And the transfer function: how a number maps to an amount of light. Change any one of them and the same numbers show a different colour. So a colour is numbers plus a colour space."
+		},
+		{
+			"id": "tone-mapping",
+			"category": "Colour",
+			"title": [
+				"Tone",
+				"mapping"
+			],
+			"style": "blueprint",
+			"takeaway": "Tone mapping fits scene light onto the display.",
+			"text": "The sun is millions of times brighter than a shadow. Your screen is not. A renderer computes real amounts of light, with values far above what a display can show. Clip them, and every bright thing turns into the same flat white. Tone mapping is the step that squeezes scene light into the display's range: a curve that keeps the darks and mid-tones nearly as they are, and rolls the highlights off gently, so bright things keep their shape. It runs after lighting, and before the sRGB encoding."
+		},
+		{
+			"id": "lambert",
+			"category": "The BRDF",
+			"title": [
+				"Diffuse",
+				"reflection"
+			],
+			"style": "paper",
+			"takeaway": "Lambert's cosine law.",
+			"text": "Why is a surface darker when it is turned away from the light? Not because it reflects less. Because it catches less. The same beam of light, hitting at an angle, is spread over a larger area, so each point receives less of it. How much less is the cosine of the angle between the normal and the light: the dot product. A matte surface then scatters what it receives evenly in every direction, so it looks the same from anywhere. That is Lambert's cosine law, the diffuse term of nearly every material."
+		},
+		{
+			"id": "specular-reflection",
+			"category": "The BRDF",
+			"title": [
+				"Specular",
+				"reflection"
+			],
+			"style": "neon",
+			"takeaway": "Diffuse goes everywhere. Specular goes one way.",
+			"text": "Why does a highlight slide across a surface as you move your head? Light leaves a surface in two ways. Some enters the material, bounces around, and comes back out in every direction: that is diffuse, and it looks the same from anywhere. The rest bounces off the top like a mirror, in one direction: that is specular. You only see it when your eye is in the path of that bounce. Move, and the highlight moves with you. On a rough surface the bounce spreads into a lobe, and the highlight grows wide and soft."
+		},
+		{
+			"id": "roughness",
+			"category": "The BRDF",
+			"title": [
+				"Microfacets",
+				"and roughness"
+			],
+			"style": "dusk",
+			"takeaway": "Roughness is how much the tiny mirrors disagree.",
+			"text": "What does the roughness slider really do? Zoom far enough into any surface and it is not flat. It is made of tiny mirrors, called microfacets, each reflecting perfectly in its own direction. On a smooth surface they all agree, and you get a sharp mirror reflection. On a rough one they point every which way, and the reflection smears into a wide, soft highlight. Roughness is how much they disagree. A formula called GGX describes how the facets are spread, and it is behind nearly every real-time material today."
+		},
+		{
+			"id": "fresnel",
+			"category": "The BRDF",
+			"title": [
+				"Fresnel"
+			],
+			"style": "ink",
+			"takeaway": "At a grazing angle, everything is a mirror.",
+			"text": "Look straight down into a lake and you see the bottom. Look toward the far shore and you see the sky. Same water. The difference is the angle. Every surface reflects more as your view gets closer to grazing, and at the very edge it reflects nearly everything. That is the Fresnel effect. Straight on, water reflects only about two percent, and metals most of the light. Renderers use a short formula, Schlick's approximation, to fill in the angles between. It is why every object has a bright rim."
+		},
+		{
+			"id": "ambient-occlusion",
+			"category": "Occlusion",
+			"title": [
+				"Ambient",
+				"occlusion"
+			],
+			"style": "blueprint",
+			"takeaway": "How much of its surroundings can a point see?",
+			"text": "Why are corners darker than open walls? Light does not only come from lamps. It arrives from everywhere: the sky, the walls, the whole room. A point out in the open receives it from the full hemisphere above it. A point in a corner or a crease has part of that hemisphere blocked by nearby geometry, so less light gets in. Ambient occlusion is that fraction: how much of the surroundings a point can see. Renderers estimate it by probing the nearby geometry, and darken the indirect light by it."
+		},
+		{
+			"id": "monte-carlo",
+			"category": "Sampling and noise",
+			"title": [
+				"Monte Carlo",
+				"integration"
+			],
+			"style": "paper",
+			"takeaway": "Average random samples.",
+			"text": "How do you measure the area of a shape with no formula? Throw darts. Scatter random points over a square, and count how many land inside the shape. That fraction, times the area of the square, is your estimate. A few points give a rough answer. More points give a better one, though the error shrinks slowly: four times the points for half the error. This is Monte Carlo integration. Rendering is full of sums too hard to solve exactly, like all the light arriving at a point, so it averages random samples instead."
+		},
+		{
+			"id": "importance-sampling",
+			"category": "Sampling and noise",
+			"title": [
+				"Importance",
+				"sampling"
+			],
+			"style": "neon",
+			"takeaway": "Put the samples where the light is.",
+			"text": "Same number of rays. Why does one give a much less noisy answer? Random rays spread evenly waste most of their effort where little light arrives. Light from near the horizon barely counts: it is scaled by the cosine of its angle. So do not sample evenly. Send more rays where the contribution is large, straight up, and fewer where it is small, and weight each ray to compensate, so the answer stays the same. Same cost, less noise. That is importance sampling."
+		},
+		{
+			"id": "stratified-sampling",
+			"category": "Sampling and noise",
+			"title": [
+				"Stratified",
+				"sampling"
+			],
+			"style": "dusk",
+			"takeaway": "One jittered sample per cell.",
+			"text": "Random points have a problem: they clump. Purely random samples bunch up in some places and leave holes in others, and a hole is a part of the picture nobody looked at. The fix is simple. Divide the area into a grid of cells, and put exactly one sample in each cell, at a random position inside it. Still random, so no patterns appear. But every region is covered, so the estimate lands much closer to the truth, for the same number of samples. It is called stratified, or jittered, sampling."
+		},
+		{
+			"id": "halton-sequence",
+			"category": "Sampling and noise",
+			"title": [
+				"The Halton",
+				"sequence"
+			],
+			"style": "ink",
+			"takeaway": "Mirror the digits, and every point fills a gap.",
+			"text": "Here is a way to place points with no dice that still never clump. Count in binary: one, two, three. Write each number down and mirror its digits around the decimal point. One becomes a half. Two becomes a quarter. Three becomes three quarters. Each new point lands in the largest gap left by the ones before. Do it in base two for x and base three for y, and you have the Halton sequence. Temporal anti-aliasing uses it to nudge the camera to a new spot inside the pixel every frame."
+		},
+		{
+			"id": "r2-sequence",
+			"category": "Sampling and noise",
+			"title": [
+				"The R2",
+				"sequence"
+			],
+			"style": "blueprint",
+			"takeaway": "The golden ratio, in two dimensions.",
+			"text": "The golden ratio spreads points evenly along a line. What about a square? You cannot just use it twice: the same step in x and y puts every point on one diagonal. You need two steps that are unrelated to each other too. Martin Roberts found them in the golden ratio's big brother, the plastic number. Step x by one over it, and y by one over its square, wrap around at the edges, and the points fill the square evenly, forever, without repeating. It is called the R2 sequence."
+		},
+		{
+			"id": "blue-noise",
+			"category": "Sampling and noise",
+			"title": [
+				"Blue",
+				"noise"
+			],
+			"style": "paper",
+			"takeaway": "Random, but no clumps and no gaps.",
+			"text": "Both of these are noise. Why does one look so much cleaner? In ordinary random noise, called white noise, neighbouring values have nothing to do with each other, so they form clumps and blotches your eye picks out instantly. In blue noise, neighbours are forced to be different. No clumps, no gaps: the error is pushed into fine, even grain. And fine grain is exactly what your eye, and a blur filter, removes best. Same amount of error, arranged where you notice it least."
+		},
+		{
+			"id": "interleaved-gradient-noise",
+			"category": "Sampling and noise",
+			"title": [
+				"Interleaved",
+				"gradient noise"
+			],
+			"style": "neon",
+			"takeaway": "One line of math, a value for every pixel.",
+			"text": "A shader needs a random number for every pixel, every frame, and it has no time to look one up. Jorge Jimenez's answer, from Call of Duty, is one line of math: interleaved gradient noise. Take the pixel's x and y, scale each by a constant, add, keep the fraction, scale again, and keep the fraction again. The result looks random, yet any small block of neighbouring pixels holds a nicely spread set of values, which is exactly what a blur or temporal anti-aliasing needs."
+		},
+		{
+			"id": "shadow-acne",
+			"category": "Shadows",
+			"title": [
+				"Shadow acne",
+				"and bias"
+			],
+			"style": "dusk",
+			"takeaway": "Too little bias: acne. Too much: peter panning.",
+			"text": "Why do shadow maps cover surfaces in stripes? A shadow map stores depth in texels, and each texel holds one depth for a whole patch of surface. But the surface is tilted relative to the light, so across that patch, part of it is a little farther than the stored depth, and it shadows itself. Stripes. That is shadow acne. The fix is a bias: push the comparison a little toward the light. Too little, and the acne stays. Too much, and the shadow slides out from under the object. That is called peter panning."
+		},
+		{
+			"id": "cascaded-shadow-maps",
+			"category": "Shadows",
+			"title": [
+				"Cascaded",
+				"shadow maps"
+			],
+			"style": "ink",
+			"takeaway": "Sharp up close, coarse far away.",
+			"text": "One shadow map for a whole landscape does not work. Stretch it over everything you can see, and near the camera each texel covers a big patch of ground: blocky shadows. But perspective makes near things big on screen and far things small, so only the near part needs the detail. So cut the view into slices by distance, and give each slice its own shadow map. The near slice is small, so its texels are tiny. The far slices are huge, and coarse, but so far away you cannot tell. Those are cascades."
+		},
+		{
+			"id": "pcf",
+			"category": "Shadows",
+			"title": [
+				"Percentage",
+				"closer filtering"
+			],
+			"style": "blueprint",
+			"takeaway": "Compare first, then average the answers.",
+			"text": "Why are shadow map edges jagged? Each test has two answers: lit, or in shadow. So the edge follows the texels of the map, in hard steps. You cannot fix it by blurring the shadow map itself: averaging depths gives a depth that belongs to nothing. Instead, do the comparison several times, at neighbouring texels, and average the answers. Three of nine in shadow means one third dark. The edge becomes a smooth ramp. It is called percentage closer filtering."
+		},
+		{
+			"id": "pcss",
+			"category": "Shadows",
+			"title": [
+				"PCSS soft",
+				"shadows"
+			],
+			"style": "paper",
+			"takeaway": "Farther from the blocker, wider the blur.",
+			"text": "Real shadows are sharp where an object touches the ground and blurry far from it. Why? Because the light has a size. Near contact, a point sees all of the light or none of it. Farther away, it can see part of the light around the edge of the blocker: that soft zone is the penumbra. Percentage closer soft shadows fake it in three steps. Search the shadow map for blockers and average their depth. From that distance and the size of the light, estimate how wide the penumbra is. Then filter the shadow by that width."
+		},
+		{
+			"id": "temporal-reprojection",
+			"category": "Temporal",
+			"title": [
+				"Temporal",
+				"reprojection"
+			],
+			"style": "neon",
+			"takeaway": "Follow the motion vector back, reuse last frame.",
+			"text": "Rendering a frame from nothing is wasteful: most of what you see was already on screen a moment ago. Temporal reprojection reuses it. For every pixel, the renderer knows how its surface moved since the last frame: that is the motion vector. Follow it backward and you land on the spot where the same surface was in the previous image. Read the colour there, and blend it with the new one. Now each frame builds on all the frames before it. It is the foundation of temporal anti-aliasing, upscaling and denoising."
+		},
+		{
+			"id": "history-clamping",
+			"category": "Temporal",
+			"title": [
+				"Ghosting and",
+				"history clamping"
+			],
+			"style": "dusk",
+			"takeaway": "If history disagrees with the neighbourhood, clamp it.",
+			"text": "Why do some games leave a smear behind moving objects? Temporal anti-aliasing blends each frame with the frames before it. But sometimes the past is wrong: an object moved away, and what was behind it was never seen before. The old colour is blended in anyway, and it lingers as a ghost. The fix is to check the history against the present. Look at the pixel's neighbours in the new frame: they span a small range of colours. If the old colour falls outside that range, pull it back inside. That is the neighbourhood clamp."
+		},
+		{
+			"id": "brdf",
+			"category": "The BRDF",
+			"title": [
+				"What is",
+				"a BRDF"
+			],
+			"style": "ink",
+			"takeaway": "The BRDF is the material, written as math.",
+			"text": "Why does chalk look like chalk, and chrome like chrome? Same light, same shape. The difference is one function. Light arrives at a surface from one direction, and leaves in many. The BRDF says how much: for every pair of directions, in and out, what share of the incoming light is sent that way. Chalk spreads it evenly. Chrome sends it all to the mirror direction. Everything else is in between. The name is a mouthful: bidirectional reflectance distribution function. It is the material, written as math."
+		},
+		{
+			"id": "radiance-vs-irradiance",
+			"category": "Lighting",
+			"title": [
+				"Radiance vs",
+				"irradiance"
+			],
+			"style": "blueprint",
+			"takeaway": "Radiance is what you see. Irradiance is what a surface receives.",
+			"text": "Two words that sound the same and are not: radiance and irradiance. Radiance is the light travelling along a single ray, in one direction. It is what a camera pixel measures, and it does not fade with distance: a wall looks just as bright from across the room. Irradiance is all the light landing on a point of a surface, added up from every direction, each ray weighted by the cosine of its angle. Radiance is what you see. Irradiance is what a surface receives. A renderer turns one into the other at every bounce."
+		},
+		{
+			"id": "brdf-vs-btdf",
+			"category": "The BRDF",
+			"title": [
+				"BRDF vs",
+				"BTDF"
+			],
+			"style": "paper",
+			"takeaway": "Reflection plus transmission: the BSDF.",
+			"text": "A BRDF only describes half of what light can do. It covers reflection: light that leaves on the same side it arrived. But glass, water and leaves also let light through. That needs a second function, for the other side of the surface: the BTDF, where the T stands for transmittance. Clear glass keeps it in one tight direction. Frosted glass scatters it. Put the two together and you get the BSDF, with an S for scattering: everything a surface does with light."
+		},
+		{
+			"id": "direct-vs-indirect",
+			"category": "Lighting",
+			"title": [
+				"Direct vs",
+				"indirect light"
+			],
+			"style": "neon",
+			"takeaway": "Direct comes from the lamp. Indirect from everything else.",
+			"text": "Why is it not pitch black under a table? No lamp can see that spot. Light that travels straight from a light source to a surface is direct light. It is easy to compute, and it gives hard, simple results: lit here, black in every shadow. But light does not stop at the first surface. It bounces off the floor, the walls, the ceiling, and lights whatever they face, picking up their colour on the way. That is indirect light. It fills the shadows, and it is the hard part of rendering: global illumination."
+		},
+		{
+			"id": "distribution-function",
+			"category": "The BRDF",
+			"title": [
+				"The distribution",
+				"function"
+			],
+			"style": "dusk",
+			"takeaway": "Which way do the tiny mirrors face?",
+			"text": "A rough surface is made of tiny mirrors, but a renderer cannot store every one of them. It stores statistics instead. The normal distribution function answers one question: of all the tiny mirrors, what share faces a given direction? On a smooth surface nearly all face straight up, so the function is one tall, narrow spike. On a rough one they are tilted all over, so it is low and wide. A highlight is brightest exactly where that share is largest: where many facets are lined up to mirror the light into your eye."
+		},
+		{
+			"id": "ggx-distribution",
+			"category": "The BRDF",
+			"title": [
+				"The GGX",
+				"distribution"
+			],
+			"style": "ink",
+			"takeaway": "GGX: a sharp peak with a long tail.",
+			"text": "Look at a highlight on real metal: a bright core, and a soft glow that spreads far around it. Older shading models could not do that. Their highlights fell off quickly, like a spotlight with a hard edge. The GGX distribution has a sharp peak and a long tail: a few tiny mirrors are tilted a lot, and they keep catching light far from the centre. That tail is the glow. It matches measured materials better, it is cheap to compute, and one roughness number controls it. That is why nearly every engine uses it."
+		},
+		{
+			"id": "volumetric-scattering",
+			"category": "Volumes",
+			"title": [
+				"Volumetric",
+				"scattering"
+			],
+			"style": "blueprint",
+			"takeaway": "Absorbed, scattered out, scattered in.",
+			"text": "Why can you see a beam of light in fog? In clear air, light crosses the room without touching anything, so you only see it where it lands. Fog is full of tiny droplets, and along every ray three things happen. Some light is absorbed. Some is knocked out of the ray, in another direction. And some light from elsewhere is knocked into it, toward your eye. That last one is why the beam glows. Renderers march along each view ray in small steps, and add up what is lost and what is gained."
+		},
+		{
+			"id": "subsurface-scattering",
+			"category": "Volumes",
+			"title": [
+				"Subsurface",
+				"scattering"
+			],
+			"style": "paper",
+			"takeaway": "Light goes in here and comes out over there.",
+			"text": "Hold a flashlight behind your fingers, and they glow red. Light does not just bounce off skin. It goes in, scatters around inside, and comes back out somewhere else, a little distance from where it entered. That is subsurface scattering. A BRDF cannot describe it: it assumes light leaves from the exact point it hit. Skin, wax, milk, marble and leaves all break that rule. The result is soft shading, and shadow edges that bleed red. Without it, skin looks like painted plastic."
+		},
+		{
+			"id": "multiple-importance-sampling",
+			"category": "Sampling and noise",
+			"title": [
+				"Multiple importance",
+				"sampling"
+			],
+			"style": "neon",
+			"takeaway": "Sample both ways, and weight by who was likelier to find it.",
+			"text": "Two good ways to aim rays, and each fails somewhere. Aim at the lights, and a shiny surface gives you noise, because most of those rays miss the narrow reflection. Aim along the reflection, and a small light gives you noise, because most of those rays miss the light. Multiple importance sampling uses both. It takes samples each way, and weights every sample by how likely each strategy was to have found it. Whichever one is good at that spot dominates, and the other stays quiet. It is how path tracers handle every mix of surface and light."
+		},
+		{
+			"id": "cross-product",
+			"category": "Math foundations",
+			"title": [
+				"The cross",
+				"product"
+			],
+			"style": "dusk",
+			"takeaway": "Two directions in, the perpendicular out.",
+			"text": "Two edges of a triangle, and you need the direction it faces. That is the cross product. Give it two vectors, and it returns a third that is perpendicular to both. Its length is the area of the parallelogram the two span: largest at a right angle, zero when they are parallel. Which of the two perpendicular directions you get follows the right-hand rule, so swapping the inputs flips the result. Every surface normal starts here, and so does every tangent frame. The cross product: two directions in, the perpendicular out."
+		},
+		{
+			"id": "matrix-3x3",
+			"category": "Math foundations",
+			"title": [
+				"The 3×3",
+				"matrix"
+			],
+			"style": "ink",
+			"takeaway": "A matrix says where the axes go.",
+			"text": "What is a three by three matrix really? Three arrows. Read it by columns: the first column is where the x axis ends up, the second is where y ends up, the third is where z ends up. Multiplying a point by the matrix just rebuilds that point out of the new axes. Keep the axes unit length and perpendicular, and it is a rotation. Stretch them, and it is a scale. Tilt one toward another, and it is a shear. Nine numbers, but only one idea: where do the axes go."
+		},
+		{
+			"id": "matrix-4x4",
+			"category": "Math foundations",
+			"title": [
+				"The 4×4",
+				"matrix"
+			],
+			"style": "blueprint",
+			"takeaway": "The fourth coordinate buys translation and perspective.",
+			"text": "A three by three matrix can rotate and scale, but it cannot move anything: the origin always stays where it is. So graphics adds a fourth coordinate, set to one. Now a fourth column can hold a translation, and one matrix multiply rotates, scales and moves in a single step. Chain them, and a whole hierarchy collapses into one matrix. The extra row does something stranger: it can copy depth into the fourth coordinate. Divide by it afterwards, and you get perspective. Directions set it to zero, so they rotate but never move."
+		},
+		{
+			"id": "euler-angles",
+			"category": "Math foundations",
+			"title": [
+				"Euler",
+				"angles"
+			],
+			"style": "paper",
+			"takeaway": "Easy to read, but order matters and axes can lock.",
+			"text": "The simplest way to describe a rotation: three angles. Turn about one axis, then a second, then a third. Yaw, pitch and roll. These are Euler angles, and they are what every editor shows you, because people can read them. But they hide two traps. Order matters: the same three angles applied in a different order give a different pose. And when the middle rotation reaches ninety degrees, two of the axes line up, and you lose a direction to turn in. That is gimbal lock. It is why engines store rotations another way."
+		},
+		{
+			"id": "quaternions",
+			"category": "Math foundations",
+			"title": [
+				"Quaternions"
+			],
+			"style": "neon",
+			"takeaway": "One axis, one angle, four numbers.",
+			"text": "How do engines store a rotation without gimbal lock? With four numbers: a quaternion. Any rotation, however it was built, is a single turn about a single axis. A quaternion stores exactly that: the axis, and how far to turn, packed into four numbers. No order of angles, so nothing can lock. Combining two rotations is one multiply. And blending between two poses follows the shortest arc at a steady speed, which is what animation needs. You edit Euler angles. The engine stores quaternions."
+		},
+		{
+			"id": "display-p3",
+			"category": "Colour",
+			"title": [
+				"Display P3"
+			],
+			"style": "dusk",
+			"takeaway": "Display P3: sRGB with wider red and green.",
+			"text": "Your phone can show reds and greens that an sRGB image cannot contain. Every display mixes three primaries, and it can only make the colours inside the triangle between them. sRGB's triangle comes from the tube televisions of the nineteen nineties. Display P3 pushes the red and green corners outward, so its triangle on the chromaticity chart is about a third bigger: deeper reds, more vivid greens. Every recent iPhone and Mac, and most high-end Android phones, use it. Same white point, same curve as sRGB, just wider primaries."
+		},
+		{
+			"id": "rec-2020",
+			"category": "Colour",
+			"title": [
+				"Rec. 2020"
+			],
+			"style": "ink",
+			"takeaway": "Rec 2020: a gamut ahead of its screens.",
+			"text": "How many colours can a screen show? Draw every colour the eye can see as a horseshoe. A display is a triangle inside it. sRGB covers about a third. Display P3, a bit less than half. Rec 2020, the standard for ultra high definition television, covers almost two thirds, by putting its primaries right on the edge of the horseshoe: pure, laser-like light. Almost no screen can reach all of it yet. So today it is mostly a container: a big box to store colour in, while displays catch up."
+		},
+		{
+			"id": "what-is-hdr",
+			"category": "Colour",
+			"title": [
+				"What is",
+				"HDR"
+			],
+			"style": "blueprint",
+			"takeaway": "HDR: highlights brighter than white.",
+			"text": "What does HDR actually give you? Not more colours. More light. A standard display tops out at a modest brightness, and white on a page is as bright as anything can get. So the sun, a lamp and a sheet of paper all end up the same white. An HDR display can go many times brighter than that paper white. The extra range is called headroom, and it is kept for highlights: sparks, reflections, the sky. The picture is not brighter overall. Bright things are finally brighter than white things."
+		},
+		{
+			"id": "pq-vs-hlg",
+			"category": "Colour",
+			"title": [
+				"PQ vs HLG"
+			],
+			"style": "paper",
+			"takeaway": "PQ is absolute. HLG is relative.",
+			"text": "HDR video comes in two flavours. PQ, the curve behind HDR ten and Dolby Vision, is absolute: each code value stands for an exact brightness in nits, up to ten thousand. The display must show that brightness, or tone map its way down. HLG, from the BBC and NHK, is relative: the values scale with whatever the display can do, and the lower half of the curve matches ordinary video, so an old television still shows a decent picture. PQ is precise. HLG is forgiving."
+		},
+		{
+			"id": "agx-vs-aces",
+			"category": "Colour",
+			"title": [
+				"AgX vs ACES"
+			],
+			"style": "neon",
+			"takeaway": "ACES is bold. AgX is graceful.",
+			"text": "Two tone mappers, two ideas of what a bright colour should do. ACES, the film industry's curve, gives a punchy picture, but very bright colours can bend: a bright blue light drifts toward purple, and reds turn orange before they clip. AgX, from the Blender community, handles them differently. As a colour gets brighter, it loses saturation smoothly, and ends at white, the way film does. Neon signs and fire hold their hue better, instead of turning into flat blobs. ACES is bold. AgX is graceful."
+		},
+		{
+			"id": "anisotropy",
+			"category": "The BRDF",
+			"title": [
+				"Anisotropic",
+				"reflections"
+			],
+			"style": "dusk",
+			"takeaway": "Two roughnesses and a direction.",
+			"text": "Why is the highlight on a brushed steel pan a long streak, not a round spot? Brushing leaves thousands of fine parallel scratches. Along a scratch, the surface is smooth. Across the scratches, it is rough. So the reflection stays tight in one direction and smears out in the other, and the highlight stretches at a right angle to the grooves. That is anisotropy: roughness that depends on direction. A renderer needs two roughness values instead of one, and a tangent direction that says which way the grooves run. Hair, vinyl records and satin do the same."
+		},
+		{
+			"id": "clearcoat",
+			"category": "The BRDF",
+			"title": [
+				"Clearcoat"
+			],
+			"style": "ink",
+			"takeaway": "A second, glossy highlight on top.",
+			"text": "Car paint is two materials in one. Underneath, the coloured paint, often with rough metallic flakes. On top, a thin, glossy layer of clear lacquer. Light meets the clear layer first: a few percent reflects off it as a sharp, mirror-like highlight, and the rest goes through to the paint below, which makes its own wider, coloured highlight. Two highlights, stacked. Clearcoat adds that second layer to a material, with its own roughness, and even its own normal map, so the coat can stay smooth over a bumpy base."
+		},
+		{
+			"id": "sheen",
+			"category": "The BRDF",
+			"title": [
+				"Sheen"
+			],
+			"style": "blueprint",
+			"takeaway": "Fibres catch the light at the edges.",
+			"text": "Why does velvet glow at its edges? Most surfaces are brightest where they reflect the light straight at you. Cloth is different. It is covered in tiny fibres standing on end. Looking straight on, you see down between them, and it looks dark. Toward the edges, where the surface turns away, you see the fibres from the side, and each one catches the light. So the rim lights up, soft and wide. Renderers call this sheen: an extra layer for fabric, which is bright at grazing angles instead of in the mirror direction."
+		},
+		{
+			"id": "iridescence",
+			"category": "The BRDF",
+			"title": [
+				"Iridescence"
+			],
+			"style": "paper",
+			"takeaway": "Thin films make colour by interference.",
+			"text": "Why does a soap bubble have colours when soap and water have none? The film is about as thin as a wavelength of light. Some light reflects off its top surface, and some off its bottom, and the two reflections overlap. Where their waves line up, the colour gets stronger. Where they are out of step, it cancels. Which colours survive depends on the thickness of the film and the angle you look from, so the colours shift as either one changes. That is thin-film interference, and renderers call it iridescence. Oil on water and beetle shells do the same."
+		},
+		{
+			"id": "retroreflection",
+			"category": "The BRDF",
+			"title": [
+				"Retroreflection"
+			],
+			"style": "neon",
+			"takeaway": "Light returns to where it came from.",
+			"text": "Why does a road sign blaze in your headlights, when everything around it stays dark? A mirror sends light away at the opposite angle. A matte surface spreads it everywhere. A road sign does neither: it sends light straight back to where it came from, whatever the angle. It is covered in tiny glass beads or corner-shaped prisms, and inside each one the light bounces around and leaves exactly the way it entered. Your eyes sit right behind your headlights, so you get nearly all of it. That is retroreflection."
+		},
+		{
+			"id": "transmission",
+			"category": "The BRDF",
+			"title": [
+				"Transmission"
+			],
+			"style": "dusk",
+			"takeaway": "Glass reads the scene behind it, bent and tinted.",
+			"text": "How does a renderer draw glass? The material lets light through instead of bouncing it back. So for every pixel of the glass, the renderer needs what is behind it. A real-time engine draws the opaque scene first, keeps that picture, and then the glass reads from it: shifted sideways, because the ray bends as it enters, tinted by the colour of the glass, and blurred if the surface is rough, like frosted glass. On top goes the usual reflection. Unlike plain transparency, the surface still has full highlights."
+		},
+		{
+			"id": "diffuse-transmission",
+			"category": "The BRDF",
+			"title": [
+				"Diffuse",
+				"transmission"
+			],
+			"style": "ink",
+			"takeaway": "The diffuse lobe, on the other side.",
+			"text": "Hold a leaf up to the sun, and it glows from behind. A leaf is not glass: you cannot see through it. But light does get through. It enters one side, scatters inside, and leaves the other side in every direction. That is diffuse transmission. It is the diffuse lobe, mirrored to the back of the surface. For thin things, a renderer simply lights the back face with the light that hits the front, tinted by the material. Leaves, paper, curtains and lampshades all need it. Without it, a backlit leaf is just black."
+		},
+		{
+			"id": "fast-translucency",
+			"category": "The BRDF",
+			"title": [
+				"Fast translucency",
+				"shading"
+			],
+			"style": "blueprint",
+			"takeaway": "A view-dependent glow, scaled by thickness.",
+			"text": "Real subsurface scattering is expensive. Here is a trick that fakes it for almost nothing. Light shining through a thin object is strongest when you look toward the light through it. So take the direction to the light, bend it a little by the surface normal, flip it, and compare that with the view direction. Raise the result to a power to tighten the glow, and scale it by a thickness map, baked ahead of time, that says where the object is thin. Ears and candle wax glow, at the cost of a few multiplies. It came from the Frostbite engine."
+		},
+		{
+			"id": "oren-nayar",
+			"category": "The BRDF",
+			"title": [
+				"Oren–Nayar",
+				"diffuse"
+			],
+			"style": "paper",
+			"takeaway": "Rough matte surfaces stay bright at the edges.",
+			"text": "Look at the full moon. It is a sphere lit from the front, so its edges should fade to dark. They do not: it looks like a flat disc. Lambert's diffuse model assumes a perfectly smooth matte surface. Real rough surfaces, like dust, clay and plaster, are covered in tiny pits and bumps. Near the edge, you still see the facets that face the light, so the edge stays bright. Michael Oren and Shree Nayar turned that into a formula: Lambert, plus a term that depends on roughness and on the angle between the light and the view."
+		},
+		{
+			"id": "image-based-lighting",
+			"category": "Lighting",
+			"title": [
+				"Image-based",
+				"lighting"
+			],
+			"style": "neon",
+			"takeaway": "An environment map is the light source.",
+			"text": "Where does the light come from in this scene? There is not a single lamp in it. The light is a photograph: a full panorama of a real place, with the true brightness of the sky, the sun and the ground stored in every pixel. Wrap it around the scene, and every pixel of it becomes a tiny light. Shiny surfaces read it sharply, as a reflection. Rough and matte surfaces read blurred copies, made ahead of time, which stand for the light gathered over a wide cone. One image gives you lighting, reflections and background that all agree."
+		},
+		{
+			"id": "spherical-harmonics",
+			"category": "Lighting",
+			"title": [
+				"Spherical",
+				"harmonics"
+			],
+			"style": "dusk",
+			"takeaway": "Blurry lighting in nine numbers.",
+			"text": "How do you store the light arriving from every direction in just nine numbers? Matte surfaces only care about the broad shape of the lighting: bright above, dim below, warmer on one side. Spherical harmonics describe exactly that. They are a set of simple patterns on a sphere: one constant, three that split it in halves, five that split it further. Weigh them and add them up, and you get a blurry copy of the lighting, which is all a diffuse surface needs. Nine numbers per colour channel, and the lookup is a handful of multiplies."
+		},
+		{
+			"id": "light-probes",
+			"category": "Lighting",
+			"title": [
+				"Diffuse",
+				"light probes"
+			],
+			"style": "ink",
+			"takeaway": "Probes: baked light for things that move.",
+			"text": "A character walks from a sunny room into a shadowed hallway. How does the lighting on them change? Baked lighting lives on walls and floors, but a moving object is not there when the baking happens. So the engine also samples the light in mid-air. It scatters probes through the space, and each one records the indirect light arriving at that point from every direction, compressed to a few numbers. At run time, a moving object finds the probes around it and blends them. It picks up the red of a nearby wall as it passes."
+		},
+		{
+			"id": "reflection-probes",
+			"category": "Lighting",
+			"title": [
+				"Reflection probes",
+				"vs light probes"
+			],
+			"style": "blueprint",
+			"takeaway": "Light probes: blurry and many. Reflection probes: sharp and few.",
+			"text": "Engines use two kinds of probes, and they store opposite things. A diffuse light probe stores a blurry summary of the light at a point: tiny, cheap, and you can place thousands. A reflection probe stores a full sharp picture of the surroundings, a cube map, for shiny surfaces to reflect. It is big, so you place only a few. And it has a flaw: the picture is taken from one spot, so reflections slide around as if the room were infinitely far away. Box projection fixes that, by bending each lookup to hit the walls of a box the size of the room."
+		},
+		{
+			"id": "light-baking",
+			"category": "Lighting",
+			"title": [
+				"Light",
+				"baking"
+			],
+			"style": "paper",
+			"takeaway": "Compute once, read every frame.",
+			"text": "The most expensive part of lighting is the bounces, and in most scenes they never change. The walls do not move. The lamps do not move. So why compute it every frame? Light baking does it once, ahead of time. A path tracer spends minutes or hours working out the light that reaches every surface, bounces and soft shadows included, and stores it in a texture called a lightmap. At run time, the renderer just reads that texture. You get lighting that looks like an offline render, for the price of one texture read. The catch: nothing baked can move."
+		},
+		{
+			"id": "area-lights",
+			"category": "Lighting",
+			"title": [
+				"Why area lights",
+				"are fast"
+			],
+			"style": "neon",
+			"takeaway": "Warp the light, not the highlight.",
+			"text": "A glowing rectangle, like a window or a screen, is hard to light a surface with. Every point on it shines on the surface, and a glossy highlight makes that sum too hard to solve directly. Eric Heitz and his co-authors found a way around it. Take the one shape that is easy to sum over a polygon, a cosine lobe, and stretch and skew it with a small matrix until it matches the glossy highlight. Apply the inverse to the rectangle instead, and the hard problem becomes the easy one. The method is called linearly transformed cosines."
+		},
+		{
+			"id": "gtao",
+			"category": "Occlusion",
+			"title": [
+				"Ground truth",
+				"ambient occlusion"
+			],
+			"style": "dusk",
+			"takeaway": "Find the horizons, measure the open sky.",
+			"text": "How does a game compute ambient occlusion from nothing but the depth buffer? Take a pixel, and cut a slice through the scene in some direction across the screen. March outward along the depth buffer on both sides, and find the highest point you can see each way: the two horizons. Everything between them is open sky. Everything below them is blocked. The open arc can be worked out exactly, with no random rays inside the slice. Do a few slices at different angles, and you have the occlusion. That is ground truth ambient occlusion."
+		},
+		{
+			"id": "bent-normals",
+			"category": "Occlusion",
+			"title": [
+				"Bent",
+				"normals"
+			],
+			"style": "ink",
+			"takeaway": "The average open direction.",
+			"text": "The normal says which way a surface faces. But that is not always where its light comes from. Picture a point just inside a crack. Its normal points at the opposite wall, but the only light it can get comes from the opening above. The bent normal is the average direction that is still open: the normal, bent toward the sky it can see. Ambient occlusion already finds the open directions, so it comes almost for free. Use it instead of the normal to look up the ambient light, and creases pick up light from the right place."
+		},
+		{
+			"id": "specular-occlusion",
+			"category": "Occlusion",
+			"title": [
+				"Specular",
+				"occlusion"
+			],
+			"style": "blueprint",
+			"takeaway": "Is the reflection's cone open or blocked?",
+			"text": "Ambient occlusion darkens the matte light in a crease. But what about reflections? A shiny surface inside a crack will happily reflect the bright sky, even though the wall of the crack is in the way. That is light leaking. Specular occlusion is the fix. A reflection gathers light from a cone around the mirror direction. Ask how much of that cone lies inside the open part of the hemisphere, the part ambient occlusion found, and fade the reflection by what is blocked. Smooth surfaces have a narrow cone, rough ones a wide one."
+		},
+		{
+			"id": "quasi-monte-carlo",
+			"category": "Sampling and noise",
+			"title": [
+				"Quasi-Monte",
+				"Carlo"
+			],
+			"style": "paper",
+			"takeaway": "Not random: evenly spread on purpose.",
+			"text": "Random samples have a bad habit: they clump, and they leave holes. Monte Carlo works anyway, but the error shrinks slowly. Quasi-Monte Carlo makes one change: stop using random numbers. Use a sequence that is built to spread out, where each new point lands away from the ones before it. These are called low-discrepancy sequences: Halton, Sobol, the golden ratio. They look random, but they are completely fixed. For the same number of samples, the estimate is closer to the truth, and it gets there faster."
+		},
+		{
+			"id": "shadow-pancaking",
+			"category": "Shadows",
+			"title": [
+				"Shadow",
+				"pancaking"
+			],
+			"style": "neon",
+			"takeaway": "Squash far-away casters onto the near plane.",
+			"text": "A shadow map has limited depth precision, so you want its depth range as tight as possible around what the camera sees. But then a tall tower, standing outside that range and closer to the sun, is cut off by the near plane, and its shadow vanishes. Pancaking is the trick that saves it. Any caster in front of the near plane is squashed flat onto it, like a pancake. Its exact depth is lost, but that does not matter: all that counts is that it is closer to the light than everything it shadows. Tight range, and no missing shadows."
+		},
+		{
+			"id": "ray-traced-soft-shadows",
+			"category": "Shadows",
+			"title": [
+				"Ray-traced",
+				"soft shadows"
+			],
+			"style": "dusk",
+			"takeaway": "One random ray per frame, averaged over time.",
+			"text": "Real shadows are soft because real lights have a size. A point on the ground may see all of the light, none of it, or part of it. The honest way to compute that: pick a random point on the light, shoot one ray toward it, and see if anything is in the way. One ray gives a noisy answer, lit or not. But pick a different point every frame, and let temporal anti-aliasing average the frames, and the noise melts into a smooth penumbra: sharp at contact, wide far away. It needs noise that is different in every pixel and every frame."
+		},
+		{
+			"id": "contact-shadows",
+			"category": "Shadows",
+			"title": [
+				"Contact",
+				"shadows"
+			],
+			"style": "ink",
+			"takeaway": "A short screen-space ray toward the light.",
+			"text": "Look where a chair leg meets the floor in a game. Often the shadow starts a little away from the leg, and the object seems to float. Shadow maps are too coarse for detail that small, and the bias that hides acne eats the contact. Contact shadows fill the gap. From each pixel, march a short ray toward the light, through the depth buffer, in screen space. If it passes behind something on the way, the pixel is in shadow. The ray is short, so it is cheap, and it only catches what shadow maps miss: the last few centimetres."
+		},
+		{
+			"id": "why-taa",
+			"category": "Temporal",
+			"title": [
+				"Why TAA changed",
+				"rendering"
+			],
+			"style": "blueprint",
+			"takeaway": "Monte Carlo, across frames.",
+			"text": "Temporal anti-aliasing was invented to smooth jagged edges. It ended up changing how games are rendered. The idea: nudge the camera by a fraction of a pixel every frame, and blend each new frame into a running average of the frames before. Edges get many samples for the price of one. But the same average smooths anything that changes from frame to frame. So effects can be noisy on purpose: one random ray per pixel for shadows, reflections or ambient occlusion, a different one each frame, and the history does the averaging. Rendering became Monte Carlo over time."
+		},
+		{
+			"id": "taa-accumulation",
+			"category": "Temporal",
+			"title": [
+				"How TAA converges",
+				"when nothing moves"
+			],
+			"style": "paper",
+			"takeaway": "Hold still, and every frame counts equally.",
+			"text": "Stop moving the camera in a modern game, and the picture quietly gets sharper. Here is why. While things move, temporal anti-aliasing has to distrust its history, so it blends in each new frame with a fixed weight, and old frames fade away. But when nothing moves, every past frame is still valid. So the renderer can switch to a plain average: the second frame counts for a half, the third for a third, and so on. Every jittered frame is a new sample of the same picture, and the image converges, like a slow offline render."
+		},
+		{
+			"id": "catmull-rom",
+			"category": "Temporal",
+			"title": [
+				"Catmull-Rom",
+				"in TAA"
+			],
+			"style": "neon",
+			"takeaway": "Negative weights keep the history sharp.",
+			"text": "Why do some games look soft whenever the camera moves? Temporal anti-aliasing reads its history where each pixel used to be, and that spot almost never falls exactly on a pixel. So the value is interpolated from its neighbours. Plain bilinear interpolation averages four of them, and every frame of motion blurs the history a little more. Catmull-Rom is a sharper filter. It reads a wider neighbourhood, and gives the outer pixels small negative weights, which puts back the contrast that averaging removes. Motion stays crisp, for a few more texture reads."
+		},
+		{
+			"id": "lanczos",
+			"category": "Temporal",
+			"title": [
+				"Lanczos",
+				"in TAA"
+			],
+			"style": "dusk",
+			"takeaway": "Sharper than a Gaussian, with small negative lobes.",
+			"text": "When temporal anti-aliasing adds a new frame to its history, each sample lands between pixels, and has to be spread onto the pixels around it. The shape of that spread is the reconstruction filter. A Gaussian is the safe choice: smooth, never negative, and blurry. Lanczos is a windowed version of the sinc function, the ideal filter of sampling theory. It has a tall centre and small negative lobes on each side, so it keeps fine detail that a Gaussian smears, at the risk of faint ringing near hard edges, which the history clamp keeps under control."
+		},
+		{
+			"id": "upsamplers",
+			"category": "Temporal",
+			"title": [
+				"Upsamplers"
+			],
+			"style": "ink",
+			"takeaway": "An upsampler can only rearrange what it was given.",
+			"text": "Rendering every pixel at four K is expensive. So most games do not. They render a smaller image and enlarge it. Nearest neighbour repeats each pixel: blocky. Bilinear blends the four closest: smooth, but blurry. Bicubic and Lanczos look at more neighbours and keep edges sharper. All share one limit: they only rearrange detail already in the small image. They cannot invent what was never rendered. To get real detail back, you need more information: depth, or previous frames."
+		},
+		{
+			"id": "edge-aware-upsampling",
+			"category": "Temporal",
+			"title": [
+				"Edge-aware",
+				"upsamplers"
+			],
+			"style": "blueprint",
+			"takeaway": "Blend only with pixels on the same surface.",
+			"text": "Some effects, like ambient occlusion or fog, are rendered at half resolution to save time, then enlarged. A plain blur-up smears them across edges: a dark halo leaks from the wall onto the character in front of it. But the renderer has something the small image does not: full-resolution depth and normals. So for each full-size pixel, it weighs the nearby small pixels by how alike their depth and normal are to its own. Samples from the same surface count. Samples from across an edge are ignored. That is a joint bilateral upsample."
+		},
+		{
+			"id": "taa-upsampling",
+			"category": "Temporal",
+			"title": [
+				"TAA",
+				"upsampling"
+			],
+			"style": "paper",
+			"takeaway": "Jittered low-res frames add up to high-res.",
+			"text": "How does a game render at half resolution and still show a sharp full-resolution image? It collects detail over time. Each frame is rendered small, with the camera nudged by a different fraction of a pixel. So each frame's samples land in different spots of the big output grid, filling in pixels the last one missed. Each sample is spread onto the output pixels near it, weighted by how close it lands, and blended into the history. After a few frames, every output pixel has been sampled. It is the idea underneath DLSS and FSR."
+		},
+		{
+			"id": "screen-space-reflections",
+			"category": "Putting it together",
+			"title": [
+				"Screen-space",
+				"reflections"
+			],
+			"style": "neon",
+			"takeaway": "Reflect only what is already on screen.",
+			"text": "How does a game reflect the world in a wet floor without ray tracing? It reuses the picture it already has. For each shiny pixel, reflect the view direction about the normal, then step along that ray through the depth buffer. At each step, compare the ray's depth with the depth stored there. When the ray passes behind a surface, that is the hit, and the colour of that pixel becomes the reflection. It is cheap, and the reflections match the scene exactly. The catch: it can only reflect what is on screen. Anything off screen, or hidden behind something, is missing."
+		},
+		{
+			"id": "screen-space-global-illumination",
+			"category": "Putting it together",
+			"title": [
+				"Screen-space global",
+				"illumination"
+			],
+			"style": "dusk",
+			"takeaway": "The last frame becomes the light source.",
+			"text": "Bounced light, with no ray tracing hardware and nothing baked. Screen-space global illumination treats the image itself as the scene. From each pixel, send a few rays into the hemisphere above the surface and march them through the depth buffer. Where a ray hits, read the colour of last frame's image at that spot: that surface is now a small light. A red wall bleeds red onto the floor beside it. That is noisy, so temporal accumulation and a denoiser clean it up. Like every screen-space trick, it only knows what is on screen."
+		},
+		{
+			"id": "gaussian-splats",
+			"category": "Putting it together",
+			"title": [
+				"What are",
+				"Gaussian splats"
+			],
+			"style": "ink",
+			"takeaway": "A scene as millions of fuzzy blobs.",
+			"text": "This scene has no triangles. It is made of millions of soft, coloured blobs, called Gaussians. Each one has a position, a size and stretch, a colour that can change with the viewing angle, and an opacity. To render, sort them by depth and blend them onto the screen. Where do they come from? From photographs. Start with rough blobs, render them, compare with the real photo, and nudge every blob to shrink the difference, thousands of times over. The result is a real place, captured, that renders in real time."
+		},
+		{
+			"id": "object-vs-tangent-space",
+			"category": "Math foundations",
+			"title": [
+				"Object vs",
+				"tangent space"
+			],
+			"style": "blueprint",
+			"takeaway": "Tangent space follows the surface.",
+			"text": "Why are most normal maps that pale blue colour? A normal map stores directions, and you have to pick what they are measured against. In object space, they are measured against the model itself: up is the model's up. That works, until the surface bends or the texture is reused somewhere else. In tangent space, they are measured against the surface: one axis along it, one across it, and one straight out. Straight out is almost always the largest part, and it is stored in the blue channel. Hence the blue. And the map still works when the mesh deforms."
+		},
+		{
+			"id": "world-vs-object-space",
+			"category": "Math foundations",
+			"title": [
+				"World space vs",
+				"object space"
+			],
+			"style": "paper",
+			"takeaway": "One matrix takes a model into the world.",
+			"text": "A chair is modelled once, around its own origin, with its own up. That is object space: coordinates that belong to the model. The scene has a single shared set of coordinates that everything is placed in: world space. What connects them is one matrix per object, the model matrix. It rotates, scales and moves every vertex from the chair's own space into the world. Place a hundred chairs, and the mesh is stored once, with a hundred matrices. Lighting needs one space that everything agrees on, so positions and normals are brought to the same space first."
+		},
+		{
+			"id": "hi-z",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Hierarchical depth",
+				"(Hi-Z)"
+			],
+			"style": "neon",
+			"takeaway": "Big steps through empty space, small ones near surfaces.",
+			"text": "Marching a ray through the depth buffer one pixel at a time is slow. Most of those steps cross empty space. The hierarchical depth buffer, or Hi-Z, fixes that. Build a mip chain of the depth buffer, where each coarser texel keeps the nearest depth of the four beneath it. Now one coarse texel can say: nothing in this whole block is closer than this. If the ray is still in front of that depth, it skips the block in one step. If not, it drops to a finer level and looks again. Big steps through empty space, small ones near surfaces."
+		},
+		{
+			"id": "view-clip-screen-space",
+			"category": "Math foundations",
+			"title": [
+				"View, clip and",
+				"screen space"
+			],
+			"style": "dusk",
+			"takeaway": "View, clip, divide, screen.",
+			"text": "How does a point in a scene become a pixel? It passes through three more spaces. First, view space, also called camera space: the world is moved so the camera sits at the origin, looking down one axis. Then the projection matrix takes it to clip space, where every side of the frustum becomes the same simple test, so anything outside is easy to cut away. Divide by w, and distant things shrink. The frustum is now a cube running from minus one to one. Finally, stretch that cube onto the pixels of the window. That is screen space."
+		},
+		{
+			"id": "vertex-normals",
+			"category": "Geometry",
+			"title": [
+				"Vertex",
+				"normals"
+			],
+			"style": "ink",
+			"takeaway": "Shared normals smooth. Split normals crease.",
+			"text": "Why does a low-polygon sphere look smooth, while a cube keeps its hard edges? Both are flat triangles. The difference is the normals. Every vertex stores a direction, and across each triangle those directions are blended, so the lighting changes smoothly, as if the surface were curved. Average the normals of the faces around a vertex, and the edge disappears. Give each face its own copy of the vertex with its own normal, and the edge stays sharp. That is why a cube has eight corners, but twenty-four vertices."
+		},
+		{
+			"id": "subdivision-surfaces",
+			"category": "Geometry",
+			"title": [
+				"Subdivision",
+				"surfaces"
+			],
+			"style": "blueprint",
+			"takeaway": "Split, average, repeat.",
+			"text": "How do you get a smooth character out of a blocky cage of a few hundred polygons? Subdivide it. Split every face into four, then move each point to a weighted average of its neighbours. The corners get cut, and the mesh gets rounder. Do it again, and again. Each round has four times the faces, and the shape closes in on a smooth limit surface. This is Catmull-Clark subdivision, the standard in film. Artists edit the simple cage, and the smooth surface follows. Mark an edge as a crease, and it stays sharp."
+		},
+		{
+			"id": "level-of-detail",
+			"category": "Geometry",
+			"title": [
+				"Level of",
+				"detail"
+			],
+			"style": "paper",
+			"takeaway": "Fewer triangles when fewer pixels.",
+			"text": "A statue with a million triangles, seen from far away, covers a handful of pixels. Most of those triangles are smaller than a pixel: pure waste. Level of detail keeps several versions of the same model, each with fewer triangles than the last. The renderer picks one by how big the object appears on screen. Near, the full mesh. Far, a rough one that looks the same at that size. The cost is the switch: swap too close and you see a pop. So renderers cross-fade, or split the mesh into clusters that change a few at a time."
+		},
+		{
+			"id": "bezier-curves",
+			"category": "Geometry",
+			"title": [
+				"Bézier",
+				"curves"
+			],
+			"style": "neon",
+			"takeaway": "A curve is repeated interpolation.",
+			"text": "Four points, one smooth curve. A Bézier curve starts at the first point, ends at the last, and is pulled toward the two in between without touching them. Here is how to find any point on it. Slide along each of the three lines between the points by the same fraction. Join those, and slide again. Join those two, slide once more: that point is on the curve. Nothing but repeated linear interpolation. It is called de Casteljau's algorithm, and it draws every font on your screen, every vector logo, and most animation easing."
+		},
+		{
+			"id": "b-splines",
+			"category": "Geometry",
+			"title": [
+				"B-splines"
+			],
+			"style": "dusk",
+			"takeaway": "Local control, smooth joins.",
+			"text": "A Bézier curve has a problem: move one control point and the whole curve changes, and joining many of them smoothly takes care. B-splines fix both. One long row of control points, and each point on the curve is a blend of only the few nearest. So an edit stays local, and the pieces join smoothly, automatically. The price: the curve no longer passes through its control points. It only floats near them. Add a weight to every point and you get NURBS, which can draw exact circles, and which is how cars and aircraft are designed."
+		},
+		{
+			"id": "indexed-meshes",
+			"category": "Geometry",
+			"title": [
+				"Indexed",
+				"meshes"
+			],
+			"style": "ink",
+			"takeaway": "Store each vertex once.",
+			"text": "A cube has eight corners, but its twelve triangles need thirty-six. Storing a corner again for every triangle that touches it is wasteful. So meshes are stored as two lists. One holds each vertex once: position, normal, texture coordinate. The other holds the triangles, as three small numbers each, pointing into the first list. The mesh gets several times smaller, and the GPU can transform a shared vertex once and reuse the result. The catch: a vertex is shared only if everything about it matches."
+		},
+		{
+			"id": "barycentric-coordinates",
+			"category": "Geometry",
+			"title": [
+				"Barycentric",
+				"coordinates"
+			],
+			"style": "blueprint",
+			"takeaway": "Three weights that add up to one.",
+			"text": "A triangle only stores data at its three corners. So what is the colour in the middle? Every point inside a triangle can be written as a mix of the three corners: three weights that add up to one. At a corner, that corner's weight is one. On the opposite edge, it is zero. Each weight is simply the area of the small triangle facing that corner, divided by the whole. Those are barycentric coordinates. The rasterizer computes them for every pixel, to blend colours, normals and depth. If any weight is negative, the pixel is outside."
+		},
+		{
+			"id": "backface-culling",
+			"category": "Geometry",
+			"title": [
+				"Backface",
+				"culling"
+			],
+			"style": "paper",
+			"takeaway": "Corner order tells front from back.",
+			"text": "Half of the triangles of a closed object face away from you, and you can never see them. The GPU can skip them almost for free. The trick is the order of the corners. List each triangle's corners counter-clockwise as seen from outside. Project it to the screen. If the corners still run counter-clockwise, you are looking at its front. If they now run clockwise, you are looking at its back, and it is thrown away before a single pixel is shaded. That is winding order. Get it wrong on export, and your model turns inside out."
+		},
+		{
+			"id": "displacement-mapping",
+			"category": "Geometry",
+			"title": [
+				"Displacement",
+				"mapping"
+			],
+			"style": "neon",
+			"takeaway": "Normal maps bend light. Displacement moves the surface.",
+			"text": "A normal map fakes bumps by bending the light, but the silhouette stays flat. Displacement mapping moves the surface for real. Read a height from a texture, and push each vertex out along its normal by that amount. Now the bumps cast shadows, hide each other, and break the outline. But you can only move vertices that exist. A brick wall made of two triangles has nothing to push. So the mesh is tessellated first: cut into many small triangles, more of them close to the camera. Real detail, paid for in geometry."
+		},
+		{
+			"id": "signed-distance-fields",
+			"category": "Geometry",
+			"title": [
+				"Signed distance",
+				"fields"
+			],
+			"style": "dusk",
+			"takeaway": "A shape as a distance to its surface.",
+			"text": "Describe a shape with one function: give it any point in space and it returns the distance to the nearest surface. Positive outside, negative inside, zero exactly on the surface. That is a signed distance field. It makes hard things easy. Ray marching: the distance tells you how far you can safely step without hitting anything, so you jump, ask again, and jump. Take the smaller of two fields and you have merged two shapes. Blend them and they melt together. Stored in a texture, it draws text that stays sharp at any size."
+		},
+		{
+			"id": "mesh-simplification",
+			"category": "Geometry",
+			"title": [
+				"Mesh",
+				"simplification"
+			],
+			"style": "ink",
+			"takeaway": "Always collapse the cheapest edge.",
+			"text": "How do you remove ninety percent of a mesh's triangles and keep its shape? One edge at a time. Collapsing an edge merges its two ends into one vertex, and two triangles vanish. The question is which edge, and where to put the new vertex. The answer is the quadric error metric. Each vertex remembers the planes of the triangles that met there, and the error is the squared distance to those planes. Flat areas cost nearly nothing. Sharp features cost a lot. Always collapse the cheapest edge next, and the detail stays where it matters."
+		},
+		{
+			"id": "meshlets",
+			"category": "Geometry",
+			"title": [
+				"Meshlets"
+			],
+			"style": "blueprint",
+			"takeaway": "Cull clusters, not triangles.",
+			"text": "A city scene can hold billions of triangles. Deciding triangle by triangle what to draw is hopeless. Deciding object by object is too coarse: half a building may be hidden. So modern engines cut each mesh into meshlets: small clusters of neighbouring triangles, each with its own bounding sphere and a cone of the directions it faces. The GPU tests each cluster. Outside the view? Facing away? Hidden behind something? Whole clusters are dropped before any of their triangles are touched. It is the idea underneath virtualized geometry."
+		},
+		{
+			"id": "homogeneous-coordinates",
+			"category": "Math foundations",
+			"title": [
+				"Homogeneous",
+				"coordinates"
+			],
+			"style": "paper",
+			"takeaway": "The fourth number makes everything a matrix.",
+			"text": "Why do 3D points carry a fourth number? Because a three by three matrix can rotate and scale, but it cannot move anything: the origin always stays put. Add a fourth coordinate, w, set to one, and translation becomes a matrix multiply too. Now every transform is a four by four matrix, and a whole chain of them collapses into one. Set w to zero and you have a direction: it rotates, but translation no longer moves it. And perspective is the same trick: put depth into w, divide by it, and far things shrink."
+		},
+		{
+			"id": "normal-matrix",
+			"category": "Math foundations",
+			"title": [
+				"The normal",
+				"matrix"
+			],
+			"style": "neon",
+			"takeaway": "Normals use the inverse transpose.",
+			"text": "Stretch a sphere into an egg, transform its normals with the same matrix, and the lighting goes wrong. The normals lean the wrong way. Here is why. A normal is not a position, or a direction along the surface. It is defined by being perpendicular to it. Stretch a slope sideways and it gets shallower, so its normal must tilt up, toward the axis you did not stretch: the opposite of what the matrix does to it. The fix is to transform normals by the inverse transpose of the matrix. For a pure rotation, that is the same matrix. For uneven scale, it is not."
+		},
+		{
+			"id": "view-matrix",
+			"category": "Math foundations",
+			"title": [
+				"The view",
+				"matrix"
+			],
+			"style": "dusk",
+			"takeaway": "The camera stays. The world moves.",
+			"text": "There is no camera. A renderer cannot move a camera through the world, so it does the opposite: it moves the whole world, so that the camera ends up at the origin, looking straight down one axis. That is the view matrix. Build it from three things: where the eye is, what it looks at, and which way is up. Two cross products turn those into three perpendicular axes: right, up and forward. The matrix is the inverse of the camera's own placement. Step the camera left, and every object in the scene slides right."
+		},
+		{
+			"id": "orthographic-projection",
+			"category": "Math foundations",
+			"title": [
+				"Orthographic",
+				"projection"
+			],
+			"style": "ink",
+			"takeaway": "Parallel rays, no shrinking with distance.",
+			"text": "Perspective makes distant things smaller. Orthographic projection does not. Every ray runs parallel, straight into the screen, so an object is the same size whether it is near or far. Parallel lines stay parallel, and you can measure straight off the image. That is why engineering drawings, floor plans and editor side views use it. It is also how the sun sees: its rays are parallel, so a directional light's shadow map is orthographic. The view volume is a plain box instead of a pyramid, and nothing is divided by depth."
+		},
+		{
+			"id": "reversed-depth",
+			"category": "Math foundations",
+			"title": [
+				"Reversed",
+				"depth"
+			],
+			"style": "blueprint",
+			"takeaway": "Flip the depth range and the errors cancel.",
+			"text": "Why do distant surfaces flicker and fight, while near ones never do? Perspective depth is not spread evenly. It stores one over distance, so nearly all of the buffer's precision is spent right in front of the camera, and the far half of the scene is squeezed into a sliver of values. Floating point numbers have the opposite habit: they are most precise near zero. So flip it. Store one at the near plane and zero at the far plane. Now the two errors cancel, and precision is almost even across the whole range. It costs nothing."
+		},
+		{
+			"id": "z-fighting",
+			"category": "Math foundations",
+			"title": [
+				"Z-fighting"
+			],
+			"style": "paper",
+			"takeaway": "Two surfaces, one depth value.",
+			"text": "Two surfaces in the same place, and the picture shimmers in stripes as the camera moves. That is z-fighting. The depth buffer has limited precision, so when two surfaces are closer together than its smallest step, which one wins a pixel comes down to rounding, and the answer changes from pixel to pixel and frame to frame. It gets worse with distance, where depth precision is thinnest. The cures: move the surfaces apart, push the near plane as far out as you can, add a small depth offset to decals, or use a reversed depth buffer."
+		},
+		{
+			"id": "skinning",
+			"category": "Animation",
+			"title": [
+				"Skinning"
+			],
+			"style": "neon",
+			"takeaway": "Each vertex follows a weighted mix of bones.",
+			"text": "How does one mesh bend like an arm? Under the skin is a skeleton: a tree of bones, each with its own transform. Every vertex lists the few bones it follows, with a weight for each. Move the bones, and each vertex is transformed by every bone it follows, and the results are blended by weight. Near the middle of the forearm, one bone has all the weight. At the elbow, two share it, so the skin stretches smoothly across the joint. It is called linear blend skinning. It is cheap, runs on the GPU, and animates nearly every game character."
+		},
+		{
+			"id": "dual-quaternions",
+			"category": "Animation",
+			"title": [
+				"Dual",
+				"quaternions"
+			],
+			"style": "dusk",
+			"takeaway": "Blend motions, not matrices.",
+			"text": "Bend an arm with standard skinning and the elbow pinches. Twist the wrist and the forearm collapses like a candy wrapper. The cause: blending two bone matrices averages positions along a straight line, which cuts through the inside of the joint and loses volume. Dual quaternions fix it. A dual quaternion holds a rotation and a translation together, as one rigid motion. Blend those instead, and normalize, and the vertex travels around an arc, not across a chord. Volume is kept. The side effect is a slight bulge at the joints."
+		},
+		{
+			"id": "morph-targets",
+			"category": "Animation",
+			"title": [
+				"Morph",
+				"targets"
+			],
+			"style": "ink",
+			"takeaway": "Add weighted offsets to a neutral shape.",
+			"text": "A skeleton is good for elbows, and bad for a smile. Faces move by sliding and bulging skin, not by rotating bones. So faces use morph targets. Store the same mesh several times, sculpted into different shapes: a smile, a blink, a raised brow. Each one is saved as offsets from the neutral face. To animate, add the offsets together, each scaled by a weight between zero and one. Half a smile plus a full blink. A few dozen shapes mix into thousands of expressions. They are also called blend shapes."
+		},
+		{
+			"id": "keyframes",
+			"category": "Animation",
+			"title": [
+				"Keyframes"
+			],
+			"style": "blueprint",
+			"takeaway": "Store a few poses, compute the rest.",
+			"text": "An animation does not store every frame. It stores keyframes: a value at a moment in time. Here at one second, there at two. Everything in between is computed. The simplest is linear interpolation: a straight line between keys, which moves at constant speed and turns sharp corners. Curves give ease in and ease out. Step interpolation holds a value and then jumps. Rotations need care: blend them along the arc of a sphere, or the motion wobbles and changes speed. Animators set a few poses, and the curves supply the rest."
+		},
+		{
+			"id": "inverse-kinematics",
+			"category": "Animation",
+			"title": [
+				"Inverse",
+				"kinematics"
+			],
+			"style": "paper",
+			"takeaway": "Pick the target, solve for the joints.",
+			"text": "Rotate a shoulder, then an elbow, and the hand ends up somewhere. That is forward kinematics. But you usually want the opposite: put the hand on the door handle, and work out the joint angles. That is inverse kinematics. For a two-bone limb it is plain trigonometry: the two bone lengths and the distance to the target form a triangle, and the law of cosines gives the elbow angle. Longer chains are solved step by step: turn each joint a little toward the target, and repeat. It is how feet stay planted on uneven ground."
+		},
+		{
+			"id": "easing-curves",
+			"category": "Animation",
+			"title": [
+				"Easing",
+				"curves"
+			],
+			"style": "neon",
+			"takeaway": "Easing remaps time.",
+			"text": "Move something across the screen at constant speed and it looks robotic. Nothing real starts or stops in an instant. An easing curve fixes it by remapping time. Feed in how far through the animation you are, zero to one, and get back how far the object should have moved. A straight line is constant speed. A curve that starts flat is ease in: a slow start. One that ends flat is ease out: a soft landing. Use both and you get the classic S curve. Overshoot past one and settle back, and it bounces. Same motion, different feel."
+		},
+		{
+			"id": "uv-mapping",
+			"category": "Textures",
+			"title": [
+				"UV",
+				"mapping"
+			],
+			"style": "dusk",
+			"takeaway": "Every vertex knows its place on the image.",
+			"text": "How does a flat image wrap around a 3D model? Every vertex carries two extra numbers, U and V: its position on the image. Inside each triangle they are blended, so every pixel knows exactly where on the texture to look. Making those coordinates is called unwrapping: cut the model along seams and flatten it, like peeling an orange or laying out a sewing pattern. No curved surface flattens perfectly, so something always gives: the image stretches, or there are more seams. A good unwrap hides its seams and keeps the texels evenly sized."
+		},
+		{
+			"id": "texture-filtering",
+			"category": "Textures",
+			"title": [
+				"Texture",
+				"filtering"
+			],
+			"style": "ink",
+			"takeaway": "Nearest, bilinear, trilinear.",
+			"text": "A pixel almost never lands exactly on a texel. So what colour does it get? Nearest filtering takes the closest texel: sharp, but blocky up close. Bilinear filtering blends the four texels around the point, weighted by distance: smooth. But far away, where one pixel covers many texels, four is not enough, so the renderer switches to a smaller mipmap, and you can see the line where it switches. Trilinear filtering removes the line: it samples the two nearest mip levels and blends between them. Eight texels for one smooth lookup."
+		},
+		{
+			"id": "anisotropic-filtering",
+			"category": "Textures",
+			"title": [
+				"Anisotropic",
+				"filtering"
+			],
+			"style": "blueprint",
+			"takeaway": "Sample along the stretch.",
+			"text": "Look along a road toward the horizon and the texture turns to blur. Here is why. On a steep surface, one pixel covers a long, thin strip of the texture: narrow one way, stretched the other. A mipmap can only shrink both directions together. Pick the level that fits the long side, and the short side is blurred away. Anisotropic filtering fixes it: take several samples spread along the long axis of that strip, each from a sharper mip level, and average them. The road markings stay crisp all the way to the horizon."
+		},
+		{
+			"id": "texture-compression",
+			"category": "Textures",
+			"title": [
+				"Texture",
+				"compression"
+			],
+			"style": "paper",
+			"takeaway": "Fixed-size blocks the GPU reads directly.",
+			"text": "Why not just use a JPEG as a texture? Because the GPU needs to read any texel, at any moment, without decoding the whole image, and a JPEG has to be unpacked first, to its full size in memory. GPU formats work in small blocks. Each four by four block of pixels is squeezed into the same fixed number of bits: commonly two endpoint colours, and for each pixel a tiny index choosing a blend between them. Fixed size means the GPU can jump straight to any block and decode it on the fly. The texture stays compressed in memory."
+		},
+		{
+			"id": "cube-maps",
+			"category": "Textures",
+			"title": [
+				"Cube",
+				"maps"
+			],
+			"style": "neon",
+			"takeaway": "Six pictures, read by direction.",
+			"text": "How do you store what the world looks like in every direction? Put a camera at one point and take six square pictures: left, right, up, down, front and back. Fold them into a cube. That is a cube map. To read it you need no coordinates, only a direction. The largest component of the direction picks the face, and the other two, divided by it, give the position on that face. It is how skies, reflections and point light shadows are stored. The distortion is uneven: texels at the corners cover less of the sphere than those in the centre."
+		},
+		{
+			"id": "triplanar-mapping",
+			"category": "Textures",
+			"title": [
+				"Triplanar",
+				"mapping"
+			],
+			"style": "ink",
+			"takeaway": "Three projections, blended by the normal.",
+			"text": "Some surfaces cannot be unwrapped: terrain, generated caves, anything that changes shape. Triplanar mapping textures them with no texture coordinates at all. Project the texture onto the surface three times, straight along the X, Y and Z axes, using the world position as the coordinates. Each projection looks right on faces turned toward its axis, and smeared on the others. So blend the three by the surface normal: floors take the top projection, walls take the sides, and slopes mix them. No seams and no stretching, for three texture reads instead of one."
+		},
+		{
+			"id": "parallax-occlusion-mapping",
+			"category": "Textures",
+			"title": [
+				"Parallax occlusion",
+				"mapping"
+			],
+			"style": "blueprint",
+			"takeaway": "March the view ray through a height map.",
+			"text": "A normal map looks flat the moment you view it at an angle: the bumps do not shift or hide each other. Parallax occlusion mapping adds that depth without adding a triangle. Treat the surface as the lid of a shallow box with a height map inside. For each pixel, take the view ray and march it down through the box in small steps, until it dips below the height stored in the texture. Sample the colour there, not where the ray entered. Bricks now stand out and overlap each other. Only the silhouette gives it away: the edge is still straight."
+		},
+		{
+			"id": "perlin-noise",
+			"category": "Textures",
+			"title": [
+				"Perlin",
+				"noise"
+			],
+			"style": "paper",
+			"takeaway": "Smooth randomness, layered in octaves.",
+			"text": "Random numbers per pixel look like television static. Clouds, marble and terrain need randomness that is smooth. Perlin noise builds it on a grid. At each grid corner, place a random direction: a gradient. For any point, take each nearby corner's gradient, dot it with the offset to the point, and blend the results with a smooth curve. The result is soft hills with a known feature size. Then layer it: add the same noise again at double the frequency and half the strength, several times. Those octaves give detail at every scale."
+		},
+		{
+			"id": "khronos-pbr-neutral",
+			"category": "Colour",
+			"title": [
+				"Khronos PBR",
+				"Neutral"
+			],
+			"style": "neon",
+			"takeaway": "The colour you chose is the colour you get.",
+			"text": "You pick an exact brand colour for a product, render it, and the colour on screen is not what you picked. The tone mapper changed it. Filmic curves bend contrast and shift saturated colours on purpose, for a cinematic look. Khronos PBR Neutral does the opposite. Across most of the range it leaves colours almost exactly as they are: base colour in, base colour out. Only the brightest highlights are compressed, rolling off smoothly and fading toward white, without shifting hue. It was designed for online shopping, where the colour must be true."
+		},
+		{
+			"id": "premultiplied-alpha",
+			"category": "Colour",
+			"title": [
+				"Premultiplied",
+				"alpha"
+			],
+			"style": "dusk",
+			"takeaway": "Multiply colour by opacity before you store it.",
+			"text": "Why do cut-out sprites get dark fringes around their edges? In a normal image, colour and transparency are stored apart. A fully transparent pixel still has a colour, often black, and the moment the texture is filtered, that hidden black is blended into its visible neighbours. Premultiplied alpha stores the colour already multiplied by its opacity. Transparent pixels become true zero and contribute nothing. Filtering and mipmaps come out right, and blending gets simpler: add the source to the background, scaled by what is left."
+		},
+		{
+			"id": "dithering",
+			"category": "Colour",
+			"title": [
+				"Dithering"
+			],
+			"style": "ink",
+			"takeaway": "Trade bands for grain.",
+			"text": "A smooth sky gradient breaks into visible stripes. That is banding: the display has only so many levels per channel, and in a slow gradient each level becomes a wide stripe your eye picks out easily. The cheap fix is dithering: before rounding to a displayable level, add a tiny amount of noise, less than one step. Now neighbouring pixels round up or down at random, in the right proportion, and from a distance the average is the true value. The bands dissolve into fine grain, which the eye ignores. Blue noise hides it best."
+		},
+		{
+			"id": "exposure",
+			"category": "Colour",
+			"title": [
+				"Exposure"
+			],
+			"style": "blueprint",
+			"takeaway": "One multiplier chooses what you can see.",
+			"text": "A sunlit street is thousands of times brighter than a room lit by a lamp. A physically based renderer computes those real values, and a display can show only a narrow range of them. Exposure is the single multiplier that chooses which part of the range you see. A camera sets it with aperture, shutter time and sensitivity. A renderer just scales the image before tone mapping. Each stop doubles or halves it. Set it for the sunlit street, and the interior goes black. Set it for the room, and the window blows out to white."
+		},
+		{
+			"id": "bloom",
+			"category": "Image effects",
+			"title": [
+				"Bloom"
+			],
+			"style": "paper",
+			"takeaway": "Glow is how a screen says brighter than white.",
+			"text": "A screen cannot get brighter than white. So how do you show that a lamp is far brighter than a white wall? Make it glow. In a real camera or eye, very bright light scatters inside the lens and spills over its surroundings. Bloom imitates that. Take the rendered image, before tone mapping, while it still holds values far above white. Blur it at several sizes, by shrinking it down a chain of smaller images and adding them back up. Then add a little of that blur over the original. Only pixels that are truly bright spill visibly."
+		},
+		{
+			"id": "depth-of-field",
+			"category": "Image effects",
+			"title": [
+				"Depth of",
+				"field"
+			],
+			"style": "neon",
+			"takeaway": "Out of focus, a point becomes a disc.",
+			"text": "A real lens can only focus at one distance. A point at that distance lands on the sensor as a point. A point nearer or farther lands as a disc: the circle of confusion. The farther from the focus distance, the bigger the disc, and a wider aperture makes every disc bigger. A rendered image starts perfectly sharp everywhere, so depth of field is added afterwards. From the depth buffer, compute each pixel's disc size, then spread the pixel over that disc. Bright points become soft discs with the shape of the aperture: bokeh."
+		},
+		{
+			"id": "motion-blur",
+			"category": "Image effects",
+			"title": [
+				"Motion",
+				"blur"
+			],
+			"style": "dusk",
+			"takeaway": "Blur each pixel along its velocity.",
+			"text": "A camera's shutter stays open for a moment, and anything that moves in that time smears across the frame. Without that smear, fast motion on a screen looks like a series of sharp, separate images: it strobes. To add it, the renderer writes a velocity buffer: for every pixel, how far that surface moved on screen since the last frame. Then each pixel is averaged with samples taken along its velocity. Still things stay sharp. Fast things streak along their path. As with film, the length of the streak depends on how long the shutter is open."
+		},
+		{
+			"id": "rasterization",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Rasterization"
+			],
+			"style": "ink",
+			"takeaway": "Inside all three edges means inside the triangle.",
+			"text": "How does a triangle become pixels? Each of its three edges is a line, and a line splits the screen into two sides. For any pixel, one small formula, the edge function, says which side its centre is on. A pixel is inside the triangle when it is on the inner side of all three edges. So the GPU takes the triangle's bounding box, and tests every pixel centre in it against the three edges, many at once. And the three results are not thrown away: scaled, they are the barycentric weights used to blend everything across the triangle."
+		},
+		{
+			"id": "forward-vs-deferred",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Forward vs",
+				"deferred"
+			],
+			"style": "blueprint",
+			"takeaway": "Light as you draw, or draw first and light after.",
+			"text": "There are two ways to light a scene. Forward shading draws each object and lights it on the spot. Simple, and it handles glass and anti-aliasing well, but pixels that are later covered were lit for nothing. Deferred shading splits the work. First, draw all the geometry and store only what the surface is: colour, normal, roughness and depth, in a set of images called the G-buffer. Then light each screen pixel once, from those images. Lighting cost now follows the number of pixels, not the amount of geometry. The price: memory, and glass needs a separate pass."
+		},
+		{
+			"id": "clustered-lighting",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Clustered",
+				"lighting"
+			],
+			"style": "paper",
+			"takeaway": "Each pixel only checks the lights near it.",
+			"text": "A night city has thousands of lights, but each one reaches only a few metres. Testing every pixel against every light is far too slow. So divide the view frustum into a 3D grid of boxes: tiles across the screen, sliced again in depth, thin near the camera and thicker far away. Once per frame, work out which lights touch which boxes, and store a short list for each. To shade a pixel, find its box and loop over only that list: a handful of lights instead of thousands. That is clustered shading."
+		},
+		{
+			"id": "frustum-culling",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Frustum",
+				"culling"
+			],
+			"style": "neon",
+			"takeaway": "Outside any one plane means skipped.",
+			"text": "The fastest triangle to draw is the one you never send. Most of a large scene is behind you or off to the side. The camera sees a frustum: a pyramid with its tip cut off, bounded by six planes. Wrap every object in a simple bounding sphere or box. Then test that volume against the six planes. If it lies entirely on the outer side of any one plane, the whole object is skipped, however many triangles it has. A few dot products per object. Arrange the volumes in a tree, and entire branches of the scene are rejected with a single test."
+		},
+		{
+			"id": "occlusion-culling",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Occlusion",
+				"culling"
+			],
+			"style": "dusk",
+			"takeaway": "Do not draw what is hidden.",
+			"text": "Frustum culling removes what is outside the view. But in a city, most of what is inside the view is hidden behind the nearest building, and the GPU would still process every triangle of it. Occlusion culling removes those too. Draw the big nearby things first, or reuse last frame's depth buffer. Then, for each remaining object, test its bounding box against that depth. If the whole box is farther than what is already there, nothing in it can be seen, so skip it. A depth pyramid makes the test a single texture read."
+		},
+		{
+			"id": "instancing",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Instancing"
+			],
+			"style": "ink",
+			"takeaway": "One mesh, one call, many copies.",
+			"text": "A forest of ten thousand trees, all the same model. Sending each tree as its own draw call would choke the CPU long before the GPU breaks a sweat: every call has overhead. Instancing sends the mesh once, along with a list of what differs per copy: a transform matrix, perhaps a colour. Then one draw call says: draw this, ten thousand times. The GPU runs the same vertices through each matrix in turn. Grass, crowds, particles, debris, bolts on a bridge: whenever many things share a shape, draw them all at once."
+		},
+		{
+			"id": "msaa",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Multisample",
+				"anti-aliasing"
+			],
+			"style": "blueprint",
+			"takeaway": "Many coverage samples, one shade.",
+			"text": "With one sample per pixel, a triangle edge is either in or out, and you get stair steps. Shading several times per pixel would fix it, at several times the cost. Multisample anti-aliasing is the clever middle. Each pixel gets several sample points for coverage and depth, but the colour is shaded only once per triangle. That colour is written to just the samples the triangle covers. At the end, the samples are averaged. Along an edge, a pixel ends up part one triangle and part another: a smooth blend. Inside a triangle, it costs almost nothing extra."
+		},
+		{
+			"id": "order-independent-transparency",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Order-independent",
+				"transparency"
+			],
+			"style": "paper",
+			"takeaway": "Sort per pixel, not per object.",
+			"text": "Transparent surfaces must be blended back to front, which means sorting. And sorting objects fails: two objects pass through each other, or one curls around itself, and no order is right. Order-independent transparency sorts per pixel instead. The classic method is the A-buffer: every pixel keeps a list of all the transparent fragments that land on it, each with its colour, opacity and depth. When the frame is done, each pixel sorts its own short list and blends it back to front. Always correct, at the cost of memory that grows with every layer."
+		},
+		{
+			"id": "metalness",
+			"category": "The BRDF",
+			"title": [
+				"Metalness"
+			],
+			"style": "neon",
+			"takeaway": "Diffuse colour or reflection tint: one switch.",
+			"text": "Why does one switch cover most materials? Because nature is nearly that simple. Non-metals, like plastic, wood and skin, reflect a few percent of light as a colourless highlight, and the rest enters, scatters and comes back as the base colour. Metals let nothing in. They have no diffuse colour at all, and reflect most of the light, tinted: gold reflects yellow. So the metalness workflow stores one base colour and one number. At zero, the colour is diffuse. At one, the same colour becomes the tint of the reflection."
+		},
+		{
+			"id": "energy-conservation",
+			"category": "The BRDF",
+			"title": [
+				"Energy",
+				"conservation"
+			],
+			"style": "dusk",
+			"takeaway": "Never reflect more than arrives.",
+			"text": "A surface cannot reflect more light than it receives. It sounds obvious, and it is easy to break: add a strong diffuse term to a strong specular term, and a white ball in a white room glows brighter than its surroundings. An energy-conserving material splits the light. Whatever is reflected at the surface is not available to the diffuse layer beneath. It runs the other way too: the standard rough specular model counts only a single bounce between microfacets, so rough metals come out too dark. Multiple-scattering compensation adds the lost energy back."
+		},
+		{
+			"id": "octahedral-normals",
+			"category": "Textures",
+			"title": [
+				"Octahedral",
+				"normals"
+			],
+			"style": "ink",
+			"takeaway": "A direction in two numbers.",
+			"text": "A normal is three numbers, but it has only two degrees of freedom: its length is always one. So why store three? Octahedral encoding packs it into two. Project the direction onto an octahedron, by dividing it by the sum of its absolute components. Look down from above: the top half is already a diamond inside a square. Fold the four bottom faces outward into the square's corners. Now any direction is one point in a square: two numbers. Decoding needs no trigonometry, and precision is spread fairly evenly over the sphere."
+		},
+		{
+			"id": "octahedral-environment-maps",
+			"category": "Lighting",
+			"title": [
+				"Octahedral",
+				"environment maps"
+			],
+			"style": "blueprint",
+			"takeaway": "Every direction in one square.",
+			"text": "A cube map stores the world in six square pictures. That is six faces to render into, six to filter, and you cannot pack many of them into one texture. The same unfolding that packs a normal into two numbers can hold a whole environment in one square. Map each direction onto an octahedron, lay the top half flat as a diamond, and fold the bottom half out into the corners. One ordinary texture now covers every direction, with far less stretching than a latitude and longitude map. Hundreds of light probes fit side by side in a single atlas."
+		},
+		{
+			"id": "virtual-shadow-maps",
+			"category": "Shadows",
+			"title": [
+				"Virtual",
+				"shadow maps"
+			],
+			"style": "paper",
+			"takeaway": "Only pay for the shadow texels you can see.",
+			"text": "To give every pixel on screen its own shadow texel, across a whole landscape, a shadow map would need billions of texels. Far more than any memory can hold. But most of it would never be looked at. A virtual shadow map pretends to be that huge, and is split into small pages. Each frame, the renderer looks at the visible pixels and marks which pages they actually fall on, at the resolution they need. Only those pages get real memory, and only pages where something moved are redrawn. Sharp shadows near and far, for the cost of what is on screen."
+		},
+		{
+			"id": "ray-traced-shadow-maps",
+			"category": "Shadows",
+			"title": [
+				"Ray-traced",
+				"shadow maps"
+			],
+			"style": "neon",
+			"takeaway": "A shadow map is a height field you can trace.",
+			"text": "A shadow map answers one question: is this point farther from the light than the nearest surface? Yes or no, so the edge is hard. But the map holds more than that. It is a height field of the scene, as seen from the light. So trace through it. From the point being shaded, aim a ray at a random spot on the area of the light, and step along it across the map, checking whether the ray dips behind the stored depth. Many rays, to many spots on the light, and the fraction that get through is the shadow: sharp at contact, soft farther away."
+		},
+		{
+			"id": "bvh",
+			"category": "Ray tracing",
+			"title": [
+				"Bounding volume",
+				"hierarchies"
+			],
+			"style": "dusk",
+			"takeaway": "Miss the box, skip everything in it.",
+			"text": "A ray could hit any one of a million triangles. Testing them all is hopeless. So put the triangles in boxes. One box around everything. Split its contents into two groups, and give each its own box. Split those again, and again, until every box holds only a few triangles. That tree is a bounding volume hierarchy. To trace a ray, test the top box. If the ray misses a box, everything inside is skipped at once. If it hits, test its two children. A million triangles become a few dozen box tests."
+		},
+		{
+			"id": "two-level-bvh",
+			"category": "Ray tracing",
+			"title": [
+				"Two-level",
+				"BVH"
+			],
+			"style": "ink",
+			"takeaway": "One hierarchy per mesh, one over the instances.",
+			"text": "A scene has a thousand copies of the same tree, and they move. One giant hierarchy would store the tree a thousand times, and need rebuilding every frame. So split it into two levels. Each distinct mesh gets its own hierarchy, built once, in its own object space: a bottom-level acceleration structure. Above them sits a small top-level structure, whose leaves are instances: a transform and a pointer to a mesh. A ray that reaches an instance is moved into that object's space, and continues inside. Move an object, and only the top level is rebuilt."
+		},
+		{
+			"id": "gltf",
+			"category": "File formats",
+			"title": [
+				"glTF"
+			],
+			"style": "blueprint",
+			"takeaway": "glTF: built for delivery, not editing.",
+			"text": "Every 3D tool has its own file format, built for editing. glTF is built for the opposite job: delivery. It is often called the JPEG of 3D. A small JSON file describes the scene: nodes, meshes, animations. Next to it sits binary data laid out exactly as the GPU wants it, so loading is close to a straight copy. Materials are physically based, and look the same in every viewer. Pack it all into one binary file and you have a GLB. It is the standard for 3D on the web."
+		},
+		{
+			"id": "obj",
+			"category": "File formats",
+			"title": [
+				"The OBJ",
+				"file"
+			],
+			"style": "paper",
+			"takeaway": "Plain text, static meshes, read everywhere.",
+			"text": "The OBJ file is from the nineteen eighties, and almost every 3D program still reads it. It is plain text you can read yourself. A line starting with v is a vertex position. v t is a texture coordinate. v n is a normal. A line starting with f is a face, listing which of those to join up. That is nearly all of it. What it leaves out is everything else: no animation, no skeleton, no hierarchy, and only a basic material. But for moving one static mesh between tools, it always works."
+		},
+		{
+			"id": "stl",
+			"category": "File formats",
+			"title": [
+				"The STL",
+				"file"
+			],
+			"style": "neon",
+			"takeaway": "Triangles and nothing else.",
+			"text": "The STL file is the simplest mesh format there is, and the language of 3D printing. It is a list of triangles and nothing else. Each triangle is stored whole: a normal, then three corner positions. There are no shared vertices, so every corner is repeated for each triangle that touches it. There is no colour, no texture coordinates, no material, and not even units: one could mean a millimetre or an inch. A printer only needs to know where the solid ends and the air begins, so the surface must be watertight: no holes, no gaps."
+		},
+		{
+			"id": "ply",
+			"category": "File formats",
+			"title": [
+				"The PLY",
+				"file"
+			],
+			"style": "dusk",
+			"takeaway": "A header that says what each point carries.",
+			"text": "The PLY format came out of Stanford in the nineties, to store 3D scans. Its idea is a header that describes the data. In plain text, it declares elements, such as vertices and faces, and lists the properties each one carries, with their types. Then the data follows, as text or as compact binary. Because you can declare any property, a PLY can hold whatever each point needs: position, colour, normal, confidence. So it became the usual format for point clouds, and now for Gaussian splats, where every point carries dozens of numbers."
+		},
+		{
+			"id": "usdz",
+			"category": "File formats",
+			"title": [
+				"USDZ"
+			],
+			"style": "ink",
+			"takeaway": "A layered film scene, zipped for your phone.",
+			"text": "Point a phone at a product page and a 3D chair appears in your room. The file behind it is a USDZ. Inside is Universal Scene Description, the format Pixar built to make films: not one mesh, but a whole scene assembled from layers. One layer has the model, another the materials, another the animation, and layers override each other without changing the files beneath. A USDZ puts such a scene and its textures in a single uncompressed zip. It is the standard for augmented reality on Apple devices."
+		},
+		{
+			"id": "ies-profiles",
+			"category": "File formats",
+			"title": [
+				"IES light",
+				"profiles"
+			],
+			"style": "blueprint",
+			"takeaway": "A measured beam, as a lookup by direction.",
+			"text": "Why does a rendered ceiling light throw a perfect, featureless cone, when a real one makes scallops and rings on the wall? A real fixture has a reflector and a lens that shape the beam. Manufacturers measure that shape in a lab: how bright the fixture is in every direction. The result is an IES profile, a small text file of intensities by angle. A renderer loads it as a texture. For each point being lit, it takes the direction from the light, looks up the intensity, and scales the light by it. A plain point light, with the beam of the real product."
+		},
+		{
+			"id": "jpeg",
+			"category": "Image formats",
+			"title": [
+				"JPEG"
+			],
+			"style": "paper",
+			"takeaway": "JPEG: colour only. No alpha, no data, no HDR.",
+			"text": "JPEG is the most common image format in the world, and it is built for photographs. It splits colour into brightness and two colour channels, keeps the colour at lower resolution, cuts the image into eight by eight blocks, and throws away the fine detail in each block that your eye would miss. The files are tiny. For base colour textures, that works well. For data, it does not: on a normal map, those blocks turn into visible dents in the lighting. It has no alpha channel, and only eight bits in sRGB, so no HDR. Use it for colour, and nothing else."
+		},
+		{
+			"id": "png",
+			"category": "Image formats",
+			"title": [
+				"PNG"
+			],
+			"style": "neon",
+			"takeaway": "PNG: exact pixels and alpha, at a price in size.",
+			"text": "PNG is lossless: every pixel comes back exactly as it went in. It works like a zip file for images: predict each pixel from its neighbours, then compress what is left. That makes it the safe choice for data. Normal maps, roughness, masks and anything with hard edges survive untouched. It has a full alpha channel, and can store sixteen bits per channel for height maps. The cost is size: a photograph as a PNG is many times larger than as a JPEG. And it holds integers meant for display, not floating point, so it is not a format for HDR lighting."
+		},
+		{
+			"id": "webp",
+			"category": "Image formats",
+			"title": [
+				"WebP"
+			],
+			"style": "dusk",
+			"takeaway": "WebP: small, with alpha, but eight bit sRGB only.",
+			"text": "WebP is the format that replaced both JPEG and PNG on much of the web. It has a lossy mode, taken from a video codec, that makes files clearly smaller than JPEG at the same quality. It has a separate lossless mode that beats PNG. And both modes support an alpha channel, which JPEG never did: a lossy image with transparency, in one small file. Its limits are eight bits per channel and sRGB only, so there is no HDR and no linear data. For colour textures, and anything with cut-out transparency, it is a good default."
+		},
+		{
+			"id": "avif",
+			"category": "Image formats",
+			"title": [
+				"AVIF"
+			],
+			"style": "ink",
+			"takeaway": "AVIF: tiny files, HDR for screens, not for lighting.",
+			"text": "AVIF is a still image stored as one frame of AV1 video, and it has the strongest compression of the common formats: often half the size of a JPEG at the same quality. It supports an alpha channel, and ten or twelve bits per channel. That extra depth gives it HDR, but of one kind: HDR encoded for a screen, with the PQ or HLG curves that televisions use. It is display output, not linear scene light, so it is not what you want for an environment map. Use it for colour textures and finished HDR pictures."
+		},
+		{
+			"id": "ultra-hdr",
+			"category": "Image formats",
+			"title": [
+				"Ultra HDR",
+				"JPEG"
+			],
+			"style": "blueprint",
+			"takeaway": "An HDR image hidden inside a JPEG.",
+			"text": "Ultra HDR is a clever trick: an HDR image hidden inside an ordinary JPEG. The main image is a normal eight bit JPEG that any old software can open. Tucked in beside it is a second, small image called a gain map. For every pixel, the gain map says how much brighter the real value is. Combine the two and you recover the HDR image, with highlights many times brighter than white. The file stays about the size of a JPEG. That makes it a good fit for environment maps, emissive textures and light maps. It has no alpha channel."
+		},
+		{
+			"id": "jpeg-xl",
+			"category": "Image formats",
+			"title": [
+				"JPEG XL"
+			],
+			"style": "paper",
+			"takeaway": "JPEG XL: lossy, lossless, alpha and true HDR.",
+			"text": "JPEG XL is the format that tries to do everything. It has a lossy mode that beats JPEG by a wide margin, and a lossless mode that beats PNG. It has alpha. And it is not limited to eight bits or to sRGB: it can store up to thirty-two bit floating point, in linear light. So one format covers colour textures, exact data like normal maps, and true HDR: environment maps, emissive textures and light maps. The catch is support: not every browser decodes it yet."
+		},
+		{
+			"id": "environment-maps",
+			"category": "Lighting",
+			"title": [
+				"HDR environment",
+				"maps"
+			],
+			"style": "neon",
+			"takeaway": "A reflection probe at infinity, for the whole scene.",
+			"text": "An HDR environment map is a photograph of everything: the full sphere of surroundings seen from one spot, with the true brightness of the sky and the sun stored in each pixel. It is the simplest kind of reflection probe. A reflection probe stores a sharp picture of the surroundings from one point, and box projection bends each lookup to fit a room. An environment map skips that: it treats everything as infinitely far away, so a lookup needs only a direction. One probe, for the whole scene. Shiny surfaces reflect it, and blurred copies light the rough ones."
+		},
+		{
+			"id": "view-frustum",
+			"category": "Math foundations",
+			"title": [
+				"The view",
+				"frustum"
+			],
+			"style": "ink",
+			"takeaway": "Near plane out, far plane in, as far as the scene allows.",
+			"text": "A camera does not see everything in front of it. It sees a frustum: a pyramid with its tip at the eye and the top sliced off. The four slanted sides come from the field of view and the shape of the screen. The slice is the near clipping plane: anything closer is cut away. The base is the far clipping plane: anything beyond it is never drawn. Both are needed, because the depth buffer has to spread a fixed number of values between them. Pull the near plane too close, and distant surfaces start to flicker. So push near out, and bring far in, as much as the scene allows."
+		},
+		{
+			"id": "materialx",
+			"category": "File formats",
+			"title": [
+				"MaterialX"
+			],
+			"style": "dusk",
+			"takeaway": "One material graph, every renderer.",
+			"text": "A material built in one tool rarely looks the same in another, because every renderer has its own shader language. MaterialX is an open standard that describes the material itself. A material is a graph of nodes: textures, math and noise, wired into a surface shader. The file stores that graph, not code. Each renderer then generates its own shader from it, whether an offline path tracer or a real time engine. It also defines standard surface models, so the same inputs mean the same thing everywhere."
+		},
+		{
+			"id": "exr",
+			"category": "Image formats",
+			"title": [
+				"The EXR",
+				"format"
+			],
+			"style": "neon",
+			"takeaway": "Master in EXR. Deliver something smaller.",
+			"text": "EXR is the film industry's format for linear HDR images. Pixels are stored as floating point numbers in linear light, so a sun can be thousands of times brighter than white. It has alpha, and any number of extra channels: depth, normals, render passes. But EXR is really a container. Inside, the pixels can use many different compression methods, some lossless, some lossy, and not every tool reads every one. So master in EXR, and deliver HDR as Ultra HDR or JPEG XL for the smallest files."
+		},
+		{
+			"id": "radiance-hdr",
+			"category": "Image formats",
+			"title": [
+				"The Radiance",
+				"HDR format"
+			],
+			"style": "ink",
+			"takeaway": "The original HDR format, now outclassed on size.",
+			"text": "The Radiance HDR file is the original format for linear light. Made for the Radiance lighting simulator in the nineteen eighties, it packs each pixel into four bytes: red, green, blue, and one shared exponent. That exponent lets brightness span a huge range, which is why environment maps have shipped in this format for decades. But it shows its age. There is no alpha channel. And the only compression is run length encoding, so files are large. Today, Ultra HDR and JPEG XL store the same light in far smaller files."
+		}
+	]
+}

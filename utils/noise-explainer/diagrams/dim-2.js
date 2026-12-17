@@ -1,4 +1,4 @@
-// One independent source per dimension: four numbers, four sources. And why the rule is easy to break: each number
+// Four coordinates of a sample. And why the rule is easy to break: each number
 // of the incorrect setup covers its whole range on its own, and only the pair shows the lines.
 
 import { C, arrow, circle, group, line, rect, text } from '../shared/draw.js';
@@ -12,7 +12,11 @@ function alone( id, x, y, w, h, channel, label ) {
 
 	const ticks = [];
 
-	for ( let j = 0; j < TILE; j ++ ) for ( let i = 0; i < TILE; i ++ ) { const u = x + oneSource( i, j )[ channel ] * w; ticks.push( line( u, y + 6, u, y + h - 6, { stroke: C.sun, sw: 1.5, opacity: 0.45, 'stroke-linecap': 'butt' } ) ); }
+	for ( let j = 0; j < TILE; j ++ ) for ( let i = 0; i < TILE; i ++ ) {
+
+		const u = x + oneSource( i, j )[ channel ] * w; ticks.push( line( u, y + 6, u, y + h - 6, { stroke: C.sun, sw: 1.5, opacity: 0.45, 'stroke-linecap': 'butt' } ) );
+
+	}
 
 	return group( id, [
 		text( x, y - 22, label, { size: 36, weight: 700 } ),
@@ -28,7 +32,7 @@ export default function ( d ) {
 
 	const { tl } = d;
 
-	d.add( text( 96, 232, [ 'One ', [ 'independent source', C.sun ], ' per dimension' ], { id: 'rule', size: 52, weight: 900 } ) );
+	d.add( text( 96, 232, [ 'Count the ', [ 'dimensions', C.sun ], ' of one decision' ], { id: 'rule', size: 52, weight: 900 } ) );
 	tl.show( '#rule', 0.2, { y: 16 } );
 
 	// four numbers, each from white noise of its own
@@ -43,21 +47,25 @@ export default function ( d ) {
 		], { cls: 'number' } ),
 	], { cls: 'source' } ) ) );
 
-	d.add( text( 960, 820, 'four numbers, four sources', { id: 'four', size: 44, weight: 900, anchor: 'middle' } ) );
+	d.add( text( 960, 820, 'one point with four coordinates', { id: 'four', size: 44, weight: 900, anchor: 'middle' } ) );
 
 	tl.show( '.source', 0.5, { y: 20, stagger: 0.2 } );
 	tl.show( '.number', d.cue( 'needs four numbers' ), { stagger: 0.25 } );
-	tl.show( '#four', d.cue( 'nothing to do with' ) );
+	tl.show( '#four', d.cue( 'four coordinates' ) );
 
 	// the incorrect setup: each number alone, and the two together
 	const easy = d.cue( 'an easy rule to break' ), SIZE = 480, PX = 1344, PY = 290, dots = [];
 
 	tl.hide( '#rule, .source, #four', easy - 0.35 );
 
-	for ( let j = 0; j < TILE; j ++ ) for ( let i = 0; i < TILE; i ++ ) { const [ u, v ] = oneSource( i, j ); dots.push( circle( PX + u * SIZE, PY + ( 1 - v ) * SIZE, 4, { fill: C.sun } ) ); }
+	for ( let j = 0; j < TILE; j ++ ) for ( let i = 0; i < TILE; i ++ ) {
+
+		const [ u, v ] = oneSource( i, j ); dots.push( circle( PX + u * SIZE, PY + ( 1 - v ) * SIZE, 4, { fill: C.sun } ) );
+
+	}
 
 	d.add(
-		text( 96, 232, [ 'One source, ', [ 'two numbers', C.warn ] ], { id: 'broken', size: 52, weight: 900 } ),
+		text( 96, 232, [ 'One source, ', [ 'two numbers', C.warn ]], { id: 'broken', size: 52, weight: 900 } ),
 		alone( 'h0', 96, 340, 1100, 110, 0, 'first number, alone' ),
 		alone( 'h1', 96, 580, 1100, 110, 1, 'second number, alone' ),
 		text( 96, 810, 'each covers the whole range', { id: 'fine', size: 40, weight: 900, fill: C.good } ),

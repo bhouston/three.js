@@ -81,15 +81,15 @@ export default function ( d ) {
 	] );
 
 	d.add(
-		half( 'bands', 110, 'Same directions, every pixel', same, 'bands', C.warn ),
-		half( 'noise', 1050, 'Different directions', different(), 'noise', C.sun, true ),
+		half( 'shared', 110, 'Same two directions', same, 'sharp shadows', C.warn ),
+		half( 'noise', 1050, 'Different pairs per pixel', different(), 'noise', C.sun, true ),
 		text( 960, TOP + H + 70, 'Monte Carlo integration', { id: 'name', size: 52, weight: 900, anchor: 'middle' } ),
 	);
 
-	tl.show( '#bands', grids + 0.3, { y: 16 } );
-	tl.show( '#bands-word', d.cue( 'shows as bands' ) );
-	tl.show( '#noise', d.cue( 'picks different' ), { y: 16 } );
-	tl.show( '#noise-word', d.cue( 'becomes noise' ) );
+	tl.show( '#shared', grids + 0.3, { y: 16 } );
+	tl.show( '#shared-word', d.cue( 'a sharp outline' ) );
+	tl.show( '#noise', d.cue( 'Now give each pixel' ), { y: 16 } );
+	tl.show( '#noise-word', d.cue( 'break up into noise' ) );
 	tl.show( '#name', d.cue( 'Monte Carlo' ), { y: 16 } );
 
 }

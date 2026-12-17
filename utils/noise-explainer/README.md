@@ -5,11 +5,12 @@ The sources of a video on the random numbers behind stochastic screen-space effe
 The pipeline is that of `utils/taau-explainer` (bhouston/three.js#329): the narration is `script.json`, each of its segments has a module in `diagrams/` that draws SVG, places captured clips and times both against the words of the voiceover, and `tools/edit.js` generates a [HyperFrames](https://www.npmjs.com/package/hyperframes) project from them. Nothing is timed by hand.
 
 - [docs/diagrams.md](docs/diagrams.md): how to write a diagram.
-- `shared/noise.js`: every noise of the video on the CPU, so a diagram draws computed points, not sketched ones. `node shared/noise.js` checks it.
+- `shared/noise.js`: procedural noise on the CPU, so a diagram draws computed points, not sketched ones. `node shared/noise.js` checks it.
 
 Nothing a tool writes lands in the repository. Audio, clips, generated projects, stills and videos go to the output root, `~/Coding/OpenSource/three.js-explainers/noise` by default; set `NOISE_EXPLAINER_OUT` to change it.
 
 ```sh
+utils/noise-explainer/tools/builds.sh        # prepare the checkouts and FAST atlases once
 cd utils/noise-explainer && npm install
 
 node tools/build.js --draft     # 960 × 540, 15 frames per second: <output root>/out/draft.mp4
@@ -35,6 +36,16 @@ utils/noise-explainer/tools/builds.sh        # from the root of a three.js clone
 ```
 
 `tools/capture.js` serves these folders and `page/` itself, and the page imports three.js from `src/`, so a build needs no `npm install` and no dev server.
+
+## Sampling experiments
+
+The setup script extracts the [FAST atlases and license](https://github.com/bhouston/three.js/tree/98781c8152e5edef408d9e42c4f2aa7667eab7b7/examples/textures/noises/fast) into `<output root>/fast/`. The two PNGs total 6.05 MB. [The original comparison](https://github.com/mrdoob/three.js/pull/35244) and [the follow-up](https://github.com/mrdoob/three.js/pull/35429) explain the download and generation costs for these particular assets.
+
+- `bias` estimates the area of a quadrant in 96 trials. Reusing one coordinate for both axes changes the expected hit rate from 25% to 50%.
+- `quad` shows the four angle and distance ranks from [the SSGI analysis](https://github.com/bhouston/three.js/pull/346#issuecomment-7793762834). The common shift preserves one sample per quarter on each axis. The scalar tests use the first axis.
+- `spectrum` shows the first cosine harmonic of a sample and its 128×128 power spectrum. It removes the spatial mean, applies a separable Hann window and averages power over 16 frames. All plots use the same log mapping relative to mean power. IGN scrolls here to test whether its peaks move. The separate `wall` scene quotes the measured Three.js residuals and outlier counts from the SSGI analysis.
+- `sphere` and `curves` share a deterministic one-bit threshold experiment in `diagrams/_experiment.js`. Each pixel contributes once per frame. Both the running mean and analytic intensity receive the same separable [1, 2, 1] blur before computing RMSE over all 128×128 pixels. The residual display multiplies signed differences by eight around mid-gray. The graph samples powers of two through 1,024. The hash and fresh draws share frame one. IGN, hash and block shifts remain fixed as R1 advances.
+- `end-1` compares both FAST volumes and a single spatial slice advanced with R1. The volumes follow the original red-channel addressing and shift by (37, 71) every 32 frames. The test uses a running mean. The temporal mask was optimized for exponential history with weight 0.1, so rankings can change with reconstruction.
 
 ## Clips
 

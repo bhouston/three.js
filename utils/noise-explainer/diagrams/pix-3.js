@@ -8,7 +8,7 @@ import { fract, outline, pixels } from './_pix.js';
 export default function ( d ) {
 
 	const { tl } = d;
-	const LX = 120, RX = 1080, GY = 240, CELL = 36, COLS = 20, ROWS = 12, W = COLS * CELL, H = ROWS * CELL;
+	const LX = 120, RX = 1080, GY = 240, CELL = 36, COLS = 20, ROWS = 12, W = COLS * CELL;
 	const BX = 7, BY = 4; // the block
 	const LY = 770; // the number line
 	const SQ = 400, SY = 262; // the square of pairs
@@ -30,7 +30,7 @@ export default function ( d ) {
 			line( x + W / 2, LY - 34, x + W / 2, LY + 34, { stroke: C.dim, sw: 2.5, dash: '6 7' } ),
 			values.map( ( v ) => circle( x + v * W, LY, 12, { fill, stroke: C.ground, sw: 2.5, cls: `${ id }-v` } ) ),
 			group( `${ id }-mean`, [
-				polygon( [ [ mx, LY + 20 ], [ mx - 15, LY + 46 ], [ mx + 15, LY + 46 ] ], { fill: C.ink } ),
+				polygon( [[ mx, LY + 20 ], [ mx - 15, LY + 46 ], [ mx + 15, LY + 46 ]], { fill: C.ink } ),
 				text( mx, LY + 82, 'average', { size: 28, weight: 700, anchor: 'middle' } ),
 			] ),
 		] );
@@ -73,15 +73,15 @@ export default function ( d ) {
 		row( 'r-even', LX, 770, 'even in 3 × 3', C.good ),
 		row( 'r-one', LX, 834, 'one dimension', C.warn ),
 		row( 'r-any', RX, 834, 'any number of dimensions', C.good ),
-		row( 'r-help', RX, 770, 'neighbors do not help', C.warn ),
+		row( 'r-help', RX, 770, 'neighbors can leave gaps', C.warn ),
 	);
 
 	tl.show( '#ignhead', d.cue( 'Interleaved gradient noise' ), { y: 12 } );
 	tl.show( '#igngrid', d.cue( 'Interleaved gradient noise' ) + 0.2, { duration: 0.8 } );
 	tl.show( '#credit', d.cue( 'Jorge Jimenez' ) );
 	tl.show( '#ignblock', d.cue( 'three by three block' ) );
-	tl.show( '#ignline', d.cue( 'its nine values' ) );
-	tl.show( '.ignline-v', d.cue( 'its nine values' ) + 0.2, { stagger: 0.08, scale: 0.3 } );
+	tl.show( '#ignline', d.cue( 'Its nine values' ) );
+	tl.show( '.ignline-v', d.cue( 'Its nine values' ) + 0.2, { stagger: 0.08, scale: 0.3 } );
 	tl.show( '#ignline-mean', d.cue( 'spread evenly' ) + 0.5 );
 
 	// the same block of the hash
@@ -99,8 +99,8 @@ export default function ( d ) {
 	tl.show( '#ignpairs', d.cue( 'Use it for a second' ) );
 	tl.show( '#lines', d.cue( 'back on the lines' ) );
 
-	tl.hide( '#hashgrid', d.cue( 'A hash has no structure' ) - 0.3 );
-	tl.show( '#hashpairs', d.cue( 'A hash has no structure' ) );
+	tl.hide( '#hashgrid', d.cue( 'A good hash' ) - 0.3 );
+	tl.show( '#hashpairs', d.cue( 'A good hash' ) );
 	tl.show( '#r-any', d.cue( 'as many dimensions' ) );
 	tl.show( '#r-help', d.cue( 'its neighbors' ) );
 

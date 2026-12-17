@@ -14,14 +14,22 @@ set -eu
 
 REPO=${1:-$PWD}
 BUILDS=${NOISE_EXPLAINER_BUILDS:-$HOME/Coding/.worktrees/noise-explainer-builds}
-GIT=${GIT:-git}
+GIT=${GIT:-git-dedup}
 REMOTE=${REMOTE:-bhouston}
 SSR=06f8d086c330
 AO=6ebdd17dc172
+FAST=98781c8152e5edef408d9e42c4f2aa7667eab7b7
 
 cd "$REPO"
 
-$GIT fetch -q "$REMOTE" dev:refs/noise-explainer/dev ssr-noise-axes:refs/noise-explainer/ssr gtao-noise-axes:refs/noise-explainer/ao
+$GIT fetch -q "$REMOTE" dev:refs/noise-explainer/dev ssr-noise-axes:refs/noise-explainer/ssr gtao-noise-axes:refs/noise-explainer/ao fast-blue-noise:refs/noise-explainer/fast
+
+# Keep the two FAST volumes and their license alongside the other inputs.
+MASKS=${NOISE_EXPLAINER_OUT:-$HOME/Coding/OpenSource/three.js-explainers/noise}/fast
+mkdir -p "$MASKS"
+for file in LICENSE.txt gauss1-ema01-spatial.png gauss1-ema01-spatio-temporal.png; do
+	$GIT show "$FAST:examples/textures/noises/fast/$file" > "$MASKS/$file"
+done
 
 build() {
 

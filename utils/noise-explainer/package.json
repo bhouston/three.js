@@ -9,7 +9,9 @@
 		"capture": "node tools/capture.js"
 	},
 	"dependencies": {
+		"fft.js": "^4.0.4",
 		"hyperframes": "^0.10.22",
+		"pngjs": "^7.0.0",
 		"puppeteer-core": "^24.0.0"
 	}
 }

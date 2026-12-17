@@ -32,7 +32,7 @@ export default function ( d ) {
 
 		} ),
 		group( `${ id }-hand`, [
-			polygon( [ [ WX, y - RADIUS + 6 ], [ WX - 16, y - RADIUS - 26 ], [ WX + 16, y - RADIUS - 26 ] ], { fill } ),
+			polygon( [[ WX, y - RADIUS + 6 ], [ WX - 16, y - RADIUS - 26 ], [ WX + 16, y - RADIUS - 26 ]], { fill } ),
 			circle( WX, y - RADIUS * 0.68, 31, { fill: 'none', stroke: fill, sw: 5 } ),
 		] ),
 	] );
@@ -86,11 +86,11 @@ export default function ( d ) {
 		text( GX + 6 * CW - 5, 836, 'then it repeats', { id: 'repeats', size: 40, weight: 700, fill: C.warn, anchor: 'end' } ),
 	);
 
-	tl.show( '#new', d.cue( 'Temporal accumulation' ), { y: 12 } );
+	tl.show( '#new', d.cue( 'follow one pixel' ), { y: 12 } );
 	tl.hide( '#new', d.cue( 'Six times four' ) - 0.4 );
 	tl.show( '#six', d.cue( 'six rotations' ), { y: 12 } );
 	tl.show( '#four', d.cue( 'four offsets' ), { y: 12 } );
-	tl.show( '#frame', d.cue( 'Temporal accumulation' ) + 0.4 );
+	tl.show( '#frame', d.cue( 'follow one pixel' ) + 0.4 );
 	tl.show( '#grid', d.cue( 'Six times four' ), { y: 12 } );
 	tl.show( '#cursor, #count', d.cue( 'But both tables' ) );
 	tl.show( '.never', d.cue( 'half of the combinations' ) );

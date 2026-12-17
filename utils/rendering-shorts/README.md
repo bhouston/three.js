@@ -29,6 +29,7 @@ A segment of `script.json`:
 | `style` | A theme of `shared/themes.js`: `ink`, `blueprint`, `paper`, `neon` or `dusk`. It sets the colors, the fonts and how the captions are set. |
 | `text` | The narration. It opens on the question and ends on the takeaway. |
 | `takeaway` | The line of the end card, over the handle (`brand`). |
+| `x` | `false` for a short that is not posted to X: `tools/meta.js` leaves its X text out. |
 
 The edit adds the cover, the header, the captions and the end card. The video lasts as long as the voiceover plus the end card, and `tools/build.js` warns when that is over 30 seconds.
 

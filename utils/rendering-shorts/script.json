@@ -48,7 +48,20 @@
 		"JPEG XL": "jay-peg X L",
 		"JSON": "jay-son",
 		"EXR": "E X R",
-		"MaterialX": "Material X"
+		"MaterialX": "Material X",
+		"Sobel is a filter": "So-bell is a filter",
+		"Sobol is a sequence": "So-boll is a sequence",
+		"hundred Sobol points": "hundred So-boll points",
+		"For N points": "For en points",
+		"i over N": "eye over en",
+		"write i in binary": "write eye in binary",
+		"quaternions: q, and minus q.": "quaternions: cue, and minus cue.",
+		"nlerp": "en-lerp",
+		"XORs": "ex-ors",
+		"minus e to the minus": "minus ee to the minus",
+		"32 or 64": "thirty-two or sixty-four",
+		"137.5": "one hundred thirty-seven point five",
+		"Shoemake": "Shoe-make"
 	},
 	"segments": [
 		{
@@ -1799,6 +1812,327 @@
 			"style": "ink",
 			"takeaway": "The original HDR format, now outclassed on size.",
 			"text": "The Radiance HDR file is the original format for linear light. Made for the Radiance lighting simulator in the nineteen eighties, it packs each pixel into four bytes: red, green, blue, and one shared exponent. That exponent lets brightness span a huge range, which is why environment maps have shipped in this format for decades. But it shows its age. There is no alpha channel. And the only compression is run length encoding, so files are large. Today, Ultra HDR and JPEG XL store the same light in far smaller files."
+		},
+		{
+			"id": "rodrigues-rotation",
+			"category": "Math foundations",
+			"title": [
+				"Rodrigues'",
+				"rotation formula"
+			],
+			"style": "blueprint",
+			"takeaway": "Keep the axis part, turn the rest.",
+			"text": "You want to spin a vector around an axis. You don't need a matrix. Split the vector in two: the part along the axis, and the part across it. The part along the axis doesn't move. The part across it turns in a circle, and the cross product with the axis tells you which way is sideways on that circle. Mix the across part and the sideways part with cosine and sine, add back the along part, and you're done. That's Rodrigues' rotation formula, from eighteen forty. Write it out as a matrix and you get the rotation matrix itself."
+		},
+		{
+			"id": "sobol-vs-sobel",
+			"category": "Sampling and noise",
+			"title": [
+				"Sobol",
+				"vs Sobel"
+			],
+			"style": "neon",
+			"takeaway": "Sobel finds edges. Sobol picks samples.",
+			"text": "Two names, one letter apart, and nothing in common. Sobel is a filter. Slide a three by three grid of weights over an image, and it measures how fast brightness changes. Edges light up. It's in every edge detector and outline shader. Sobol is a sequence of sample points. Each new point fills the biggest gap left by the ones before it, so a few hundred Sobol points cover space more evenly than thousands of random ones. Path tracers use it to choose where rays go. One finds edges. The other picks samples."
+		},
+		{
+			"id": "hammersley-points",
+			"category": "Sampling and noise",
+			"title": [
+				"Hammersley",
+				"points"
+			],
+			"style": "paper",
+			"takeaway": "A fixed budget, spread perfectly.",
+			"text": "If you know exactly how many samples you'll take, you can spread them better than any endless sequence. Hammersley does it. For N points, the first coordinate is just i over N: perfectly even steps. For the second, write i in binary, mirror the bits around the decimal point, and read it back. Each new point lands in the biggest remaining gap. It costs one bit reversal on the GPU, with no tables. That's why it's the standard choice for prefiltering environment maps. The catch: add one more point and the whole set changes."
+		},
+		{
+			"id": "grazing-angles",
+			"category": "The BRDF",
+			"title": [
+				"Mirrors at",
+				"grazing angles"
+			],
+			"style": "dusk",
+			"takeaway": "At grazing angles, everything is a mirror.",
+			"text": "Tilt a sheet of paper toward a window until you are looking almost along it. A blurry reflection appears. Paper, a matte surface, has become a mirror. Every surface does this. Head-on, water reflects about two percent of the light, so you see the bottom of the lake. Edge-on, it becomes a near-perfect mirror, and you see the sky. This is Fresnel. It's why distant roads look wet, why objects pick up a bright rim, and why renderers that skip it look strangely flat. At grazing angles, everything is a mirror."
+		},
+		{
+			"id": "lambert-pi",
+			"category": "The BRDF",
+			"title": [
+				"Lambert's",
+				"one over pi"
+			],
+			"style": "ink",
+			"takeaway": "Divide by pi, or make light from nothing.",
+			"text": "Why is there a pi in the simplest shading model? A matte surface scatters light equally in every direction above it. Add up all that scattered light across the hemisphere, weighting each direction by how steeply it leaves, and the total is pi times the brightness you see from any single direction. So to send out no more light than arrives, the diffuse term has to be the surface colour divided by pi. Leave the pi out, and a white wall reflects more than three times the light that hits it."
+		},
+		{
+			"id": "quaternion-double-cover",
+			"category": "Math foundations",
+			"title": [
+				"q and",
+				"minus q"
+			],
+			"style": "neon",
+			"takeaway": "Two quaternions, one rotation: pick the near one.",
+			"text": "Every rotation has two quaternions: q, and minus q. Rotate a vector with either one and you get exactly the same result. That seems harmless, until you blend between two rotations. If they sit on opposite sides of the sphere, the blend takes the long way round, and a small turn becomes a full spin. The fix is one line: if the dot product of the two quaternions is negative, flip one before you blend. Forget it, and a character's arm suddenly whips around at a single keyframe."
+		},
+		{
+			"id": "slerp",
+			"category": "Animation",
+			"title": [
+				"Slerp"
+			],
+			"style": "blueprint",
+			"takeaway": "The shortest arc, at a steady speed.",
+			"text": "How do you blend between two rotations? Blend their Euler angles, and the object wobbles off course. Blend their matrices, and it shrinks and skews. Quaternions make it simple. Every rotation is a point on a sphere in four dimensions. The straight line between two points cuts through the inside of the sphere. So follow the surface instead: the great arc between them, at a steady speed. That is slerp, spherical linear interpolation, from Ken Shoemake in nineteen eighty-five. One rotation turns into the other about a single fixed axis."
+		},
+		{
+			"id": "squad",
+			"category": "Animation",
+			"title": [
+				"Squad"
+			],
+			"style": "dusk",
+			"takeaway": "Three slerps make a spline for rotations.",
+			"text": "Slerp between two keyframes is smooth. But chain several keyframes, and at each one the rotation changes direction in an instant. The camera jerks, like a path of straight lines. For positions, the fix is a spline. Squad is the spline for rotations. Each segment uses four quaternions: the two keyframes, and two helpers computed from their neighbours. Slerp the keyframes, slerp the helpers, then slerp between those two results. Three slerps, and the path bends smoothly through every keyframe, with no sudden change of direction."
+		},
+		{
+			"id": "nlerp-vs-slerp",
+			"category": "Animation",
+			"title": [
+				"nlerp",
+				"vs slerp"
+			],
+			"style": "paper",
+			"takeaway": "Same path, cheaper ride.",
+			"text": "slerp is the textbook way to blend two rotations. It moves along the shortest arc at a perfectly steady speed, but it needs sines, cosines and a division. nlerp just blends the four numbers of each quaternion in a straight line, then rescales to length one. It follows the very same arc. Only the speed along it wobbles slightly, and for the small angles between keyframes, you can't see it. It's cheaper, has no special case for tiny angles, and blends many rotations at once. So most animation systems use nlerp."
+		},
+		{
+			"id": "perspective-correct",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Perspective-correct",
+				"interpolation"
+			],
+			"style": "dusk",
+			"takeaway": "Divide by depth, blend, divide back.",
+			"text": "A triangle's corners carry texture coordinates. Blend them evenly across the screen, and the texture bends. Under perspective, the far half of a surface is squeezed into fewer pixels, so equal steps on screen are not equal steps on the surface. The first PlayStation did it this way, and its floors wobbled. The fix: divide every value by depth before blending, blend one over depth too, and divide back at each pixel. Those divided values really are linear on screen. Every GPU now does this for you, on every pixel."
+		},
+		{
+			"id": "pixel-quads",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Pixels in",
+				"2×2 quads"
+			],
+			"style": "ink",
+			"takeaway": "Four pixels shaded, even when you need one.",
+			"text": "Your pixel shader never runs on just one pixel. The GPU shades pixels in two by two groups. That's how it picks a texture's mip level: it compares the texture coordinates of neighbouring pixels in the group to see how fast they change. But when a triangle covers only one pixel of a group, the other three still run, and their results are thrown away. A mesh made of tiny triangles can waste three quarters of its shading. That's one reason modern engines switch to software rasterization for small triangles."
+		},
+		{
+			"id": "fibonacci-sphere",
+			"category": "Geometry",
+			"title": [
+				"The Fibonacci",
+				"sphere"
+			],
+			"style": "neon",
+			"takeaway": "Equal slices, golden turns.",
+			"text": "Putting points evenly on a sphere sounds hard. Random points clump. A latitude and longitude grid bunches up at the poles. Here's a better way. Step down the sphere's height in equal slices, and at each step, turn by the golden angle, about 137.5 degrees. The golden angle never lines up with itself, so no two points crowd together. It's the same spiral as the seeds in a sunflower. Any number of points, nearly even, in one loop, with no iteration."
+		},
+		{
+			"id": "position-from-depth",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Position",
+				"from depth"
+			],
+			"style": "blueprint",
+			"takeaway": "Store depth, not position.",
+			"text": "Effects like ambient occlusion and screen-space reflections need every pixel's 3D position. But renderers almost never store it. They rebuild it. Each pixel already knows where it sits on screen, and the depth buffer says how far away it is. Run those two numbers backwards through the camera's projection, and the point in 3D comes back out. For a normal perspective camera, the near plane, far plane and field of view are all you need. You can even rebuild a rough normal from neighbouring points. Store depth, not position."
+		},
+		{
+			"id": "depth-aware-downsampling",
+			"category": "Temporal",
+			"title": [
+				"Depth-aware",
+				"downsampling"
+			],
+			"style": "ink",
+			"takeaway": "Pick a real pixel, never the average.",
+			"text": "Many effects run at half resolution to save time, so four pixels have to become one. The obvious move is to average them. But average the depths across an edge, and you invent a surface floating between the foreground and the background. Average the normals, and you get a direction no real surface faces. So instead, pick one of the four real pixels, and keep its depth, normal and colour together. A common trick picks the nearest in half the pixels and the farthest in the rest, so both sides of an edge survive."
+		},
+		{
+			"id": "hi-z-tracing",
+			"category": "Putting it together",
+			"title": [
+				"Tracing through",
+				"min-max Hi-Z"
+			],
+			"style": "blueprint",
+			"takeaway": "Skip what can't be hit.",
+			"text": "Screen-space reflections march a ray across the depth buffer, one pixel at a time. That's slow. So shrink the depth buffer into a pyramid, where each coarse pixel stores the nearest and the farthest depth of the pixels beneath it. Now the ray checks big cells first. If its depth over a cell misses that cell's near-to-far range, nothing there can block it, so it skips the whole cell in one step. If it overlaps, it drops a level and looks closer. Keeping the far depth too lets rays slip behind thin objects.",
+			"x": false
+		},
+		{
+			"id": "sin-hash",
+			"category": "Sampling and noise",
+			"title": [
+				"The sin hash"
+			],
+			"style": "dusk",
+			"takeaway": "Hash bits, not sines.",
+			"text": "The most copied random number generator in shaders takes the sine of a big number, multiplies it by forty-three thousand, and keeps the fraction. It looks random. But it works by trusting the digits far after the decimal point, and those are exactly the digits a GPU doesn't promise to get right. Different graphics cards give different noise, and in low precision it falls apart into stripes. Integer hashes fix it: shuffle the bits with multiplies, shifts and XORs. They're exact on every GPU, and just as fast."
+		},
+		{
+			"id": "random-is-slow",
+			"category": "Sampling and noise",
+			"title": [
+				"Random",
+				"is slow"
+			],
+			"style": "blueprint",
+			"takeaway": "Random is easy. Even is fast.",
+			"text": "When you average random samples, the noise shrinks painfully slowly. Four times the samples only halves it. That's because random points clump, and leave gaps, and the gaps are where the error hides. Spread the samples evenly on purpose, with a low-discrepancy sequence, and the error falls much faster: the same samples, far less noise. Or arrange what's left of the error as fine, even grain, like blue noise, and a blur or temporal accumulation wipes it away. Random is the easiest pattern. It's rarely the fastest."
+		},
+		{
+			"id": "good-random",
+			"category": "Sampling and noise",
+			"title": [
+				"What makes",
+				"good random"
+			],
+			"style": "ink",
+			"takeaway": "Fair, even, uncorrelated, fine-grained.",
+			"text": "A renderer doesn't actually want randomness. It wants samples that give the right answer, quickly, with noise that's easy to hide. So the samples must cover every region fairly, or the average drifts away from the truth. They should spread evenly, with no clumps or gaps, so the error falls fast. Pixels, dimensions and frames must not line up, or noise turns into stripes. The leftover error should be fine grain that a blur can remove. And the first few samples should already be good, so you can stop at any time."
+		},
+		{
+			"id": "path-tracing",
+			"category": "Ray tracing",
+			"title": [
+				"What path",
+				"tracing does"
+			],
+			"style": "neon",
+			"takeaway": "One random path at a time.",
+			"text": "A path tracer follows light backwards. From the camera, shoot a ray into the scene. When it hits a surface, pick one random direction to bounce, and follow that. Keep bouncing until the path reaches a light, or leaves the scene. One path gives one noisy guess at how much light arrives at that pixel. Average thousands of paths, and the guesses settle on the true image, with soft shadows, colour bleeding and reflections for free. Nothing is faked. It's just very slow to converge.",
+			"x": false
+		},
+		{
+			"id": "next-event-estimation",
+			"category": "Ray tracing",
+			"title": [
+				"Next event",
+				"estimation"
+			],
+			"style": "blueprint",
+			"takeaway": "Don't wait to hit the light. Aim for it.",
+			"text": "If paths only find light by bouncing into it by chance, small lights are nearly invisible: almost no paths ever hit them. So at every bounce, do something extra. Pick a point on a light, and fire a shadow ray straight at it. If nothing is in the way, add that light's contribution right there. Then keep bouncing as usual, being careful not to count that light twice. Every bounce now gathers direct light on purpose, instead of hoping to stumble on it. Noise drops dramatically, especially for small, bright lights.",
+			"x": false
+		},
+		{
+			"id": "russian-roulette",
+			"category": "Ray tracing",
+			"title": [
+				"Russian",
+				"roulette"
+			],
+			"style": "paper",
+			"takeaway": "Kill paths at random, boost the survivors.",
+			"text": "When should a path stop bouncing? Stop after a fixed number of bounces, and the light those later bounces would have carried just disappears. The image comes out too dark. Russian roulette fixes it. After each bounce, randomly kill the path, more often when it carries little light. The paths that survive get their contribution boosted, by one over their chance of surviving. On average, the lost energy is exactly made up. The result is correct, and the renderer stops wasting time on paths that barely matter.",
+			"x": false
+		},
+		{
+			"id": "denoising",
+			"category": "Ray tracing",
+			"title": [
+				"Denoising"
+			],
+			"style": "ink",
+			"takeaway": "Borrow from neighbours that match.",
+			"text": "A real-time path tracer gets about one path per pixel. The raw image is mostly noise. A denoiser rebuilds it. Neighbouring pixels on the same surface should get the same light, so it averages with them, but only where depth, normal and material agree, so edges stay sharp. It also reuses last frame's result, moved to where each surface is now. Separate the lighting from the surface colour first, so textures aren't blurred. That's how one noisy sample per pixel becomes a clean frame.",
+			"x": false
+		},
+		{
+			"id": "fog",
+			"category": "Volumes",
+			"title": [
+				"Fog"
+			],
+			"style": "dusk",
+			"takeaway": "Light fades exponentially with distance.",
+			"text": "Why do distant mountains look pale and blue? Air is full of tiny particles. Over a long distance, they block some of the light coming from the mountain, and scatter in light from the sky. The fraction that survives falls off exponentially with distance. That's the Beer-Lambert law. So fog is a single blend: mix the surface colour toward the fog colour, by one minus e to the minus density times distance. Make density thicker near the ground, and you get height fog. Simple maths, and scenes suddenly have depth.",
+			"x": false
+		},
+		{
+			"id": "god-rays",
+			"category": "Volumes",
+			"title": [
+				"God rays"
+			],
+			"style": "neon",
+			"takeaway": "You're seeing the air, not the light.",
+			"text": "Sunlight streaming through a window shows up as beams in the air. You're not seeing the light itself. You're seeing dust and haze inside the beam scattering a little of it toward you. Outside the beam, that air is in shadow, so it stays dark. To render it, march along each view ray through the air. At each step, check the shadow map: is this point lit by the sun? Add up the lit steps. Where the ray crosses lit air, it glows. Where it crosses shadow, it doesn't.",
+			"x": false
+		},
+		{
+			"id": "gpu-warps",
+			"category": "The GPU",
+			"title": [
+				"Warps"
+			],
+			"style": "ink",
+			"takeaway": "One instruction, thirty-two threads.",
+			"text": "Your shader looks like it runs one pixel at a time. It doesn't. A GPU runs threads in lockstep groups, typically 32 or 64, called warps or wavefronts. One instruction is fetched, and every thread in the group executes it at the same moment, each on its own data. That's how a GPU gets thousands of cores without thousands of instruction decoders. It's also why GPUs love work where every thread does the same thing, and why everything that follows in this series comes back to this one idea.",
+			"x": false
+		},
+		{
+			"id": "gpu-divergence",
+			"category": "The GPU",
+			"title": [
+				"Divergence"
+			],
+			"style": "neon",
+			"takeaway": "A split warp pays for both sides.",
+			"text": "What happens when threads in a warp take different sides of an if statement? They can't. They all share one instruction stream. So the GPU runs both sides, one after the other, switching off the threads that didn't take each branch. If half the warp goes left and half goes right, you pay for both. If every thread goes the same way, you pay for one. That's divergence. Branches aren't slow on a GPU. Branches that split a warp are.",
+			"x": false
+		},
+		{
+			"id": "gpu-latency",
+			"category": "The GPU",
+			"title": [
+				"Hiding",
+				"latency"
+			],
+			"style": "blueprint",
+			"takeaway": "Never wait. Switch.",
+			"text": "Reading from memory takes hundreds of cycles. A CPU fights this with big caches and clever prediction. A GPU just doesn't wait. When a warp stalls on a memory read, the GPU instantly switches to another warp that's ready to run, and comes back later. With enough warps in flight, there's always work to do, and the wait disappears. That's occupancy. And it's why a shader that uses too many registers gets slower: fewer warps fit, and the GPU runs out of work to switch to.",
+			"x": false
+		},
+		{
+			"id": "gpu-bandwidth",
+			"category": "The GPU",
+			"title": [
+				"Bandwidth"
+			],
+			"style": "dusk",
+			"takeaway": "Maths is cheap. Bytes are expensive.",
+			"text": "Modern GPUs can do far more maths than they can feed with data. Dozens of operations for every value fetched from memory. So most rendering passes aren't limited by maths at all. They're limited by how many bytes they read and write. That's why tricks that look like extra work often speed things up: packing normals into two numbers, using half-precision buffers, compressing textures, or doing more maths to avoid a texture read. On a GPU, maths is cheap. Memory is the bill.",
+			"x": false
+		},
+		{
+			"id": "bindless",
+			"category": "How a frame gets drawn",
+			"title": [
+				"Bindless",
+				"rendering"
+			],
+			"style": "paper",
+			"takeaway": "One table of textures, an index per object.",
+			"text": "To draw an object, a renderer binds its textures: each one is plugged into one of a few numbered slots. A different material means unplugging and plugging again. So objects with different textures cannot share a draw call, and thousands of materials become thousands of small draws. Bindless rendering removes the slots. Every texture sits in one big table, and each object carries an index into it. The shader looks up what it needs. Now the whole scene can be drawn in a few calls, and a ray, which can hit anything, can shade whatever it hits."
 		}
 	]
 }

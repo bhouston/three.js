@@ -24,7 +24,8 @@ const CATEGORY_TAGS = {
 	'Image effects': [ 'postprocessing', 'shaders' ],
 	'Ray tracing': [ 'raytracing', 'pathtracing' ],
 	'File formats': [ '3dmodeling', 'fileformats' ],
-	'Image formats': [ 'imageformats', 'hdr' ]
+	'Image formats': [ 'imageformats', 'hdr' ],
+	'The GPU': [ 'gpu', 'graphicsprogramming' ]
 };
 
 const hash = ( tags ) => tags.map( ( t ) => '#' + t ).join( ' ' );
@@ -96,11 +97,11 @@ instagram:
   shareToFeed: true
   coverTimeSeconds: 1
   altText: ${str( fit( `Animated diagram explaining ${topic.toLowerCase()}. ${seg.takeaway}`, 1000 ) )}
-
+${seg.x === false ? '' : `
 x:
   text: ${block( x, '    ' )}
   altText: ${str( fit( `Animated diagram explaining ${topic.toLowerCase()}. ${seg.takeaway}`, 1000 ) )}
-`;
+`}`;
 
 	if ( x.length > 280 ) throw new Error( `${seg.id}: X text is ${x.length} characters` );
 

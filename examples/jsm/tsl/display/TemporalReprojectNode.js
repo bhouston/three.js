@@ -523,6 +523,14 @@ class TemporalReprojectNode extends Node {
 		this.clampIntensity = uniform( 1 );
 		this.flickerSuppression = uniform( 1 );
 
+		/**
+		 * How much history is rejected where the reprojection stretches it. Lower it for low-frequency signals like diffuse GI.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 1
+		 */
+		this.stretchIntensity = uniform( 1 );
+
 		// RGB is the signal premultiplied by its coverage in alpha, the second texture holds the frame weight (1 / frame count)
 
 		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
@@ -855,7 +863,7 @@ class TemporalReprojectNode extends Node {
 
 			// Universal stretch guard: reduce confidence where a "small area" is projected over a "large area".
 			const stretchConfidence = reprojectionStretchConfidence( historyUV, this._resolution );
-			totalConfidence.mulAssign( stretchConfidence.pow( 2 ) );
+			totalConfidence.mulAssign( mix( float( 1 ), stretchConfidence.pow( 2 ), this.stretchIntensity ) );
 
 			const varianceGamma = mix( float( VARIANCE_GAMMA_MIN ), float( VARIANCE_GAMMA_MAX ), motionFactor.oneMinus().pow2() );
 
@@ -874,7 +882,8 @@ class TemporalReprojectNode extends Node {
 			historyColor.assign( mix( historyColor, clipped, clampIntensity ) );
 
 			totalConfidence.mulAssign( exp( originalHistoryColor.sub( clipped.rgb ).length().mul( clampIntensity ).mul( 30 ).negate() ) );
-			totalConfidence.mulAssign( mix( float( 1 ), historyTrust.mul( 0.05 ).add( 0.95 ), motionFactor.mul( 100 ).clamp() ) );
+
+			if ( isSpecular ) totalConfidence.mulAssign( mix( float( 1 ), historyTrust.mul( 0.05 ).add( 0.95 ), motionFactor.mul( 100 ).clamp() ) );
 
 			If( totalConfidence.lessThan( EPSILON ), () => {
 

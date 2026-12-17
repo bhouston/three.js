@@ -153,8 +153,11 @@
 				denoised.lumaPhi.value = 0;
 				denoised.radius.value = 2.4;
 
-				const rtGI = denoised.getTextureNode();
-				const rtContext = builtinIndirectDiffuseContext( rtGI.sample( screenUV ) );
+				const rtRaw = rtPass.getTextureNode();
+				const rtDenoised = denoised.getTextureNode();
+
+				const rtContext = builtinIndirectDiffuseContext( rtDenoised.sample( screenUV ) );
+				const rtRawContext = builtinIndirectDiffuseContext( rtRaw.sample( screenUV ) ); // the traced rays of the frame, without the denoiser
 
 				// traa, created in updatePostprocessing()
 
@@ -252,6 +255,7 @@
 
 				const params = {
 					method: 'Visibility bitmask',
+					denoise: true,
 					output: 0
 				};
 
@@ -275,6 +279,7 @@
 				];
 
 				const rayControls = [
+					gui.add( params, 'denoise' ).onChange( updatePostprocessing ),
 					gui.add( rtPass, 'rayCount', { 1: 1, 2: 2, 4: 4, 8: 8 } ).name( 'ray count' ),
 					gui.add( rtPass.stepCount, 'value', { 4: 4, 8: 8, 16: 16, 32: 32, 64: 64 } ).name( 'step count' ),
 					gui.add( rtPass.stepExponent, 'value', 1, 4 ).name( 'step exponent' ),
@@ -292,11 +297,12 @@
 
 					const rayTraced = params.method === 'Ray traced';
 					const value = params.output;
+					const rtGI = params.denoise ? rtDenoised : rtRaw;
 
 					for ( const control of horizonControls ) rayTraced ? control.hide() : control.show();
 					for ( const control of rayControls ) rayTraced ? control.show() : control.hide();
 
-					beautyPass.contextNode = ( value === 3 ) ? null : ( rayTraced ? rtContext : giContext );
+					beautyPass.contextNode = ( value === 3 ) ? null : ( rayTraced ? ( params.denoise ? rtContext : rtRawContext ) : giContext );
 					beautyPass.needsUpdate = true;
 
 					// A new TRAA drops the GI passes that the previous one built with the old context.
@@ -311,7 +317,7 @@
 
 					} else if ( value === 2 || value === 5 ) {
 
-						const irradiance = rayTraced ? ( value === 5 ? rtPass.getTextureNode() : rtGI ).rgb : gi.rgb;
+						const irradiance = rayTraced ? ( value === 5 ? rtRaw : rtGI ).rgb : gi.rgb;
 						renderPipeline.outputNode = vec4( irradiance, 1 ).bypass( updateBeauty );
 
 					} else {

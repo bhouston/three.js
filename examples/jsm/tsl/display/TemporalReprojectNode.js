@@ -853,8 +853,8 @@ class TemporalReprojectNode extends Node {
 
 			const a = historyFrameWeight.max( EPSILON );
 
-			// Universal stretch guard: reduce confidence where a "small area" is projected over a "large area".
-			const stretchConfidence = reprojectionStretchConfidence( historyUV, this._resolution );
+			// Stretch guard: reduce confidence where a "small area" is projected over a "large area". Diffuse is low-frequency, so its stretched history stays valid.
+			const stretchConfidence = isSpecular ? reprojectionStretchConfidence( historyUV, this._resolution ) : float( 1 );
 			totalConfidence.mulAssign( stretchConfidence.pow( 2 ) );
 
 			const varianceGamma = mix( float( VARIANCE_GAMMA_MIN ), float( VARIANCE_GAMMA_MAX ), motionFactor.oneMinus().pow2() );
@@ -868,13 +868,14 @@ class TemporalReprojectNode extends Node {
 			).toVar();
 
 			const clampIntensity = this.clampIntensity.mul( max( motionFactor.mul( 10 ).min( 1 ), 0.25 ) ).mul(
-				float( 1 ).add( stretchConfidence.oneMinus().add( historyTrust.oneMinus() ).clamp() )
+				isSpecular ? float( 1 ).add( stretchConfidence.oneMinus().add( historyTrust.oneMinus() ).clamp() ) : 1
 			);
 			const originalHistoryColor = vec3( historyColor.rgb );
 			historyColor.assign( mix( historyColor, clipped, clampIntensity ) );
 
 			totalConfidence.mulAssign( exp( originalHistoryColor.sub( clipped.rgb ).length().mul( clampIntensity ).mul( 30 ).negate() ) );
-			totalConfidence.mulAssign( mix( float( 1 ), historyTrust.mul( 0.05 ).add( 0.95 ), motionFactor.mul( 100 ).clamp() ) );
+
+			if ( isSpecular ) totalConfidence.mulAssign( mix( float( 1 ), historyTrust.mul( 0.05 ).add( 0.95 ), motionFactor.mul( 100 ).clamp() ) );
 
 			If( totalConfidence.lessThan( EPSILON ), () => {
 

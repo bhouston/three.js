@@ -1,0 +1,13 @@
+{
+	"name": "rendering-shorts",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "node tools/build.js",
+		"preview": "node tools/preview.js",
+		"vo": "node tools/vo.js"
+	},
+	"dependencies": {
+		"hyperframes": "^0.10.22"
+	}
+}

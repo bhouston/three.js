@@ -1,0 +1,173 @@
+/* The frame of a short, around its diagram. Sizes are in rem: 1rem is 16 pixels at 1080 by 1920. The colors and fonts are those of the theme. */
+
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+
+html, body {
+	overflow: hidden;
+	background: var( --ground );
+}
+
+#root {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	font-family: var( --font );
+	color: var( --ink );
+}
+
+.overlay {
+	position: absolute;
+	inset: 0;
+}
+
+/* The cover: the category and the topic, large, for the first seconds. It reads when the frame is cropped to 3:4. */
+
+.cover {
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 13.5rem;
+	padding: 1.75rem 5.625rem 2.25rem;
+	background: color-mix( in srgb, var( --ground ) 92%, transparent );
+}
+
+.cover h4, .header h4 {
+	font-family: var( --mono );
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var( --sun );
+}
+
+.cover h4 {
+	font-size: 2rem;
+}
+
+.cover h1 {
+	font-family: var( --head );
+	font-size: 6.75rem;
+	font-weight: 900;
+	line-height: 1.04;
+	letter-spacing: -0.02em;
+	margin-top: 1.25rem;
+	padding-left: 1.75rem;
+	border-left: 0.6rem solid var( --sun );
+}
+
+/* The same, small, for the rest of the short */
+
+.header {
+	position: absolute;
+	left: 5.625rem;
+	top: 15rem;
+}
+
+.header h4 {
+	font-size: 1.75rem;
+}
+
+.header h2 {
+	font-family: var( --head );
+	font-size: 3.25rem;
+	font-weight: 900;
+	margin-top: 0.4rem;
+}
+
+/* Captions: above the bottom fifth of the frame, which the apps cover */
+
+.caption {
+	position: absolute;
+	left: 7.5rem;
+	right: 7.5rem;
+	top: 76.5rem;
+	height: 12.5rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	font-weight: 800;
+	line-height: 1.3;
+	text-wrap: balance;
+}
+
+.plate span {
+	font-size: 3.4rem;
+	padding: 0.4rem 1.25rem;
+	border-radius: 0.75rem;
+	background: var( --cap-bg );
+	color: var( --cap-fg );
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+
+.karaoke {
+	font-size: 3.6rem;
+	color: var( --dim );
+}
+
+.pop span {
+	display: inline-block;
+	font-size: 5.5rem;
+	font-weight: 900;
+	line-height: 1.1;
+	text-transform: uppercase;
+	-webkit-text-stroke: 0.75rem var( --ground );
+	paint-order: stroke fill;
+}
+
+/* The end card: the takeaway and the handle, where the captions were */
+
+.end {
+	position: absolute;
+	left: 5.625rem;
+	right: 5.625rem;
+	top: 76.5rem;
+	text-align: center;
+}
+
+.end h3 {
+	font-family: var( --head );
+	font-size: 3.5rem;
+	font-weight: 900;
+	line-height: 1.2;
+}
+
+.end p {
+	display: inline-block;
+	margin-top: 1.5rem;
+	font-family: var( --mono );
+	font-size: 2.25rem;
+	letter-spacing: 0.04em;
+	padding: 0.4rem 1.25rem;
+	border-left: 0.35rem solid var( --sun );
+	background: var( --panel );
+}
+
+/* The diagram: an SVG with viewBox="0 0 1080 1920" */
+
+.dg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+.dg-card {
+	fill: var( --ground );
+}
+
+.dg text {
+	font-family: var( --font );
+}
+
+.dg .mono {
+	font-family: var( --mono );
+}
+
+.dg .head {
+	font-family: var( --head );
+}

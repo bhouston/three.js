@@ -413,7 +413,6 @@ const reprojectHitPoint = Fn( ( [
 } );
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
-const _size = /*@__PURE__*/ new Vector2();
 
 let _rendererState;
 
@@ -611,9 +610,7 @@ class TemporalReprojectNode extends Node {
 
 		const { renderer } = frame;
 
-		const drawingBufferSize = renderer.getDrawingBufferSize( _size );
-		const width = drawingBufferSize.width;
-		const height = drawingBufferSize.height;
+		const { width, height } = this.depthNode.value.image; // depth and normals are loaded per texel
 
 		if ( this._needsPostProcessingSync === true ) {
 

@@ -4,7 +4,6 @@ import { bindAnalyticNoise, R1_STEPS, rSample } from '../utils/RNoise.js';
 import { ENV_RAY_LENGTH_THRESHOLD } from '../utils/SpecularHelpers.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
-const _size = /*@__PURE__*/ new Vector2();
 
 let _rendererState;
 
@@ -388,9 +387,13 @@ class RecurrentDenoiseNode extends Node {
 
 		const { renderer } = frame;
 
-		const drawingBufferSize = renderer.getDrawingBufferSize( _size );
-		const width = drawingBufferSize.width;
-		const height = drawingBufferSize.height;
+		// Denoise renders via an internal _quadMesh, not through the RenderPipeline output graph.
+		// Upstream passes (e.g. TemporalReprojectNode) referenced by a PassTextureNode input are
+		// otherwise never scheduled, their updateBefore() would not run and this pass would sample
+		// a stale/empty render target.
+		if ( this.textureNode.isPassTextureNode === true ) frame.updateBeforeNode( this.textureNode.passNode );
+
+		const { width, height } = this.textureNode.value.image;
 
 		const needsRestart = this._renderTarget.width !== width || this._renderTarget.height !== height;
 		this.setSize( width, height );
@@ -410,12 +413,6 @@ class RecurrentDenoiseNode extends Node {
 			this._noiseIndex.value = this.mode === 'diffuse' ? rSample( frame.frameId, R1_STEPS[ 0 ] ) : frame.frameId;
 
 		}
-
-		// Denoise renders via an internal _quadMesh, not through the RenderPipeline output graph.
-		// Upstream passes (e.g. TemporalReprojectNode) referenced by a PassTextureNode input are
-		// otherwise never scheduled, their updateBefore() would not run and this pass would sample
-		// a stale/empty render target.
-		if ( this.textureNode.isPassTextureNode === true ) frame.updateBeforeNode( this.textureNode.passNode );
 
 		_rendererState = RendererUtils.resetRendererState( renderer, _rendererState );
 

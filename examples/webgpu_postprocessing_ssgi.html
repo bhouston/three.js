@@ -41,7 +41,7 @@
 			import { rtssgi } from 'three/addons/tsl/display/RTSSGINode.js';
 			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -81,7 +81,9 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
-				// The execution order for this pipeline is: Pre-Pass -> SSGI -> Beauty -> TRAA
+				const resolutionScale = 0.75; // the scene and GI render below the output resolution and TAAU upscales
+
+				// The execution order for this pipeline is: Pre-Pass -> SSGI -> Beauty -> TAAU
 
 				// pre-pass: provides the data SSGI needs
 
@@ -90,6 +92,8 @@
 					output: packNormalToRGB( normalView ), // the normals take the color attachment, so the pre-pass does not compute lighting
 					velocity: vec3( velocity, velocityViewZ )
 				} ) );
+
+				prePass.setResolutionScale( resolutionScale );
 
 				const passDepth = prePass.getTextureNode( 'depth' ).toInspector( 'Depth', () => {
 
@@ -111,12 +115,14 @@
 				// beauty (defined before SSGI since SSGI traces its previous frame)
 
 				const beautyPass = pass( scene, camera );
+				beautyPass.setResolutionScale( resolutionScale );
 				const beautyPassColor = beautyPass.getTextureNode( 'output' ).toInspector( 'Color' );
 
 				// gi
 
 				const previousBeauty = rtt( reprojectedBeauty( beautyPass, prePass ) );
 				const giPass = ssgi( previousBeauty, passDepth, sceneNormal, camera );
+				giPass.resolutionScale = resolutionScale;
 				giPass.stepCount.value = 8;
 				giPass.giIntensity.value = 8;
 
@@ -156,10 +162,9 @@
 				const rtGI = denoised.getTextureNode();
 				const rtContext = builtinIndirectDiffuseContext( rtGI.sample( screenUV ) );
 
-				// traa
+				// taau, created in updatePostprocessing()
 
-				const traaPass = traa( beautyPassColor, passDepth, passVelocity, camera );
-				renderPipeline.outputNode = traaPass;
+				let taauPass = null;
 
 				// Cornell Box inspired scene
 
@@ -294,6 +299,11 @@
 					beautyPass.contextNode = value === 3 ? null : ( rayTraced ? rtContext : giContext );
 					beautyPass.needsUpdate = true;
 
+					// A new TAAU drops the GI passes that the previous one built with the old context.
+
+					if ( taauPass !== null ) taauPass.dispose();
+					taauPass = taau( beautyPassColor, passDepth, passVelocity, camera );
+
 					if ( value === 1 || value === 4 ) {
 
 						const coverage = rayTraced ? rtGI.a : ao.r.oneMinus();
@@ -306,7 +316,7 @@
 
 					} else {
 
-						renderPipeline.outputNode = rayTraced || giPass.useTemporalFiltering ? traaPass : beautyPassColor;
+						renderPipeline.outputNode = rayTraced || giPass.useTemporalFiltering ? taauPass : beautyPassColor;
 
 					}
 

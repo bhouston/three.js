@@ -1,5 +1,6 @@
 import { HalfFloatType, Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Vector2 } from 'three/webgpu';
-import { Fn, If, PI, context, convertToTexture, cos, cross, depthToViewZ, dot, float, getScreenPositionAndDepth, getViewPosition, interleavedGradientNoise, isBackgroundDepth, max, min, mix, normalize, passTexture, projectionDepth, reference, screenCoordinate, sin, sqrt, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, PI, context, convertToTexture, cos, cross, depthToViewZ, dot, float, getScreenPositionAndDepth, getViewPosition, fract, hash, uint, isBackgroundDepth, max, min, mix, normalize, passTexture, projectionDepth, reference, screenCoordinate, sin, sqrt, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { rSequence } from '../utils/RNoise.js';
 import { traceLinear } from '../utils/traceLinear.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -10,7 +11,7 @@ let _rendererState;
  * Post processing node for ray traced screen space global illumination (RTSSGI).
  *
  * Traces cosine-weighted rays through the depth buffer per pixel and frame, jittered with
- * interleaved gradient noise. The output is the noisy indirect diffuse irradiance, which is
+ * a per-pixel shifted R3 sequence. The output is the noisy indirect diffuse irradiance, which is
  * meant to be accumulated by a temporal denoiser, along with the hit fraction in alpha:
  *
  * ```js
@@ -107,7 +108,7 @@ class RTSSGINode extends Node {
 		this._cameraNear = reference( 'near', 'float', camera );
 		this._cameraFar = reference( 'far', 'float', camera );
 		this._resolution = uniform( new Vector2() );
-		this._frame = uniform( 0 );
+		this._frame = uniform( 0, 'uint' );
 
 		this._renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
 		this._renderTarget.texture.name = 'RTSSGI / Irradiance';
@@ -161,7 +162,7 @@ class RTSSGINode extends Node {
 
 		this._resolution.value.set( width, height );
 		this._renderTarget.setSize( width, height );
-		this._frame.value = ( this._frame.value + 1 ) % 64;
+		this._frame.value = frame.frameId;
 
 		_rendererState = RendererUtils.resetRendererState( renderer, _rendererState );
 
@@ -214,14 +215,19 @@ class RTSSGINode extends Node {
 			const radiance = vec3( 0 ).toVar();
 			const hits = float( 0 ).toVar();
 
+			// Shift each dimension independently per pixel. All rays share the shift,
+			// taking consecutive points of the same sequence across frames.
+
+			const seed = uint( screenCoordinate.x ).add( uint( screenCoordinate.y ).shiftLeft( 16 ) ).toConst();
+			const shift = vec3( hash( seed ), hash( seed.bitXor( uint( 0x80000000 ) ) ), hash( seed.bitXor( uint( 0x40000000 ) ) ) ).toConst();
+
 			for ( let i = 0; i < this._rayCount; i ++ ) {
 
-				// interleaved gradient noise, decorrelated across rays and frames
-
-				const coordinate = screenCoordinate.xy.add( this._frame.mul( this._rayCount ).add( i ).mul( 5.588238 ) ).toConst();
-				const u1 = interleavedGradientNoise( coordinate );
-				const u2 = interleavedGradientNoise( coordinate.yx.add( vec2( 31.37, 73.11 ) ) );
-				const jitter = interleavedGradientNoise( coordinate.add( vec2( 113.5, 37.5 ) ) ).toConst();
+				const index = this._frame.mul( uint( this._rayCount ) ).add( uint( i ) );
+				const noise = fract( rSequence( index, 3 ).add( shift ) ).toConst();
+				const u1 = noise.x;
+				const u2 = noise.y;
+				const jitter = noise.z;
 
 				// cosine-weighted direction
 

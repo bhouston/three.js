@@ -438,6 +438,8 @@ class TAAUNode extends Node {
 		this.velocityNode.build( builder );
 		this.beautyNode.build( builder );
 
+		this._velocityNode = builder.context.velocity || velocity;
+
 		if ( builder.renderPipeline && ! builder.context.renderPipelineState.viewOffsetOwner ) {
 
 			builder.context.renderPipelineState.viewOffsetOwner = this;
@@ -460,8 +462,6 @@ class TAAUNode extends Node {
 			} );
 
 		}
-
-		this._velocityNode = builder.context.velocity || velocity;
 
 		// Returns the amount of subpixel (expressed within [0, 1]) in the velocity.
 		const subpixelCorrection = Fn( ( [ velocityUV, textureSize ] ) => {
@@ -529,7 +529,6 @@ class TAAUNode extends Node {
 			// size the kernel in output pixels while the history is valid (FSR 2)
 
 			const kernelScale = hasValidHistory.select( vec2( historyNode.size() ).div( inputSizeF ).min( 1.99 ), vec2( 1 ) ).toConst();
-			const isUpscaling = kernelScale.x.greaterThan( 1 ).toConst();
 
 			const offsets = [
 				[ 0, 0 ],
@@ -610,6 +609,7 @@ class TAAUNode extends Node {
 			// closer also makes the history stale.
 			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
 			// At native resolution the lock is not needed and leaves trails behind moving shadows.
+			const isUpscaling = kernelScale.x.greaterThan( 1 );
 			const canLock = isUpscaling.and( isValidUV ).and( isDepthChanged.not() );
 			const lock = canLock.select( thinFeature, float( 0 ) );
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
@@ -624,7 +624,7 @@ class TAAUNode extends Node {
 
 				// Resampling the history at a subpixel offset blurs it, so rely more on the current frame.
 				const correction = subpixelCorrection( uvNode.sub( historyUV ), historyNode.size() ).mul( 0.25 );
-				currentWeight.addAssign( isUpscaling.select( 0, correction ) );
+				currentWeight.addAssign( kernelScale.x.greaterThan( 1 ).select( 0, correction ) );
 
 			}
 

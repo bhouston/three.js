@@ -63,3 +63,14 @@ test( 'cleanup failure rejects a successful run', async () => {
  f.backend.close = async () => { throw new Error( 'close failed' ); };
  await assert.rejects( runGsaCheckpoints( { open: f.open, budgetsMs: [ 0 ], totalValues: 1000, now: f.now } ), /close failed/ );
 } );
+
+test( 'preserves falsey thrown values from work and cleanup', async () => {
+ for ( const phase of [ 'work', 'cleanup' ] ) {
+  const f = fixture();
+  if ( phase === 'work' ) f.backend.submit = async () => { throw null; };
+  else f.backend.close = async () => { throw null; };
+  let rejected = false;
+  try { await runGsaCheckpoints( { open: f.open, budgetsMs: [ 1 ], totalValues: 1000, maxBatches: 1, now: f.now } ); } catch ( value ) { rejected = true; assert.equal( value, null ); }
+  assert.equal( rejected, true );
+ }
+} );

@@ -1,0 +1,8 @@
+{
+  "gsa-webgpu-backend.js": "143a0b43a6ec24a691315d2dcd691d59cab151628a8707e0aba3f924182fd055",
+  "gsa-kernel.js": "e4c0786260e5f7687e858b47671af14a042e6492769abfabdadb2570449a3c34",
+  "gsa-shader.js": "0cad22f55903e80deb3fc6f47879fa5f7e942e36607a5962ecccd4fd2f445c31",
+  "gsa-checkpoint-control.mjs": "c38c649e794ae66a368e19c4f24dbbf723514bd924907118486e39b0320683fb",
+  "budget-checkpoints.mjs": "c733fe8cc4377c811fe989a717903a379d6c907776ecdac984149e0af99c4897",
+  "fast-batch-schedule.mjs": "7b8a4ca218a2ce3a1aec9c5330cd8ed3d05c20da90cc970d9a4d32488dc51c36"
+}

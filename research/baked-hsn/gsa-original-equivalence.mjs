@@ -1,7 +1,11 @@
+/* global navigator, btoa */
 /** Hardware-only fixed-work correctness harness; never a quality or timing experiment.
  * node gsa-original-equivalence.mjs CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON
  */
 import { createHash } from 'node:crypto';
+import process from 'node:process';
+import console from 'node:console';
+import { Buffer } from 'node:buffer';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
@@ -66,14 +70,17 @@ try {
     device = await adapter.requestDevice();
     let lost; device.lost.then( value => { if ( value.reason !== 'destroyed' ) lost = value; } );
     device.pushErrorScope( 'validation' );
-    let original;
+    let original, originalError, scopeError;
     try {
      original = await generateGSA( { size: 8, depth: 2, seed, steps, device } );
      await device.queue.onSubmittedWorkDone();
+    } catch ( error ) {
+     originalError = error;
     } finally {
-     const error = await device.popErrorScope();
-     if ( error ) throw new Error( `Original validation: ${error.message}` );
+     try { scopeError = await device.popErrorScope(); } catch ( error ) { scopeError = error; }
     }
+    if ( originalError ) throw originalError;
+    if ( scopeError ) throw new Error( `Original validation: ${scopeError.message}` );
     if ( lost ) throw new Error( 'Original device lost.' );
     device.destroy(); device = null;
     let boundInfo;

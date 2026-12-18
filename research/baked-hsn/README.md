@@ -240,3 +240,23 @@ Run `python research/baked-hsn/scalar_thresholds.py PATH_TO_HSN_CHECKOUT > resea
 | 8 | 0.01631 [0.01623, 0.01638] | 0.01313 [0.01310, 0.01317] |
 
 Decision: FAST has lower pooled error in all four sampled histories under this definition. Its frame-1 mean is 0.05033 and HSN's is 0.07139, a 41.8% gap; this differs from prior aggregate figures because of the selected windows, quantization and filter boundary protocol. Individual threshold errors and all seed/window observations are in the JSON; these do not establish a general parity claim.
+
+## Experiment 012: synthetic GPU timer validation
+
+This instrumentation probe is **not a bHSN bake**. Each run launches a fresh Chrome process and requests a fresh verified NVIDIA device with `timestamp-query`. It creates a compute pipeline, dispatches 65,536 simple u32 hash outputs, resolves two pass timestamps, copies all outputs and timestamps, and waits for the GPU queue. CPU validation checks every output against an independent integer reference. No rendering throughput or per-frame timing is inferred. Run `node research/baked-hsn/run_bake_timer_probe.mjs OUTPUT_DIRECTORY CHROME_EXECUTABLE`; summarize the recorded sessions with `python research/baked-hsn/summarize_bake_timer.py research/baked-hsn/bake-timer-probe`.
+
+GPU time covers only the compute pass. Queue wall time starts just before adapter request and ends after queue completion; it includes adapter/device request, compilation, pipeline and buffer creation, dispatch, timestamp resolution and output copy, but excludes process launch and CPU mapping. The extended runs also record time through mapping (`mappedWallMs`) and through CPU validation (`validatedWallMs` in JSON). A new device does not guarantee an empty browser, OS or driver cache; these are fresh-process observations, not a guaranteed cache-cold distribution. Chrome version and adapter are recorded per run.
+
+| Session | Run | Queue wall ms | Mapped wall ms | GPU pass ms |
+| --- | ---: | ---: | ---: | ---: |
+| initial | 1 | 406.40 | not recorded | 0.021344 |
+| initial | 2 | 503.60 | not recorded | 0.018688 |
+| initial | 3 | 458.70 | not recorded | 0.018624 |
+| runner validation | 1 | 336.70 | not recorded | 0.019392 |
+| runner validation | 2 | 272.50 | not recorded | 0.018336 |
+| runner validation | 3 | 272.70 | not recorded | 0.019616 |
+| extended | 1 | 272.40 | 272.70 | 0.019040 |
+| extended | 2 | 224.10 | 224.50 | 0.019616 |
+| extended | 3 | 234.10 | 234.50 | 0.017472 |
+
+Decision: timestamps and queue completion are available and the synthetic outputs validate on this GPU; pass time and startup-inclusive wall time differ by orders of magnitude. The wall values must not be presented as bake times or generalized to other GPUs. The actual baker, timestamp boundaries, best-so-far output and budget overshoot remain to be implemented and measured.

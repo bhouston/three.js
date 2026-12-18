@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+window.__run = async () => {
+ const t0=performance.now();
+ if (!navigator.gpu) throw Error('WebGPU unavailable');
+ const adapter=await navigator.gpu.requestAdapter(); if(!adapter) throw Error('No adapter');
+ const info=adapter.info;
+ const adapterInfo={vendor:info.vendor,architecture:info.architecture,device:info.device,description:info.description,isFallbackAdapter:info.isFallbackAdapter};
+ if(info.isFallbackAdapter!==false || info.vendor!=='nvidia' || /swiftshader|llvmpipe|lavapipe/i.test(JSON.stringify(adapterInfo))) throw Error('Not verified physical NVIDIA adapter: '+JSON.stringify(adapterInfo));
+ if(!adapter.features.has('timestamp-query')) throw Error('timestamp-query unsupported');
+ const device=await adapter.requestDevice({requiredFeatures:['timestamp-query']});
+ try {
+ const count=65536, bytes=count*4;
+ const output=device.createBuffer({size:bytes,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+ const readback=device.createBuffer({size:bytes,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+ const query=device.createQuerySet({type:'timestamp',count:2});
+ const resolved=device.createBuffer({size:16,usage:GPUBufferUsage.QUERY_RESOLVE|GPUBufferUsage.COPY_SRC});
+ const times=device.createBuffer({size:16,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+ const code=`@group(0) @binding(0) var<storage, read_write> out: array<u32>;
+ @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3<u32>) { let i=id.x; if (i < 65536u) { var x=i*747796405u+2891336453u; x=((x>>((x>>28u)+4u))^x)*277803737u; out[i]=(x>>22u)^x; } }`;
+ const module=device.createShaderModule({code}); const compilation=await module.getCompilationInfo();
+ const errors=compilation.messages.filter(x=>x.type==='error');if(errors.length)throw Error(errors.map(x=>x.message).join('; '));
+ const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint:'main'}});
+ const binding=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:output}}]});
+ const encoder=device.createCommandEncoder();const pass=encoder.beginComputePass({timestampWrites:{querySet:query,beginningOfPassWriteIndex:0,endOfPassWriteIndex:1}});pass.setPipeline(pipeline);pass.setBindGroup(0,binding);pass.dispatchWorkgroups(count/64);pass.end();encoder.resolveQuerySet(query,0,2,resolved,0);encoder.copyBufferToBuffer(resolved,0,times,0,16);encoder.copyBufferToBuffer(output,0,readback,0,bytes);device.queue.submit([encoder.finish()]);await device.queue.onSubmittedWorkDone();
+ const wallMs=performance.now()-t0;
+ await Promise.all([times.mapAsync(GPUMapMode.READ),readback.mapAsync(GPUMapMode.READ)]);
+ const mappedWallMs=performance.now()-t0;
+ const ts=Array.from(new BigUint64Array(times.getMappedRange())); const values=new Uint32Array(readback.getMappedRange());
+ const expected=i=>{let x=(Math.imul(i,747796405)+2891336453)>>>0;x=Math.imul((x>>>((x>>>28)+4))^x,277803737)>>>0;return ((x>>>22)^x)>>>0;};
+ let errorsCount=0;for(let i=0;i<count;i++)if(values[i]!==expected(i))errorsCount++;
+ if(errorsCount)throw Error(`Mismatched values: ${errorsCount}`);
+ if(ts[1]<ts[0])throw Error('Timestamp order invalid');
+ const validatedWallMs=performance.now()-t0;
+ const result={adapter:adapterInfo,wallMs,mappedWallMs,validatedWallMs,gpuMs:Number(ts[1]-ts[0])/1e6,timestampNs:ts.map(String),count,validatedValues:count,scope:'GPU timestamp covers compute pass; wall starts before adapter request and ends after queue completion, includes adapter/device, compilation, pipeline, allocations, dispatch, timestamp resolve and copies; excludes mapping/validation',timestampQuery:true};
+ times.unmap();readback.unmap();return result;
+ } finally {device.destroy();}
+};window.__ready=true;
+</script>

@@ -19,7 +19,7 @@ async function loadPage( adapter, search = '?size=8&depth=1&batch=1' ) {
   .replace( "'./fast-batch-schedule.mjs'", JSON.stringify( new URL( './fast-batch-schedule.mjs', import.meta.url ).href ) )
   .replace( "'./volume-initializers.js'", JSON.stringify( new URL( './volume-initializers.js', import.meta.url ).href ) );
  await import( `data:text/javascript;base64,${ Buffer.from( source ).toString( 'base64' ) }#${ Math.random() }` );
- return { events, run: globalThis.window.runFASTCheckpoints };
+ return { events, run: globalThis.window.runFASTCheckpoints, initial: globalThis.window.readFASTInitialVolume };
 }
 
 function fakeDevice( events ) {
@@ -92,4 +92,16 @@ test( 'rejects unknown initializers and incompatible volume dimensions', async (
   await assert.rejects( run( [ 10 ] ), /Unknown initializer|128x128x32/ );
   assert.equal( requested, false );
  }
+} );
+
+
+test( 'initial-state readback does not dispatch optimization', async () => {
+ const events = [];
+ const device = fakeDevice( events );
+ const { initial } = await loadPage( { info: { vendor: 'nvidia', isFallbackAdapter: false }, requestDevice: async () => device } );
+ const result = await initial();
+ assert.equal( result.state.step, 0 );
+ assert.equal( result.state.initializer, 'stratified' );
+ assert.equal( events.filter( event => event === 'submit' ).length, 1 );
+ assert.equal( events.at( -1 ), 'device-destroy' );
 } );

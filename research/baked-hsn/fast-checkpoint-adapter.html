@@ -247,6 +247,17 @@ const snapshot = async () => {
 };
 return { advance, snapshot, device, adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: adapter.info.isFallbackAdapter } };
 };
+// Correctness-only path: read the uploaded starting state without dispatching optimization.
+window.readFASTInitialVolume = async () => {
+ if ( generator ) throw new Error( 'Create a new page per run.' );
+ try {
+  generator = await initialize();
+  await queueDevice.queue.onSubmittedWorkDone();
+  const state = await generator.snapshot();
+  await queueDevice.queue.onSubmittedWorkDone();
+  return { state, adapter: generator.adapter };
+ } finally { if ( queueDevice ) { await queueDevice.queue.onSubmittedWorkDone().catch( () => {} ); queueDevice.destroy(); } }
+};
 window.runFASTCheckpoints = async ( budgetsMs, maxBatches = 100000 ) => {
  if ( generator ) throw new Error( 'Create a new page per run.' );
  try {

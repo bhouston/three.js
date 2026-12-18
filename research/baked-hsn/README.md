@@ -135,3 +135,5 @@ Three additional captures use the documented FAST atlas (`noise=h`, 3,025,821 PN
 | 233 | 0.00304951 | 0.00304389 | 0.00248119 | 0.00246345 |
 
 FAST mean RMSE is 0.00304097 [0.00303901, 0.00304389]; HSN mean is 0.00304845 [0.00304404, 0.00305179], 0.25% higher on this particular scene/reference. The bracketed intervals are observed ranges, not confidence intervals. Changing warmup does not create independent scene or seed samples; this result cannot establish equivalence and says nothing about disocclusion or motion. Preserve held-out VXGI and motion scenes for the frozen evaluation.
+
+For a new run, install this checkout's Node dependencies, prepare the pinned head tree and HSN harness as described above, then run `node research/baked-hsn/run_ssr.mjs TREE OUTPUT CHROME_EXECUTABLE`. The runner uses the listed jobs and flags, verifies the hardware adapter and corrected clock, and closes its local server and browser. `--smoke` as a fourth argument executes only a two-frame plumbing check; it is not a quality measurement. The current run's float means and metadata are also supplied as the `ssr-captures.zip` swarm artifact for independent reanalysis.

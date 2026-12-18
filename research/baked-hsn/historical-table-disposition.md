@@ -57,4 +57,3 @@ This is a coverage audit, not a gate pass. Historical table families are identif
 | Step search: supplementary held-out 2-value integrands | Held out | Explicitly labeled held-out in HSN `results/steps/tables_steps.md`; do not evaluate during development. |
 
 The archived tables contain many more sampler-specific cells than these families. The status column must not be read as saying unmentioned cells are reproduced. For precise experiment provenance and known missing data use `observation-log.md`, `run-log.md`, and the source JSON; rows in those indexes are recorded conditions, not independent experimental invocations. No held-out scene or per-seed result was opened and no reserved seed was generated for this audit; the archive’s aggregate table headers and existing committed reproduction notes were used to classify row families.
-

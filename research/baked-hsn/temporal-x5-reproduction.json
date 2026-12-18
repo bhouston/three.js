@@ -1,0 +1,114 @@
+{
+  "input_sha256": {
+    "analysis/temporal/run_all.py": "392b63a39580b19b4dbadd0beffe7b719da7d9bbdcfd68c05796b85726e8253e",
+    "analysis/temporal/extras.py": "f738412b04c958e93782024860bd899780086401cb16d0d869b1de8c6ea3b998",
+    "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+    "analysis/temporal/integrands.py": "b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348",
+    "results/temporal/X5.json": "e0bbff9d173c1b314e9d597bfd66154f54b92d40a5f46e9bdbfc0c3711acc8b9"
+  },
+  "checked_cells": 40,
+  "max_absolute_difference": 0.0,
+  "protocol": "Historical X5: HSN effective dimension seeds 1..D versus unseeded PCG-offset phase d+7001, identical stated u32 temporal steps; 144\u00b2 samples, alpha .1 EMA frames128\u2013255 with 8-pixel crop, box3 and Gaussian sigma1 truncate3; all 10 scalar or 14 2D integrands pooled in quadrature; 24-bit output. Not HSN roots 5\u20138.",
+  "results": {
+    "1d/golden": {
+      "hsn": [
+        0.00887107369985385,
+        0.006888398518445285
+      ],
+      "hash": [
+        0.011810329172171462,
+        0.01001424761687422
+      ]
+    },
+    "1d/R2_STEPS[0]": {
+      "hsn": [
+        0.020151398307053446,
+        0.017158038611984495
+      ],
+      "hash": [
+        0.01766377036174104,
+        0.015005892924625971
+      ]
+    },
+    "1d/R2_STEPS[1]": {
+      "hsn": [
+        0.010681627228214327,
+        0.00771320954762136
+      ],
+      "hash": [
+        0.016421096656900013,
+        0.013907681270400271
+      ]
+    },
+    "1d/R4_STEPS[0]": {
+      "hsn": [
+        0.013429334959869824,
+        0.009597605927421446
+      ],
+      "hash": [
+        0.021499615548828604,
+        0.018225771139029793
+      ]
+    },
+    "1d/R4_STEPS[1]": {
+      "hsn": [
+        0.010606669259285799,
+        0.008427037989842854
+      ],
+      "hash": [
+        0.01343563048153082,
+        0.011397306233633223
+      ]
+    },
+    "1d/R4_STEPS[2]": {
+      "hsn": [
+        0.010870911732300778,
+        0.008931693899407402
+      ],
+      "hash": [
+        0.01207709350715948,
+        0.010245717551611824
+      ]
+    },
+    "1d/R4_STEPS[3]": {
+      "hsn": [
+        0.011867211828174275,
+        0.008675728915564236
+      ],
+      "hash": [
+        0.016618548546713307,
+        0.014065962342937298
+      ]
+    },
+    "2d/R2_STEPS": {
+      "hsn": [
+        0.016913602374419225,
+        0.014245907495013782
+      ],
+      "hash": [
+        0.016793078996944523,
+        0.01423001016237512
+      ]
+    },
+    "2d/R4_STEPS[0],[1] (PR VXGI)": {
+      "hsn": [
+        0.017048991950613435,
+        0.014213978342367387
+      ],
+      "hash": [
+        0.01852719892891989,
+        0.015696815479758174
+      ]
+    },
+    "2d/R4_STEPS[0],[3]": {
+      "hsn": [
+        0.01428361342859748,
+        0.01151060071431457
+      ],
+      "hash": [
+        0.01728491361455736,
+        0.014656195410384735
+      ]
+    }
+  }
+}

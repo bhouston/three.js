@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Mid grey woven upholstery. -->
+  <!-- Oatmeal woven upholstery. -->
   <nodegraph name="NG_sofa_fabric">
 
     <texcoord name="uv" type="vector2" />
@@ -39,8 +39,8 @@
       <input name="in" type="float" nodename="weave" />
     </clamp>
     <mix name="color" type="color3">
-      <input name="bg" type="color3" value="0.191, 0.191, 0.185" />
-      <input name="fg" type="color3" value="0.318, 0.318, 0.308" />
+      <input name="bg" type="color3" value="0.321, 0.262, 0.196" />
+      <input name="fg" type="color3" value="0.705, 0.608, 0.469" />
       <input name="mix" type="float" nodename="weave_c" />
     </mix>
     <constant name="roughness" type="float">

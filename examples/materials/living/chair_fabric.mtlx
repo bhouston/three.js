@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Burnt orange woven upholstery, same weave as sofa_fabric. -->
+  <!-- Caramel woven upholstery, same weave as sofa_fabric. -->
   <nodegraph name="NG_chair_fabric">
 
     <texcoord name="uv" type="vector2" />
@@ -39,8 +39,8 @@
       <input name="in" type="float" nodename="weave" />
     </clamp>
     <mix name="color" type="color3">
-      <input name="bg" type="color3" value="0.347, 0.0681, 0.0181" />
-      <input name="fg" type="color3" value="0.578, 0.114, 0.0302" />
+      <input name="bg" type="color3" value="0.33, 0.123, 0.042" />
+      <input name="fg" type="color3" value="0.69, 0.342, 0.108" />
       <input name="mix" type="float" nodename="weave_c" />
     </mix>
     <constant name="roughness" type="float">

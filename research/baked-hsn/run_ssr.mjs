@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer';
 import { verifySsrProvenance } from './ssr-provenance.mjs';
+import { candidateJob } from './ssr-candidate-jobs.mjs';
 
 const [ treeArg, outputArg, chrome, mode ] = process.argv.slice( 2 );
 if ( ! treeArg || ! outputArg || ! chrome ) throw new Error( 'Expected TREE OUTPUT CHROME_EXECUTABLE' );
@@ -49,7 +50,7 @@ try {
 	const throughputJobs = [ [ 'default', 'h' ], [ 'h', 'default' ], [ 'default', 'h' ] ].flatMap( ( pair, round ) => pair.map( noise => ( { name: `throughput_${ noise }_${ round }`, query: `noise=${ noise }&w=1920&h=1080`, seconds: 5 } ) ) );
 	const noise4kJobs = [ [ 'baseline', 'hsn1', 'fast1', 'hsn4', 'fast4' ], [ 'fast4', 'hsn4', 'fast1', 'hsn1', 'baseline' ], [ 'baseline', 'fast1', 'hsn1', 'fast4', 'hsn4' ] ].flatMap( ( variants, round ) => variants.map( variant => ( { name: `noise4k_${ variant }_${ round }`, query: `variant=${ variant }`, seconds: 5, page: 'measure_noise_4k.html' } ) ) );
 	const referenceJobs = [ 1, 2, 3, 4 ].map( seed => ( { name: `white_4096_s${ seed }`, query: `noise=white&seed=${ seed }`, warmup: 128, frames: 4096 } ) );
-	const selected = mode === '--reference-4096' ? referenceJobs : mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : mode === '--noise4k' ? noise4kJobs : mode === '--noise4k-smoke' ? [ noise4kJobs[ 0 ] ] : jobs;
+	const selected = mode === '--candidate-hsn' ? [ candidateJob( 'hsn' ) ] : mode === '--candidate-fast' ? [ candidateJob( 'fast' ) ] : mode === '--reference-4096' ? referenceJobs : mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : mode === '--noise4k' ? noise4kJobs : mode === '--noise4k-smoke' ? [ noise4kJobs[ 0 ] ] : jobs;
 	for ( const job of selected ) {
 
 		const page = await browser.newPage();

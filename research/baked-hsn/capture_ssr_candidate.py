@@ -1,0 +1,65 @@
+"""Fresh built-in development SSR capture against a frozen verified reference.
+
+Usage: python capture_ssr_candidate.py TREE REFERENCE OUTPUT CHROME {hsn,fast}
+"""
+import hashlib
+import json
+import pathlib
+import subprocess
+import sys
+import time
+
+import numpy as np
+
+from verify_ssr_reference_manifest import verify
+
+HERE = pathlib.Path(__file__).resolve().parent
+
+
+def validate_candidate(meta, image, selector):
+    query = {'hsn': 'noise=default', 'fast': 'noise=h'}[selector]
+    job, result, adapter = meta['job'], meta['result'], meta['adapter']
+    if job != {'name': f'candidate_{selector}', 'query': query, 'warmup': 128, 'frames': 256}:
+        raise ValueError('Unexpected candidate job')
+    fields = {'name': f'candidate_{selector}', 'frameClock': 'manual-v1', 'measuredStartFrameId': 128,
+              'frameIndexAdvance': 256, 'frameId': 384, 'width': 960, 'height': 720,
+              'warmup': 128, 'frames': 256, 'nonFinite': 0, 'noise': query[6:]}
+    if any(result.get(k) != v for k, v in fields.items()):
+        raise ValueError('Unexpected candidate result metadata')
+    if adapter.get('isFallbackAdapter') is not False or adapter.get('vendor') != 'nvidia' or adapter.get('architecture') != 'pascal':
+        raise ValueError('Candidate adapter does not match recorded reference')
+    variance = result['temporalVariance']
+    if not np.isfinite(variance) or variance < 0 or image.size != 960 * 720 * 3 or not np.isfinite(image).all():
+        raise ValueError('Invalid candidate pixels or temporal variance')
+
+
+def main():
+    if len(sys.argv) != 6 or sys.argv[5] not in ('hsn', 'fast'):
+        raise SystemExit('Expected TREE REFERENCE OUTPUT CHROME {hsn,fast}')
+    tree, reference, output, chrome = (pathlib.Path(x).resolve() for x in sys.argv[1:5])
+    selector = sys.argv[5]
+    start = time.monotonic()
+    manifest = json.loads((HERE / 'ssr-reference-manifest.json').read_text(encoding='utf8'))
+    verification = verify(reference, manifest, tree)
+    # The output must be a new directory so prior candidate files cannot be mistaken for a fresh run.
+    output.mkdir(parents=True, exist_ok=False)
+    subprocess.run(['node', str(HERE / 'run_ssr.mjs'), str(tree), str(output), str(chrome), f'--candidate-{selector}'], check=True)
+    name = f'candidate_{selector}'
+    meta_path, image_path = output / f'{name}.json', output / f'{name}_mean.f32'
+    meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
+    raw = image_path.read_bytes()
+    image = np.frombuffer(raw, dtype='<f4').astype(np.float64)
+    validate_candidate(meta, image, selector)
+    baseline = sum(np.fromfile(reference / f'white_4096_s{s}_mean.f32', dtype='<f4').astype(np.float64) for s in range(1, 5)) / 4
+    rmse = float(np.sqrt(meta['result']['temporalVariance'] + np.mean((image - baseline) ** 2)))
+    report = {'selector': selector, 'rmse': rmse, 'candidate_mean_sha256': hashlib.sha256(raw).hexdigest(),
+              'candidate_metadata_sha256': hashlib.sha256(meta_path.read_bytes()).hexdigest(),
+              'reference_manifest_sha256': hashlib.sha256((HERE / 'ssr-reference-manifest.json').read_bytes()).hexdigest(),
+              'reference_verification': verification, 'elapsed_wall_seconds': time.monotonic() - start,
+              'scope': 'single static development scene and history offset; reference is a filtered finite-sample estimate, not ground truth; no parity claim'}
+    (output / 'candidate-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == '__main__':
+    main()

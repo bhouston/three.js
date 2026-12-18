@@ -17,6 +17,7 @@ cases = [
     ('scalar_spectrum.py', [str(hsn)], 'scalar-spectrum.json'),
     ('reproduce_spatial.py', [str(hsn)], 'spatial-reproduction.json'),
     ('box_thresholds.py', [str(hsn)], 'box-thresholds.json'),
+    ('scalar_thresholds.py', [str(hsn)], 'scalar-thresholds.json'),
 ]
 if len(sys.argv) > 2:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))

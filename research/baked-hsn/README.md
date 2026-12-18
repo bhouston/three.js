@@ -227,3 +227,16 @@ Each variant warms up for 60 frames and then measures at least five seconds of G
 The 15 generated WGSL files confirm that the measured HSN four-value shader computes four values, and both FAST shaders contain two `textureLoad` expressions. The backend compiler may remove the unused second result in the scalar shader; these source expressions are not a machine-instruction count. The output-only baseline is near the scalar passes, so the scalar timing difference does not isolate sampler cost. Four-value HSN has lower throughput in this configuration, but frame throughput cannot be converted directly to per-query latency; target bandwidth, compiler and cache behavior, and shared GPU load are confounders. There is no baked-HSN pass yet and these ranges are not statistical confidence intervals.
 
 To collect new measurements, prepare the pinned head and harness as in experiment 006, copy `research/baked-hsn/measure_noise_4k.html` to that tree's `examples/`, then run the SSR runner with `--noise4k`. The runner validation used only its output-only pass and completed 2,628 frames in 5.0041 s (525.17 fps); its metadata and shader are in `noise4k/runner-validation/`. This is a separate plumbing check, not another sampler comparison.
+
+## Experiment 011: scalar threshold grid after resets
+
+Run `python research/baked-hsn/scalar_thresholds.py PATH_TO_HSN_CHECKOUT > research/baked-hsn/scalar-thresholds.json`, then summarize with `python research/baked-hsn/summarize_boxes.py research/baked-hsn/scalar-thresholds.json`. This is the same crossed seed/start and filtering protocol as experiment 009, with 16 evenly spaced scalar threshold integrands `(i + 0.5)/16` and the FAST atlas's scalar channel. Error is pooled in mean-square space before the square root per run. The HSN range is across seed means; the FAST range is across start windows of a single atlas. They are descriptive ranges, not confidence intervals.
+
+| Frames | HSN seed mean [seed range] | FAST window mean [window range] |
+| ---: | ---: | ---: |
+| 1 | 0.07139 [0.07115, 0.07176] | 0.05033 [0.05006, 0.05052] |
+| 2 | 0.04232 [0.04212, 0.04250] | 0.03300 [0.03293, 0.03304] |
+| 4 | 0.02838 [0.02813, 0.02849] | 0.02076 [0.02070, 0.02079] |
+| 8 | 0.01631 [0.01623, 0.01638] | 0.01313 [0.01310, 0.01317] |
+
+Decision: FAST has lower pooled error in all four sampled histories under this definition. Its frame-1 mean is 0.05033 and HSN's is 0.07139, a 41.8% gap; this differs from prior aggregate figures because of the selected windows, quantization and filter boundary protocol. Individual threshold errors and all seed/window observations are in the JSON; these do not establish a general parity claim.

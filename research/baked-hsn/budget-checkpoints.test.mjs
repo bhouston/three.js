@@ -110,3 +110,24 @@ test( 'one unavailable batch makes all subsequent cumulative GPU timing unavaila
  assert.deepEqual( results.map( result => result.result.gpuMs ), [ null, null, null ] );
 
 } );
+
+
+test( 'reports first completed crossing and overshoot for each cutoff', async () => {
+ let time = 0;
+ const result = await captureBudgets( { budgetsMs: [ 1, 3, 5, 9 ], now: () => time, maxBatches: 1,
+  initialize: async () => { time = 2; }, advance: async () => { time = 6; return null; },
+  snapshot: async () => ( { value: time } ), queue: { onSubmittedWorkDone: async () => {} } } );
+ assert.deepEqual( result.map( c => c.observedAfterMs ), [ 2, 6, 6, null ] );
+ assert.deepEqual( result.map( c => c.overshootMs ), [ 1, 3, 1, null ] );
+ assert.deepEqual( result.map( c => c.result?.elapsedMs ?? null ), [ null, 2, 2, 6 ] );
+ assert.equal( result[ 3 ].stoppedEarly, true );
+} );
+
+test( 'exact crossing reports zero overshoot', async () => {
+ let time = 0;
+ const [ result ] = await captureBudgets( { budgetsMs: [ 3 ], now: () => time,
+  initialize: async () => { time = 3; }, advance: async () => { throw new Error( 'unreachable' ); },
+  snapshot: async () => ( {} ), queue: { onSubmittedWorkDone: async () => {} } } );
+ assert.equal( result.observedAfterMs, 3 );
+ assert.equal( result.overshootMs, 0 );
+} );

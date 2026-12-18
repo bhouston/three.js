@@ -46,7 +46,8 @@ export async function captureBudgets( { budgetsMs, initialize, advance, snapshot
 
 			const budgetMs = budgetsMs[ checkpoints.length ];
 			const selected = next.elapsedMs === budgetMs ? next : candidate;
-			checkpoints.push( { budgetMs, result: selected && selected.elapsedMs <= budgetMs ? structuredClone( selected ) : null } );
+			checkpoints.push( { budgetMs, result: selected && selected.elapsedMs <= budgetMs ? structuredClone( selected ) : null,
+				observedAfterMs: next.elapsedMs, overshootMs: next.elapsedMs - budgetMs } );
 
 		}
 
@@ -80,7 +81,7 @@ export async function captureBudgets( { budgetsMs, initialize, advance, snapshot
 	while ( checkpoints.length < budgetsMs.length ) {
 
 		const budgetMs = budgetsMs[ checkpoints.length ];
-		checkpoints.push( { budgetMs, result: candidate.elapsedMs <= budgetMs ? structuredClone( candidate ) : null, stoppedEarly: true } );
+		checkpoints.push( { budgetMs, result: candidate.elapsedMs <= budgetMs ? structuredClone( candidate ) : null, stoppedEarly: true, observedAfterMs: null, overshootMs: null } );
 
 	}
 	return checkpoints;

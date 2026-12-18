@@ -24,3 +24,5 @@ The historical GPU rows predate the frame-clock correction; their rerun on a dif
 ## Decision path
 
 Complete and validate the development baseline and reference. If the five-minute requirement is infeasible, measure where the time is spent and document a revised gate before moving on; do not claim it passed. Once Phase 1 is closed, conduct the equal-completed-work cold and warm controls, including actual overshoot and setup costs. Phase 2 determines the subsequent method; a failed or inconclusive warm-start advantage must change the research direction rather than be skipped.
+
+The [timing-gate audit](phase1-timing-gate.md) proposes reporting a frozen-reference rebuild separately from fresh candidate evaluation, and records repeated cached replay timings. It also identifies the historical eight-seed rows that must wait for the configuration freeze. This proposal does not close Phase 1 or treat cached replay as fresh evaluation.

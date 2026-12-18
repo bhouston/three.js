@@ -47,7 +47,7 @@
 			import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
 			import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { CityGenerator, createBuildingMaterial, createRoadMaterial } from 'three/addons/generators/CityGenerator.js';
 			import { MeshletDrawingPipeline } from 'three/addons/pipelines/MeshletDrawingPipeline.js';
 			import { VisibilityBufferDrawingPipeline } from 'three/addons/pipelines/VisibilityBufferDrawingPipeline.js';
@@ -265,7 +265,7 @@
 					sunLight.shadow.needsUpdate = true;
 
 				} );
-				gui.add( parameters, 'antialiasing', [ 'traa', 'msaa' ] ).onChange( setupPostProcessing );
+				gui.add( parameters, 'antialiasing', [ 'taau', 'msaa' ] ).onChange( setupPostProcessing );
 				gui.add( parameters, 'curvature', 0, 1, 0.01 ).onChange( () => {
 
 					// a flat world draws without the curved projection
@@ -351,7 +351,7 @@
 
 				let scenePass, colorNode;
 
-				if ( parameters.antialiasing === 'traa' ) {
+				if ( parameters.antialiasing === 'taau' ) {
 
 					// the thin windows of distant towers are resolved over several frames, the velocity
 					// reprojects the history when the camera moves. MSAA only smooths the triangle edges
@@ -362,7 +362,7 @@
 						velocity: velocity
 					} ) );
 
-					colorNode = traa( scenePass.getTextureNode( 'output' ), scenePass.getTextureNode( 'depth' ), scenePass.getTextureNode( 'velocity' ), camera );
+					colorNode = taau( scenePass.getTextureNode( 'output' ), scenePass.getTextureNode( 'depth' ), scenePass.getTextureNode( 'velocity' ), camera );
 
 				} else {
 

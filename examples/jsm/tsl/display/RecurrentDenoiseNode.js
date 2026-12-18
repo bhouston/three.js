@@ -258,7 +258,7 @@ class RecurrentDenoiseNode extends Node {
 	}
 
 	/**
-	 * @param {TextureNode} inputTexture - Temporally filtered input to denoise (e.g. TRAA output).
+	 * @param {TextureNode} inputTexture - Temporally filtered input to denoise (e.g. TAAU output).
 	 * @param {Camera} camera
 	 * @param {RecurrentDenoiseNodeOptions} [options={}]
 	 */
@@ -814,7 +814,7 @@ export default RecurrentDenoiseNode;
 
 /**
  * @tsl
- * @param {Node} inputTexture - Temporally filtered input to denoise (e.g. TRAA output).
+ * @param {Node} inputTexture - Temporally filtered input to denoise (e.g. TAAU output).
  * @param {Camera} camera
  * @param {RecurrentDenoiseNodeOptions} [options={}]
  * @returns {RecurrentDenoiseNode}

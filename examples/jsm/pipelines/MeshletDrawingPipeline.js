@@ -3993,7 +3993,7 @@ class MeshletImpostorBatch extends MeshletBatch {
  * Objects and impostors crossfade like the levels of detail, shadow passes draw the impostors facing the light.
  *
  * MRT outputs of the render call and of the materials are evaluated like for the regular meshes. The matrices
- * of the objects in the previous frame are kept on the GPU, so the velocity of temporal effects like TRAA
+ * of the objects in the previous frame are kept on the GPU, so the velocity of temporal effects like TAAU
  * includes the motion of the objects and the instances.
  *
  * Objects are culled on the GPU, but the CPU still traverses the scene and uploads the transforms every frame.

@@ -42,7 +42,7 @@
 			import { sample, pass, mrt, screenUV, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, colorSpaceToWorking, builtinAOContext } from 'three/tsl';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { ssao } from 'three/addons/tsl/display/SSAONode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -54,7 +54,7 @@
 
 			let camera, scene, renderer, renderPipeline, controls;
 
-			let aoPass, traaPass, transparentMesh;
+			let aoPass, taauPass, transparentMesh;
 
 			const params = {
 				aoType: 'GTAO',
@@ -142,10 +142,10 @@
 
 				const scenePass = pass( scene, camera ).toInspector( 'Color' );
 
-				// traa ( resolves the temporal noise of GTAO )
+				// taau ( resolves the temporal noise of GTAO )
 
-				traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
-				traaPass.useSubpixelCorrection = false;
+				taauPass = taau( scenePass, prePassDepth, prePassVelocity, camera );
+				taauPass.useSubpixelCorrection = false;
 
 				// ao: the AO node feeds the scene's ambient term via `builtinAOContext`, and
 				// can be switched between GTAO ( ground-truth, needs temporal denoise ) and the
@@ -153,13 +153,13 @@
 
 				function updateOutput() {
 
-					// SSAO is self-denoised so it can skip TRAA and use MSAA for edge anti-aliasing instead
+					// SSAO is self-denoised so it can skip TAAU and use MSAA for edge anti-aliasing instead
 
-					const useTRAA = ( params.aoType === 'GTAO' );
+					const useTAAU = ( params.aoType === 'GTAO' );
 
-					scenePass.options.samples = useTRAA ? 0 : 4;
+					scenePass.options.samples = useTAAU ? 0 : 4;
 
-					renderPipeline.outputNode = params.aoOnly ? vec4( vec3( aoPass.getTextureNode().sample( screenUV ).r ), 1 ) : ( useTRAA ? traaPass : scenePass );
+					renderPipeline.outputNode = params.aoOnly ? vec4( vec3( aoPass.getTextureNode().sample( screenUV ).r ), 1 ) : ( useTAAU ? taauPass : scenePass );
 					renderer.toneMapping = params.aoOnly ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 					renderPipeline.needsUpdate = true;
 
@@ -528,7 +528,7 @@
 				const gui = renderer.inspector.createParameters( 'Settings' );
 				gui.add( params, 'aoType', [ 'GTAO', 'SSAO' ] ).name( 'AO type' ).onChange( () => {
 
-					// half resolution suffices for GTAO since TRAA smooths it, SSAO looks best at full resolution
+					// half resolution suffices for GTAO since TAAU smooths it, SSAO looks best at full resolution
 
 					resolutionScaleControl.setValue( params.aoType === 'SSAO' ? 1 : 0.5 );
 

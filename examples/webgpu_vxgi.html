@@ -38,7 +38,7 @@
 			import * as THREE from 'three/webgpu';
 			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -121,10 +121,10 @@
 				const giContext = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb, ao.sample( screenUV ).r.oneMinus() ) );
 				scenePass.contextNode = giContext;
 
-				// traa ( resolves the temporal noise of the cone tracing )
+				// taau ( resolves the temporal noise of the cone tracing )
 
-				const traaPass = traa( scenePass, prePassDepth, prePassVelocity, camera );
-				renderPipeline.outputNode = traaPass;
+				const taauPass = taau( scenePass, prePassDepth, prePassVelocity, camera );
+				renderPipeline.outputNode = taauPass;
 
 				// Cornell Box inspired scene
 
@@ -262,7 +262,7 @@
 
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : scenePass;
+						renderPipeline.outputNode = giPass.useTemporalFiltering ? taauPass : scenePass;
 
 					}
 

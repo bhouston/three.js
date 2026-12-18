@@ -11,7 +11,7 @@ import { SSAARenderPass } from './SSAARenderPass.js';
  * When there is no motion in the scene, the TAA render pass accumulates jittered camera
  * samples across frames to create a high quality anti-aliased result.
  *
- * Note: This effect uses no reprojection so it is no TRAA implementation.
+ * Note: This effect uses no reprojection unlike `TAAUNode`.
  *
  * ```js
  * const taaRenderPass = new TAARenderPass( scene, camera );

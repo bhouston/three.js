@@ -21,9 +21,9 @@ const exceptionList = [
 	'webgpu_postprocessing_ao',
 	'webgpu_postprocessing_ssgi',
 	'webgpu_postprocessing_ssgi_ballpool',
-	'webgpu_postprocessing_traa',
+	'webgpu_postprocessing_taau',
 	'webgpu_tsl_vfx_linkedparticles',
-	'webgpu_volume_lighting_traa',
+	'webgpu_volume_lighting_taau',
 
 	// Timming issues?
 	'physics_rapier_instancing',

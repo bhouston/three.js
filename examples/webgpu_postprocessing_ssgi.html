@@ -38,7 +38,7 @@
 			import * as THREE from 'three/webgpu';
 			import { Fn, pass, mrt, normalView, velocity, velocityViewZ, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, rtt, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -78,7 +78,7 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
-				// The execution order for this pipeline is: Pre-Pass -> SSGI -> Beauty -> TRAA
+				// The execution order for this pipeline is: Pre-Pass -> SSGI -> Beauty -> TAAU
 
 				// pre-pass: provides the data SSGI needs
 
@@ -132,10 +132,10 @@
 				const giContext = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb.mul( Math.PI ), ao.sample( screenUV ).r.oneMinus() ) );
 				beautyPass.contextNode = giContext;
 
-				// traa
+				// taau
 
-				const traaPass = traa( beautyPassColor, passDepth, passVelocity, camera );
-				renderPipeline.outputNode = traaPass;
+				const taauPass = taau( beautyPassColor, passDepth, passVelocity, camera );
+				renderPipeline.outputNode = taauPass;
 
 				// Cornell Box inspired scene
 
@@ -267,7 +267,7 @@
 
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : beautyPassColor;
+						renderPipeline.outputNode = giPass.useTemporalFiltering ? taauPass : beautyPassColor;
 
 					}
 

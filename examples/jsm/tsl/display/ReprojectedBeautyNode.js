@@ -110,7 +110,7 @@ class ReprojectedBeautyNode extends SampleNode {
 
 		/**
 		 * The jitter of the previous frame relative to the current one in uv space,
-		 * e.g. from TRAA. Velocity does not contain the jitter.
+		 * e.g. from TAAU. Velocity does not contain the jitter.
 		 *
 		 * @private
 		 * @type {UniformNode<vec2>}

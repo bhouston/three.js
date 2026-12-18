@@ -25,7 +25,7 @@ const HIT_DISTANCE_PHI = 8;
  *
  * SVGF delivers high quality but is designed for desktop-class hardware and its cost can be very noticeable on mobile
  * devices. Performance-restricted use cases should avoid per-frame denoising with this node and rely on the basic
- * denoising of TAA instead, see {@link TRAANode}. {@link BilateralBlurNode} is a performant alternative as well. Both
+ * denoising of TAA instead, see {@link TAAUNode}. {@link BilateralBlurNode} is a performant alternative as well. Both
  * come at the cost of lower denoise quality.
  *
  * The noise of the input should be independent between neighboring pixels. Samples that are correlated across pixels,
@@ -34,7 +34,7 @@ const HIT_DISTANCE_PHI = 8;
  * or stratified offset per pixel ( Cranley-Patterson rotation ), works well.
  *
  * ```js
- * // SSGI, accumulated in time before TRAA: GI in rgb and AO in alpha
+ * // SSGI, accumulated in time before TAAU: GI in rgb and AO in alpha
  * const denoised = temporalDenoise( vec4( giPass.getGINode().rgb, giPass.getAONode().r ), { depth, normal, camera, velocity, alpha: true } );
  *
  * // SSR: lobe-aware, with the roughness and the hit distance of each pixel
@@ -639,7 +639,7 @@ class DenoiseNode extends Node {
 		this._viewHeight.value = 2 / e[ 5 ];
 		this._footprintScale.value = camera.isOrthographicCamera ? this._size.value.y : e[ 5 ] * this._size.value.y / 2;
 
-		// the jitter of the projection, e.g. of TRAA, in uv: the history moves with its change. It lands in the depth
+		// the jitter of the projection, e.g. of TAAU, in uv: the history moves with its change. It lands in the depth
 		// column of perspective projections and in the translation of orthographic projections
 
 		this._jitterDelta.value.copy( this._jitter );

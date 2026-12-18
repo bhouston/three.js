@@ -1,8 +1,9 @@
 // Derived from the EA FAST WebGPU port; see THIRD_PARTY_NOTICES.md.
 // The fixed research profile is preserved, including the truncated mixed kernel.
-export function createShader(S, Z, fs, workgroupX, workgroupY) {
-    const bits = Math.log2(S);
-    return `
+export function createShader( S, Z, fs, workgroupX, workgroupY ) {
+
+	const bits = Math.log2( S );
+	return `
 struct Params { key: vec4u, iteration: u32, suppression: u32, numTaps: u32, pad: u32 }
 @group( 0 ) @binding( 0 ) var<storage, read_write> values: array<f32>;
 @group( 0 ) @binding( 1 ) var<storage, read_write> delta: array<f32>;
@@ -73,4 +74,5 @@ fn swap( @builtin( global_invocation_id ) id: vec3u ) {
 		atomicAdd( &swaps, 1u );
 	}
 }`;
+
 }

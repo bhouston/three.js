@@ -4,8 +4,8 @@ import { createKernel } from './gsa-kernel.js';
 import { createShader } from './gsa-shader.js';
 
 const SOURCE_HASHES = {
-	'gsa-kernel.js': 'ecc5576118643c445f45f498a3275d7f7d52b9bb3faf70677e25e04fc9103f98',
-	'gsa-shader.js': '9ea7e167974a74f1a9817fa16e050b489937fac4307a897e74ea7e551af4f1ca'
+	'gsa-kernel.js': 'e4c0786260e5f7687e858b47671af14a042e6492769abfabdadb2570449a3c34',
+	'gsa-shader.js': '0cad22f55903e80deb3fc6f47879fa5f7e942e36607a5962ecccd4fd2f445c31'
 };
 
 export async function verifyGsaModules() {

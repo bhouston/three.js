@@ -1,6 +1,6 @@
 """Recompute committed development CPU results; optionally verify archived SSR metrics.
 
-Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY|-] [STBN_ARCHIVE|-] [GSA_CHECKOUT]
+Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY|-] [STBN_ARCHIVE|-] [GSA_CHECKOUT|-] [SSR_REFERENCE_4096_DIRECTORY]
 The original HSN checkout and FAST textures are hash-checked by each experiment.
 """
 import json
@@ -30,6 +30,7 @@ cases = [
     ('two_value_filter_grid.py', [str(hsn)], 'two-value-filter-grid.json'),
     ('one_value_quantized.py', [str(hsn)], 'one-value-quantized.json'),
     ('vc_weyl_baseline.py', [str(hsn)], 'vc-weyl-baseline.json'),
+    ('white_baseline.py', [str(hsn)], 'white-baseline.json'),
 ]
 has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
 if has_ssr:
@@ -37,8 +38,13 @@ if has_ssr:
 has_stbn = len(sys.argv) > 3 and sys.argv[3] != '-'
 if has_stbn:
     cases.append(('stbn_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[3]).resolve())], 'stbn-baseline.json'))
-if len(sys.argv) > 4:
+has_gsa = len(sys.argv) > 4 and sys.argv[4] != '-'
+if has_gsa:
     cases.append(('gsa_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve())], 'gsa-baseline.json'))
+if len(sys.argv) > 5:
+    if not has_ssr:
+        raise ValueError('The 4096-frame reference comparison also requires the original SSR captures')
+    cases.append(('ssr_reference_check.py', [str(pathlib.Path(sys.argv[2]).resolve()), str(pathlib.Path(sys.argv[5]).resolve())], 'ssr-reference-4096.json'))
 
 
 def compare(actual, expected, location='root'):
@@ -69,6 +75,6 @@ if not has_ssr:
     print('SKIP SSR raw capture verification: no capture directory supplied')
 if not has_stbn:
     print('SKIP STBN verification: no external archive supplied')
-if len(sys.argv) <= 4:
+if not has_gsa:
     print('SKIP GSA verification: no external checkout supplied')
 print('Scope: recorded development experiments only; no Phase 1 gate or paper completeness claim.')

@@ -322,6 +322,14 @@ The pinned NVIDIA STBN research archive is evaluated with native 8-bit bin cente
 
 The pinned precomputed GSA scalar atlas is evaluated with the matched one-value development suite. Its mean pooled reset RMSE at 1, 2, 4 and 8 frames is 0.04257, 0.02776, 0.01745 and 0.01099. [The notes](gsa-baseline.md) document the external source, playback checks and limitations. This is one fixed scalar atlas; no two-value, bake-time or statistical parity claim is made.
 
+## Experiment 026: matched-quantization white floor
+
+PCG white samples with four salt seeds have been evaluated on the same one- and two-value development suites. [The notes](white-baseline.md) include the results, exact seed namespace and an analytical filter-variance sanity check. Repeated windows are correlated, and no statistical independence is assumed for the hash.
+
+## Experiment 027: longer salted SSR reference
+
+Four 4,096-frame static SSR white captures using distinct run salts are compared with the earlier, heavily overlapping 1,024-frame captures in [the reference audit](ssr-reference-4096.md). The old and new reference means differ by 0.000232706 RGB RMS. Against the longer reference the existing HSN and FAST capture means have RMSE 0.00304166 and 0.00303160, respectively. These are descriptive results on one filtered scene, not ground truth or a parity test. The four reference captures alone took 687 seconds on this GPU, exceeding the five-minute complete-suite gate; the full gate remains open.
+
 
 ### Development short-history figure
 

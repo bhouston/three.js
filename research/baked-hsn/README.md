@@ -260,3 +260,7 @@ GPU time covers only the compute pass. Queue wall time starts just before adapte
 | extended | 3 | 234.10 | 234.50 | 0.017472 |
 
 Decision: timestamps and queue completion are available and the synthetic outputs validate on this GPU; pass time and startup-inclusive wall time differ by orders of magnitude. The wall values must not be presented as bake times or generalized to other GPUs. The actual baker, timestamp boundaries, best-so-far output and budget overshoot remain to be implemented and measured.
+
+## Experiment 013: additional reconstruction filters
+
+The crossed development reset-history protocol has also been evaluated under σ=2 Gaussian and 3×3 binomial filtering. Definitions, reproducibility commands, full results and the decision are in [filter-histories-notes.md](filter-histories-notes.md) and its generated table. The tested two-value box favors FAST at all four history lengths under both filters; scalar results vary by threshold and age. Two independent filter tests pass. These results use one FAST atlas and do not establish statistical parity.

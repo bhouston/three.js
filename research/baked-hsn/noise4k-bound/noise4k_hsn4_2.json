@@ -1,0 +1,39 @@
+{
+  "job": {
+    "name": "noise4k_hsn4_2",
+    "query": "variant=hsn4",
+    "seconds": 5,
+    "page": "measure_noise_4k.html"
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "binding": "renderer-device-requested-from-adapter-v1"
+  },
+  "provenance": {
+    "fastAtlas": {
+      "path": "examples/textures/noises/fast/gauss1-ema01-spatio-temporal.png",
+      "sha256": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+      "normalizedLineEndings": false
+    },
+    "fastSampler": {
+      "path": "examples/jsm/tsl/utils/FASTNoise.js",
+      "sha256": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88",
+      "normalizedLineEndings": true
+    }
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "result": {
+    "frameClock": "manual-v1",
+    "measuredStartFrameId": 60,
+    "frameIndexAdvance": 1520,
+    "frames": 1520,
+    "seconds": 5.013,
+    "fps": 303.21164971075206,
+    "vcGenerateMs": null
+  }
+}

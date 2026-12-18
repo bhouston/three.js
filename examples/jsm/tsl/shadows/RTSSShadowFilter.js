@@ -127,7 +127,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 			const diskToUV = depthToUV.mul( perspective ? radius : angle.tan() ).toConst();
 
 			receiverDepth = toLinear( shadowCoord.z ).toConst();
-			receiverSurface = load( shadowCoord.xy );
+			const texel = vec2( 1 ).div( mapSize ).toConst();
 
 			const depthToNear = receiverDepth.max( 0 ).toConst();
 
@@ -137,6 +137,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 			setupRay = ( disk ) => {
 
 				// uv change per unit of depth towards the light
+				disk = disk.toConst();
 				const direction = disk.mul( diskToUV ).toConst();
 
 				// Clip the ray to the shadow camera's near plane and the sides of the shadow map.
@@ -152,7 +153,10 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 
 					const offset = fraction.mul( depthSpan ).toConst();
 
-					return { depth: receiverDepth.sub( offset ), surface: load( shadowCoord.xy.add( direction.mul( offset ) ) ) };
+					// Keep a one-texel radius near the receiver to filter contact shadows.
+					const footprint = diskToUV.mul( offset ).max( texel );
+
+					return { depth: receiverDepth.sub( offset ), surface: load( shadowCoord.xy.add( disk.mul( footprint ) ) ) };
 
 				};
 
@@ -168,8 +172,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 
 		const stepScale = float( 1 ).div( float( steps ) ).toConst();
 
-		// All rays end at the same receiver, so read its depth once per fragment.
-		const receiverGap = receiverDepth.sub( receiverSurface ).toConst();
+		const sharedGap = shadow.isPointLightShadow ? receiverDepth.sub( receiverSurface ).toConst() : null;
 		const lit = float( 0 ).toVar();
 
 		Loop( { start: int( 0 ), end: rays, name: 'ray' }, ( { ray } ) => {
@@ -179,6 +182,7 @@ export function rtssShadowFilter( { angle = 0.02, radius = 0.1, rays = 8, steps 
 			const theta = float( ray ).mul( 2.399963229728653 ).add( phi );
 			const sample = setupRay( vec2( theta.cos(), theta.sin() ).mul( diskRadius ) );
 
+			const receiverGap = sharedGap ?? receiverDepth.sub( sample( float( 0 ) ).surface ).toConst();
 			const origin = sample( float( 1 ) );
 
 			const surfaceHistory = origin.surface.toVar();

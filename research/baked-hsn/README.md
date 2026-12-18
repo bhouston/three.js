@@ -288,3 +288,7 @@ The historical two-value prefix convergence suite reproduces 228 archived values
 ## Experiment 018: disk-warped reset histories
 
 A same-quantization development probe measures disk x, x² and a disk-cap indicator after 1, 2, 4 and 8 frames of normalized EMA and σ=1 filtering. Results vary with integrand and history length, with both HSN and FAST winning some cases. [The experiment notes](disk-warp-histories.md) give per-condition ranges, exact discrete integrals and limitations; these are correlated windows and a single FAST atlas, not evidence of parity.
+
+## Experiment 019: 14 two-value integrands with matched quantization
+
+The historical two-value integrands are also evaluated with both samplers at 8-bit bin centers. Pooled reset-history RMSE at 1, 2, 4 and 8 frames is 0.09491, 0.06409, 0.03808 and 0.02640 for HSN versus 0.06071, 0.04170, 0.02818 and 0.01899 for FAST. The 256-frame unfiltered prefix RMSE is 0.00524 versus 0.00996. [The experiment notes](two-value-quantized.md) specify aggregation, the continuous integral reference, all seed mappings and uncertainty limits. FAST is a single atlas and windows are correlated, so these development results do not establish parity.

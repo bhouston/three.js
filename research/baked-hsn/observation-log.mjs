@@ -27,6 +27,11 @@ for ( const r of read( 'disk-warp-histories.json' ).results ) {
 	for ( const [ integrand, value ] of Object.entries( r.rmse ) ) add( 'disk-warp-histories.json', `root seed=${r.seed ?? 'fixed atlas'}; start=${r.start}; history=${r.frames}; integrand=${integrand}`, r.sampler, 'rmse', value, 'Descriptive development observation; one fixed FAST atlas.' );
 
 }
+const quantized = read( 'two-value-quantized.json' );
+for ( const [ field, ages ] of [ [ 'prefix_results', quantized.prefixes ], [ 'reset_results', quantized.reset_ages ] ] ) {
+	for ( const r of quantized[ field ] ) for ( const [ index, value ] of r.pooled_rmse.entries() ) add( 'two-value-quantized.json', `${field}; root seed=${r.root_seed ?? 'none'}; pair=${r.effective_seed_pair ?? 'fixed atlas'}; start=${r.start ?? 0}; frames=${ages[ index ]}`, r.sampler, 'pooled_rmse', value, 'Descriptive development observation; one fixed FAST atlas.' );
+
+}
 for ( const r of read( 'spectral-shape.json' ).results ) {
 	for ( const metric of [ 'peak_fraction', 'anisotropy_db' ] ) add( 'spectral-shape.json', `seed=${r.seed}; start=${r.start}; frame=${r.frame}; individual periodogram`, r.sampler, metric, r[ metric ], 'Correlated frames; not the historical ensemble protocol.' );
 

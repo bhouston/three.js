@@ -60,6 +60,5 @@ for part, data in [('per', per), ('agg', agg)]:
 print(json.dumps({'sampler': sampler, 'input_sha256': files, 'checked_cells': count,
                   'max_absolute_difference': max_abs, 'max_relative_difference': max_rel,
                   'per': per, 'agg': agg,
-                  'protocol': 'Historical scalar D: 144x144 padded input, 256 frames; 5 box-average windows starting at 3,44,85,126,167; lengths 1,4,8,16,32; central 128x128 and none/box3/gauss1/gauss2, original mixed sampler precisions.',
-                  'elapsed_seconds_excluding_interpreter_start_and_json_serialization': time.monotonic() - start},
+                  'protocol': 'Historical scalar D: 144x144 padded input, 256 frames; 5 box-average windows starting at 3,44,85,126,167; lengths 1,4,8,16,32; central 128x128 and none/box3/gauss1/gauss2, original mixed sampler precisions.'},
                  indent=2, allow_nan=False))

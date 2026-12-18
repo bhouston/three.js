@@ -264,3 +264,5 @@ Decision: timestamps and queue completion are available and the synthetic output
 ## Experiment 013: additional reconstruction filters
 
 The crossed development reset-history protocol has also been evaluated under σ=2 Gaussian and 3×3 binomial filtering. Definitions, reproducibility commands, full results and the decision are in [filter-histories-notes.md](filter-histories-notes.md) and its generated table. The tested two-value box favors FAST at all four history lengths under both filters; scalar results vary by threshold and age. Two independent filter tests pass. These results use one FAST atlas and do not establish statistical parity.
+
+[The generated observation log](observation-log.md) indexes committed development measurements one metric row at a time, with same-condition deltas where supported. It does not treat repeated windows as independent experiments or assert parity.

@@ -1,3 +1,4 @@
+import process from 'node:process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,13 +8,14 @@ const rows = [];
 const read = path => JSON.parse( readFileSync( join( dir, path ), 'utf8' ) );
 const add = ( source, condition, sampler, metric, value, decision ) => {
 	if ( ! Number.isFinite( value ) ) throw new Error( `Invalid ${source} ${metric}` );
-	rows.push( { id: `${source}:${rows.length + 1}`, source, condition, sampler, bake_ms: 'n/a', metric, value, delta_vs_hsn: '', delta_vs_fast: '', decision } );
+	const hypothesis = source.includes( 'bake-timer' ) ? 'Validate synthetic timer and queue completion.' : source.includes( 'noise4k' ) || metric === 'fps' ? 'Compare completed-pass throughput.' : 'Measure sampler or filter error under the stated condition.';
+	rows.push( { id: `${source}:${rows.length + 1}`, source, hypothesis, condition, sampler, bake_ms: 'n/a', metric, value, delta_vs_hsn: '', delta_vs_fast: '', decision } );
 };
 
-for ( const file of [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresholds.json', 'box-thresholds.json', 'scalar-spectrum.json' ] ) {
+for ( const file of [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresholds.json', 'box-thresholds.json', 'scalar-spectrum.json', 'filter-histories.json' ] ) {
 	const data = read( file );
 	for ( const r of data.results ) {
-		const condition = `seed=${r.seed ?? 'fixed atlas'}; start=${r.start}; frame=${r.frame ?? 'n/a'}; history=${r.frames ?? 'n/a'}; integrand=${r.integrand ?? file.replace( '.json', '' )}`;
+		const condition = `seed=${r.seed ?? 'fixed atlas'}; start=${r.start}; frame=${r.frame ?? 'n/a'}; history=${r.frames ?? 'n/a'}; filter=${r.filter ?? 'default'}; integrand=${r.integrand ?? file.replace( '.json', '' )}`;
 		const metric = r.rmse !== undefined ? 'rmse' : r.pooled_rmse !== undefined ? 'pooled_rmse' : 'low_frequency_db';
 		add( file, condition, r.sampler, metric, r[ metric ], 'Descriptive development observation; no parity inference.' );
 	}
@@ -48,14 +50,14 @@ for ( const row of rows ) {
   }
   continue;
  }
- if ( ! [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresholds.json', 'box-thresholds.json', 'scalar-spectrum.json' ].includes( row.source ) ) continue;
+ if ( ! [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresholds.json', 'box-thresholds.json', 'scalar-spectrum.json', 'filter-histories.json' ].includes( row.source ) ) continue;
  const same = rows.filter( other => other.source === row.source && other.metric === row.metric && other.condition === row.condition );
  const fast = same.find( other => other.sampler === 'fast' ) ?? rows.find( other => other.source === row.source && other.metric === row.metric && other.sampler === 'fast' && other.condition.replace( /seed=[^;]+/, 'seed=*' ) === row.condition.replace( /seed=[^;]+/, 'seed=*' ) );
  const hsn = same.find( other => other.sampler === 'hsn' );
  if ( hsn ) row.delta_vs_hsn = row.value - hsn.value;
  if ( fast ) row.delta_vs_fast = row.value - fast.value;
 }
-const columns = [ 'id', 'source', 'condition', 'sampler', 'bake_ms', 'metric', 'value', 'delta_vs_hsn', 'delta_vs_fast', 'decision' ];
+const columns = [ 'id', 'source', 'hypothesis', 'condition', 'sampler', 'bake_ms', 'metric', 'value', 'delta_vs_hsn', 'delta_vs_fast', 'decision' ];
 const csv = v => `"${String( v).replaceAll( '"', '""' )}"`;
 const output = [ columns.join( ',' ), ...rows.map( row => columns.map( c => csv( row[ c ] ) ).join( ',' ) ) ].join( '\n' ) + '\n';
 const dest = process.argv[ 2 ];

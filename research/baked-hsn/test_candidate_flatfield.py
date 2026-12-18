@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from candidate_flatfield import quantized_samples, reset_metrics
+from candidate_flatfield import PREFIXES, prefix_metrics, quantized_samples, reset_metrics
 
 
 class CandidateFlatfieldTests(unittest.TestCase):
@@ -25,6 +25,22 @@ class CandidateFlatfieldTests(unittest.TestCase):
             quantized_samples(lambda *args: np.zeros((2, 2)), 1, 1, x, 0, 0)
         with self.assertRaisesRegex(ValueError, 'development'):
             quantized_samples(lambda *args: self.fail('candidate must not be called'), 1, 5, x, 0, 0)
+
+    def test_constant_field_prefix_convergence(self):
+        def sampler(dimensions, seed, x, y, frames):
+            return np.full((dimensions, *np.broadcast_shapes(x.shape, y.shape, frames.shape)), .5)
+        result = prefix_metrics(sampler, [('identity', None, lambda u: u[0], 0)], 1, 1)
+        expected = (128.5 / 256) ** 2
+        np.testing.assert_allclose(result['mse_by_integrand']['identity'], [expected] * len(PREFIXES), rtol=1e-14)
+        np.testing.assert_allclose(result['pooled_rmse'], [128.5 / 256] * len(PREFIXES), rtol=1e-14)
+
+    def test_alternating_prefix_lengths(self):
+        def sampler(dimensions, seed, x, y, frames):
+            data = np.where(frames % 2 == 0, .25, .75)
+            return np.broadcast_to(data, (dimensions, *np.broadcast_shapes(x.shape, y.shape, frames.shape)))
+        result = prefix_metrics(sampler, [('identity', None, lambda u: u[0], 0)], 1, 1)
+        expected_means = [64.5 / 256] + [128.5 / 256] * (len(PREFIXES) - 1)
+        np.testing.assert_allclose(result['pooled_rmse'], expected_means, rtol=1e-14)
 
     def test_constant_field_ema_and_filter(self):
         def sampler(dimensions, seed, x, y, frames):

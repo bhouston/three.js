@@ -16,6 +16,7 @@ INTEGRANDS_SHA = 'b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d29203
 AGES = (1, 2, 4, 8)
 STARTS = (0, 8, 16, 24)
 SEEDS = (1, 2, 3, 4)
+PREFIXES = (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024)
 
 
 def normalized_hash(path):
@@ -64,6 +65,18 @@ def reset_metrics(sampler, probes, dimensions, seed, start):
     return {'mse_by_integrand': per, 'pooled_rmse': np.sqrt(np.mean(np.array(list(per.values())), axis=0)).tolist()}
 
 
+def prefix_metrics(sampler, probes, dimensions, seed):
+    y, x = np.mgrid[:64, :64]
+    frames = np.arange(1024, dtype=np.int64)[:, None, None]
+    u = quantized_samples(sampler, dimensions, seed, x[None], y[None], frames).reshape(dimensions, 1024, -1)
+    per = {}
+    for name, _, f, truth in probes:
+        v = f(u)
+        running = np.cumsum(v, 0) / np.arange(1, 1025)[:, None]
+        per[name] = [float(np.mean((running[n - 1] - truth) ** 2)) for n in PREFIXES]
+    return {'mse_by_integrand': per, 'pooled_rmse': np.sqrt(np.mean(np.array(list(per.values())), axis=0)).tolist()}
+
+
 def evaluate(root, plugin, check_hsn=False):
     root, plugin = pathlib.Path(root).resolve(), pathlib.Path(plugin).resolve()
     integrands_path = root / 'analysis/temporal/integrands.py'
@@ -75,22 +88,29 @@ def evaluate(root, plugin, check_hsn=False):
     if not callable(sampler):
         raise ValueError('make_sampler must return a callable')
     results = []
+    prefixes = []
     for dimensions in (1, 2):
         for seed in SEEDS:
+            prefixes.append({'dimensions': dimensions, 'root_seed': seed,
+                             **prefix_metrics(sampler, integrands.INTS[dimensions], dimensions, seed)})
             for start in STARTS:
                 results.append({'dimensions': dimensions, 'root_seed': seed, 'start': start,
                                 **reset_metrics(sampler, integrands.INTS[dimensions], dimensions, seed, start)})
     if check_hsn:
         for dimensions, name in ((1, 'one-value-quantized.json'), (2, 'two-value-quantized.json')):
             reference = json.loads((HERE / name).read_text(encoding='utf-8-sig'))
+            for row in (r for r in prefixes if r['dimensions'] == dimensions):
+                matching = [r for r in reference['prefix_results'] if r['sampler'] == 'hsn' and r['root_seed'] == row['root_seed']]
+                if len(matching) != 1 or any(row[key] != matching[0][key] for key in ('mse_by_integrand', 'pooled_rmse')):
+                    raise ValueError(f'HSN prefix reference mismatch: dimensions={dimensions}, root={row["root_seed"]}')
             for row in (r for r in results if r['dimensions'] == dimensions):
                 matching = [r for r in reference['reset_results'] if r['sampler'] == 'hsn' and r['root_seed'] == row['root_seed'] and r['start'] == row['start']]
                 if len(matching) != 1 or any(row[key] != matching[0][key] for key in ('mse_by_integrand', 'pooled_rmse')):
                     raise ValueError(f'HSN reference mismatch: dimensions={dimensions}, root={row["root_seed"]}, start={row["start"]}')
     return {'plugin_path': plugin.name, 'plugin_normalized_sha256': normalized_hash(plugin),
             'integrands_normalized_sha256': INTEGRANDS_SHA, 'hsn_reference_checked': check_hsn,
-            'protocol': 'Development roots 1–4, starts 0/8/16/24, 128², 8-bit bin centers, historical 1D/2D integrands, normalized EMA alpha .1 and periodic Gaussian sigma 1 truncate 4; ages 1/2/4/8. Candidate module is responsible for recording and validating its own extra sources and data.',
-            'results': results}
+            'protocol': 'Development roots 1–4; 64² unfiltered prefixes 1 through 1024; reset starts 0/8/16/24, 128², 8-bit bin centers, historical 1D/2D integrands, normalized EMA alpha .1 and periodic Gaussian sigma 1 truncate 4; ages 1/2/4/8. Candidate module is responsible for recording and validating its own extra sources and data.',
+            'prefix_lengths': PREFIXES, 'prefix_results': prefixes, 'results': results}
 
 
 if __name__ == '__main__':

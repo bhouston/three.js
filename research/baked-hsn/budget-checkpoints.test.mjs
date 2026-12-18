@@ -82,3 +82,31 @@ test( 'initial snapshot reports unsupported GPU timing as null', async () => {
  assert.equal( result[ 0 ].result.gpuMs, null );
 
 } );
+
+
+test( 'attributes completed GPU batches only to snapshots within the budget', async () => {
+
+ let time = 0, state = 0, pending = false;
+ const results = await captureBudgets( {
+  budgetsMs: [ 3, 10, 20 ], now: () => time, maxBatches: 2,
+  initialize: async () => { time += 1; },
+  advance: async () => { state ++; time += 2; pending = true; return state * 0.5; },
+  queue: { onSubmittedWorkDone: async () => { if ( pending ) { time += 1; pending = false; } } },
+  snapshot: async () => { time += 2; return { state }; }
+ } );
+ assert.deepEqual( results.map( result => result.result.state.state ), [ 0, 1, 2 ] );
+ assert.deepEqual( results.map( result => result.result.elapsedMs ), [ 3, 8, 13 ] );
+ assert.deepEqual( results.map( result => result.result.gpuMs ), [ 0, 0.5, 1.5 ] );
+ assert.deepEqual( results.map( result => result.stoppedEarly ?? false ), [ false, false, true ] );
+
+} );
+
+test( 'one unavailable batch makes all subsequent cumulative GPU timing unavailable', async () => {
+
+ let time = 0, batch = 0;
+ const results = await captureBudgets( { budgetsMs: [ 1, 2, 3 ], now: () => time,
+  initialize: async () => {}, advance: async () => { batch ++; time ++; return batch === 1 ? null : 2; },
+  queue: { onSubmittedWorkDone: async () => {} }, snapshot: async () => batch } );
+ assert.deepEqual( results.map( result => result.result.gpuMs ), [ null, null, null ] );
+
+} );

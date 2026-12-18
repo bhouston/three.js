@@ -31,6 +31,7 @@ function fakeDevice( events ) {
   createBuffer: ( { size } ) => buffer( size ), createBindGroupLayout: () => ( {} ), createPipelineLayout: () => ( {} ),
   createComputePipeline: () => ( {} ), createBindGroup: () => ( {} ),
   createCommandEncoder: () => ( { beginComputePass: () => pass, copyBufferToBuffer() {}, finish: () => ( {} ) } ),
+  lost: new Promise( () => {} ), pushErrorScope() { events.push( 'scope-push' ); }, async popErrorScope() { events.push( 'scope-pop' ); return null; },
   destroy() { events.push( 'device-destroy' ); }
  };
 }
@@ -145,4 +146,46 @@ test( 'timestamps completed compute passes and reports unavailable timing explic
    assert.equal( descriptors[ 2 ].timestampWrites.endOfPassWriteIndex, 1 );
   }
  }
+} );
+
+
+test( 'prevents overlapping calls while device initialization is pending', async () => {
+ const events = [];
+ let release;
+ const ready = new Promise( resolve => { release = resolve; } );
+ const device = fakeDevice( events );
+ const { run } = await loadPage( { info: { vendor: 'nvidia', isFallbackAdapter: false }, requestDevice: () => ready } );
+ const first = run( [ 60000 ], 1 );
+ await assert.rejects( run( [ 60000 ], 1 ), /new page/ );
+ release( device );
+ await first;
+ assert.equal( events.at( -1 ), 'device-destroy' );
+} );
+
+test( 'rejects validation errors and device loss while still destroying the device', async () => {
+ for ( const failure of [ 'validation', 'loss' ] ) {
+  const events = [];
+  const device = fakeDevice( events );
+  if ( failure === 'validation' ) device.popErrorScope = async () => ( { message: 'invalid command' } );
+  else device.lost = Promise.resolve( { message: 'synthetic loss' } );
+  const { run } = await loadPage( { info: { vendor: 'nvidia', isFallbackAdapter: false }, requestDevice: async () => device } );
+  await assert.rejects( run( [ 60000 ], 1 ), /WebGPU validation error|WebGPU device lost/ );
+  assert.equal( events.at( -1 ), 'device-destroy' );
+ }
+} );
+
+test( 'readback failure drains queue, closes validation scope and destroys device', async () => {
+ const events = [];
+ const device = fakeDevice( events );
+ const createBuffer = device.createBuffer;
+ device.createBuffer = options => {
+  const buffer = createBuffer( options );
+  if ( ( options.usage & 16 ) && options.size === 256 ) buffer.mapAsync = async () => { throw new Error( 'synthetic readback failure' ); };
+  return buffer;
+ };
+ const { run } = await loadPage( { info: { vendor: 'nvidia', isFallbackAdapter: false }, requestDevice: async () => device } );
+ await assert.rejects( run( [ 60000 ], 1 ), /synthetic readback failure/ );
+ assert.ok( events.includes( 'scope-pop' ) );
+ assert.ok( events.includes( 'drain' ) );
+ assert.equal( events.at( -1 ), 'device-destroy' );
 } );

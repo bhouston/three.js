@@ -4,7 +4,7 @@
 import { captureBudgets } from './budget-checkpoints.mjs';
 import { nextFastBatch, updateFastSuppression } from './fast-batch-schedule.mjs';
 import { makeInitialVolumeU32, volumeToFloat24, VOLUME_SIZE, VOLUME_DEPTH } from './volume-initializers.js';
-let queueDevice, generator;
+let queueDevice, generator, scopeOpen = false, lostInfo, used = false;
 const initialize = async () => {
 // WebGPU port of EA's FAST generator (fastnoise/shaders/{loss,swap,fastnoise,init}.hlsl and main.cpp) for
 // sampleSpace Real, distribution Uniform1D, spatial Gauss(sigma), temporal WeightedExponential(alpha, beta)
@@ -115,6 +115,8 @@ const timestampRequested = q.get( 'timestamps' ) === '1';
 const timestampSupported = timestampRequested && adapter.features.has( 'timestamp-query' );
 const device = await adapter.requestDevice( timestampSupported ? { requiredFeatures: [ 'timestamp-query' ] } : {} );
 queueDevice = device;
+device.pushErrorScope( 'validation' ); scopeOpen = true;
+device.lost.then( info => { lostInfo = info; } );
 const bits = Math.log2( S );
 // Keep 64 invocations, but put a full warp along contiguous x coordinates.
 // Small slices retain the original layout so dispatch dimensions stay integral.
@@ -259,27 +261,43 @@ const snapshot = async () => {
 };
 return { advance, snapshot, device, timestampSupported, adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: adapter.info.isFallbackAdapter, timestampRequested, timestampSupported } };
 };
+const verifyDevice = async () => {
+ await queueDevice.queue.onSubmittedWorkDone();
+ const error = await queueDevice.popErrorScope(); scopeOpen = false;
+ if ( error ) throw new Error( `WebGPU validation error: ${ error.message }` );
+ if ( lostInfo ) throw new Error( `WebGPU device lost: ${ lostInfo.message }` );
+};
+const cleanupDevice = async () => {
+ if ( ! queueDevice ) return;
+ await queueDevice.queue.onSubmittedWorkDone().catch( () => {} );
+ if ( scopeOpen ) { await queueDevice.popErrorScope().catch( () => {} ); scopeOpen = false; }
+ queueDevice.destroy();
+};
 // Correctness-only path: read the uploaded starting state without dispatching optimization.
 window.readFASTInitialVolume = async () => {
- if ( generator ) throw new Error( 'Create a new page per run.' );
+ if ( used ) throw new Error( 'Create a new page per run.' );
+ used = true;
  try {
   generator = await initialize();
   await queueDevice.queue.onSubmittedWorkDone();
   const state = await generator.snapshot();
   await queueDevice.queue.onSubmittedWorkDone();
+  await verifyDevice();
   return { state, adapter: generator.adapter };
- } finally { if ( queueDevice ) { await queueDevice.queue.onSubmittedWorkDone().catch( () => {} ); queueDevice.destroy(); } }
+ } finally { await cleanupDevice(); }
 };
 window.runFASTCheckpoints = async ( budgetsMs, maxBatches = 100000 ) => {
- if ( generator ) throw new Error( 'Create a new page per run.' );
+ if ( used ) throw new Error( 'Create a new page per run.' );
+ used = true;
  try {
   const checkpoints = await captureBudgets( { budgetsMs, maxBatches,
    queue: { onSubmittedWorkDone: () => queueDevice.queue.onSubmittedWorkDone() },
    initialize: async () => { generator = await initialize(); },
    advance: () => generator.advance(), snapshot: () => generator.snapshot(), isGpuTimingAvailable: () => generator.timestampSupported
   } );
+  await verifyDevice();
   return { checkpoints, adapter: generator.adapter };
- } finally { if ( queueDevice ) { await queueDevice.queue.onSubmittedWorkDone().catch( () => {} ); queueDevice.destroy(); } }
+ } finally { await cleanupDevice(); }
 };
 window.__ready = true;
 </script></body></html>

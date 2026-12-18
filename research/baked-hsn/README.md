@@ -192,3 +192,16 @@ The corrected-clock hardware harness was run sequentially in the order HSN, FAST
 These three rounds measure the same scene on one GPU and their ranges are descriptive, not confidence intervals. The approximately 1% difference in mean whole-scene throughput may reflect other GPU load and is not evidence of sampler-cost parity. Isolated runtime cost, bake timing and other hardware remain unmeasured.
 
 A second six-run set validated the reusable runner, with the same conditions and ordering. Its metadata is in `ssr-metadata/throughput-validation/`; use the same summary script on that directory. HSN averaged 41.971 fps [41.860, 42.046] and FAST 42.299 fps [42.069, 42.560]. This is a second measurement session, not six independent scenes.
+
+## Experiment 009: two-value threshold grid after resets
+
+Run `python research/baked-hsn/box_thresholds.py PATH_TO_HSN_CHECKOUT > research/baked-hsn/box-thresholds.json`, followed by `python research/baked-hsn/summarize_boxes.py research/baked-hsn/box-thresholds.json`. The flat-field integrands are the 16 boxes `u < a and v < b` for each `a,b` in {0.2, 0.4, 0.6, 0.8}, with analytic integral `a*b`. The script pools mean-square error over these 16 integrands before taking the square root for each run. It uses the crossed development seeds and starts, 8-bit bin-center quantization, normalized EMA α=0.1 and periodic σ=1 Gaussian of experiment 007. HSN ranges are over seed means; FAST ranges are over start windows of its one atlas. These are not confidence intervals.
+
+| Frames | HSN seed mean [seed range] | FAST window mean [window range] |
+| ---: | ---: | ---: |
+| 1 | 0.08518 [0.08497, 0.08539] | 0.06186 [0.06168, 0.06207] |
+| 2 | 0.05970 [0.05961, 0.05979] | 0.04255 [0.04236, 0.04269] |
+| 4 | 0.03982 [0.03977, 0.03987] | 0.02880 [0.02877, 0.02883] |
+| 8 | 0.02936 [0.02929, 0.02945] | 0.01938 [0.01930, 0.01945] |
+
+Decision: in this grid FAST has lower pooled error at every tested history length. This is a new development metric, not a reproduction of the previously reported 2-value aggregate, which used a different integrand set. Individual threshold mean-square errors and all seed/window observations are recorded in the JSON; independent atlas and held-out evaluation are still required.

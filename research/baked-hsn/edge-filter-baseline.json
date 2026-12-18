@@ -1,0 +1,6729 @@
+{
+  "inputs": {
+    "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+    "textures/fast/gauss1-ema01-spatio-temporal.png": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11"
+  },
+  "protocol": "128\u00b2 periodic synthetic threshold field: left/right .25/.75 or .3/.7; fixed noiseless guide, normalized EMA alpha .1; a-trous B3 kernel 3 iterations at strides 1,2,4, guide sigma .1; 8-bit bin centers; development HSN seeds 1-4 and starts 0,8,16,24; FAST one fixed atlas and four starts; edge four columns on each side of each periodic boundary.",
+  "results": [
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07021814127493987,
+      "edge_rmse": 0.10071346919029227,
+      "interior_rmse": 0.06469874809620724
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003632401616303282,
+      "edge_rmse": 0.0051924118320095134,
+      "interior_rmse": 0.0033507694507336487
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.047811235045497814,
+      "edge_rmse": 0.08641796666433736,
+      "interior_rmse": 0.03931420791921737
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0022204783632537844,
+      "edge_rmse": 0.00336202579574834,
+      "interior_rmse": 0.0020050285299768674
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13079038870192358,
+      "edge_rmse": 0.12988337718294532,
+      "interior_rmse": 0.13091944881488599
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.0326008403910718,
+      "edge_rmse": 0.07868732244984696,
+      "interior_rmse": 0.018169140396786274
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.001066123327213875,
+      "edge_rmse": 0.001552366850842183,
+      "interior_rmse": 0.0009771027691996218
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05956102301519147,
+      "edge_rmse": 0.0600470109583918,
+      "interior_rmse": 0.05949127208001922
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02848760543780352,
+      "edge_rmse": 0.07709124588340673,
+      "interior_rmse": 0.008858322291849182
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0005138377745886138,
+      "edge_rmse": 0.0007474107353110885,
+      "interior_rmse": 0.00047110982363763286
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06970253886456952,
+      "edge_rmse": 0.10045745050582888,
+      "interior_rmse": 0.06411580151926395
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0038192329713396212,
+      "edge_rmse": 0.005406675123652395,
+      "interior_rmse": 0.0035347294910081616
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04805944925340861,
+      "edge_rmse": 0.08632795733137218,
+      "interior_rmse": 0.039686573986174006
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002159580949193615,
+      "edge_rmse": 0.0027628926253871837,
+      "interior_rmse": 0.002059013055864424
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13112969754863868,
+      "edge_rmse": 0.13227898631055576,
+      "interior_rmse": 0.13096469012362044
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03271916632798798,
+      "edge_rmse": 0.07879084687637784,
+      "interior_rmse": 0.018347258300790648
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0010019369649673247,
+      "edge_rmse": 0.001382136341996548,
+      "interior_rmse": 0.0009350875120448715
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05980378217625835,
+      "edge_rmse": 0.06065798163034488,
+      "interior_rmse": 0.059680755650634965
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028589017120567987,
+      "edge_rmse": 0.07731391858549576,
+      "interior_rmse": 0.008953955170093987
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.00046916135612783225,
+      "edge_rmse": 0.0007295860333321507,
+      "interior_rmse": 0.0004189448045193528
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.0697483295754483,
+      "edge_rmse": 0.10032132764057469,
+      "interior_rmse": 0.06420310078065355
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003770158980402616,
+      "edge_rmse": 0.005407839145980797,
+      "interior_rmse": 0.003473739559101805
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04839039245886786,
+      "edge_rmse": 0.08693789414790182,
+      "interior_rmse": 0.039955051923941914
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002224045418114132,
+      "edge_rmse": 0.003034029873669785,
+      "interior_rmse": 0.0020827758572345917
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13085493466964443,
+      "edge_rmse": 0.13012260975577872,
+      "interior_rmse": 0.1309592182156178
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.032583662160064496,
+      "edge_rmse": 0.07872245260349237,
+      "interior_rmse": 0.018112094515546583
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009678844315214052,
+      "edge_rmse": 0.0015913608038546796,
+      "interior_rmse": 0.0008419342504195833
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.0598508358732883,
+      "edge_rmse": 0.05960863419681264,
+      "interior_rmse": 0.059885356148275906
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028539006381351074,
+      "edge_rmse": 0.07706359785654904,
+      "interior_rmse": 0.009079025807419054
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004485445710443343,
+      "edge_rmse": 0.0006812211737539482,
+      "interior_rmse": 0.0004045236299183204
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.0709296541928703,
+      "edge_rmse": 0.1004508184249622,
+      "interior_rmse": 0.06563727145577818
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003417723483752523,
+      "edge_rmse": 0.005230312441107966,
+      "interior_rmse": 0.003072702446185002
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04840123166628406,
+      "edge_rmse": 0.08666416924987896,
+      "interior_rmse": 0.040054883031615376
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0021514596184540173,
+      "edge_rmse": 0.0034182067714017385,
+      "interior_rmse": 0.0019028583907468464
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13091625579329066,
+      "edge_rmse": 0.13087346178786782,
+      "interior_rmse": 0.1309223680807687
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03243803266290515,
+      "edge_rmse": 0.07835605822873462,
+      "interior_rmse": 0.018040176761775606
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009007378175113386,
+      "edge_rmse": 0.0013993049995250201,
+      "interior_rmse": 0.0008046804552531572
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05975375568756123,
+      "edge_rmse": 0.059782090087543975,
+      "interior_rmse": 0.05974970681926257
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028448337870507455,
+      "edge_rmse": 0.07692370601398295,
+      "interior_rmse": 0.008921938240977478
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004859367893824378,
+      "edge_rmse": 0.0007316339569286087,
+      "interior_rmse": 0.0004397707615941158
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07060291554195419,
+      "edge_rmse": 0.09961151370110331,
+      "interior_rmse": 0.06541703557327888
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0034706264600833283,
+      "edge_rmse": 0.005306339699419296,
+      "interior_rmse": 0.003121463557779336
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04797323165431876,
+      "edge_rmse": 0.08636553597235375,
+      "interior_rmse": 0.039555461676485736
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002244785292413283,
+      "edge_rmse": 0.003302028067770739,
+      "interior_rmse": 0.0020497072512899476
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13115487924955538,
+      "edge_rmse": 0.13157174664693735,
+      "interior_rmse": 0.13109521855288334
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03263846522773675,
+      "edge_rmse": 0.07889158802498034,
+      "interior_rmse": 0.01811973130624746
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009724344132281225,
+      "edge_rmse": 0.0015417504021107043,
+      "interior_rmse": 0.000860899463338371
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05958660855716899,
+      "edge_rmse": 0.05969513202738543,
+      "interior_rmse": 0.059571089065316746
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028430787869154588,
+      "edge_rmse": 0.07694574494308702,
+      "interior_rmse": 0.008830385253206592
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0005131818584318458,
+      "edge_rmse": 0.000759014970041368,
+      "interior_rmse": 0.0004676294677629174
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06882294682215671,
+      "edge_rmse": 0.09910966378757884,
+      "interior_rmse": 0.06332462691582202
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0036629789201865002,
+      "edge_rmse": 0.005513747976511751,
+      "interior_rmse": 0.0033152870983059646
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04725891657113541,
+      "edge_rmse": 0.08697325358929238,
+      "interior_rmse": 0.03836459439921311
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002251962826902968,
+      "edge_rmse": 0.0033854076906585442,
+      "interior_rmse": 0.002039247317658876
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13068679295200755,
+      "edge_rmse": 0.1312995007128928,
+      "interior_rmse": 0.1305990286165976
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03253644079161207,
+      "edge_rmse": 0.07871869111361615,
+      "interior_rmse": 0.01801716445285167
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009922389988834491,
+      "edge_rmse": 0.0014849096381397912,
+      "interior_rmse": 0.0009001070740910605
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05977440658504905,
+      "edge_rmse": 0.05898050917058952,
+      "interior_rmse": 0.05988696137454779
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028580157202583563,
+      "edge_rmse": 0.07729437621631335,
+      "interior_rmse": 0.008945729157585493
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004887926275587979,
+      "edge_rmse": 0.0007145220663380477,
+      "interior_rmse": 0.0004473420038345026
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06897893986624107,
+      "edge_rmse": 0.09904901654797524,
+      "interior_rmse": 0.06353182046529679
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0033954402986781044,
+      "edge_rmse": 0.004801736287538824,
+      "interior_rmse": 0.003143597738716193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04772953551143593,
+      "edge_rmse": 0.08686041079090086,
+      "interior_rmse": 0.03906064427516222
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002164951582876988,
+      "edge_rmse": 0.0032890422237873257,
+      "interior_rmse": 0.001952226717650413
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13131987507088969,
+      "edge_rmse": 0.12969012624287496,
+      "interior_rmse": 0.1315510481383991
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03249768622140925,
+      "edge_rmse": 0.07839788772722513,
+      "interior_rmse": 0.018136656164758812
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009336639754141952,
+      "edge_rmse": 0.0015458987108977757,
+      "interior_rmse": 0.0008092346055320694
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05971045374279134,
+      "edge_rmse": 0.0588798397008567,
+      "interior_rmse": 0.05982817153692446
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028543625555723817,
+      "edge_rmse": 0.07712097478569223,
+      "interior_rmse": 0.009025865427659888
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004593061388371939,
+      "edge_rmse": 0.00063451186148991,
+      "interior_rmse": 0.0004284676568918696
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06968464114554207,
+      "edge_rmse": 0.09980901776954436,
+      "interior_rmse": 0.06423812137501997
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0032902211949290194,
+      "edge_rmse": 0.004794930762906829,
+      "interior_rmse": 0.0030145618746205624
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04811880249256242,
+      "edge_rmse": 0.08613284929475912,
+      "interior_rmse": 0.03982907319124017
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002134335656447804,
+      "edge_rmse": 0.003356567003901962,
+      "interior_rmse": 0.0018964842473600018
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1305661475189781,
+      "edge_rmse": 0.1314522314238083,
+      "interior_rmse": 0.13043907273802036
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03259435669814489,
+      "edge_rmse": 0.07872985253748738,
+      "interior_rmse": 0.018129482807029747
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009429625774392601,
+      "edge_rmse": 0.0014711034955886791,
+      "interior_rmse": 0.0008408568661001119
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.059887936064968436,
+      "edge_rmse": 0.06172113280519336,
+      "interior_rmse": 0.059621449704684616
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028536941899819045,
+      "edge_rmse": 0.07725874057805997,
+      "interior_rmse": 0.008831303319452519
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0005114750102797306,
+      "edge_rmse": 0.0007252470483771201,
+      "interior_rmse": 0.00047311584325096165
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06964210506313151,
+      "edge_rmse": 0.10040957450941446,
+      "interior_rmse": 0.06405142992474577
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003673767620564622,
+      "edge_rmse": 0.005656989433667932,
+      "interior_rmse": 0.003294389576811759
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.048004963541846114,
+      "edge_rmse": 0.08630904961260204,
+      "interior_rmse": 0.03961702403224654
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002298534493873224,
+      "edge_rmse": 0.003513118649283413,
+      "interior_rmse": 0.002067575664957025
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13074723378144765,
+      "edge_rmse": 0.13136316008927212,
+      "interior_rmse": 0.13065900729071428
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03265318442245519,
+      "edge_rmse": 0.07872645179810163,
+      "interior_rmse": 0.018252159992317704
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009445912924786736,
+      "edge_rmse": 0.0014143617312717307,
+      "interior_rmse": 0.0008567048643099476
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05983633527834402,
+      "edge_rmse": 0.0607840169479385,
+      "interior_rmse": 0.0596997241439091
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028575407824563376,
+      "edge_rmse": 0.07724345728386746,
+      "interior_rmse": 0.008991104854690601
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004988377554908034,
+      "edge_rmse": 0.0007198939295544973,
+      "interior_rmse": 0.0004586417183403628
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06937100120364184,
+      "edge_rmse": 0.10020027321677348,
+      "interior_rmse": 0.06376137625245439
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0037268688254117983,
+      "edge_rmse": 0.005429370213401533,
+      "interior_rmse": 0.0034150580212690537
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.047854377542985355,
+      "edge_rmse": 0.08575679402023349,
+      "interior_rmse": 0.039580124665190036
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002377837331143509,
+      "edge_rmse": 0.003519815467674715,
+      "interior_rmse": 0.0021660953039498556
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13123867718254195,
+      "edge_rmse": 0.1308785722554891,
+      "interior_rmse": 0.13129004011476292
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.032634516719447164,
+      "edge_rmse": 0.07840664152400725,
+      "interior_rmse": 0.018409981830598745
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009757275285409545,
+      "edge_rmse": 0.0014966695810990228,
+      "interior_rmse": 0.0008763833020377385
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05975134554208661,
+      "edge_rmse": 0.06032869120046278,
+      "interior_rmse": 0.05966841156491177
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028500377088554303,
+      "edge_rmse": 0.07710862871993317,
+      "interior_rmse": 0.008883623218756666
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0005027426282691873,
+      "edge_rmse": 0.0006888880433781018,
+      "interior_rmse": 0.00047017237962304414
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.0688958232193996,
+      "edge_rmse": 0.09642148556379629,
+      "interior_rmse": 0.0640044337507742
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003453925806634308,
+      "edge_rmse": 0.005368887915070484,
+      "interior_rmse": 0.003084798450866668
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04820075022099539,
+      "edge_rmse": 0.08595577647623329,
+      "interior_rmse": 0.0399966124731692
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0021740753807723075,
+      "edge_rmse": 0.003178987268681274,
+      "interior_rmse": 0.00198950352873002
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13087569764200674,
+      "edge_rmse": 0.13127148080727066,
+      "interior_rmse": 0.1308190594419429
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.032640906677643175,
+      "edge_rmse": 0.07873021490417244,
+      "interior_rmse": 0.018224722498579888
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.000973305013310498,
+      "edge_rmse": 0.0015197479168668753,
+      "interior_rmse": 0.0008675867565232379
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.059854644768831726,
+      "edge_rmse": 0.05858748665396841,
+      "interior_rmse": 0.06003348400303112
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.028477397989916973,
+      "edge_rmse": 0.07694868343117751,
+      "interior_rmse": 0.008996806484346418
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.000462085555225598,
+      "edge_rmse": 0.0006683203775657038,
+      "interior_rmse": 0.00042452197582619385
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06968857821061103,
+      "edge_rmse": 0.09922391669352411,
+      "interior_rmse": 0.06437235189574589
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0035210743898640667,
+      "edge_rmse": 0.005561078273894051,
+      "interior_rmse": 0.0031226849093889068
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04867176093289207,
+      "edge_rmse": 0.08713194056069062,
+      "interior_rmse": 0.040283898649100605
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0021200208684749714,
+      "edge_rmse": 0.0032138219872900158,
+      "interior_rmse": 0.0019133835436646264
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13079742000639993,
+      "edge_rmse": 0.12943459320367587,
+      "interior_rmse": 0.13099095210021386
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.032513225101937944,
+      "edge_rmse": 0.07875155873588856,
+      "interior_rmse": 0.01794861892379862
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009549065094236623,
+      "edge_rmse": 0.001343427552396896,
+      "interior_rmse": 0.0008855969693923455
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05970486219410452,
+      "edge_rmse": 0.05780199322135861,
+      "interior_rmse": 0.059971772093894433
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02848878929610659,
+      "edge_rmse": 0.07694386483670969,
+      "interior_rmse": 0.009043787042209137
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004897094244094269,
+      "edge_rmse": 0.0007260754457922134,
+      "interior_rmse": 0.0004458278030586853
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.0697098206215029,
+      "edge_rmse": 0.09756632438739835,
+      "interior_rmse": 0.06475942851837964
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0033202188030852973,
+      "edge_rmse": 0.004554278696547076,
+      "interior_rmse": 0.0031041301693312405
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.047663621808925354,
+      "edge_rmse": 0.08553606228630653,
+      "interior_rmse": 0.03938482086160898
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.002217946123184165,
+      "edge_rmse": 0.0032833612718905654,
+      "interior_rmse": 0.002020389594715071
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13071301938967922,
+      "edge_rmse": 0.13003777115627116,
+      "interior_rmse": 0.13080919887729747
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.032701957566982826,
+      "edge_rmse": 0.07887892990136984,
+      "interior_rmse": 0.01825790884331947
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009676931415687023,
+      "edge_rmse": 0.0014421454439293951,
+      "interior_rmse": 0.0008792575316275597
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05954655165340561,
+      "edge_rmse": 0.05953657778843389,
+      "interior_rmse": 0.059547976354887136
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02854336507143274,
+      "edge_rmse": 0.07719405082031736,
+      "interior_rmse": 0.00893522751136482
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004883985764358319,
+      "edge_rmse": 0.0007015149815907691,
+      "interior_rmse": 0.00044978440650098126
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06948388573579747,
+      "edge_rmse": 0.09706971231488778,
+      "interior_rmse": 0.06458831602284448
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0035422375817848583,
+      "edge_rmse": 0.005045103344871357,
+      "interior_rmse": 0.0032716642537757926
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04741335455055585,
+      "edge_rmse": 0.08490914025811011,
+      "interior_rmse": 0.03923308993060815
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0021897362883056687,
+      "edge_rmse": 0.002955576954980487,
+      "interior_rmse": 0.0020571868781618734
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1307967808125213,
+      "edge_rmse": 0.13003005581152605,
+      "interior_rmse": 0.13090594636335626
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03248627864924077,
+      "edge_rmse": 0.07841095235465372,
+      "interior_rmse": 0.018105204281978322
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009459819476541091,
+      "edge_rmse": 0.001488040938075179,
+      "interior_rmse": 0.0008404751146916874
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05953993902157446,
+      "edge_rmse": 0.05881838854589923,
+      "interior_rmse": 0.05964230506995861
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02854136620954849,
+      "edge_rmse": 0.07719913577116097,
+      "interior_rmse": 0.008921643963228688
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.00046991945102871363,
+      "edge_rmse": 0.000628202177889755,
+      "interior_rmse": 0.00044271182941625154
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07069671771437286,
+      "edge_rmse": 0.0997795113003568,
+      "interior_rmse": 0.06549618995390684
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003606474804540122,
+      "edge_rmse": 0.005054760737620011,
+      "interior_rmse": 0.0033488308836640904
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04846351177067047,
+      "edge_rmse": 0.08641226644728671,
+      "interior_rmse": 0.040218361109982115
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0022116264706938597,
+      "edge_rmse": 0.0028568662775330027,
+      "interior_rmse": 0.0021033527059464217
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13108697322237492,
+      "edge_rmse": 0.13154378473194603,
+      "interior_rmse": 0.13102158441985512
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.032681786758261194,
+      "edge_rmse": 0.07861372231155646,
+      "interior_rmse": 0.01837963216646212
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0009357208870003428,
+      "edge_rmse": 0.0013093997482402863,
+      "interior_rmse": 0.0008693232939852814
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.05947678669113343,
+      "edge_rmse": 0.05790954250403109,
+      "interior_rmse": 0.05969732002574621
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02847958120695254,
+      "edge_rmse": 0.07703420708025359,
+      "interior_rmse": 0.008899625235318643
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0004930906570610997,
+      "edge_rmse": 0.000767904767131911,
+      "interior_rmse": 0.0004400372447327064
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4330127018922193,
+      "interior_rmse": 0.4330127018922193
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06984788971170648,
+      "edge_rmse": 0.10016899089653471,
+      "interior_rmse": 0.06436058558754246
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.003583849735905378,
+      "edge_rmse": 0.005256594460976987,
+      "interior_rmse": 0.0032758869269954626
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2506915642533901,
+      "edge_rmse": 0.2506915642533901,
+      "interior_rmse": 0.2506915642533901
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04823167401256757,
+      "edge_rmse": 0.08630580647455592,
+      "interior_rmse": 0.039931482018243605
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0022274812879313852,
+      "edge_rmse": 0.0033242394452116237,
+      "interior_rmse": 0.0020228274135679785
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.13101807482986486,
+      "edge_rmse": 0.13063048428233845,
+      "interior_rmse": 0.13107335134689946
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03257375194383071,
+      "edge_rmse": 0.07893647991239172,
+      "interior_rmse": 0.01795799330432113
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0010467039007469986,
+      "edge_rmse": 0.001583096121436819,
+      "interior_rmse": 0.0009455549479390065
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.059837395436532444,
+      "edge_rmse": 0.0585189084861482,
+      "interior_rmse": 0.060023386502516596
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02850797223318215,
+      "edge_rmse": 0.07691396473934105,
+      "interior_rmse": 0.009148597666609717
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.000500163391806473,
+      "edge_rmse": 0.0007405555859341393,
+      "interior_rmse": 0.00045558200957967516
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.43297746179434676,
+      "edge_rmse": 0.432448515721814,
+      "interior_rmse": 0.4330529727783229
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.058533464757211856,
+      "edge_rmse": 0.09486665601617725,
+      "interior_rmse": 0.051283037502219554
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0062163391059782604,
+      "edge_rmse": 0.009440235446728486,
+      "interior_rmse": 0.005606436731299478
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2663482025400603,
+      "edge_rmse": 0.26586294743970934,
+      "interior_rmse": 0.2664174525464121
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04384993862217383,
+      "edge_rmse": 0.08563156517766791,
+      "interior_rmse": 0.03391116963599817
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004013554238423982,
+      "edge_rmse": 0.005803865653558523,
+      "interior_rmse": 0.003687509505529881
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14794908819913147,
+      "edge_rmse": 0.14871180502044754,
+      "interior_rmse": 0.1478398074360969
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03455323092562194,
+      "edge_rmse": 0.08037184513695539,
+      "interior_rmse": 0.021016227228624042
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.002658624748745333,
+      "edge_rmse": 0.0035009101254680334,
+      "interior_rmse": 0.002515378776660681
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08359501065798496,
+      "edge_rmse": 0.08307379223967841,
+      "interior_rmse": 0.0836692053763661
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.030132823591457622,
+      "edge_rmse": 0.07789841760672998,
+      "interior_rmse": 0.01306977426364653
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001734939906202697,
+      "edge_rmse": 0.0022862990784803016,
+      "interior_rmse": 0.0016411219310849998
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.43276596094554964,
+      "edge_rmse": 0.43441996170180763,
+      "interior_rmse": 0.4325291588023699
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.05951221535707236,
+      "edge_rmse": 0.09620021137256814,
+      "interior_rmse": 0.05220721015547522
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006282911318971724,
+      "edge_rmse": 0.01039744937609958,
+      "interior_rmse": 0.005447054821617571
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.26765644468296246,
+      "edge_rmse": 0.26830265989058494,
+      "interior_rmse": 0.26756400081855636
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04354854926190566,
+      "edge_rmse": 0.08391406729799981,
+      "interior_rmse": 0.03408023820347621
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0038813208412621114,
+      "edge_rmse": 0.00602963974431294,
+      "interior_rmse": 0.0034674127105364227
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14795016696099372,
+      "edge_rmse": 0.1465164332534911,
+      "interior_rmse": 0.1481538534366809
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.034085977751998106,
+      "edge_rmse": 0.07871396644922488,
+      "interior_rmse": 0.02104058160626059
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.002487884713845984,
+      "edge_rmse": 0.0033524582967714134,
+      "interior_rmse": 0.002338423955314367
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08353671774767302,
+      "edge_rmse": 0.08396924618994266,
+      "interior_rmse": 0.08347474501798895
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.030135086263086832,
+      "edge_rmse": 0.07772407127647128,
+      "interior_rmse": 0.013223119023024404
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0018778604774576707,
+      "edge_rmse": 0.0026126488441818186,
+      "interior_rmse": 0.0017478536143091868
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4330127018922193,
+      "edge_rmse": 0.4372208931135382,
+      "interior_rmse": 0.4324081885416338
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.06010128648545699,
+      "edge_rmse": 0.09628638396272421,
+      "interior_rmse": 0.052950447672515534
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006048124219504888,
+      "edge_rmse": 0.009541578247965574,
+      "interior_rmse": 0.0053665197173167105
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.26594338147891766,
+      "edge_rmse": 0.2669760532209229,
+      "interior_rmse": 0.2657955294222846
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04423958748355731,
+      "edge_rmse": 0.08553059048770352,
+      "interior_rmse": 0.03452048438773569
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.00417436478145668,
+      "edge_rmse": 0.006056831056970517,
+      "interior_rmse": 0.0038306539571619654
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14730715098182293,
+      "edge_rmse": 0.14814066538205345,
+      "interior_rmse": 0.1471876921791721
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.0345771137349055,
+      "edge_rmse": 0.08063871431445234,
+      "interior_rmse": 0.020914834474277083
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0028861123534198556,
+      "edge_rmse": 0.003858017340548055,
+      "interior_rmse": 0.0027190559898751646
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08308896910165652,
+      "edge_rmse": 0.08214012600871276,
+      "interior_rmse": 0.08322363502745482
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.030254472946502492,
+      "edge_rmse": 0.07817693105431732,
+      "interior_rmse": 0.013153123024555942
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0019410051276514896,
+      "edge_rmse": 0.0025492485862917964,
+      "interior_rmse": 0.001837752466226236
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4335057624689088,
+      "edge_rmse": 0.43385760552858815,
+      "interior_rmse": 0.4334554758606372
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.05874460174838969,
+      "edge_rmse": 0.09501176116979573,
+      "interior_rmse": 0.051520025393778354
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006069886812610321,
+      "edge_rmse": 0.009742702750508205,
+      "interior_rmse": 0.0053429252348776305
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2662775739244418,
+      "edge_rmse": 0.2695575162088188,
+      "interior_rmse": 0.26580570682254384
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.043730029038137566,
+      "edge_rmse": 0.08587724990703573,
+      "interior_rmse": 0.03364440404715039
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.003835674711537505,
+      "edge_rmse": 0.005618107682541096,
+      "interior_rmse": 0.003507870131355641
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14950009470364825,
+      "edge_rmse": 0.14939670171042277,
+      "interior_rmse": 0.14951485929462727
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.034380016893399194,
+      "edge_rmse": 0.08015915271005242,
+      "interior_rmse": 0.02080657426848477
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0026587457272270105,
+      "edge_rmse": 0.004034973519910127,
+      "interior_rmse": 0.002398523933887172
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08317337757516571,
+      "edge_rmse": 0.08188438510362664,
+      "interior_rmse": 0.08335589221978046
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.030117462497479406,
+      "edge_rmse": 0.07775231110186298,
+      "interior_rmse": 0.013153329272283359
+    },
+    {
+      "thresholds": [
+        0.25,
+        0.75
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001918661511026577,
+      "edge_rmse": 0.002491982952228817,
+      "interior_rmse": 0.0018220912991457785
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4585717892953075,
+      "edge_rmse": 0.4583854137077225,
+      "interior_rmse": 0.4585984081961035
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08086560555809279,
+      "edge_rmse": 0.09768222416811398,
+      "interior_rmse": 0.07816845580428637
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006055426118181029,
+      "edge_rmse": 0.008190182137867624,
+      "interior_rmse": 0.005685399851883091
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24565115206015906,
+      "edge_rmse": 0.2455827292470546,
+      "interior_rmse": 0.2456609251920317
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.051762393957315654,
+      "edge_rmse": 0.07680093023089113,
+      "interior_rmse": 0.047111388585546574
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0038548971917442302,
+      "edge_rmse": 0.00494062006006506,
+      "interior_rmse": 0.0036736928150105925
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14452576069247317,
+      "edge_rmse": 0.14432494982839505,
+      "interior_rmse": 0.14455442518647008
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03748044832800285,
+      "edge_rmse": 0.06927281641270583,
+      "interior_rmse": 0.030330439592679552
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.00287443195134913,
+      "edge_rmse": 0.00380414947187814,
+      "interior_rmse": 0.0027157561204177003
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06932109829386704,
+      "edge_rmse": 0.0693913704412427,
+      "interior_rmse": 0.0693110535996244
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029595468122237335,
+      "edge_rmse": 0.0653743501817723,
+      "interior_rmse": 0.019760451864794193
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001933332651864726,
+      "edge_rmse": 0.0023561950858223824,
+      "interior_rmse": 0.001865113778975765
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45870486835219,
+      "edge_rmse": 0.4577458355900138,
+      "interior_rmse": 0.45884170940065405
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07975679063443097,
+      "edge_rmse": 0.0971526503862285,
+      "interior_rmse": 0.07695130904053821
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006402085816662715,
+      "edge_rmse": 0.008989137210271388,
+      "interior_rmse": 0.005941248481665227
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2456139830778062,
+      "edge_rmse": 0.2458766609704392,
+      "interior_rmse": 0.24557643472822607
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.051109574007104586,
+      "edge_rmse": 0.07683567367659738,
+      "interior_rmse": 0.0462814181968238
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004103183374974165,
+      "edge_rmse": 0.005492356779512855,
+      "interior_rmse": 0.0038641747867125386
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14462179995963131,
+      "edge_rmse": 0.14517619596623393,
+      "interior_rmse": 0.14454242694659514
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.0376134030168806,
+      "edge_rmse": 0.06822245969149265,
+      "interior_rmse": 0.03085412842421327
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.002905282455211491,
+      "edge_rmse": 0.0038746577123035253,
+      "interior_rmse": 0.0027389350581401542
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06931096685993027,
+      "edge_rmse": 0.0692293632238202,
+      "interior_rmse": 0.06932261668057255
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029415383439885135,
+      "edge_rmse": 0.06408245091247526,
+      "interior_rmse": 0.020055486418483908
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0019225956183044118,
+      "edge_rmse": 0.0025480203478659303,
+      "interior_rmse": 0.001815747921422377
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4586250255519207,
+      "edge_rmse": 0.4590241006744634,
+      "interior_rmse": 0.45856798646905744
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08002550597622249,
+      "edge_rmse": 0.0985587933439106,
+      "interior_rmse": 0.07701467124478453
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006165350729848772,
+      "edge_rmse": 0.007763271366631486,
+      "interior_rmse": 0.0059018642897745695
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2456073746698359,
+      "edge_rmse": 0.24567413894929285,
+      "interior_rmse": 0.24559783543403887
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.052099611850266334,
+      "edge_rmse": 0.07697521845564131,
+      "interior_rmse": 0.0474940179440581
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.003992957903422166,
+      "edge_rmse": 0.005094764207472062,
+      "interior_rmse": 0.003809632157313765
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1445497054933805,
+      "edge_rmse": 0.1446737882566538,
+      "interior_rmse": 0.14453197068827425
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03742864605506642,
+      "edge_rmse": 0.06837111993103782,
+      "interior_rmse": 0.03054883285939592
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0029843257126966304,
+      "edge_rmse": 0.004011691927340055,
+      "interior_rmse": 0.0028070301427414257
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06936544567158343,
+      "edge_rmse": 0.06926063294794794,
+      "interior_rmse": 0.06938040599208806
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02967954796428562,
+      "edge_rmse": 0.06556686681203634,
+      "interior_rmse": 0.01981338117596047
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.00188795012855464,
+      "edge_rmse": 0.002552292939629977,
+      "interior_rmse": 0.001772836558963823
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4585451688492639,
+      "edge_rmse": 0.4579591275430592,
+      "interior_rmse": 0.4586288279052182
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08021344813352821,
+      "edge_rmse": 0.09744673001041662,
+      "interior_rmse": 0.07743911239717739
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.005780866093911953,
+      "edge_rmse": 0.0073848662038783494,
+      "interior_rmse": 0.0055137626965458255
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24564413168321703,
+      "edge_rmse": 0.24570166532784296,
+      "interior_rmse": 0.24563591149106898
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05202891860847703,
+      "edge_rmse": 0.07794723436669095,
+      "interior_rmse": 0.0471779240552255
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.003943875856670956,
+      "edge_rmse": 0.0049575016627431455,
+      "interior_rmse": 0.00377693056493829
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1445172367664078,
+      "edge_rmse": 0.14498011218184914,
+      "interior_rmse": 0.14445099062733166
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.037440080364244045,
+      "edge_rmse": 0.06764376478718619,
+      "interior_rmse": 0.030795171297888915
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.00287470287992509,
+      "edge_rmse": 0.003910258749105498,
+      "interior_rmse": 0.0026944707855119255
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06930810082615249,
+      "edge_rmse": 0.06919457405673661,
+      "interior_rmse": 0.06932430375945443
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029360889096191417,
+      "edge_rmse": 0.06413088468180243,
+      "interior_rmse": 0.01994178706019876
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0017678149152047622,
+      "edge_rmse": 0.002294731107215045,
+      "interior_rmse": 0.0016790969401498015
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45870486835219,
+      "edge_rmse": 0.4590241006744634,
+      "interior_rmse": 0.4586592455968031
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08066041185567432,
+      "edge_rmse": 0.10046046679208585,
+      "interior_rmse": 0.07741955358188844
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006864863648714804,
+      "edge_rmse": 0.009652934552521903,
+      "interior_rmse": 0.006367682667168379
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.245633256585553,
+      "edge_rmse": 0.2455970486764032,
+      "interior_rmse": 0.24563842870831606
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05201185146922253,
+      "edge_rmse": 0.07858205159378441,
+      "interior_rmse": 0.0470056572786169
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004520830294929506,
+      "edge_rmse": 0.006459998959195764,
+      "interior_rmse": 0.004170845510232888
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14466378432747476,
+      "edge_rmse": 0.14486923966275644,
+      "interior_rmse": 0.14463440974061065
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03769583012122089,
+      "edge_rmse": 0.06886439636109268,
+      "interior_rmse": 0.030765239619799756
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.003065156832097214,
+      "edge_rmse": 0.0043575527072811406,
+      "interior_rmse": 0.002832798355137413
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06929567584738971,
+      "edge_rmse": 0.06941168514283019,
+      "interior_rmse": 0.06927908723293952
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02947467240308516,
+      "edge_rmse": 0.06401082271744654,
+      "interior_rmse": 0.020187213354671354
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001975620707704731,
+      "edge_rmse": 0.0025097067201455634,
+      "interior_rmse": 0.0018870229624066636
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4584386716072281,
+      "edge_rmse": 0.45923679893928354,
+      "interior_rmse": 0.4583245399589372
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08069889151854594,
+      "edge_rmse": 0.09897113643927824,
+      "interior_rmse": 0.07773875930732378
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006079019901045712,
+      "edge_rmse": 0.008117764362478236,
+      "interior_rmse": 0.005728846373694605
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2456690462311902,
+      "edge_rmse": 0.24542185365908759,
+      "interior_rmse": 0.24570433915456738
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.051359951878295194,
+      "edge_rmse": 0.07795072284633807,
+      "interior_rmse": 0.046331788012828536
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004115368025878848,
+      "edge_rmse": 0.005578948732229987,
+      "interior_rmse": 0.003861261136515544
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14443186693781992,
+      "edge_rmse": 0.14436112927520475,
+      "interior_rmse": 0.14444196949024227
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03769494621285352,
+      "edge_rmse": 0.06877407991324687,
+      "interior_rmse": 0.030792850960677985
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0027660456272657237,
+      "edge_rmse": 0.0038996850487920216,
+      "interior_rmse": 0.0025634943733994536
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.0693750009721007,
+      "edge_rmse": 0.06920319897621438,
+      "interior_rmse": 0.06939950939564163
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029445952950879425,
+      "edge_rmse": 0.06493599953064533,
+      "interior_rmse": 0.019711596030325726
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0019496860441962605,
+      "edge_rmse": 0.00245046624861396,
+      "interior_rmse": 0.0018672141407483091
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4584919233203568,
+      "edge_rmse": 0.4566778815532891,
+      "interior_rmse": 0.4587504865703919
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07941864743262679,
+      "edge_rmse": 0.09911921911139863,
+      "interior_rmse": 0.07618956891762019
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006604180675756965,
+      "edge_rmse": 0.008718747165011172,
+      "interior_rmse": 0.006243912087064641
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24569271959308384,
+      "edge_rmse": 0.2460581286326566,
+      "interior_rmse": 0.24564047392833543
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05195245640638429,
+      "edge_rmse": 0.07882184833604886,
+      "interior_rmse": 0.046873047446033864
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004285249986966952,
+      "edge_rmse": 0.005392927890386796,
+      "interior_rmse": 0.004102669311827716
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14472890638222188,
+      "edge_rmse": 0.14365578368699722,
+      "interior_rmse": 0.14488156076801206
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03757870307735996,
+      "edge_rmse": 0.06932758436734265,
+      "interior_rmse": 0.03045126655963133
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0030509012050448747,
+      "edge_rmse": 0.0041243843811122225,
+      "interior_rmse": 0.002864896876239095
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06927157640279588,
+      "edge_rmse": 0.0692694413423778,
+      "interior_rmse": 0.06927188140605516
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02961034402795388,
+      "edge_rmse": 0.06473301844023954,
+      "interior_rmse": 0.020084877435686634
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.002021124935297897,
+      "edge_rmse": 0.0027593337902631666,
+      "interior_rmse": 0.0018923018887276387
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45873147953078164,
+      "edge_rmse": 0.4573189532481679,
+      "interior_rmse": 0.4589329140984084
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08005669820792652,
+      "edge_rmse": 0.09723115097548705,
+      "interior_rmse": 0.07729230483192844
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.0063858909778383485,
+      "edge_rmse": 0.007511808495977572,
+      "interior_rmse": 0.00620839939996565
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2456402772733043,
+      "edge_rmse": 0.2463416101373082,
+      "interior_rmse": 0.24553992333694943
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05129930915793249,
+      "edge_rmse": 0.07559013424558653,
+      "interior_rmse": 0.04681129986504067
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004127395355142985,
+      "edge_rmse": 0.00564083154214956,
+      "interior_rmse": 0.003863088306640865
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14447543222441103,
+      "edge_rmse": 0.1444290421328316,
+      "interior_rmse": 0.1444820581644437
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03736080479810524,
+      "edge_rmse": 0.06795876503383486,
+      "interior_rmse": 0.0305853469500231
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0028908648194812246,
+      "edge_rmse": 0.003530496809031026,
+      "interior_rmse": 0.002787533152077951
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06938826797602902,
+      "edge_rmse": 0.06931437472497015,
+      "interior_rmse": 0.06939881773199653
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029593080822600388,
+      "edge_rmse": 0.06464630781920966,
+      "interior_rmse": 0.020095693731769868
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.002017479874561847,
+      "edge_rmse": 0.0025463793587764383,
+      "interior_rmse": 0.0019301277720582568
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4585451688492639,
+      "edge_rmse": 0.45966190020492226,
+      "interior_rmse": 0.4583854137077225
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08080894407144198,
+      "edge_rmse": 0.09866306558509019,
+      "interior_rmse": 0.07792513167401105
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006518950418631096,
+      "edge_rmse": 0.008521430358370476,
+      "interior_rmse": 0.00618014032586878
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24567303782999977,
+      "edge_rmse": 0.2454956932164221,
+      "interior_rmse": 0.24569836232524522
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05110149373599558,
+      "edge_rmse": 0.07630518166499546,
+      "interior_rmse": 0.04639646006735552
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004229135927368959,
+      "edge_rmse": 0.005564488303601322,
+      "interior_rmse": 0.004002163619422219
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14456697587648362,
+      "edge_rmse": 0.1451759453638795,
+      "interior_rmse": 0.14447977070474916
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03752899195310107,
+      "edge_rmse": 0.06815401994762936,
+      "interior_rmse": 0.03075811498289177
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0030892758339300234,
+      "edge_rmse": 0.0039708032818559,
+      "interior_rmse": 0.0029418585651550945
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06932033574208124,
+      "edge_rmse": 0.06936887531831129,
+      "interior_rmse": 0.0693133987420609
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029648643247918844,
+      "edge_rmse": 0.06463209559975329,
+      "interior_rmse": 0.02019557444421659
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0021083163787121335,
+      "edge_rmse": 0.0025016352204224822,
+      "interior_rmse": 0.0020459648386138194
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4583854137077225,
+      "edge_rmse": 0.4598743034786788,
+      "interior_rmse": 0.4581723202027813
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07986988208440352,
+      "edge_rmse": 0.09866292272172908,
+      "interior_rmse": 0.07681072487747148
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006176946080723614,
+      "edge_rmse": 0.008537057209915069,
+      "interior_rmse": 0.005761398109932936
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24572244570074692,
+      "edge_rmse": 0.24512737657781605,
+      "interior_rmse": 0.24580733797640603
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.052144583465455925,
+      "edge_rmse": 0.07796325876183083,
+      "interior_rmse": 0.04731987042839857
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004413785857232323,
+      "edge_rmse": 0.005626623621269673,
+      "interior_rmse": 0.004212110963343046
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14463715118448195,
+      "edge_rmse": 0.14442589576799844,
+      "interior_rmse": 0.14466730534659406
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03773640182723449,
+      "edge_rmse": 0.0687123689829947,
+      "interior_rmse": 0.030870463302731025
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.003058115732681075,
+      "edge_rmse": 0.0043164203708657214,
+      "interior_rmse": 0.002833097493601242
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06930350108567558,
+      "edge_rmse": 0.06938333978612374,
+      "interior_rmse": 0.06929208804760695
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029323595866685575,
+      "edge_rmse": 0.06401355177434942,
+      "interior_rmse": 0.019932928197383352
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.002008678827046695,
+      "edge_rmse": 0.002802406005092105,
+      "interior_rmse": 0.0018679570821174517
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4585185468577034,
+      "edge_rmse": 0.4590241006744634,
+      "interior_rmse": 0.4584462793735254
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.07960120664949567,
+      "edge_rmse": 0.09539302478168056,
+      "interior_rmse": 0.07708157795798218
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.005752157928759551,
+      "edge_rmse": 0.007387916601137412,
+      "interior_rmse": 0.005478754485592104
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24568047028945586,
+      "edge_rmse": 0.2452884453024479,
+      "interior_rmse": 0.245736422805962
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05222151405974789,
+      "edge_rmse": 0.07653456017327101,
+      "interior_rmse": 0.04774807901090821
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.003918920703525367,
+      "edge_rmse": 0.0048862688449684815,
+      "interior_rmse": 0.0037604690554475175
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14452929894496697,
+      "edge_rmse": 0.14424318728275787,
+      "interior_rmse": 0.14457012581675185
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03739551612179501,
+      "edge_rmse": 0.06835915200392532,
+      "interior_rmse": 0.03050626011968147
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0029425134644667705,
+      "edge_rmse": 0.004023426171189926,
+      "interior_rmse": 0.0027536761339170346
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06936968930925297,
+      "edge_rmse": 0.06915299295499307,
+      "interior_rmse": 0.06940059069763534
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029362254264262193,
+      "edge_rmse": 0.06412228461560127,
+      "interior_rmse": 0.019948033986583714
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.002016248066761349,
+      "edge_rmse": 0.0025022149100778594,
+      "interior_rmse": 0.0019368962903696901
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45857178929530756,
+      "edge_rmse": 0.4571053625806636,
+      "interior_rmse": 0.45878089619587004
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08155384481681859,
+      "edge_rmse": 0.09722278146176125,
+      "interior_rmse": 0.07906233309419712
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006503620168457436,
+      "edge_rmse": 0.009520885299421387,
+      "interior_rmse": 0.005948941628316183
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24565596984981494,
+      "edge_rmse": 0.24597785945226902,
+      "interior_rmse": 0.24560995118337686
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.052562399576349526,
+      "edge_rmse": 0.07808220787690487,
+      "interior_rmse": 0.04781753355481117
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004382008105000361,
+      "edge_rmse": 0.005378480578533722,
+      "interior_rmse": 0.004220492640923845
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14452594948268419,
+      "edge_rmse": 0.14288212489572824,
+      "interior_rmse": 0.1447592577726662
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03830511343533612,
+      "edge_rmse": 0.06994696878527665,
+      "interior_rmse": 0.03127224986219132
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0029770926861199514,
+      "edge_rmse": 0.003810798267675226,
+      "interior_rmse": 0.002838069350231767
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06930011183629614,
+      "edge_rmse": 0.06947444387795257,
+      "interior_rmse": 0.06927517144592327
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02948486349614501,
+      "edge_rmse": 0.06489807842742018,
+      "interior_rmse": 0.019795731211980507
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001979431375713255,
+      "edge_rmse": 0.0027794267144586196,
+      "interior_rmse": 0.001836921948268676
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4584919233203568,
+      "edge_rmse": 0.46093485168730725,
+      "interior_rmse": 0.458141870182464
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.0813578982317883,
+      "edge_rmse": 0.10097613181712979,
+      "interior_rmse": 0.07815431771346608
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006638406598323409,
+      "edge_rmse": 0.009302663107770968,
+      "interior_rmse": 0.006164506658752499
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24569753656765775,
+      "edge_rmse": 0.24502251472386502,
+      "interior_rmse": 0.24579381692842756
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05200310719981792,
+      "edge_rmse": 0.07853849186865013,
+      "interior_rmse": 0.04700500058881883
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004374818761536312,
+      "edge_rmse": 0.006006355022354003,
+      "interior_rmse": 0.0040889400113645205
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14462928339536923,
+      "edge_rmse": 0.14565536147937677,
+      "interior_rmse": 0.14448210595877375
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03801783221516251,
+      "edge_rmse": 0.07015559791489184,
+      "interior_rmse": 0.030801290816935417
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0027478839393539197,
+      "edge_rmse": 0.0036428287970846325,
+      "interior_rmse": 0.002594960156820598
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06929559051771422,
+      "edge_rmse": 0.06953632310900053,
+      "interior_rmse": 0.0692611318438833
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029728032302311577,
+      "edge_rmse": 0.06504252558733005,
+      "interior_rmse": 0.020140638029898513
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001981998619024196,
+      "edge_rmse": 0.0024430891155511527,
+      "interior_rmse": 0.0019070494704792398
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45846529823695487,
+      "edge_rmse": 0.4579591275430592,
+      "interior_rmse": 0.4585375627236785
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.0810079566087237,
+      "edge_rmse": 0.09695937372256268,
+      "interior_rmse": 0.07846490764183812
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006161491495538389,
+      "edge_rmse": 0.008074821111286172,
+      "interior_rmse": 0.005837184786441666
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24569051751610968,
+      "edge_rmse": 0.24539319351849953,
+      "interior_rmse": 0.24573296300585626
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05181138855399711,
+      "edge_rmse": 0.0761397566798424,
+      "interior_rmse": 0.04732576665122062
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.003766725643837968,
+      "edge_rmse": 0.0044880347636089835,
+      "interior_rmse": 0.0036520702654836684
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1445117287222815,
+      "edge_rmse": 0.14364725095465902,
+      "interior_rmse": 0.14463480375443497
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.037769242163478545,
+      "edge_rmse": 0.06835627930909653,
+      "interior_rmse": 0.03102889047287719
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0026393866313371146,
+      "edge_rmse": 0.003619063038367694,
+      "interior_rmse": 0.0024678873857662564
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06934774996157617,
+      "edge_rmse": 0.06999398773003492,
+      "interior_rmse": 0.06925493801838663
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029576794028478955,
+      "edge_rmse": 0.06488813554751187,
+      "interior_rmse": 0.019956466281785434
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0018515816605013484,
+      "edge_rmse": 0.0025844639559055122,
+      "interior_rmse": 0.0017216015477565679
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4584386716072281,
+      "edge_rmse": 0.4579591275430592,
+      "interior_rmse": 0.4585071369595648
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08019252951159606,
+      "edge_rmse": 0.09824849960253712,
+      "interior_rmse": 0.0772694419747233
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006111203426369128,
+      "edge_rmse": 0.00792775271738913,
+      "interior_rmse": 0.005805480113031817
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24570758309645455,
+      "edge_rmse": 0.24593276527259647,
+      "interior_rmse": 0.24567539736529898
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05146753102523756,
+      "edge_rmse": 0.07673083083523269,
+      "interior_rmse": 0.046757174541920354
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0038564012302260324,
+      "edge_rmse": 0.004636694814261068,
+      "interior_rmse": 0.0037316351220212027
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14454709424685006,
+      "edge_rmse": 0.14385675197083392,
+      "interior_rmse": 0.1446454456120028
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03765950348803845,
+      "edge_rmse": 0.0696035388892516,
+      "interior_rmse": 0.030475406941656787
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.00297002263066662,
+      "edge_rmse": 0.003796959027578454,
+      "interior_rmse": 0.0028322474053621765
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06929849602507589,
+      "edge_rmse": 0.06893149532957403,
+      "interior_rmse": 0.06935076615328009
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02962247855650469,
+      "edge_rmse": 0.06562014600803512,
+      "interior_rmse": 0.019690194530450185
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.001881693279871672,
+      "edge_rmse": 0.002595096583403083,
+      "interior_rmse": 0.0017562797742844039
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45870486835219,
+      "edge_rmse": 0.45689167206242653,
+      "interior_rmse": 0.45896331163674875
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.08144752219953226,
+      "edge_rmse": 0.09799750769886702,
+      "interior_rmse": 0.0787999995144642
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006391967813571437,
+      "edge_rmse": 0.008543153825142185,
+      "interior_rmse": 0.0060222509194513
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.24562843835039602,
+      "edge_rmse": 0.24619111990641668,
+      "interior_rmse": 0.24554795001350951
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.05231997320843264,
+      "edge_rmse": 0.07669767188086109,
+      "interior_rmse": 0.04783379543542207
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004227166736177861,
+      "edge_rmse": 0.005233706457483301,
+      "interior_rmse": 0.00406307107002443
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.14464265833441065,
+      "edge_rmse": 0.14474378350133857,
+      "interior_rmse": 0.1446282061099514
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03750761136650055,
+      "edge_rmse": 0.06891999720465188,
+      "interior_rmse": 0.030483253643070297
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.002815872437403798,
+      "edge_rmse": 0.0033781933823480046,
+      "interior_rmse": 0.0027260885149999756
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.06930192347358848,
+      "edge_rmse": 0.06906330016613013,
+      "interior_rmse": 0.06933594547797796
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.029480988078730522,
+      "edge_rmse": 0.0648994341503436,
+      "interior_rmse": 0.01978849850562991
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0017698611094318657,
+      "edge_rmse": 0.0024279544960475446,
+      "interior_rmse": 0.0016546170786429135
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4585451688492639,
+      "edge_rmse": 0.4581723202027813,
+      "interior_rmse": 0.4585984081961035
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.057498898766322956,
+      "edge_rmse": 0.08398164752647315,
+      "interior_rmse": 0.05263902646931141
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.005979522671189045,
+      "edge_rmse": 0.008933524820503292,
+      "interior_rmse": 0.005427833891599349
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2779424482208976,
+      "edge_rmse": 0.2758089807032489,
+      "interior_rmse": 0.27824589391082677
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.040950790794370875,
+      "edge_rmse": 0.07285408534273992,
+      "interior_rmse": 0.03403363962390197
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004009236075117525,
+      "edge_rmse": 0.005726649124799289,
+      "interior_rmse": 0.0036993683061074425
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1522267851119168,
+      "edge_rmse": 0.1539393831859234,
+      "interior_rmse": 0.151980552867048
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.030470439039377146,
+      "edge_rmse": 0.06677689511303742,
+      "interior_rmse": 0.02059274324708166
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.002854942779239427,
+      "edge_rmse": 0.004145419526797826,
+      "interior_rmse": 0.002619189709179268
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08502908653949824,
+      "edge_rmse": 0.08484413279875834,
+      "interior_rmse": 0.08505547567118306
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02556327657378806,
+      "edge_rmse": 0.06376712589953716,
+      "interior_rmse": 0.012881894980477886
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0021618252161091332,
+      "edge_rmse": 0.0033892326147658964,
+      "interior_rmse": 0.0019235758517871097
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.45846529823695487,
+      "edge_rmse": 0.46093485168730725,
+      "interior_rmse": 0.45811141813817674
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.05799880828263426,
+      "edge_rmse": 0.08533307257726598,
+      "interior_rmse": 0.052954375000923704
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006500495301753206,
+      "edge_rmse": 0.010276838874414013,
+      "interior_rmse": 0.005762416359408574
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.27875358874067135,
+      "edge_rmse": 0.27400131079462836,
+      "interior_rmse": 0.2794258878407787
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04100395966684054,
+      "edge_rmse": 0.07282171954223969,
+      "interior_rmse": 0.034116595940121223
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.004587200558644173,
+      "edge_rmse": 0.006789552772986864,
+      "interior_rmse": 0.004178879632229359
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.1534434622666104,
+      "edge_rmse": 0.1502151186904408,
+      "interior_rmse": 0.15389912606070172
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.030531698717959556,
+      "edge_rmse": 0.0655885118705743,
+      "interior_rmse": 0.021232132398922302
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0029452684578336777,
+      "edge_rmse": 0.004175705979336221,
+      "interior_rmse": 0.002724500737587806
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08622352989620856,
+      "edge_rmse": 0.08424164515923618,
+      "interior_rmse": 0.08650294964662379
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.025564357512220665,
+      "edge_rmse": 0.06316332059086517,
+      "interior_rmse": 0.013302448389228698
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0021108424342037827,
+      "edge_rmse": 0.002835674398960497,
+      "interior_rmse": 0.0019858138655172103
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4586250255519207,
+      "edge_rmse": 0.4588113038058238,
+      "interior_rmse": 0.4585984081961035
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.05821151308831249,
+      "edge_rmse": 0.084029129310163,
+      "interior_rmse": 0.053516015594295446
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006014326983970549,
+      "edge_rmse": 0.009373822663260003,
+      "interior_rmse": 0.0053653448995605564
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.27829418816773066,
+      "edge_rmse": 0.2778542306877481,
+      "interior_rmse": 0.2783569824709707
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.040535548731553274,
+      "edge_rmse": 0.07123143031967329,
+      "interior_rmse": 0.03395612509939127
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.003950792730369146,
+      "edge_rmse": 0.005538949774021989,
+      "interior_rmse": 0.0036682058866419646
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.152425863946776,
+      "edge_rmse": 0.15291988305365795,
+      "interior_rmse": 0.15235515902288696
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.03038666202156634,
+      "edge_rmse": 0.06550008216318744,
+      "interior_rmse": 0.021032400403455456
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0028496161574614477,
+      "edge_rmse": 0.003154329540325634,
+      "interior_rmse": 0.0028033832394333776
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.0859548731673091,
+      "edge_rmse": 0.08418513644883989,
+      "interior_rmse": 0.08620472689289951
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02535620933439508,
+      "edge_rmse": 0.0627814797208243,
+      "interior_rmse": 0.013103895923083553
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.00199109467673837,
+      "edge_rmse": 0.002531732540261327,
+      "interior_rmse": 0.0019013526928580132
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 1,
+      "filter": "none",
+      "rmse": 0.4583587824374045,
+      "edge_rmse": 0.4564639909127553,
+      "interior_rmse": 0.4586288279052182
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 1,
+      "filter": "gaussian",
+      "rmse": 0.05758292376312823,
+      "edge_rmse": 0.08407987856838728,
+      "interior_rmse": 0.05272153110285772
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 1,
+      "filter": "atrous",
+      "rmse": 0.006567716287374319,
+      "edge_rmse": 0.01025097893924262,
+      "interior_rmse": 0.005855359067173782
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 2,
+      "filter": "none",
+      "rmse": 0.2783379269906534,
+      "edge_rmse": 0.279798501336972,
+      "interior_rmse": 0.2781286473818543
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 2,
+      "filter": "gaussian",
+      "rmse": 0.04117991287439395,
+      "edge_rmse": 0.07199798154606249,
+      "interior_rmse": 0.03460506248685559
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 2,
+      "filter": "atrous",
+      "rmse": 0.0040016950775063585,
+      "edge_rmse": 0.005122245211885427,
+      "interior_rmse": 0.0038148415420382574
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 4,
+      "filter": "none",
+      "rmse": 0.15309635030741434,
+      "edge_rmse": 0.15062857328627943,
+      "interior_rmse": 0.15344565009397776
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 4,
+      "filter": "gaussian",
+      "rmse": 0.030408139899230822,
+      "edge_rmse": 0.06544993606445067,
+      "interior_rmse": 0.02109009803610916
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 4,
+      "filter": "atrous",
+      "rmse": 0.0026130302827129573,
+      "edge_rmse": 0.0033444074979552076,
+      "interior_rmse": 0.0024910799882386253
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 8,
+      "filter": "none",
+      "rmse": 0.08581236263929988,
+      "edge_rmse": 0.08612807316673182,
+      "interior_rmse": 0.08576716626716424
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 8,
+      "filter": "gaussian",
+      "rmse": 0.02559097006726063,
+      "edge_rmse": 0.06322150203956109,
+      "interior_rmse": 0.013321431024208479
+    },
+    {
+      "thresholds": [
+        0.3,
+        0.7
+      ],
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "age": 8,
+      "filter": "atrous",
+      "rmse": 0.0021029238368531137,
+      "edge_rmse": 0.0026842941653621643,
+      "interior_rmse": 0.0020061645760235704
+    }
+  ]
+}

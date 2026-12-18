@@ -1,6 +1,6 @@
 # Phase 1 decision memo
 
-**Decision: gate remains open.** Continue development-only baseline work. Neither proceed to Phase 2 experiments nor inspect held-out scenes or seeds yet. Phase 2 infrastructure may be prepared without evaluating its candidates.
+**Decision: original gate not passed.** The [revised development baseline readiness gate](phase1-revised-gate.md) is also open. Continue development-only baseline work. Neither proceed to Phase 2 experiments nor inspect held-out scenes or seeds yet. Phase 2 infrastructure may be prepared without evaluating its candidates.
 
 An adapter-binding audit found that the SSR capture page reports a separately requested adapter rather than proving the renderer's actual device binding. Treat SSR rendering and throughput evidence below as provisional until that binding is validated, notwithstanding earlier descriptions of the reported adapter as verified.
 

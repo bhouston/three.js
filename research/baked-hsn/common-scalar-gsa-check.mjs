@@ -1,3 +1,6 @@
+import process from 'node:process';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
 /** Compare the common scalar reference with pinned GSA CPU source directly.
  * Usage: node common-scalar-gsa-check.mjs THREE_GSA_CHECKOUT
  * Requires Node with built-in TypeScript stripping.

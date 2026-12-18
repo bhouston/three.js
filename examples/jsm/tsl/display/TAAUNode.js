@@ -1,6 +1,6 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
 import { float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat, max, min, outputStruct, struct } from 'three/tsl';
-import { clipAABB, flickerReduction, sampleCatmullRom, sampleCurrentDepth } from '../utils/TAAUtils.js';
+import { clipAABB, flickerReduction, sampleCatmullRom, sampleCurrentDepth, subpixelCorrection } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
@@ -136,6 +136,15 @@ class TAAUNode extends Node {
 		 * @default 0.025
 		 */
 		this.currentFrameWeight = 0.025;
+
+		/**
+		 * Whether to increase the weight of the current frame for subpixel motion at native resolution.
+		 * This reduces motion blur but can introduce a square pattern artifact.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.useSubpixelCorrection = true;
 
 		/**
 		 * The filter used to sample the history. `'linear'` is a single bilinear fetch that blurs the
@@ -633,7 +642,19 @@ class TAAUNode extends Node {
 
 			const sampleWeight = hasCoverage.select( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ), 0 );
 
-			const currentWeight = sampleWeight.mul( this.currentFrameWeight ).toVar();
+			// Resampling blurs a moving history a little more each frame, so keep it shorter (FSR 2).
+
+			const baseWeight = mix( this.currentFrameWeight, max( this.currentFrameWeight, 0.1 ), motion.length().mul( 10 ).saturate() ).toVar();
+
+			if ( this.useSubpixelCorrection ) {
+
+				// A single upscaled frame is too sparse to carry the extra weight.
+				const correction = subpixelCorrection( uvNode.sub( historyUV ), historyNode.size() ).mul( 0.25 );
+				baseWeight.addAssign( kernelScale.x.greaterThan( 1 ).or( kernelScale.y.greaterThan( 1 ) ).select( 0, correction ) );
+
+			}
+
+			const currentWeight = sampleWeight.mul( baseWeight ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			return resolveStruct(

@@ -429,6 +429,8 @@ class TAAUNode extends Node {
 		this.velocityNode.build( builder );
 		this.beautyNode.build( builder );
 
+		this._velocityNode = builder.context.velocity || velocity;
+
 		if ( builder.renderPipeline && ! builder.context.renderPipelineState.viewOffsetOwner ) {
 
 			builder.context.renderPipelineState.viewOffsetOwner = this;
@@ -451,8 +453,6 @@ class TAAUNode extends Node {
 			} );
 
 		}
-
-		this._velocityNode = builder.context.velocity || velocity;
 
 		const historyNode = this._historyTextureNode;
 

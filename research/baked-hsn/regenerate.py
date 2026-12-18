@@ -1,6 +1,6 @@
 """Recompute committed development CPU results; optionally verify archived SSR metrics.
 
-Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY] [STBN_ARCHIVE]
+Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY|-] [STBN_ARCHIVE]
 The original HSN checkout and FAST textures are hash-checked by each experiment.
 """
 import json
@@ -31,7 +31,8 @@ cases = [
     ('one_value_quantized.py', [str(hsn)], 'one-value-quantized.json'),
     ('vc_weyl_baseline.py', [str(hsn)], 'vc-weyl-baseline.json'),
 ]
-if len(sys.argv) > 2:
+has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
+if has_ssr:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))
 if len(sys.argv) > 3:
     cases.append(('stbn_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[3]).resolve())], 'stbn-baseline.json'))
@@ -61,7 +62,7 @@ for script, args, result in cases:
     expected = json.loads((here / result).read_text(encoding='utf-8-sig'))
     compare(actual, expected)
     print(f'PASS {result}')
-if len(sys.argv) <= 2:
+if not has_ssr:
     print('SKIP SSR raw capture verification: no capture directory supplied')
 if len(sys.argv) <= 3:
     print('SKIP STBN verification: no external archive supplied')

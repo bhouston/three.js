@@ -70,7 +70,7 @@ def draw():
     fig.suptitle('Short-history error on development flat fields', x=.1, ha='left', fontsize=14, fontweight='bold')
     fig.text(.1, .855, '8-bit output · normalized EMA α = 0.1 · Gaussian σ = 1 · 128 × 128', fontsize=10)
     fig.text(.1, .085, 'Lines: mean pooled RMSE. Bands: range, not confidence intervals. HSN: four root-seed means;\nFAST and STBN: windows from one fixed atlas per sampler/dimension; V&C: one fixed mask. Four correlated starts.', fontsize=9, linespacing=1.35)
-    fig.text(.1, .025, 'Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json · No parity claim.', fontsize=8, color='#454545')
+    fig.text(.1, .025, 'Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json, stbn-baseline.json · No parity claim.', fontsize=8, color='#454545')
     fig.subplots_adjust(left=.1, right=.975, top=.79, bottom=.29, wspace=.13)
     target = HERE / 'figures'
     target.mkdir(exist_ok=True)

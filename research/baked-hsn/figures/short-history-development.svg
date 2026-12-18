@@ -695,7 +695,7 @@ L 624.490625 142.772781
    <text style="font-size: 9px; font-family: 'DejaVu Sans'" transform="translate(72 368.928)">FAST and STBN: windows from one fixed atlas per sampler/dimension; V&amp;C: one fixed mask. Four correlated starts.</text>
   </g>
   <g id="text_27">
-   <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #454545" x="72" y="393.12" transform="rotate(-0 72 393.12)">Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json · No parity claim.</text>
+   <text style="font-size: 8px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #454545" x="72" y="393.12" transform="rotate(-0 72 393.12)">Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json, stbn-baseline.json · No parity claim.</text>
   </g>
  </g>
  <defs>

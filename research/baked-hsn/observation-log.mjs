@@ -39,7 +39,7 @@ for ( const [ field, ages ] of [ [ 'prefix_results', scalar.prefixes ], [ 'reset
 
 }
 for ( const r of read( 'spectral-shape.json' ).results ) {
-	for ( const metric of [ 'peak_fraction', 'anisotropy_db' ] ) add( 'spectral-shape.json', `seed=${r.seed}; start=${r.start}; frame=${r.frame}; individual periodogram`, r.sampler, metric, r[ metric ], 'Correlated frames; not the historical ensemble protocol.' );
+	for ( const metric of [ 'peak_fraction', 'anisotropy_db' ] ) add( 'spectral-shape.json', `paired HSN root seed=${r.seed}; start=${r.start}; frame=${r.frame}; individual periodogram`, r.sampler, metric, r[ metric ], 'Paired seed labels the HSN run, not an independently seeded FAST atlas; correlated frames; not the historical ensemble protocol.' );
 
 }
 for ( const file of [ 'temporal-spectrum-reproduction.json', 'spatial-over-time-reproduction.json', 'two-value-convergence-reproduction.json' ] ) {
@@ -73,6 +73,51 @@ for ( const sub of [ 'ssr-metadata', 'noise4k', 'bake-timer-probe', 'bake-timer-
 			add( file, `completed frames=${r.frames}; seconds=${r.seconds}; ${d.job.query}`, d.job.query, 'fps', r.fps, 'Hardware throughput observation; not quality or bake time.' );
 		}
 	}
+}
+// Additional matched-quantization development baselines. Each row references
+// the source JSON; fixed-asset windows are correlated, not independent seeds.
+const recordSeries = ( file, sampler, condition, values, frames, decision ) => {
+ if ( values.length !== frames.length ) throw new Error( `Frame count mismatch in ${file}` );
+ for ( const [ index, value ] of values.entries() ) add( file, `${condition}; frames=${frames[ index ]}`, sampler, 'pooled_rmse', value, decision );
+};
+const white = read( 'white-baseline.json' );
+for ( const [ dimensions, seeds ] of Object.entries( white.results ) ) for ( const seed of seeds ) {
+ const label = `dimensions=${dimensions}; white salt seed=${seed.seed}`;
+ const decision = 'PCG salt seeds are a distinct namespace from HSN root seeds; reset windows overlap.';
+ recordSeries( 'white-baseline.json', 'white', `${label}; prefix; no spatial filter`, seed.prefix.pooled_rmse, white.prefixes, decision );
+ for ( const window of seed.reset ) recordSeries( 'white-baseline.json', 'white', `${label}; reset start=${window.start}; EMA and Gaussian`, window.pooled_rmse, white.reset_ages, decision );
+}
+const gsa = read( 'gsa-baseline.json' );
+for ( const [ field, ages ] of [ [ 'prefix_results', gsa.prefixes ], [ 'reset_results', gsa.reset_ages ] ] ) for ( const entry of gsa[ field ] ) {
+ recordSeries( 'gsa-baseline.json', 'gsa', `dimensions=1; fixed seed-1 scalar atlas; ${field}; start=${entry.start ?? 0}`, entry.pooled_rmse, ages, 'One fixed GSA atlas; correlated windows; not a bake-time experiment.' );
+}
+for ( const [ file, sampler, provenance ] of [
+ [ 'stbn-baseline.json', 'stbn', 'one fixed atlas per dimension; external archive' ],
+ [ 'vc-weyl-baseline.json', 'vc_weyl', 'one fixed seed-1 rank mask with Weyl playback' ]
+] ) {
+ const data = read( file );
+ for ( const [ dimensions, runs ] of Object.entries( data.results ) ) {
+  recordSeries( file, sampler, `dimensions=${dimensions}; ${provenance}; prefix; no spatial filter`, runs.prefix.pooled_rmse, data.prefixes, 'One fixed asset; windows are correlated; no parity inference.' );
+  for ( const window of runs.reset ) recordSeries( file, sampler, `dimensions=${dimensions}; ${provenance}; reset start=${window.start}; EMA and Gaussian`, window.pooled_rmse, data.reset_ages, 'One fixed asset; windows are correlated; no parity inference.' );
+ }
+}
+const developmentSpectra = read( 'development-spectra.json' );
+for ( const entry of developmentSpectra.results ) {
+ const seed = entry.sampler === 'hsn' ? `HSN root seed=${entry.seed}` : entry.sampler === 'white' ? `PCG salt seed=${entry.seed}` : 'fixed asset';
+ const condition = `${seed}; frame=${entry.frame}; 128x128; threshold=0.5; 8-bit bin centers; low frequency <0.05 cycles/pixel`;
+ for ( const metric of [ 'threshold_fraction', 'low_mean_power', 'non_dc_mean_power', 'white_reference_low_mean_power', 'low_power_ratio_to_white', 'low_power_db_to_white' ] ) {
+  add( 'development-spectra.json', condition, entry.sampler, metric, entry[ metric ], 'White normalization uses four PCG salt seeds at this frame; frames and fixed textures are not independent.' );
+ }
+}
+const spectrumEnsemble = read( 'spectral-ensemble-dev.json' );
+for ( const [ sampler, measures ] of Object.entries( spectrumEnsemble.results ) ) for ( const [ metric, value ] of Object.entries( measures ) ) {
+ add( 'spectral-ensemble-dev.json', 'four-periodogram historical D2 formulas; HSN/PCG 256 and FAST 128; sampler precision differs', sampler, metric, value, 'Descriptive four-input ensemble; FAST uses one spatial atlas; not the published eight-realization statistic.' );
+}
+for ( const item of spectrumEnsemble.hsn_histogram_8bit ) for ( const metric of [ 'min_count', 'max_count' ] ) {
+ add( 'spectral-ensemble-dev.json', `historical spatial HSN seed=${item.seed}; frame=0; 256x256; 256 bins`, 'hsn', metric, item[ metric ], 'Spatial sampler seed is a distinct namespace; local strata do not imply an exact 8-bit global histogram.' );
+}
+for ( const [ sampler, measures ] of Object.entries( read( 'spectral-shape.json' ).ensemble ) ) for ( const [ metric, value ] of Object.entries( measures ) ) {
+ add( 'spectral-shape.json', 'mean periodogram of 32 correlated development frames; 8-bit bin centers', sampler, metric, value, 'Correlated frames; not 32 independent realizations or the historical ensemble protocol.' );
 }
 // Compare only individual observations in the same source and condition. The
 // fixed FAST atlas can be compared to each HSN seed at the same start, but

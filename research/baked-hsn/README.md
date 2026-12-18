@@ -2,7 +2,7 @@
 
 **Status: exploratory, Phase 1 not passed.** This is a research draft, not a claim of FAST parity or a finished implementation. The initial goal is a zero-download, spatially baked HSN sampler with analytic integer playback, evaluated against FAST under matched filters and budgets. The research plan and targets are hypotheses until reproduced with the same harness.
 
-**GPU verification audit:** the SSR capture page reports an adapter obtained separately from the renderer's device. Until the renderer's actual device binding is checked, SSR captures and related SSR throughput results cannot be treated as verified hardware rendering, even where earlier notes call the reported adapter verified. Other GPU experiments must be assessed against their own adapter/device checks.
+**GPU verification audit:** earlier SSR and 4K throughput pages reported an adapter obtained separately from the renderer's device. Those captures and throughput results cannot establish their rendering hardware, even where earlier notes call the reported adapter verified. New SSR candidate captures use a renderer-device binding check and passed on an NVIDIA Pascal adapter; the earlier reference remains device-unverified. Direct WebGPU optimizer and timer paths request their device from the checked adapter. Other GPU experiments must be assessed against their own adapter/device checks.
 
 ## Experiment 001: assumptions about playback and texture substitution
 

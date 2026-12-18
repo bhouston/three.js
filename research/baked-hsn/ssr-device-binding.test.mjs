@@ -1,3 +1,4 @@
+/* global navigator, window */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { instrumentSsrScene, trackRendererDevices } from './ssr-device-binding.mjs';

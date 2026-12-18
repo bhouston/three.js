@@ -1,3 +1,4 @@
+/* global navigator, window */
 /** Instrument the prepared scene in memory; never modify its checked source file. */
 export function instrumentSsrScene( source ) {
  const marker = '\tawait renderer.init();';

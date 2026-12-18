@@ -38,6 +38,7 @@ cases = [
     ('pair_dependence.py', [str(hsn)], 'pair-dependence.json'),
     ('candidate_flatfield.py', [str(hsn), str(here / 'candidate_hsn_plugin.py'), '--check-hsn'], 'candidate-hsn-equivalence.json'),
     ('candidate_spectra.py', [str(hsn), str(here / 'candidate_hsn_plugin.py'), '--check-hsn'], 'candidate-hsn-spectra.json'),
+    ('sobol_temporal_reference.py', [str(hsn)], 'sobol-temporal-reference.json'),
 ]
 has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
 if has_ssr:

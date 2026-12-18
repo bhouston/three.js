@@ -61,6 +61,3 @@ print(json.dumps({'hsn_commit': '2eaaf62332f1f8c8abe7c9c39ca74f821dfeaa45',
                   'sampler_sha256': noise_sha, 'fast_sha256': asset_sha,
                   'size': N, 'alpha': ALPHA, 'quantization': '8-bit bin centers',
                   'filter': 'gaussian sigma=1, periodic, radius=4', 'results': results}, indent=2))
-
-
-

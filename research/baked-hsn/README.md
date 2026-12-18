@@ -122,4 +122,16 @@ The reference is the average of four 1,024-frame white-noise captures (seeds 1�
 | 171 | 0.00305179 | 0.00247916 |
 | 233 | 0.00304951 | 0.00248119 |
 
-Mean RMSE is 0.00304845, with observed range [0.00304404, 0.00305179]. The 2.982 × 10⁻³ historical result used a different GPU, reference construction and a capture predating the frame-clock correction; this run cannot isolate those differences or establish reproduction within 2%. FAST capture on the same setup is still required. `python research/baked-hsn/analyze_ssr.py RAW_CAPTURE_DIRECTORY` regenerates the committed summary from the seven `*_mean.f32` files and JSON metadata; those large float files are retained in the task workspace, not committed, and their SHA-256 hashes are in `ssr-results.json`. This remains one static development scene with a noisy filtered white reference, not a 4,096-frame ground truth or a held-out evaluation.
+Mean RMSE is 0.00304845, with observed range [0.00304404, 0.00305179]. The 2.982 × 10⁻³ historical result used a different GPU, reference construction and a capture predating the frame-clock correction; this run cannot isolate those differences or establish reproduction within 2%. Matched FAST captures were subsequently added below. `python research/baked-hsn/analyze_ssr.py RAW_CAPTURE_DIRECTORY` regenerates the committed summary from the ten `*_mean.f32` files and JSON metadata; those large float files are retained in the task workspace, not committed, and their SHA-256 hashes are in `ssr-results.json`. This remains one static development scene with a noisy filtered white reference, not a 4,096-frame ground truth or a held-out evaluation.
+
+### Matched FAST capture
+
+Three additional captures use the documented FAST atlas (`noise=h`, 3,025,821 PNG bytes), the same scene, white reference and warmup/frame counts. The adapter, clock checks and non-finite checks also passed. The analysis script and `ssr-results.json` include all six runs.
+
+| Warmup | HSN RMSE | FAST RMSE | HSN flicker RMS | FAST flicker RMS |
+| ---: | ---: | ---: | ---: | ---: |
+| 128 | 0.00304404 | 0.00304001 | 0.00247268 | 0.00246339 |
+| 171 | 0.00305179 | 0.00303901 | 0.00247916 | 0.00246922 |
+| 233 | 0.00304951 | 0.00304389 | 0.00248119 | 0.00246345 |
+
+FAST mean RMSE is 0.00304097 [0.00303901, 0.00304389]; HSN mean is 0.00304845 [0.00304404, 0.00305179], 0.25% higher on this particular scene/reference. The bracketed intervals are observed ranges, not confidence intervals. Changing warmup does not create independent scene or seed samples; this result cannot establish equivalence and says nothing about disocclusion or motion. Preserve held-out VXGI and motion scenes for the frozen evaluation.

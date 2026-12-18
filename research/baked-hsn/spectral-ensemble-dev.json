@@ -1,0 +1,76 @@
+{
+  "source_sha256": "75179d7bcc8ba8d7c60dad7c011754fd134bccd0f2c877ae3dbdc140f390fa95",
+  "fast_sha256": "43a02d620006aee446f0477a47695729fa0efccdf9f69bb4ca14d4a9f8a9ff3a",
+  "protocol": "D2 formulas from analysis/spatial/run_all.py; 4 rather than 8 fields; origin (1024,1024); HSN and PCG seeds 1-4; FAST one spatial atlas slices 0,4,8,12; FFT 256 for HSN/white and 128 for FAST; unquantized 24-bit HSN/white and 8-bit FAST bin centers; fixed atlas slices are correlated, not independent texture realizations",
+  "hsn_histogram_8bit": [
+    {
+      "seed": 1,
+      "bins": 256,
+      "samples": 65536,
+      "expected_per_bin": 256,
+      "min_count": 240,
+      "max_count": 271,
+      "uniform_256_bins": false,
+      "tile_64_bins_all_once": true
+    },
+    {
+      "seed": 2,
+      "bins": 256,
+      "samples": 65536,
+      "expected_per_bin": 256,
+      "min_count": 242,
+      "max_count": 272,
+      "uniform_256_bins": false,
+      "tile_64_bins_all_once": true
+    },
+    {
+      "seed": 3,
+      "bins": 256,
+      "samples": 65536,
+      "expected_per_bin": 256,
+      "min_count": 235,
+      "max_count": 272,
+      "uniform_256_bins": false,
+      "tile_64_bins_all_once": true
+    },
+    {
+      "seed": 4,
+      "bins": 256,
+      "samples": 65536,
+      "expected_per_bin": 256,
+      "min_count": 223,
+      "max_count": 282,
+      "uniform_256_bins": false,
+      "tile_64_bins_all_once": true
+    }
+  ],
+  "results": {
+    "hsn": {
+      "peak_value": 9.725166820822242e-05,
+      "peak_mask": 0.00010400037306351824,
+      "peak_mask128": 0.0003361075933705859,
+      "peak_mask128_hann": 0.0004765843978686202,
+      "ani_mean_db": -6.116242406140843,
+      "ani_median_db": -6.050303213222859,
+      "ani_max_db": -4.467350595395577
+    },
+    "white": {
+      "peak_value": 7.222623184833903e-05,
+      "peak_mask": 7.056579828903562e-05,
+      "peak_mask128": 0.00023309627537714374,
+      "peak_mask128_hann": 0.00022941317164018265,
+      "ani_mean_db": -6.088322480007477,
+      "ani_median_db": -6.090653792250351,
+      "ani_max_db": -4.219865454475763
+    },
+    "fast": {
+      "peak_value": 0.00031935449573251406,
+      "peak_mask": 0.0003481936632217214,
+      "peak_mask128": 0.0003481936632217214,
+      "peak_mask128_hann": 0.0003417062984503241,
+      "ani_mean_db": -6.3350931588401895,
+      "ani_median_db": -6.1836417396027645,
+      "ani_max_db": -4.235702187407892
+    }
+  }
+}

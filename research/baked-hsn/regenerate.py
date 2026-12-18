@@ -21,6 +21,7 @@ cases = [
     ('filter_histories.py', [str(hsn)], 'filter-histories.json'),
     ('disk_warp_histories.py', [str(hsn)], 'disk-warp-histories.json'),
     ('spectral_shape.py', [str(hsn)], 'spectral-shape.json'),
+    ('spectral_ensemble_dev.py', [str(hsn)], 'spectral-ensemble-dev.json'),
     ('temporal_spectrum_reproduction.py', [str(hsn)], 'temporal-spectrum-reproduction.json'),
     ('spatial_over_time_reproduction.py', [str(hsn)], 'spatial-over-time-reproduction.json'),
     ('two_value_convergence_reproduction.py', [str(hsn)], 'two-value-convergence-reproduction.json'),

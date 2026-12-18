@@ -28,7 +28,7 @@ This is a coverage audit, not a gate pass. Historical table families are identif
 
 | Original table / row family | Disposition | Evidence and limits |
 | --- | --- | --- |
-| AB: 1-value prefix groups/slopes and per-integrand N=256 | Development subset only | `ign-baseline.md`, `stbn-baseline.md`, `sobol-temporal-reference.md` reproduce the stated individual historical N=256 values for IGN/STBN/Sobol (Sobol also N=64). `one-value-quantized.md` provides HSN/FAST 8-bit development prefixes, not the original mixed-precision rows. Other methods, grouped curves and slopes remain unverified. |
+| AB: 1-value prefix groups/slopes and per-integrand N=256 | Reproduced | `one-value-convergence-reproduction.md` matches HSN, PCG white and FAST group curves, slopes and per-integrand N=64/256. `ign-baseline.md`, `stbn-baseline.md`, `sobol-temporal-reference.md` additionally reproduce their stated per-integrand N=256 cells (Sobol also N=64). Other sampler curves and slopes remain unverified. |
 | AB: 2-value prefix groups/slopes and integrands | Reproduced | `two-value-convergence-reproduction.md` reproduces the listed group curves, slopes and per-integrand N=64/256 for HSN, PCG white and FAST only. `ign-baseline.md`, `stbn-baseline.md`, `sobol-temporal-reference.md` additionally reproduce their stated N=256 per-integrand cells. Other methods and aggregate columns remain missing. |
 | AB: 4-value groups/slopes and per-integrand N=256 | Missing | `two-value-convergence-reproduction.md` explicitly covers two values; no original 4-value AB replay found. |
 | C/H: 2- and 4-value L2 star discrepancy | Missing | `pair-dependence.md` reports joint occupancy and correlation, not L2 star discrepancy. |

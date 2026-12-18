@@ -95,7 +95,10 @@ for ( let z = 0; z < Z; z ++ ) {
 }
 
 const adapter = await navigator.gpu.requestAdapter();
+const adapterInfo = adapter?.info;
+if ( ! adapterInfo || adapterInfo.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapterInfo.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( `${ adapterInfo.vendor } ${ adapterInfo.architecture } ${ adapterInfo.description }` ) ) throw new Error( 'A verified hardware WebGPU adapter is required.' );
 const device = await adapter.requestDevice();
+queueDevice = device;
 const bits = Math.log2( S );
 // Keep 64 invocations, but put a full warp along contiguous x coordinates.
 // Small slices retain the original layout so dispatch dimensions stay integral.
@@ -243,3 +246,5 @@ window.runFASTCheckpoints = async ( budgetsMs, maxBatches = 100000 ) => {
 };
 window.__ready = true;
 </script></body></html>
+
+

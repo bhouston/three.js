@@ -4,7 +4,7 @@ The generator's filter kernel, swap loss, hash functions, suppression rule and W
 implementation are derived from the FAST generator by Electronic Arts and the
 Three.js research port in [bhouston/three.js PR 115](https://github.com/bhouston/three.js/pull/115).
 EA FAST is copyright 2023 Electronic Arts Inc., BSD-3-Clause; its complete license
-is included in `LICENSE-FAST.txt`. See [EA's FAST repository](https://github.com/electronicarts/fastnoise).
+is included in `FAST-LICENSE.txt`. See [EA's FAST repository](https://github.com/electronicarts/fastnoise).
 
 GSA adds per-pixel temporal stratification, time-only exchange partners, a modified
 scalar distance and mixed filter objective, a suppression floor and a finite annealing
@@ -30,3 +30,4 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
+

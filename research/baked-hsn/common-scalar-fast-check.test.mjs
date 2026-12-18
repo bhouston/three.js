@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { URL } from 'node:url';
 import { scalarAtlasIndex } from './common-scalar-playback.mjs';
 
 const report = JSON.parse( readFileSync( new URL( './common-scalar-fast-check.json', import.meta.url ), 'utf8' ) );

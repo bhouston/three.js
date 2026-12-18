@@ -3,7 +3,10 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
+import process from 'node:process';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
 import { SCALAR_COUNT, quantizeScalarVolume, scalarAtlasIndex, sampleScalarVolume } from './common-scalar-playback.mjs';
 
 const [ python, checkout ] = process.argv.slice( 2 );

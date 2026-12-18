@@ -1,11 +1,15 @@
 {
 	"appliance_black_glass": {"color": "#1d1d1f"},
+	"appliance_steel": {"color": "#c5c8ca", "metal": true},
 	"drain_dark": {"color": "#5d5b59", "metal": true},
 	"emitter_led": {"color": "#ffddad"},
 	"emitter_warm": {"color": "#ffd49b"},
 	"glass_clear": {"color": "#ffffff"},
 	"glass_window": {"color": "#ffffff"},
+	"leaf": {"color": "#558432"},
+	"lemon": {"color": "#fac224"},
 	"plastic_black": {"color": "#2c2c2e"},
 	"plastic_white": {"color": "#e7e7e3"},
-	"stainless": {"color": "#d0cfcd", "metal": true}
+	"stainless": {"color": "#d0cfcd", "metal": true},
+	"stem": {"color": "#61532c"}
 }

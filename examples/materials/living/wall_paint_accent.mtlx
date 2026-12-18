@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Matte navy accent wall paint. -->
+  <!-- Matte slate blue accent wall paint. -->
   <nodegraph name="NG_wall_paint_accent">
 
     <constant name="color" type="color3">
-      <input name="value" type="color3" value="0.022, 0.045, 0.13" />
+      <input name="value" type="color3" value="0.104, 0.203, 0.272" />
     </constant>
     <constant name="roughness" type="float">
       <input name="value" type="float" value="0.85" />

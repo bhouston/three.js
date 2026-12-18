@@ -1,13 +1,13 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Polished chrome of the faucets, shower fixtures and pulls. Uniform. -->
+  <!-- Satin bronze of the faucets, shower fixtures and pulls. Uniform. -->
   <nodegraph name="NG_hardware">
     <constant name="color" type="color3">
-      <input name="value" type="color3" value="0.88, 0.89, 0.9" />
+      <input name="value" type="color3" value="0.63, 0.415, 0.215" />
     </constant>
     <constant name="roughness" type="float">
-      <input name="value" type="float" value="0.08" />
+      <input name="value" type="float" value="0.23" />
     </constant>
     <constant name="metal" type="float">
       <input name="value" type="float" value="1" />

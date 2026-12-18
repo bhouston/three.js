@@ -1,11 +1,30 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Polished white quartz of the vanity top, the shower curb and the window sill. Uniform. -->
+  <!-- Veined white quartz of the vanity top, the shower curb and the window sill. -->
   <nodegraph name="NG_countertop">
-    <constant name="color" type="color3">
-      <input name="value" type="color3" value="0.84, 0.835, 0.82" />
-    </constant>
+    <texcoord name="uv" type="vector2" />
+    <multiply name="stone_uv" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="1.7, 3.5" />
+    </multiply>
+    <fractal2d name="stone" type="float">
+      <input name="texcoord" type="vector2" nodename="stone_uv" />
+      <input name="octaves" type="integer" value="4" />
+    </fractal2d>
+    <absval name="distance_to_vein" type="float">
+      <input name="in" type="float" nodename="stone" />
+    </absval>
+    <smoothstep name="ground" type="float">
+      <input name="in" type="float" nodename="distance_to_vein" />
+      <input name="low" type="float" value="0" />
+      <input name="high" type="float" value="0.075" />
+    </smoothstep>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.57, 0.60, 0.60" />
+      <input name="fg" type="color3" value="0.76, 0.76, 0.74" />
+      <input name="mix" type="float" nodename="ground" />
+    </mix>
     <constant name="roughness" type="float">
       <input name="value" type="float" value="0.15" />
     </constant>

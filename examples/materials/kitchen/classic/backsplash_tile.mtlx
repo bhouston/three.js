@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Glossy white zellige, 0.065 m square tiles with 2 mm grout. UV 0..1 = 1 m, grout lines start at the UV origin. -->
+  <!-- Glossy sea glass zellige, 0.065 m square tiles with 2 mm grout. UV 0..1 = 1 m, grout lines start at the UV origin. -->
   <nodegraph name="NG_backsplash_tile">
 
     <!-- tile cells: 1 / 0.065 per metre -->
@@ -58,12 +58,12 @@
 
     <!-- colour: warm white glaze, slightly different per tile, grey grout -->
     <mix name="glaze" type="color3">
-      <input name="bg" type="color3" value="0.78, 0.76, 0.71" />
-      <input name="fg" type="color3" value="0.90, 0.89, 0.86" />
+      <input name="bg" type="color3" value="0.29, 0.48, 0.46" />
+      <input name="fg" type="color3" value="0.51, 0.70, 0.66" />
       <input name="mix" type="float" nodename="id" />
     </mix>
     <mix name="color" type="color3">
-      <input name="bg" type="color3" value="0.55, 0.54, 0.52" />
+      <input name="bg" type="color3" value="0.56, 0.59, 0.56" />
       <input name="fg" type="color3" nodename="glaze" />
       <input name="mix" type="float" nodename="tile" />
     </mix>

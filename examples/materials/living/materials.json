@@ -5,7 +5,7 @@
 	"book_red": {"color": "#6e2a2a"},
 	"cabinet_white": {"color": "#e8e7e3"},
 	"ceiling_paint": {"color": "#ececea"},
-	"chair_fabric": {"color": "#b5552b"},
+	"chair_fabric": {"color": "#bd844d"},
 	"emitter_tv": {"color": "#383838", "metal": true},
 	"emitter_warm": {"color": "#ffd49b"},
 	"floor": {"color": "#6b5d52"},
@@ -20,10 +20,10 @@
 	"plastic_black": {"color": "#2c2c2e"},
 	"plastic_white": {"color": "#e7e7e3"},
 	"prop_ceramic": {"color": "#e6e0d4"},
-	"rug": {"color": "#cfc8bc"},
-	"sofa_fabric": {"color": "#8a8a88"},
+	"rug": {"color": "#c7c1b6"},
+	"sofa_fabric": {"color": "#beb09c"},
 	"trim_paint": {"color": "#eae8e5"},
 	"wall_paint": {"color": "#e7e3db"},
-	"wall_paint_accent": {"color": "#293c65"},
+	"wall_paint_accent": {"color": "#5b7c8e"},
 	"window_frame": {"color": "#eae8e5"}
 }

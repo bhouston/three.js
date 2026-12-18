@@ -36,8 +36,13 @@ integrands = {
 }
 
 results = []
-for seed, start in zip(range(1, 5), STARTS):
+crossed = '--crossed' in sys.argv[2:]
+design = [(seed, start) for seed in range(1, 5) for start in STARTS] if crossed else list(zip(range(1, 5), STARTS))
+for seed, start in design:
     for sampler in ('hsn', 'fast'):
+        # FAST has one deterministic atlas, so do not duplicate its windows.
+        if crossed and sampler == 'fast' and seed != 1:
+            continue
         for name, (dims, fn, truth) in integrands.items():
             # Reset means no prior history. Normalize EMA weights so a constant
             # integrand has no initial dark bias.
@@ -59,5 +64,6 @@ for seed, start in zip(range(1, 5), STARTS):
                                     'frames': age, 'rmse': float(np.sqrt(np.mean(error ** 2)))})
 print(json.dumps({'hsn_commit': '2eaaf62332f1f8c8abe7c9c39ca74f821dfeaa45',
                   'sampler_sha256': noise_sha, 'fast_sha256': asset_sha,
+                  'design': 'crossed' if crossed else 'paired',
                   'size': N, 'alpha': ALPHA, 'quantization': '8-bit bin centers',
                   'filter': 'gaussian sigma=1, periodic, radius=4', 'results': results}, indent=2))

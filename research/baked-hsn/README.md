@@ -148,3 +148,28 @@ Install NVIDIA's BSD-licensed `flip-evaluator==1.7` in a separate environment; `
 | FAST | 0.014029 [0.013793, 0.014452] |
 
 These are three temporally correlated snapshots from one static scene, compared to a filtered, noisy reference. They depend on the chosen tone mapper and viewing conditions, and do not establish perceptual parity or apply to motion, HDR-FLIP, other exposure settings or held-out scenes. FLIP reference: [NVIDIA FLIP](https://github.com/NVlabs/flip).
+
+## Experiment 007: crossed development seeds and reset windows
+
+Experiment 003 paired each seed with just one reset start, confounding those two factors. Repeat it with `python research/baked-hsn/reset_history.py PATH_TO_HSN_CHECKOUT --crossed > research/baked-hsn/reset-crossed.json`, then run `python research/baked-hsn/summarize_crossed.py research/baked-hsn/reset-crossed.json`. Each of the four HSN seeds is evaluated at each of the four starts; FAST's single deterministic atlas is evaluated once per start. The HSN range below is across the four seed means after averaging their four windows. The FAST range is across the four windows. Neither is a confidence interval, and the four FAST windows are not independent atlases.
+
+| Integrand | Frames | HSN seed mean [seed range] | FAST window mean [window range] |
+| --- | ---: | ---: | ---: |
+| threshold_0.3 | 1 | 0.07745 [0.07696, 0.07820] | 0.05266 [0.05231, 0.05288] |
+| threshold_0.3 | 2 | 0.04710 [0.04677, 0.04726] | 0.03418 [0.03382, 0.03449] |
+| threshold_0.3 | 4 | 0.03074 [0.03050, 0.03094] | 0.02100 [0.02071, 0.02132] |
+| threshold_0.3 | 8 | 0.01997 [0.01989, 0.02015] | 0.01314 [0.01306, 0.01333] |
+| threshold_0.5 | 1 | 0.06660 [0.06563, 0.06822] | 0.05457 [0.05379, 0.05489] |
+| threshold_0.5 | 2 | 0.03246 [0.03219, 0.03271] | 0.03463 [0.03419, 0.03498] |
+| threshold_0.5 | 4 | 0.02310 [0.02247, 0.02358] | 0.02112 [0.02077, 0.02137] |
+| threshold_0.5 | 8 | 0.00909 [0.00900, 0.00915] | 0.01318 [0.01296, 0.01340] |
+| square | 1 | 0.05096 [0.05050, 0.05147] | 0.02705 [0.02689, 0.02721] |
+| square | 2 | 0.02926 [0.02895, 0.02953] | 0.01621 [0.01616, 0.01638] |
+| square | 4 | 0.01916 [0.01889, 0.01926] | 0.00873 [0.00866, 0.00881] |
+| square | 8 | 0.01142 [0.01138, 0.01147] | 0.00477 [0.00474, 0.00480] |
+| box_0.3_0.6 | 1 | 0.08666 [0.08606, 0.08693] | 0.05967 [0.05908, 0.06051] |
+| box_0.3_0.6 | 2 | 0.06223 [0.06176, 0.06262] | 0.04113 [0.04078, 0.04140] |
+| box_0.3_0.6 | 4 | 0.04097 [0.04066, 0.04129] | 0.02742 [0.02714, 0.02767] |
+| box_0.3_0.6 | 8 | 0.03028 [0.03008, 0.03047] | 0.01853 [0.01841, 0.01866] |
+
+Decision: the qualitative results of experiment 003 survive crossing the selected seeds and starts. The large `u²` gap remains a development observation requiring a broader, independent seed/atlas design before statistical claims. No held-out scene or seed was evaluated.

@@ -16,7 +16,7 @@ class TwoValueSteadyEMATests(unittest.TestCase):
             self.assertEqual(obj['max_absolute_difference'], 0)
             self.assertEqual(len(obj['per']), 14)
             self.assertEqual(len(obj['agg']), 4)
-            self.assertGreater(obj['elapsed_seconds_excluding_interpreter_start_and_json_serialization'], 0)
+            self.assertNotIn('elapsed_seconds_excluding_interpreter_start_and_json_serialization', obj)
             for key, value in obj['agg']['all'].items():
                 self.assertAlmostEqual(value, np.sqrt(np.mean([entry[key] ** 2 for entry in obj['per'].values()])))
             for row in obj['per'].values():

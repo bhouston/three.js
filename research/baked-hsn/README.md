@@ -369,4 +369,8 @@ The [fresh flat-field timing audit](candidate-flatfield-timing.md) times a proce
 
 The [development candidate interface](candidate-flatfield.md) now accepts a trusted Python sampler plug-in for the one- and two-value reset and prefix subsets. The bundled HSN plug-in matches all 32 reset conditions and eight seed/dimension prefix conditions exactly; complete Tier A candidate evaluation still requires the other measurements and provenance controls described in the timing audit.
 
+The [candidate spectral evaluator](candidate-spectra.md) uses the same plug-in contract and exactly reproduces 32 scalar and 16 threshold HSN development observations. The two metrics deliberately retain their different white-reference definitions.
+
 The [SSR reference manifest](ssr-reference-manifest.md) verifies the preserved reference files and six documented source hashes. Its capture metadata does not bind those source files to the images, and the full scene dependency graph is not verified.
+
+The [fresh SSR interface](ssr-candidate-interface.md) has been exercised end to end for the fixed HSN and FAST modes on a physical GTX 1050. It checks the reference and source manifest, and records fresh-capture metadata and single-scene error. A baked candidate is not yet registered and the measurement cannot establish parity.

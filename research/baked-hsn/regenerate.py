@@ -33,6 +33,7 @@ cases = [
     ('vc_weyl_baseline.py', [str(hsn)], 'vc-weyl-baseline.json'),
     ('white_baseline.py', [str(hsn)], 'white-baseline.json'),
     ('ign_baseline.py', [str(hsn)], 'ign-baseline.json'),
+    ('cprks_baseline.py', [str(hsn)], 'cprks-baseline.json'),
 ]
 has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
 if has_ssr:

@@ -62,6 +62,25 @@ export const flickerReduction = Fn( ( [ currentColor, historyColor, currentWeigh
 } );
 
 /**
+ * Returns the amount of subpixel motion, in the range [0, 1].
+ *
+ * @tsl
+ * @private
+ * @function
+ * @param {Node<vec2>} velocityUV - The velocity in uv space.
+ * @param {Node<ivec2>} textureSize - The size of the history texture.
+ * @return {Node<float>} The subpixel amount.
+ */
+export const subpixelCorrection = Fn( ( [ velocityUV, textureSize ] ) => {
+
+	const velocityTexel = velocityUV.mul( textureSize );
+	const phase = velocityTexel.fract().abs();
+	const weight = max( phase, phase.oneMinus() );
+	return weight.x.mul( weight.y ).oneMinus().div( 0.75 );
+
+}, { velocityUV: 'vec2', textureSize: 'ivec2', return: 'float' } );
+
+/**
  * Samples a texture with a 5-tap Catmull-Rom filter. Unlike bilinear filtering, this keeps a
  * reprojected history sharp under motion. The corner taps of the 4×4 footprint are skipped since
  * their weights are negligible.

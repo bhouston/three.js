@@ -245,6 +245,14 @@ class TAAUNode extends Node {
 		this._reprojection = new Reprojection( depthNode, velocityNode, camera );
 		this._reprojection.previousDepthNode.value.name = 'TAAU / Previous Depth';
 
+		/**
+		 * The node used to render the scene's velocity.
+		 *
+		 * @private
+		 * @type {VelocityNode}
+		 */
+		this._velocityNode = velocity;
+
 	}
 
 	/**
@@ -289,7 +297,7 @@ class TAAUNode extends Node {
 		this._originalProjectionMatrix.copy( this.camera.projectionMatrix );
 		this._viewOffsetEnabled = true;
 
-		velocity.setProjectionMatrix( this._originalProjectionMatrix );
+		this._velocityNode.setProjectionMatrix( this._originalProjectionMatrix );
 
 		// The jitter range must span one output pixel (not one input pixel),
 		// so we shrink the input-pixel-unit offset by the ratio of input to
@@ -325,7 +333,7 @@ class TAAUNode extends Node {
 		this.camera.projectionMatrix.copy( this._originalProjectionMatrix );
 		this.camera.projectionMatrixInverse.copy( this._originalProjectionMatrix ).invert();
 
-		velocity.setProjectionMatrix( null );
+		this._velocityNode.setProjectionMatrix( null );
 
 		// update jitter index
 
@@ -443,6 +451,8 @@ class TAAUNode extends Node {
 			} );
 
 		}
+
+		this._velocityNode = builder.context.velocity || velocity;
 
 		const historyNode = this._historyTextureNode;
 

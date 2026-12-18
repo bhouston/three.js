@@ -1,0 +1,84 @@
+{
+  "scope": "Fresh procedural HSN and fixed FAST development CPU flat fields and scalar-value spectrum; exact comparison to previously recorded outputs. Not a fresh bHSN candidate or SSR capture.",
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "timing": "Wall clock includes reference JSON reads and SHA-256, child interpreter startup, sampler/input hashing, fresh computations, JSON serialization, parsing and exact comparison. Excludes wrapper startup and final report write. File cache not controlled.",
+  "samples": [
+    {
+      "repeat": 1,
+      "source": "one_value_quantized.py",
+      "source_sha256": "2b2524910bdc4ed64b10a2310e8e64b45d8ec21c345c3b06306076388760b47b",
+      "expected_file": "one-value-quantized.json",
+      "expected_sha256": "b21de32ab862d1948ee735ab70fb826fca9ac14eae6a1a94e51fc7daa8eca063",
+      "wall_seconds": 7.639677500000289
+    },
+    {
+      "repeat": 1,
+      "source": "two_value_quantized.py",
+      "source_sha256": "ccdacd5f331cd57bb1e72945143d9e12d89d80afea008f1ceac7a1c310f7380a",
+      "expected_file": "two-value-quantized.json",
+      "expected_sha256": "bf7a4d8c9586eec62aabc2651559784d429f89fef80cfa91fcb639b5e9f1362d",
+      "wall_seconds": 23.043173699999898
+    },
+    {
+      "repeat": 1,
+      "source": "scalar_spectrum.py",
+      "source_sha256": "ffa493945f026a6603b5a7d56731bf663b87cc0265632fd4d8ae0b73b181c0d4",
+      "expected_file": "scalar-spectrum.json",
+      "expected_sha256": "8a559d422d6a587d31df14f41bef52912e7883fc154d395f5d48c783236eb4be",
+      "wall_seconds": 0.4596013000000312
+    },
+    {
+      "repeat": 2,
+      "source": "one_value_quantized.py",
+      "source_sha256": "2b2524910bdc4ed64b10a2310e8e64b45d8ec21c345c3b06306076388760b47b",
+      "expected_file": "one-value-quantized.json",
+      "expected_sha256": "b21de32ab862d1948ee735ab70fb826fca9ac14eae6a1a94e51fc7daa8eca063",
+      "wall_seconds": 7.493915600000037
+    },
+    {
+      "repeat": 2,
+      "source": "two_value_quantized.py",
+      "source_sha256": "ccdacd5f331cd57bb1e72945143d9e12d89d80afea008f1ceac7a1c310f7380a",
+      "expected_file": "two-value-quantized.json",
+      "expected_sha256": "bf7a4d8c9586eec62aabc2651559784d429f89fef80cfa91fcb639b5e9f1362d",
+      "wall_seconds": 18.771429900000385
+    },
+    {
+      "repeat": 2,
+      "source": "scalar_spectrum.py",
+      "source_sha256": "ffa493945f026a6603b5a7d56731bf663b87cc0265632fd4d8ae0b73b181c0d4",
+      "expected_file": "scalar-spectrum.json",
+      "expected_sha256": "8a559d422d6a587d31df14f41bef52912e7883fc154d395f5d48c783236eb4be",
+      "wall_seconds": 0.313683299999866
+    },
+    {
+      "repeat": 3,
+      "source": "one_value_quantized.py",
+      "source_sha256": "2b2524910bdc4ed64b10a2310e8e64b45d8ec21c345c3b06306076388760b47b",
+      "expected_file": "one-value-quantized.json",
+      "expected_sha256": "b21de32ab862d1948ee735ab70fb826fca9ac14eae6a1a94e51fc7daa8eca063",
+      "wall_seconds": 5.998907700000018
+    },
+    {
+      "repeat": 3,
+      "source": "two_value_quantized.py",
+      "source_sha256": "ccdacd5f331cd57bb1e72945143d9e12d89d80afea008f1ceac7a1c310f7380a",
+      "expected_file": "two-value-quantized.json",
+      "expected_sha256": "bf7a4d8c9586eec62aabc2651559784d429f89fef80cfa91fcb639b5e9f1362d",
+      "wall_seconds": 18.855123399999684
+    },
+    {
+      "repeat": 3,
+      "source": "scalar_spectrum.py",
+      "source_sha256": "ffa493945f026a6603b5a7d56731bf663b87cc0265632fd4d8ae0b73b181c0d4",
+      "expected_file": "scalar-spectrum.json",
+      "expected_sha256": "8a559d422d6a587d31df14f41bef52912e7883fc154d395f5d48c783236eb4be",
+      "wall_seconds": 0.4257463999997526
+    }
+  ],
+  "overall_wall_seconds": 83.05965620000006,
+  "fresh_gpu_work": false,
+  "all_tier_a_metrics_covered": false,
+  "phase_1_gate_passed": false
+}

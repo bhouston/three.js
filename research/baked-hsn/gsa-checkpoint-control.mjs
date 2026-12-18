@@ -45,10 +45,10 @@ export async function runGsaCheckpoints( { open, budgetsMs, totalValues, batchSi
  {
   if ( backend ) {
    // Cleanup failures fail successful runs; on a primary failure preserve that error.
-   let cleanupError;
-   try { await backend.queue.onSubmittedWorkDone(); } catch ( error ) { cleanupError = error; }
-   try { await backend.close(); } catch ( error ) { cleanupError ||= error; }
-   if ( cleanupError && ! failed ) { activeError = cleanupError; failed = true; }
+   let cleanupError, cleanupFailed = false;
+   try { await backend.queue.onSubmittedWorkDone(); } catch ( error ) { cleanupError = error; cleanupFailed = true; }
+   try { await backend.close(); } catch ( error ) { if ( ! cleanupFailed ) cleanupError = error; cleanupFailed = true; }
+   if ( cleanupFailed && ! failed ) { activeError = cleanupError; failed = true; }
   }
  }
  if ( failed ) throw activeError;

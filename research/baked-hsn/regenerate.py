@@ -20,6 +20,7 @@ cases = [
     ('scalar_thresholds.py', [str(hsn)], 'scalar-thresholds.json'),
     ('filter_histories.py', [str(hsn)], 'filter-histories.json'),
     ('spectral_shape.py', [str(hsn)], 'spectral-shape.json'),
+    ('temporal_spectrum_reproduction.py', [str(hsn)], 'temporal-spectrum-reproduction.json'),
 ]
 if len(sys.argv) > 2:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))

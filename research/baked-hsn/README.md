@@ -84,3 +84,16 @@ The script verifies hashes of the sampler and FAST atlas. On a 128² periodic fi
 | box_0.3_0.6 | 8 | 0.03021 [0.03000, 0.03058] | 0.01853 [0.01841, 0.01866] |
 
 Decision: the gap depends strongly on integrand and history length. FAST wins all sampled histories for `u²` and the two-value box; HSN wins at two and eight frames for the 0.5 threshold. Do not infer equivalence or generalize from these fixed windows. Next add independent masks/seeds and validated uncertainty, reproduce the original steady-state definitions without examining held-out seeds, and verify the corrected hardware capture.
+
+## Experiment 004: scalar low-frequency power
+
+Run `python research/baked-hsn/scalar_spectrum.py PATH_TO_HSN_CHECKOUT > research/baked-hsn/scalar-spectrum.json`. This evaluates the same four development seeds and FAST start frames as experiment 003, plus the next seven frames. Each 128² scalar field is quantized to 8-bit bin centers and treated as periodic. The metric averages DFT power over 128 non-DC bins within 0.1 Nyquist and divides by the exact expected per-bin white power for an independent 8-bit uniform field; the result is in dB. The script verifies Parseval's identity and hashes the sampler and texture. It measures scalar values, unlike experiment 002's binary threshold spectrum.
+
+| Development seed / start frame | HSN mean dB [frame range] | FAST mean dB [frame range] |
+| --- | ---: | ---: |
+| 1 / 0 | −12.75 [−13.77, −11.80] | −25.59 [−26.67, −24.66] |
+| 2 / 8 | −13.19 [−13.73, −12.40] | −25.68 [−26.68, −24.66] |
+| 3 / 16 | −13.17 [−14.05, −12.07] | −25.63 [−25.98, −25.30] |
+| 4 / 24 | −12.79 [−13.29, −12.37] | −25.65 [−26.47, −25.28] |
+
+These are arithmetic means of frame dB values and descriptive frame ranges, not confidence intervals. FAST windows come from a single deterministic atlas; HSN seed and start frame both vary. The measured FAST depth is specific to this cutoff, scalar channel, finite texture, and white normalization, so it is not directly comparable to other published spectrum definitions. The Phase 1 gate remains open until the shared baseline and engine measurements are reproduced.

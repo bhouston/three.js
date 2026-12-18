@@ -109,3 +109,17 @@ Run `python research/baked-hsn/reproduce_spatial.py PATH_TO_HSN_CHECKOUT > resea
 | FAST spatial | 0.0436232207 | 0.0436232207 | 0.000% |
 
 The four-realization pooled threshold metric reproduces exactly on this machine; HSN/white is 0.618 and FAST/white is 0.379. The raw per-realization and per-threshold mean-square errors are committed for auditing. This is one Phase 1 metric, not the full table or a completed gate. The other historical spatial and temporal figures use different sample counts or scopes; do not run the original full suite as-is because it also consumes held-out seeds.
+
+## Experiment 006: corrected-clock SSR development capture
+
+On Windows 11, Chrome 159.0.8154.110, a verified non-fallback NVIDIA Pascal adapter (GTX 1050), capture the static SSR scene using the HSN GPU harness at HSN-research commit `2eaaf62332f1f8c8abe7c9c39ca74f821dfeaa45` and three.js head `34137c3756fa`. Apply its documented `analysis/gpu/patches/head.diff` and copy its harness files as described in `analysis/gpu/README.md`. On this Windows run, Chrome used hardware WebGPU and the flags `--enable-unsafe-webgpu --enable-gpu --ignore-gpu-blocklist --disable-frame-rate-limit --disable-gpu-vsync --disable-background-timer-throttling --disable-renderer-backgrounding`. The standard runner's macOS executable path and Metal flag were adapted for Windows. No throughput benchmark is claimed.
+
+The reference is the average of four 1,024-frame white-noise captures (seeds 1–4) on the head tree, each after 128 warmup frames. Three 256-frame HSN captures use warmups 128, 171 and 233. All seven captures report the corrected `manual-v1` frame clock, exact frame-index advance and no non-finite pixels; metadata is in `ssr-metadata/`. The white reference differs from the historical analysis, which mixed base and head captures. The three HSN runs are different history offsets of the same scene and seed, not independent scenes or seeds.
+
+| Warmup | RMSE | Flicker RMS |
+| ---: | ---: | ---: |
+| 128 | 0.00304404 | 0.00247268 |
+| 171 | 0.00305179 | 0.00247916 |
+| 233 | 0.00304951 | 0.00248119 |
+
+Mean RMSE is 0.00304845, with observed range [0.00304404, 0.00305179]. The 2.982 × 10⁻³ historical result used a different GPU, reference construction and a capture predating the frame-clock correction; this run cannot isolate those differences or establish reproduction within 2%. FAST capture on the same setup is still required. `python research/baked-hsn/analyze_ssr.py RAW_CAPTURE_DIRECTORY` regenerates the committed summary from the seven `*_mean.f32` files and JSON metadata; those large float files are retained in the task workspace, not committed, and their SHA-256 hashes are in `ssr-results.json`. This remains one static development scene with a noisy filtered white reference, not a 4,096-frame ground truth or a held-out evaluation.

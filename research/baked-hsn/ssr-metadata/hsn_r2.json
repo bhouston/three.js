@@ -1,0 +1,36 @@
+{
+  "job": {
+    "name": "hsn_r2",
+    "query": "noise=default",
+    "warmup": 233,
+    "frames": 256
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "result": {
+    "frameClock": "manual-v1",
+    "measuredStartFrameId": 233,
+    "frameIndexAdvance": 256,
+    "name": "hsn_r2",
+    "width": 960,
+    "height": 720,
+    "warmup": 233,
+    "frames": 256,
+    "temporalVariance": 0.000008758807300743158,
+    "flickerMSE": 0.000006156328025965231,
+    "nonFinite": 0,
+    "ms": 10686.100000023842,
+    "frameId": 489,
+    "noise": "default",
+    "fastLoadMs": null,
+    "vcGenerateMs": null,
+    "vcTextureBytes": null
+  }
+}

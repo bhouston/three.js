@@ -32,7 +32,7 @@ const server = createServer( async ( req, res ) => {
   const file = resolve( root, `.${ pathname }` );
   if ( ! file.startsWith( root + sep ) ) { res.writeHead( 403 ).end(); return; }
   const data = await readFile( file );
-  res.setHeader( 'Content-Type', extname( file ) === '.mjs' ? 'text/javascript' : 'text/html' ); res.end( data );
+  res.setHeader( 'Content-Type', [ '.js', '.mjs' ].includes( extname( file ) ) ? 'text/javascript' : 'text/html' ); res.end( data );
  } catch { res.writeHead( 404 ).end(); }
 } );
 await new Promise( resolveListen => server.listen( 0, '127.0.0.1', resolveListen ) );

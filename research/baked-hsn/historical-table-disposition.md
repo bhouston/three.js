@@ -63,3 +63,5 @@ Historical X1 bit-reversed pairing (`x1-reproduction.md`) and X5 phase-versus-ha
 The historical G long-index table is reproduced for HSN, white and fixed FAST; see `temporal-g-reproduction.md`. These are fixed original inputs, not independent runs.
 
 Historical spatial E2/E4 threshold filter sweeps reproduce 561 raw values for HSN, white and fixed FAST; see `spatial-threshold-sweep.md`. Other sampler rows remain unverified.
+
+Historical F1/G spatial windows and autocorrelations reproduce 1,120 raw values for seed-free FAST, IGN, R2 and Bayer inputs; see `spatial-window-reproduction.md`. Seeded eight-field rows remain held out.

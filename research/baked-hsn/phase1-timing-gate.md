@@ -56,3 +56,5 @@ A later replay verified 32 recorded results in 136.12 seconds, including candida
 The expanded 33-result cached replay, including the independent temporal Sobol reference, passed in 120.82 seconds. It remains a CPU replay, with cache state uncontrolled; it neither recaptures the GPU reference nor completes Tier A.
 
 A 46-result cached integration replay passed in 250.36 seconds, with concurrent workload and cache state uncontrolled. It excludes the subsequent box-history and spatial-D1 additions and remains distinct from fresh complete Tier A evaluation.
+
+A 56-result replay completed in 323.66 seconds; this single cached CPU replay exceeds five minutes, with concurrent work and cache state uncontrolled. It precedes the X1 and X5 additions. This is not a complete Tier A candidate evaluation and does not settle an optimized gate budget.

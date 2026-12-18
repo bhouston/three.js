@@ -12,7 +12,7 @@ const _cameraData = new WeakMap();
 
 /**
  * A node for representing motion or velocity vectors. Foundation
- * for advanced post processing effects like motion blur or TRAA.
+ * for advanced post processing effects like motion blur or TAAU.
  *
  * The node keeps track of the model, view and projection matrices
  * of the previous frame and uses them to compute offsets in NDC space.

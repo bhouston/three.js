@@ -152,7 +152,7 @@ renderPipeline.outputNode = fxaaPass;
           <p>
             The new post-processing stack has built-in Multiple Render Targets (MRT) support which is crucial for more advanced
             setups. MRT allows you to produce multiple outputs in a single render pass. So for example when rendering your scene 
-            with TRAA, you need below setup to prepare the inputs for the anti-aliasing.
+            with TAAU, you need below setup to prepare the inputs for the anti-aliasing.
           </p>
 
 <pre class="prettyprint showlinemods notranslate lang-js" translate="no">
@@ -168,13 +168,13 @@ scenePass.setMRT( mrt( {
 </pre>
           <p>
             The configuration object you assign to the `mrt()` TSL function describes the different outputs of the pass. In this case,
-            we save the default output (the scene's beauty) and scene's velocity since we want to setup a TRAA. If you also require 
+            we save the default output (the scene's beauty) and scene's velocity since we want to setup TAAU. If you also require 
             the scene's depth, there is no need to configure it as a MRT output. You get it for free in your default output pass if 
             you request it in your app. If you know want to use these outputs in subsequent effects, you can query them as texture nodes.
           </p>
 
 <pre class="prettyprint showlinemods notranslate lang-js" translate="no">
-import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 // in your init routine
 
@@ -182,8 +182,8 @@ const scenePassColor = scenePass.getTextureNode( 'output' );
 const scenePassDepth = scenePass.getTextureNode( 'depth' );
 const scenePassVelocity = scenePass.getTextureNode( 'velocity' );
 
-const traaPass = traa( scenePassColor, scenePassDepth, scenePassVelocity, camera );
-renderPipeline.outputNode = traaPass;
+const taauPass = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+renderPipeline.outputNode = taauPass;
 </pre>
 
           <p>

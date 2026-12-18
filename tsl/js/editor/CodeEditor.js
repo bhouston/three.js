@@ -181,7 +181,6 @@ const ADDONS_TSL_IMPORTS = {
 	stereoPass: 'three/addons/tsl/display/StereoPassNode.js',
 	taau: 'three/addons/tsl/display/TAAUNode.js',
 	temporalReproject: 'three/addons/tsl/display/TemporalReprojectNode.js',
-	traa: 'three/addons/tsl/display/TRAANode.js',
 	transition: 'three/addons/tsl/display/TransitionNode.js',
 
 	// math

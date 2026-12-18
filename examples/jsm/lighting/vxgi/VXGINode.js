@@ -191,7 +191,7 @@ class VXGINode extends Node {
 
 		/**
 		 * Whether to use temporal filtering or not. Setting this property to `true` requires the
-		 * usage of `TRAANode`. Cone directions are then rotated per frame to converge the noise.
+		 * usage of `TAAUNode`. Cone directions are then rotated per frame to converge the noise.
 		 *
 		 * @type {boolean}
 		 * @default true

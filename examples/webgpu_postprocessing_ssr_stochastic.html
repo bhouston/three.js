@@ -63,7 +63,7 @@
 		import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 		import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
 		import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
-		import { traa } from 'three/addons/tsl/display/TRAANode.js';
+		import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 		import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 		import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -134,7 +134,7 @@
 			},
 
 			post: {
-				traa: true,
+				taau: true,
 				grading: { toneMapping: 'AgX', exposure: 1.57, gamma: 0.89, contrast: 1.31, saturation: 1 },
 			},
 		};
@@ -211,7 +211,7 @@
 
 			renderPipeline = new THREE.RenderPipeline( renderer );
 
-			// The execution order for this pipeline is: Pre-Pass -> SSR -> Temporal Reprojection -> Denoise -> Beauty -> TRAA
+			// The execution order for this pipeline is: Pre-Pass -> SSR -> Temporal Reprojection -> Denoise -> Beauty -> TAAU
 
 			// Pre-pass: Provides the data SSR and the denoiser need
 
@@ -329,7 +329,7 @@
 
 			const displayGui = renderer.inspector.createParameters( 'Display' );
 			displayGui.add( params, 'output', outputTypes ).name( 'Output' ).onChange( updateOutputNode );
-			displayGui.add( params.post, 'traa' ).name( 'TRAA' ).onChange( updateOutputNode );
+			displayGui.add( params.post, 'taau' ).name( 'TAAU' ).onChange( updateOutputNode );
 
 			const ssrGui = renderer.inspector.createParameters( 'SSR' );
 			ssrGui.add( params.ssr, 'enabled' ).name( 'Enabled' ).onChange( updateOutputNode );
@@ -436,11 +436,11 @@
 
 		function applyPostProcessing( source ) {
 
-			if ( ! params.post.traa ) return applyGrading( source );
+			if ( ! params.post.taau ) return applyGrading( source );
 			let temporal = temporalOutputs.get( source );
 			if ( temporal === undefined ) {
 
-				temporal = traa( applyGrading( source ), prePassDepth, prePassVelocity, camera );
+				temporal = taau( applyGrading( source ), prePassDepth, prePassVelocity, camera );
 				temporalOutputs.set( source, temporal );
 
 			}

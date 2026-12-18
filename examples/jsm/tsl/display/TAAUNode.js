@@ -1,5 +1,5 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat } from 'three/tsl';
+import { float, Fn, max, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat } from 'three/tsl';
 import { clipAABB, flickerReduction, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
@@ -14,15 +14,14 @@ let _rendererState;
 /**
  * A special node that performs Temporal Anti-Aliasing Upscaling (TAAU).
  *
- * Like TRAA, the node accumulates jittered samples over multiple frames and
- * reprojects history with motion vectors. Unlike TRAA, the input buffers
- * (beauty, depth, velocity) are expected to be rendered at a lower resolution
- * than the renderer's drawing buffer — typically by lowering the upstream
- * pass's resolution via {@link PassNode#setResolutionScale} — and the resolve
- * pass reconstructs an output-resolution image using a 9-tap Lanczos2
- * filter over the jittered input samples. The result
- * is an alternative to FSR2/3 that does anti-aliasing and upscaling in a
- * single pass.
+ * The node accumulates jittered samples over multiple frames and reprojects
+ * history with motion vectors. The resolve pass reconstructs an
+ * output-resolution image using a 9-tap Lanczos2 filter over the jittered
+ * input samples. With input buffers (beauty, depth, velocity) at the size of
+ * the renderer's drawing buffer, the node performs temporal anti-aliasing.
+ * With smaller input buffers — typically by lowering the upstream pass's
+ * resolution via {@link PassNode#setResolutionScale} — it also upscales, as
+ * an alternative to FSR2/3.
  *
  * References:
  * - Karis, "High Quality Temporal Supersampling", SIGGRAPH 2014, {@link https://advances.realtimerendering.com/s2014/}
@@ -136,6 +135,16 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * Whether to increase the weight of the current frame when the velocity is more subpixel.
+		 * This reduces blurriness under motion, but can introduce a square pattern artifact.
+		 * Only used when the input has the output resolution.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.useSubpixelCorrection = true;
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -245,6 +254,14 @@ class TAAUNode extends Node {
 		this._reprojection = new Reprojection( depthNode, velocityNode, camera );
 		this._reprojection.previousDepthNode.value.name = 'TAAU / Previous Depth';
 
+		/**
+		 * The node used to render the scene's velocity.
+		 *
+		 * @private
+		 * @type {VelocityNode}
+		 */
+		this._velocityNode = velocity;
+
 	}
 
 	/**
@@ -289,7 +306,7 @@ class TAAUNode extends Node {
 		this._originalProjectionMatrix.copy( this.camera.projectionMatrix );
 		this._viewOffsetEnabled = true;
 
-		velocity.setProjectionMatrix( this._originalProjectionMatrix );
+		this._velocityNode.setProjectionMatrix( this._originalProjectionMatrix );
 
 		// The jitter range must span one output pixel (not one input pixel),
 		// so we shrink the input-pixel-unit offset by the ratio of input to
@@ -325,7 +342,7 @@ class TAAUNode extends Node {
 		this.camera.projectionMatrix.copy( this._originalProjectionMatrix );
 		this.camera.projectionMatrixInverse.copy( this._originalProjectionMatrix ).invert();
 
-		velocity.setProjectionMatrix( null );
+		this._velocityNode.setProjectionMatrix( null );
 
 		// update jitter index
 
@@ -421,6 +438,8 @@ class TAAUNode extends Node {
 		this.velocityNode.build( builder );
 		this.beautyNode.build( builder );
 
+		this._velocityNode = builder.context.velocity || velocity;
+
 		if ( builder.renderPipeline && ! builder.context.renderPipelineState.viewOffsetOwner ) {
 
 			builder.context.renderPipelineState.viewOffsetOwner = this;
@@ -443,6 +462,16 @@ class TAAUNode extends Node {
 			} );
 
 		}
+
+		// Returns the amount of subpixel (expressed within [0, 1]) in the velocity.
+		const subpixelCorrection = Fn( ( [ velocityUV, textureSize ] ) => {
+
+			const velocityTexel = velocityUV.mul( textureSize );
+			const phase = velocityTexel.fract().abs();
+			const weight = max( phase, phase.oneMinus() );
+			return weight.x.mul( weight.y ).oneMinus().div( 0.75 );
+
+		}, { velocityUV: 'vec2', textureSize: 'ivec2', return: 'float' } );
 
 		const historyNode = this._historyTextureNode;
 
@@ -564,11 +593,11 @@ class TAAUNode extends Node {
 			const historyColor = clampHalfFloat( historyNode.sample( historyUV ) );
 			const clippedHistoryColor = clipAABB( mean.clamp( minColor, maxColor ), historyColor, minColor, maxColor );
 
-			// Current weight. Under TAAU a single input frame covers less of
-			// the output grid, so the baseline current weight is lower than
-			// in standard TRAA to give the accumulator more frames to fill
-			// in sub-pixel detail. Motion still biases toward the current
-			// frame to keep disoccluded and fast-moving pixels responsive.
+			// Current weight. When upscaling, a single input frame covers less
+			// of the output grid, so the baseline current weight is low to give
+			// the accumulator more frames to fill in sub-pixel detail. Motion
+			// still biases toward the current frame to keep disoccluded and
+			// fast-moving pixels responsive.
 
 			const currentLuma = luminance( currentColor.rgb );
 			const meanLuma = luminance( mean.rgb ).toConst();
@@ -579,7 +608,9 @@ class TAAUNode extends Node {
 			// the scene moves farther), but new geometry appearing
 			// closer also makes the history stale.
 			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
-			const canLock = isValidUV.and( isDepthChanged.not() );
+			// At native resolution the lock is not needed and leaves trails behind moving shadows.
+			const isUpscaling = kernelScale.x.greaterThan( 1 );
+			const canLock = isUpscaling.and( isValidUV ).and( isDepthChanged.not() );
 			const lock = canLock.select( thinFeature, float( 0 ) );
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
@@ -587,7 +618,17 @@ class TAAUNode extends Node {
 
 			const sampleWeight = hasCoverage.select( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ), 0 );
 
-			const currentWeight = sampleWeight.mul( this.currentFrameWeight ).toVar();
+			const currentWeight = float( this.currentFrameWeight ).toVar();
+
+			if ( this.useSubpixelCorrection ) {
+
+				// Resampling the history at a subpixel offset blurs it, so rely more on the current frame.
+				const correction = subpixelCorrection( uvNode.sub( historyUV ), historyNode.size() ).mul( 0.25 );
+				currentWeight.addAssign( kernelScale.x.greaterThan( 1 ).select( 0, correction ) );
+
+			}
+
+			currentWeight.mulAssign( sampleWeight );
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			return flickerReduction( currentColor, lockedHistoryColor, currentWeight );

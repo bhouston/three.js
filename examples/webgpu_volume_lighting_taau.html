@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 	<head>
-		<title>three.js webgpu - volumetric lighting using TRAA</title>
+		<title>three.js webgpu - volumetric lighting using TAAU</title>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-		<meta property="og:title" content="three.js webgpu - volumetric lighting using TRAA">
+		<meta property="og:title" content="three.js webgpu - volumetric lighting using TAAU">
 		<meta property="og:type" content="website">
-		<meta property="og:url" content="https://threejs.org/examples/webgpu_volume_lighting_traa.html">
-		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_volume_lighting_traa.jpg">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_volume_lighting_taau.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_volume_lighting_taau.jpg">
 		<link type="text/css" rel="stylesheet" href="example.css">
 	</head>
 
@@ -17,10 +17,10 @@
 			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
 
 			<div class="title-wrapper">
-				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Volumetric Lighting using TRAA</span>
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Volumetric Lighting using TAAU</span>
 			</div>
 
-			<small>Compatible with native lights and shadows using TRAA.</small>
+			<small>Compatible with native lights and shadows using TAAU.</small>
 		</div>
 
 		<script type="importmap">
@@ -39,7 +39,7 @@
 			import * as THREE from 'three/webgpu';
 			import { vec2, vec3, Fn, texture3D, screenUV, uniform, screenCoordinate, pass, depthPass, mrt, output, velocity, fract, interleavedGradientNoise } from 'three/tsl';
 
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 
@@ -48,7 +48,7 @@
 			import { TeapotGeometry } from 'three/addons/geometries/TeapotGeometry.js';
 			import { haltonSequence } from 'three/addons/math/Halton.js';
 
-			// Halton(2, 3) offsets, the same 32 as TRAA's jitter
+			// Halton(2, 3) offsets, the same 32 as TAAU's jitter
 			const _haltonOffsets = haltonSequence( 2, 3, 32 );
 
 			let renderer, scene, camera;
@@ -228,30 +228,30 @@
 				const scenePassColor = scenePass.getTextureNode().toInspector( 'Output' );
 				const scenePassVelocity = scenePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
-				// TRAA with scene pass depth/velocity (includes volumetric)
+				// TAAU with scene pass depth/velocity (includes volumetric)
 
-				const traaPass = traa( scenePassColor, prePassDepth, scenePassVelocity, camera );
+				const taauPass = taau( scenePassColor, prePassDepth, scenePassVelocity, camera );
 
-				renderPipeline.outputNode = traaPass;
+				renderPipeline.outputNode = taauPass;
 
 				// GUI
 
 				params = {
-					traa: true,
+					taau: true,
 					animated: true
 				};
 
 				const gui = renderer.inspector.createParameters( 'Volumetric Lighting' );
 
 				gui.add( params, 'animated' );
-				gui.add( params, 'traa' ).name( 'TRAA' ).onChange( updatePostProcessing );
+				gui.add( params, 'taau' ).name( 'TAAU' ).onChange( updatePostProcessing );
 
 				const rayMarching = gui.addFolder( 'Ray Marching' );
 				rayMarching.add( volumetricMaterial, 'steps', 2, 16, 1 ).name( 'step count' );
 
 				function updatePostProcessing() {
 
-					renderPipeline.outputNode = params.traa ? traaPass : scenePassColor;
+					renderPipeline.outputNode = params.taau ? taauPass : scenePassColor;
 					renderPipeline.needsUpdate = true;
 
 				}
@@ -285,7 +285,7 @@
 				const delta = ( currentTime - lastTime ) * 0.001;
 				lastTime = currentTime;
 
-				// Update temporal uniforms - synced with TRAA's Halton sequence for optimal accumulation
+				// Update temporal uniforms - synced with TAAU's Halton sequence for optimal accumulation
 				const haltonIndex = frameCount % 32;
 				temporalOffset.value = _haltonOffsets[ haltonIndex ][ 0 ];
 				temporalRotation.value = _haltonOffsets[ haltonIndex ][ 1 ];

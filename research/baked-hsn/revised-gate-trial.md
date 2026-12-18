@@ -1,0 +1,18 @@
+# Revised-gate development trial (prepared for review)
+
+`revised_gate_trial.py` prepares one end-to-end trial combining (1) a freshly evaluated procedural HSN CPU proxy, (2) fresh fixed-FAST and PCG-white CPU controls, and (3) one fresh fixed-FAST static SSR capture against the frozen renderer-bound reference. It is **not yet a real bHSN candidate evaluation**, and it does not close Phase 1 or cover every Tier A metric. No timing sweep or GPU capture was run when this orchestration was added.
+
+```text
+python research/baked-hsn/revised_gate_trial.py HSN_CHECKOUT PREPARED_THREE_TREE CHROME BOUND_MANIFEST DIR1 DIR2 DIR3 DIR4 NEW_OUTPUT_DIRECTORY
+```
+
+The output directory must not exist. A failed run leaves a partial directory without `trial-manifest.json`; use a new directory for a retry. Stages run sequentially:
+
+1. Generate HSN flat-field prefixes/resets, scalar and threshold spectra, and two-value filter grid from the pinned HSN plug-in, with the respective `--check-hsn` reference checks. Reject absent reference checks, missing/duplicate conditions or any root outside 1–4. Store each JSON and normalized SHA-256.
+2. Run `fresh_candidate_controls.py` in its own subdirectory. Verify that all eight expected stages exist, that their output hashes still match, and that both sets of 40 flat-field reference conditions passed. Its validation deliberately recomputes spectra and grids; see [fresh control details](fresh-candidate-controls.md).
+3. Run the existing `capture_ssr_candidate.py` fixed FAST mode with `--bound` and the explicit manifest plus four seed directories. Require the report's renderer-bound reference mode, pre/post reference verification, matching manifest bytes, finite RMSE, matching candidate metadata/image hashes, and the reported renderer-bound non-fallback NVIDIA Pascal adapter. The child wrapper performs the full frozen-reference and source checks, capture, frame-clock validation and finite image verification. A single static scene/history offset and finite white reference do not establish parity, reference truth or hardware attestation; see [SSR candidate details](ssr-candidate-interface.md).
+4. Write `trial-manifest.json` only after all stages succeed. It records wall time for each child/check and overall from before output creation to just before manifest serialization. Child startup, duplicated validation, reference hash checks, GPU capture, readback and result writes are included; wrapper interpreter startup and final manifest serialization are excluded. Record actual cache and concurrency conditions separately when running; no cold-cache claim is implied.
+
+The trial only uses HSN roots 1–4, PCG salts 1–4, one fixed FAST atlas and the permitted static SSR scene. FAST seed labels are repeated views of one atlas, not independent realizations. The workflow does not run an optimizer, Phase 2, VXGI, motion or held-out roots. It does not implement a fresh baked sampler, screen-space reset-age suite, additional hardware, real bake timing or a complete candidate performance test. Its manifest explicitly sets both `phase_1_gate_passed` and `complete_tier_a` to false. The preset SSR wrapper currently accepts only the recorded NVIDIA Pascal reference class.
+
+`python -m unittest discover -s research/baked-hsn -p test_revised_gate_trial.py` tests condition coverage and held-out rejection, control-file hash changes, SSR reference/device-binding and candidate-byte rejection, no-success-manifest on failure, and complete orchestration with mocked child processes. Mocked SSR data are synthetic and do not validate a real GPU run. Run a single real trial and inspect its artifacts before planning any repeated timing sweep.

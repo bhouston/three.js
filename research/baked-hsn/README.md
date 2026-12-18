@@ -284,3 +284,7 @@ The historical HSN, PCG white and FAST spatial-over-time rows reproduce 54 archi
 ## Experiment 017: historical two-value convergence
 
 The historical two-value prefix convergence suite reproduces 228 archived values across HSN, PCG white and FAST within 5.0×10⁻¹⁶ relative difference. It includes 14 flat-field integrands and all 11 prefix lengths. At 256 frames the historical grouped HSN RMSE is 0.005179 versus 0.009963 for one fixed FAST atlas; the historical precision differs between samplers and no spatial reconstruction is applied. See [two-value-convergence-reproduction.md](two-value-convergence-reproduction.md) for the development seed pairs and full limitations. This does not establish short-history or scene parity.
+
+## Experiment 018: disk-warped reset histories
+
+A same-quantization development probe measures disk x, x² and a disk-cap indicator after 1, 2, 4 and 8 frames of normalized EMA and σ=1 filtering. Results vary with integrand and history length, with both HSN and FAST winning some cases. [The experiment notes](disk-warp-histories.md) give per-condition ranges, exact discrete integrals and limitations; these are correlated windows and a single FAST atlas, not evidence of parity.

@@ -23,6 +23,10 @@ for ( const file of [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresh
 
 const spatial = read( 'spatial-reproduction.json' );
 for ( const [ sampler, r ] of Object.entries( spatial.results ) ) add( 'spatial-reproduction.json', 'historical spatial protocol; pooled realizations', sampler, 'pooled_rmse', r.pooled_rmse, 'Historical metric reproduced; quantization differs between samplers.' );
+for ( const r of read( 'disk-warp-histories.json' ).results ) {
+	for ( const [ integrand, value ] of Object.entries( r.rmse ) ) add( 'disk-warp-histories.json', `root seed=${r.seed ?? 'fixed atlas'}; start=${r.start}; history=${r.frames}; integrand=${integrand}`, r.sampler, 'rmse', value, 'Descriptive development observation; one fixed FAST atlas.' );
+
+}
 for ( const r of read( 'spectral-shape.json' ).results ) {
 	for ( const metric of [ 'peak_fraction', 'anisotropy_db' ] ) add( 'spectral-shape.json', `seed=${r.seed}; start=${r.start}; frame=${r.frame}; individual periodogram`, r.sampler, metric, r[ metric ], 'Correlated frames; not the historical ensemble protocol.' );
 

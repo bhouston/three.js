@@ -44,3 +44,5 @@ A later integration replay including the FAST spatial D2 check verified 25 resul
 
 
 An integration replay including the IGN, PCG-offset Weyl, edge-filter and matched spectral diagnostics verified 29 results in 115.23 seconds. Other development work was active on the machine, cache state was uncontrolled, and this single replay excludes GPU recapture. The subsequently added pair-dependence diagnostic is the thirtieth result; it was independently reproduced but was not part of this 29-result timing.
+
+A later integration replay verified all 30 results, including pair dependence, in 104.80 seconds under the same cached-replay limitations. Cache state and concurrent work were uncontrolled.

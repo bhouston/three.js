@@ -27,6 +27,8 @@ cases = [
     ('temporal_spectrum_reproduction.py', [str(hsn)], 'temporal-spectrum-reproduction.json'),
     ('spatial_over_time_reproduction.py', [str(hsn)], 'spatial-over-time-reproduction.json'),
     ('two_value_convergence_reproduction.py', [str(hsn)], 'two-value-convergence-reproduction.json'),
+    ('one_value_convergence_reproduction.py', [str(hsn)], 'one-value-convergence-reproduction.json'),
+    ('four_value_convergence_reproduction.py', [str(hsn)], 'four-value-convergence-reproduction.json'),
     ('two_value_quantized.py', [str(hsn)], 'two-value-quantized.json'),
     ('two_value_filter_grid.py', [str(hsn)], 'two-value-filter-grid.json'),
     ('one_value_quantized.py', [str(hsn)], 'one-value-quantized.json'),

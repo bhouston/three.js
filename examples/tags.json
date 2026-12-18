@@ -170,6 +170,7 @@
 	"webgpu_sky": [ "sun" ],
 	"webgpu_tonemapping": [ "gltf" ],
 	"webgpu_tsl_compute_attractors_particles": [ "gpgpu" ],
+	"webgpu_upscaling_fsr2": [ "temporal", "anti-aliasing" ],
 	"webgpu_upscaling_taau": [ "traa", "anti-aliasing" ],
 	"webgpu_video_frame": [ "webcodecs" ],
 	"webgpu_volume_lighting_traa": [ "taa", "anti-aliasing" ],

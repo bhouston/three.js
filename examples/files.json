@@ -530,6 +530,7 @@
 		"webgpu_tsl_wood",
 		"webgpu_unwrap",
 		"webgpu_upscaling_fsr1",
+		"webgpu_upscaling_fsr2",
 		"webgpu_upscaling_taau",
 		"webgpu_video_frame",
 		"webgpu_video_panorama",

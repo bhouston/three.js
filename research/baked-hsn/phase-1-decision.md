@@ -2,6 +2,8 @@
 
 **Decision: gate remains open.** Continue development-only baseline work. Neither proceed to Phase 2 experiments nor inspect held-out scenes or seeds yet. Phase 2 infrastructure may be prepared without evaluating its candidates.
 
+An adapter-binding audit found that the SSR capture page reports a separately requested adapter rather than proving the renderer's actual device binding. Treat SSR rendering and throughput evidence below as provisional until that binding is validated, notwithstanding earlier descriptions of the reported adapter as verified.
+
 ## Evidence obtained
 
 - The historical σ=1 spatial threshold metric for HSN, PCG white and FAST spatial reproduces exactly from four development realizations. This is one metric, not the entire historical table. [Experiment 005](README.md#experiment-005-reproduce-the-published-spatial-threshold-metric).

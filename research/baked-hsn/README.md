@@ -2,6 +2,8 @@
 
 **Status: exploratory, Phase 1 not passed.** This is a research draft, not a claim of FAST parity or a finished implementation. The initial goal is a zero-download, spatially baked HSN sampler with analytic integer playback, evaluated against FAST under matched filters and budgets. The research plan and targets are hypotheses until reproduced with the same harness.
 
+**GPU verification audit:** the SSR capture page reports an adapter obtained separately from the renderer's device. Until the renderer's actual device binding is checked, SSR captures and related SSR throughput results cannot be treated as verified hardware rendering, even where earlier notes call the reported adapter verified. Other GPU experiments must be assessed against their own adapter/device checks.
+
 ## Experiment 001: assumptions about playback and texture substitution
 
 Reproduce with `node research/baked-hsn/check-assumptions.mjs`. The reference files `hsn.js` and `steps.js` are copied from [houston-stratified-noise](https://github.com/bhouston/houston-stratified-noise) at commit `2eaaf62332f1f8c8abe7c9c39ca74f821dfeaa45`, under the adjacent MIT license. This experiment uses development seeds 1–4, a 128 × 128 domain, the scalar golden step, and compares 32-bit values before conversion. It is a deterministic CPU arithmetic check, not a rendering or performance measurement.
@@ -373,4 +375,8 @@ The [candidate spectral evaluator](candidate-spectra.md) uses the same plug-in c
 
 The [SSR reference manifest](ssr-reference-manifest.md) verifies the preserved reference files and six documented source hashes. Its capture metadata does not bind those source files to the images, and the full scene dependency graph is not verified.
 
-The [fresh SSR interface](ssr-candidate-interface.md) has been exercised end to end for the fixed HSN and FAST modes on a physical GTX 1050. It checks the reference and source manifest, and records fresh-capture metadata and single-scene error. A baked candidate is not yet registered and the measurement cannot establish parity.
+The [fresh SSR interface](ssr-candidate-interface.md) has been exercised end to end for the fixed HSN and FAST modes. It checks the reference and source manifest and records fresh-capture metadata and single-scene error. A review found the recorded NVIDIA adapter is requested separately from the renderer device, so renderer hardware binding remains unverified. A baked candidate is not yet registered and the measurement cannot establish parity.
+
+The [fresh HSN proxy orchestrator](phase1-fresh-hsn.md) combines development flat-field and spectrum checks with reference verification and a fresh SSR capture. It is not a complete candidate or Tier A benchmark; its renderer binding remains to be validated.
+
+The [independent scrambled Sobol temporal reference](sobol-temporal-reference.md) reproduces the historical reference and shows the effect of 8-bit quantization. It is not an Ahmed–Wonka or Belcour–Heitz screen-space sampler; those baselines still need verified implementations.

@@ -50,3 +50,5 @@ A later integration replay verified all 30 results, including pair dependence, i
 A later integration replay including the initial candidate-interface HSN check verified 31 results in 116.55 seconds, subject to the same cached-replay limitations. The candidate prefix extension was added afterwards and is not included in that timing.
 
 A repeat after adding candidate-prefix checks verified the 31-result replay in 119.27 seconds. The candidate-spectrum result was added subsequently as the 32nd result. The fresh fixed-mode SSR candidate workflow has separately completed one HSN and one FAST capture, but still does not provide the complete candidate gate.
+
+A later replay verified 32 recorded results in 136.12 seconds, including candidate spectrum checks, with the same uncontrolled cache and workload limitations. A fresh-HSN orchestration script has since been added, but its SSR device binding remains unverified and it is not a complete Tier A gate.

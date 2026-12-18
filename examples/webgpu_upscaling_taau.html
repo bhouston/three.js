@@ -54,9 +54,12 @@
 				resolutionScale: 0.5,
 				sharpening: true,
 				sharpness: 0.2,
+				animate: true,
+				accumulate: false,
 			};
 
-			let camera, scene, renderer, renderPipeline, controls, mixer, timer;
+			let camera, scene, renderer, renderPipeline, controls, mixer, timer, taauNode;
+			let cameraChanged = false;
 
 			init();
 
@@ -109,6 +112,7 @@
 				controls = new OrbitControls( camera, renderer.domElement );
 				controls.enableDamping = true;
 				controls.target.set( - 0.5, 0, 0 );
+				controls.addEventListener( 'change', () => cameraChanged = true );
 
 				// render pipeline
 
@@ -128,7 +132,7 @@
 				} );
 				const scenePassVelocity = scenePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
-				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+				taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
 				const sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
 
 				function updatePipeline() {
@@ -163,8 +167,10 @@
 
 				} );
 
-				updatePipeline();
+				gui.add( params, 'animate' );
+				gui.add( params, 'accumulate' ).name( 'accumulate when static' );
 
+				updatePipeline();
 
 				//
 
@@ -192,11 +198,16 @@
 
 				const delta = timer.getDelta();
 
-				if ( mixer ) {
+				if ( mixer && params.animate ) {
 			
 					mixer.update( delta );
 			
 				}
+
+				// average frames only while nothing moves
+
+				taauNode.accumulate = params.accumulate && params.animate === false && cameraChanged === false;
+				cameraChanged = false;
 
 				renderPipeline.render();
 

@@ -196,6 +196,5 @@
       "ema0.2/gauss2": 0.004461503042987229
     }
   },
-  "protocol": "Historical scalar D: 144x144 padded input, 256 frames; initialized EMA, retain frames 128-255, central 128x128; alphas .05/.1/.2 and none/box3/gauss1/gauss2, original mixed sampler precisions.",
-  "elapsed_seconds_excluding_interpreter_start_and_json_serialization": 5.890999999999622
+  "protocol": "Historical scalar D: 144x144 padded input, 256 frames; initialized EMA, retain frames 128-255, central 128x128; alphas .05/.1/.2 and none/box3/gauss1/gauss2, original mixed sampler precisions."
 }

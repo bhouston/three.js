@@ -6,7 +6,6 @@ import hashlib
 import json
 import pathlib
 import sys
-import time
 
 import numpy as np
 from scipy import signal
@@ -21,7 +20,6 @@ files = {
     'textures/fast/gauss1-ema01-spatio-temporal.png': '2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11',
     'results/temporal/D.json': '8084383f0198cc005fb2554ba3d707a03dc01bf949647a612bca466df8b91d71',
 }
-start = time.monotonic()
 for filename, expected in files.items():
     raw = (root / filename).read_bytes()
     if filename.endswith(('.py', '.json')):
@@ -62,6 +60,5 @@ for part, data in [('per', per), ('agg', agg)]:
 print(json.dumps({'sampler': sampler, 'input_sha256': files, 'checked_cells': count,
                   'max_absolute_difference': max_abs, 'max_relative_difference': max_rel,
                   'per': per, 'agg': agg,
-                  'protocol': 'Historical scalar D: 144x144 padded input, 256 frames; initialized EMA, retain frames 128-255, central 128x128; alphas .05/.1/.2 and none/box3/gauss1/gauss2, original mixed sampler precisions.',
-                  'elapsed_seconds_excluding_interpreter_start_and_json_serialization': time.monotonic() - start},
+                  'protocol': 'Historical scalar D: 144x144 padded input, 256 frames; initialized EMA, retain frames 128-255, central 128x128; alphas .05/.1/.2 and none/box3/gauss1/gauss2, original mixed sampler precisions.'},
                  indent=2, allow_nan=False))

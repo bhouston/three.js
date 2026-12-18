@@ -39,3 +39,16 @@ The proposed loss and parallel move schedule remain unimplemented. For a spatial
 - [HSN article](https://ben3d.ca/blog/houston-stratified-noise)
 - [FAST paper](https://arxiv.org/abs/2310.15364)
 - [GPU Stratified Annealing](https://github.com/bhouston/three-gsa)
+
+## Experiment 002: threshold spectrum over playback
+
+Run `node research/baked-hsn/playback-spectrum.mjs`. For each development seed 1–4 and frame 0–7, threshold the 128² HSN field at 0.5, compute its unwindowed discrete Fourier transform at the 128 nonzero integer frequency bins inside 0.1 × Nyquist, average their powers, and normalize against the expected power of independent Bernoulli(0.5) white noise, N² × 0.25. The crop is treated as periodic. This intentionally probes one threshold and one step, not the full Tier A metric or FAST parity. Conjugate bins are both included; they are not independent observations. No held-out seeds were used.
+
+| Seed | Frame 0, dB | Frame 1, dB | Range over frames 0–7, dB |
+| --- | ---: | ---: | ---: |
+| 1 | −19.40 | −19.36 | −19.88 to −18.92 |
+| 2 | −18.17 | −17.95 | −20.54 to −17.44 |
+| 3 | −18.67 | −18.55 | −20.39 to −17.91 |
+| 4 | −18.23 | −18.79 | −19.25 to −17.90 |
+
+Decision: the thresholded spectrum changes under playback; measuring frame 0 alone is insufficient. These deterministic exploratory values are not independent confidence intervals or a reproduction of the published spectrum, which may use different definitions. Extend the shared harness and compare identically quantized baselines before making quality claims.

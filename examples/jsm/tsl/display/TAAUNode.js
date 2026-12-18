@@ -633,7 +633,11 @@ class TAAUNode extends Node {
 
 			const sampleWeight = hasCoverage.select( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ), 0 );
 
-			const currentWeight = sampleWeight.mul( this.currentFrameWeight ).toVar();
+			// Resampling blurs a moving history a little more each frame, so keep it shorter (FSR 2).
+
+			const baseWeight = mix( this.currentFrameWeight, max( this.currentFrameWeight, 0.1 ), motion.length().mul( 10 ).saturate() );
+
+			const currentWeight = sampleWeight.mul( baseWeight ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			return resolveStruct(

@@ -1,0 +1,65 @@
+{
+  "type": "correctness-only",
+  "size": 8,
+  "depth": 2,
+  "iterations": 200,
+  "chrome": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "seed": 1,
+      "batch": 1,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "batches": 200,
+      "step": 200,
+      "suppression": 2,
+      "intervalSwaps": 0,
+      "valuesHash": "911f7b8ae664dffc9e23969bc0e93ee9d674bca16cfadb2d1330822c43ab1ea8"
+    },
+    {
+      "seed": 1,
+      "batch": 100,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "batches": 2,
+      "step": 200,
+      "suppression": 2,
+      "intervalSwaps": 0,
+      "valuesHash": "911f7b8ae664dffc9e23969bc0e93ee9d674bca16cfadb2d1330822c43ab1ea8"
+    },
+    {
+      "seed": 2,
+      "batch": 1,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "batches": 200,
+      "step": 200,
+      "suppression": 2,
+      "intervalSwaps": 0,
+      "valuesHash": "69e026515dfaf3654cf2522fd9c81c6b8ccb2b95e63134074d80e7fde2286571"
+    },
+    {
+      "seed": 2,
+      "batch": 100,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "batches": 2,
+      "step": 200,
+      "suppression": 2,
+      "intervalSwaps": 0,
+      "valuesHash": "69e026515dfaf3654cf2522fd9c81c6b8ccb2b95e63134074d80e7fde2286571"
+    }
+  ]
+}

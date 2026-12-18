@@ -1,0 +1,60 @@
+/** Hardware correctness check only; no quality or performance comparison. */
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, extname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+
+const [ chromePath, puppeteerPath ] = process.argv.slice( 2 );
+if ( ! chromePath || ! puppeteerPath ) throw new Error( 'Usage: node fast-checkpoint-hardware-check.mjs CHROME_PATH PUPPETEER_MODULE_PATH' );
+const require = createRequire( import.meta.url );
+const puppeteer = require( resolve( puppeteerPath ) );
+const root = resolve( dirname( fileURLToPath( import.meta.url ) ), '../..' );
+const server = createServer( async ( req, res ) => {
+ try {
+  const pathname = decodeURIComponent( new URL( req.url, 'http://localhost' ).pathname );
+  if ( pathname === '/favicon.ico' ) { res.writeHead( 204 ).end(); return; }
+  const file = resolve( root, `.${ pathname }` );
+  if ( ! file.startsWith( root + sep ) ) { res.writeHead( 403 ).end(); return; }
+  const data = await readFile( file );
+  res.setHeader( 'Content-Type', extname( file ) === '.mjs' ? 'text/javascript' : 'text/html' ); res.end( data );
+ } catch { res.writeHead( 404 ).end(); }
+} );
+await new Promise( resolveListen => server.listen( 0, '127.0.0.1', resolveListen ) );
+let browser;
+try {
+ browser = await puppeteer.launch( { executablePath: chromePath, headless: true, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync' ] } );
+ const results = [];
+ for ( const seed of [ 1, 2 ] ) {
+  for ( const batch of [ 1, 100 ] ) {
+   const page = await browser.newPage();
+   const errors = []; page.on( 'pageerror', e => errors.push( e.message ) ); page.on( 'console', message => { if ( message.type() === 'error' ) errors.push( message.text() ); } );
+   try {
+    await page.goto( `http://127.0.0.1:${ server.address().port }/research/baked-hsn/fast-checkpoint-adapter.html?size=8&depth=2&seed=${ seed }&batch=${ batch }` );
+    await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
+    const data = await page.evaluate( async batchSize => {
+     const output = await window.runFASTCheckpoints( [ 1000000 ], 200 / batchSize );
+     const result = output.checkpoints[ 0 ].result;
+     const state = result.state;
+     return { adapter: output.adapter, state: { ...state, values: Array.from( new Uint32Array( state.values.buffer ) ) }, batches: result.batches, stoppedEarly: output.checkpoints[ 0 ].stoppedEarly };
+    }, batch );
+    if ( errors.length ) throw new Error( errors.join( '; ' ) );
+    if ( data.adapter.isFallbackAdapter !== false || data.adapter.vendor !== 'nvidia' ) throw new Error( 'Expected NVIDIA hardware: ' + JSON.stringify( data.adapter ) );
+    if ( data.state.step !== 200 || ! data.stoppedEarly ) throw new Error( 'Unexpected completion: ' + JSON.stringify( data ) );
+    const bytes = Buffer.alloc( data.state.values.length * 4 ); data.state.values.forEach( ( v, i ) => bytes.writeUInt32LE( v, i * 4 ) );
+    results.push( { seed, batch, adapter: data.adapter, batches: data.batches, step: data.state.step, suppression: data.state.suppression, intervalSwaps: data.state.intervalSwaps, valuesHash: createHash( 'sha256' ).update( bytes ).digest( 'hex' ), values: data.state.values } );
+   } finally { await page.close(); }
+  }
+ }
+ for ( let i = 0; i < results.length; i += 2 ) {
+  const a = results[ i ], b = results[ i + 1 ];
+  if ( a.suppression !== b.suppression || a.intervalSwaps !== b.intervalSwaps || a.valuesHash !== b.valuesHash ) throw new Error( 'Split mismatch: ' + JSON.stringify( [ a, b ] ) );
+ }
+ console.log( JSON.stringify( { type: 'correctness-only', size: 8, depth: 2, iterations: 200, chrome: await browser.version(), results: results.map( ( { values, ...rest } ) => rest ) }, null, 2 ) );
+} finally {
+ if ( browser ) await browser.close();
+ await new Promise( done => server.close( done ) );
+}
+
+

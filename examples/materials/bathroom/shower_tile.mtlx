@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Glossy white ceramic wall tile, 0.20 m x 0.10 m in running bond with 2 mm light grey grout. UV 0..1 = 1 m, a grout line sits at V = 0. -->
+  <!-- Sea-green glazed ceramic wall tile, 0.20 m x 0.10 m in running bond with 2 mm light grey grout. UV 0..1 = 1 m, a grout line sits at V = 0. -->
   <nodegraph name="NG_shower_tile">
 
     <!-- tile cells: 0.2 m along U, 0.1 m along V -->
@@ -71,20 +71,20 @@
     </cellnoise2d>
 
     <mix name="glaze" type="color3">
-      <input name="bg" type="color3" value="0.8, 0.8, 0.78" />
-      <input name="fg" type="color3" value="0.87, 0.87, 0.86" />
+      <input name="bg" type="color3" value="0.135, 0.32, 0.35" />
+      <input name="fg" type="color3" value="0.205, 0.44, 0.47" />
       <input name="mix" type="float" nodename="id" />
     </mix>
     <mix name="color" type="color3">
-      <input name="bg" type="color3" value="0.56, 0.56, 0.55" />
+      <input name="bg" type="color3" value="0.4, 0.47, 0.46" />
       <input name="fg" type="color3" nodename="glaze" />
       <input name="mix" type="float" nodename="tile" />
     </mix>
 
     <!-- roughness: glaze varies a little per tile, matte grout -->
     <mix name="glaze_rough" type="float">
-      <input name="bg" type="float" value="0.13" />
-      <input name="fg" type="float" value="0.08" />
+      <input name="bg" type="float" value="0.24" />
+      <input name="fg" type="float" value="0.14" />
       <input name="mix" type="float" nodename="id" />
     </mix>
     <mix name="roughness" type="float">

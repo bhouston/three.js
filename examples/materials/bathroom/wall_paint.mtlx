@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- Warm white matte wall paint. -->
+  <!-- Cool white matte wall paint. -->
   <nodegraph name="NG_wall_paint">
 
     <constant name="color" type="color3">
-      <input name="value" type="color3" value="0.8, 0.77, 0.71" />
+      <input name="value" type="color3" value="0.69, 0.74, 0.75" />
     </constant>
     <constant name="roughness" type="float">
       <input name="value" type="float" value="0.85" />

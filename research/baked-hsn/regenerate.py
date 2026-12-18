@@ -36,6 +36,7 @@ cases = [
     ('cprks_baseline.py', [str(hsn)], 'cprks-baseline.json'),
     ('edge_filter_baseline.py', [str(hsn)], 'edge-filter-baseline.json'),
     ('pair_dependence.py', [str(hsn)], 'pair-dependence.json'),
+    ('candidate_flatfield.py', [str(hsn), str(here / 'candidate_hsn_plugin.py'), '--check-hsn'], 'candidate-hsn-equivalence.json'),
 ]
 has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
 if has_ssr:

@@ -313,3 +313,7 @@ For the same frame-0 HSN 256² crops, the 256-bin histogram has expected count 2
 A 64² void-and-cluster mask with the reference Weyl playback is evaluated on the same scalar and two-value development flat-field suites. Its mean two-value pooled reset RMSE at 1, 2, 4 and 8 frames is 0.08230, 0.05680, 0.03444 and 0.02284. The mask is generated locally from the pinned MIT-licensed reference and has 12-bit ranks; output is quantized to 8-bit bin centers after float32 playback. [The notes](vc-weyl-baseline.md) give the full results and limitations. This is one mask and correlated windows, not a statistical parity claim or an 8-bit storage measurement.
 
 A [baseline asset and playback audit](baseline-asset-audit.md) records the pinned hashes, channel mapping, sampler periods, cross-harness differences and provenance guard for future SSR captures.
+
+## Experiment 024: STBN baseline
+
+The pinned NVIDIA STBN research archive is evaluated with native 8-bit bin centers on the same development reset and prefix suites. All 24 historical per-integrand 256-frame values match the archived reference. [The notes](stbn-baseline.md) specify provenance, license, playback and full results. The restricted atlas is kept outside this repository; the comparison uses one fixed atlas and correlated windows and does not establish parity.

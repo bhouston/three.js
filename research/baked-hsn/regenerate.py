@@ -1,6 +1,6 @@
 """Recompute committed development CPU results; optionally verify archived SSR metrics.
 
-Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY]
+Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY] [STBN_ARCHIVE]
 The original HSN checkout and FAST textures are hash-checked by each experiment.
 """
 import json
@@ -33,6 +33,8 @@ cases = [
 ]
 if len(sys.argv) > 2:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))
+if len(sys.argv) > 3:
+    cases.append(('stbn_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[3]).resolve())], 'stbn-baseline.json'))
 
 
 def compare(actual, expected, location='root'):
@@ -61,4 +63,6 @@ for script, args, result in cases:
     print(f'PASS {result}')
 if len(sys.argv) <= 2:
     print('SKIP SSR raw capture verification: no capture directory supplied')
+if len(sys.argv) <= 3:
+    print('SKIP STBN verification: no external archive supplied')
 print('Scope: recorded development experiments only; no Phase 1 gate or paper completeness claim.')

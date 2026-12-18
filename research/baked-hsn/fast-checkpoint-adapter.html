@@ -3,6 +3,7 @@
 // Copyright (c) 2023 Electronic Arts Inc. BSD-3-Clause; see FAST-LICENSE.txt and FAST-NOTICES.md.
 import { captureBudgets } from './budget-checkpoints.mjs';
 import { nextFastBatch, updateFastSuppression } from './fast-batch-schedule.mjs';
+import { makeInitialVolumeU32, volumeToFloat24, VOLUME_SIZE, VOLUME_DEPTH } from './volume-initializers.js';
 let queueDevice, generator;
 const initialize = async () => {
 // WebGPU port of EA's FAST generator (fastnoise/shaders/{loss,swap,fastnoise,init}.hlsl and main.cpp) for
@@ -12,7 +13,11 @@ const mode = q.get( 'mode' ) || 'separate';
 const steps = + ( q.get( 'steps' ) || 10000 );
 const S = + ( q.get( 'size' ) || 128 ), Z = + ( q.get( 'depth' ) || 32 );
 const sigma = + ( q.get( 'sigma' ) || 1 ), alpha = + ( q.get( 'alpha' ) || 0.1 ), beta = + ( q.get( 'beta' ) || 0.1 ), sepWeight = + ( q.get( 'weight' ) || 0.5 );
-let seed = + ( q.get( 'seed' ) || 1 );
+const initializer = q.get( 'initializer' ) || 'stratified';
+const rootSeed = + ( q.get( 'seed' ) || 1 );
+if ( ! [ 'stratified', 'hsn', 'white' ].includes( initializer ) ) throw new RangeError( 'Unknown initializer.' );
+if ( initializer !== 'stratified' && ( S !== VOLUME_SIZE || Z !== VOLUME_DEPTH ) ) throw new RangeError( 'HSN and white initializers require a 128x128x32 volume.' );
+let seed = rootSeed;
 const rand = () => ( seed = ( seed * 1664525 + 1013904223 ) >>> 0, seed / 4294967296 );
 const log = s => document.getElementById( 'log' ).textContent += s + '\n';
 
@@ -80,7 +85,10 @@ for ( let i = - fs; i <= fs; i ++ ) for ( let j = - fs; j <= fs; j ++ ) for ( le
 log( `mode=${mode} steps=${steps} size=${S}x${S}x${Z} taps=${taps.length / 4} fs=${fs}` );
 
 // init: every slice holds each of the S*S strata once, jittered, in random order
-const N = S * S * Z, values = new Float32Array( N );
+const N = S * S * Z;
+let values;
+if ( initializer === 'stratified' ) {
+values = new Float32Array( N );
 for ( let z = 0; z < Z; z ++ ) {
 
 	const perm = Array.from( { length: S * S }, ( _, i ) => i );
@@ -91,6 +99,12 @@ for ( let z = 0; z < Z; z ++ ) {
 	}
 
 	for ( let i = 0; i < S * S; i ++ ) values[ z * S * S + i ] = ( perm[ i ] + rand() ) / ( S * S );
+
+}
+
+} else {
+
+ values = volumeToFloat24( makeInitialVolumeU32( initializer, rootSeed ) );
 
 }
 
@@ -229,7 +243,7 @@ const advance = async () => {
 };
 const snapshot = async () => {
  const read = device.createBuffer( { size: N * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST } );
- try { const enc = device.createCommandEncoder(); enc.copyBufferToBuffer( valuesBuf, 0, read, 0, N * 4 ); device.queue.submit( [ enc.finish() ] ); await read.mapAsync( GPUMapMode.READ ); const copy = new Float32Array( read.getMappedRange().slice( 0 ) ); read.unmap(); return { values: copy, step, suppression, intervalSwaps, size: S, depth: Z }; } finally { read.destroy(); }
+ try { const enc = device.createCommandEncoder(); enc.copyBufferToBuffer( valuesBuf, 0, read, 0, N * 4 ); device.queue.submit( [ enc.finish() ] ); await read.mapAsync( GPUMapMode.READ ); const copy = new Float32Array( read.getMappedRange().slice( 0 ) ); read.unmap(); return { values: copy, step, suppression, intervalSwaps, size: S, depth: Z, initializer, rootSeed }; } finally { read.destroy(); }
 };
 return { advance, snapshot, device, adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: adapter.info.isFallbackAdapter } };
 };

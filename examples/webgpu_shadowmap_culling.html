@@ -71,7 +71,8 @@
 
 			const params = {
 				cullToCamera: true,
-				view: 'Close-up'
+				view: 'Close-up',
+				timeOfDay: 8.5
 			};
 
 			init();
@@ -91,7 +92,6 @@
 				scene.add( new THREE.HemisphereLight( 0xbcd4ff, 0x3b352e, 0.9 ) );
 
 				dirLight = new THREE.DirectionalLight( 0xfff3dc, 3.2 );
-				dirLight.position.set( 120, 95, 70 );
 				dirLight.castShadow = true;
 				dirLight.shadow.cullToCamera = params.cullToCamera;
 				dirLight.shadow.mapSize.set( 2048, 2048 );
@@ -103,6 +103,8 @@
 				dirLight.shadow.camera.bottom = - 210;
 				dirLight.shadow.bias = - 0.0005;
 				scene.add( dirLight );
+
+				updateSun();
 
 				// ground
 
@@ -193,6 +195,8 @@
 
 				} );
 
+				gui.add( params, 'timeOfDay', 7, 17, 0.1 ).name( 'time of day' ).onChange( updateSun );
+
 				gui.add( params, 'view', Object.keys( presets ) ).name( 'camera preset' ).onChange( ( value ) => {
 
 					applyPreset( value );
@@ -202,6 +206,15 @@
 				window.addEventListener( 'resize', onWindowResize );
 
 				renderer.setAnimationLoop( animate );
+
+			}
+
+			function updateSun() {
+
+				// the sun rises in the east (+x) and sets in the west (-x)
+				const angle = ( params.timeOfDay - 6 ) / 12 * Math.PI;
+
+				dirLight.position.set( Math.cos( angle ) * 150, Math.sin( angle ) * 150, 70 );
 
 			}
 

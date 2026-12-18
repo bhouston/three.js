@@ -1,6 +1,9 @@
 {
+	"amber": {"color": "#824722"},
 	"cabinet_wood": {"color": "#7e614a"},
 	"ceiling_paint": {"color": "#ececea"},
+	"cotton": {"color": "#ded6c5"},
+	"cotton_teal": {"color": "#467572"},
 	"countertop": {"color": "#dededc"},
 	"drain_dark": {"color": "#5d5b59", "metal": true},
 	"emitter_warm": {"color": "#ffd49b"},

@@ -365,6 +365,8 @@ The [matched spectral probe](spectral-shape-matched.md) compares individual 128Â
 
 The [pair-dependence probe](pair-dependence.md) measures coarse joint occupancy and linear correlation in spatial fields and per-pixel temporal sequences. These characterize different aspects of the samples and do not establish integration-error parity. Its exploratory greater-than-twofold occupancy contrast remains unverified on a preregistered held-out integrand.
 
-The [fresh flat-field timing audit](candidate-flatfield-timing.md) times a procedural HSN proxy and identifies the missing candidate interface, fresh rendering and reference verification needed to time a complete candidate evaluation. It does not measure a bHSN baker.
+The [fresh flat-field timing audit](candidate-flatfield-timing.md) times a procedural HSN proxy and identifies candidate-interface coverage, fresh rendering and reference verification needed to time a complete candidate evaluation. It does not measure a bHSN baker.
 
 The [development candidate interface](candidate-flatfield.md) now accepts a trusted Python sampler plug-in for the one- and two-value reset subset. The bundled HSN plug-in matches all 32 recorded development conditions exactly; complete Tier A candidate evaluation still requires the other measurements and provenance controls described in the timing audit.
+
+The [SSR reference manifest](ssr-reference-manifest.md) verifies the preserved reference files and six documented source hashes. Its capture metadata does not bind those source files to the images, and the full scene dependency graph is not verified.

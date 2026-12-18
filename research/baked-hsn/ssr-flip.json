@@ -1,0 +1,44 @@
+{
+  "transform": "clamp >= 0, Reinhard, sRGB, round to 8-bit",
+  "reference_sha256": "8a82e5d6725b31a48e0e317d3a779fae2e0543dcacc2aa610e610e4164fb83c2",
+  "flip_version": "1.7",
+  "viewing_conditions": "FLIP default (0.7m, 0.7m-wide 4K)",
+  "results": [
+    {
+      "name": "hsn_r0",
+      "sampler": "hsn",
+      "mean_flip": 0.013992,
+      "test_sha256": "9379cd8d5131f79481b065065fdf44ea639043a950b292c6ed111fb5013fc89a"
+    },
+    {
+      "name": "hsn_r1",
+      "sampler": "hsn",
+      "mean_flip": 0.013534,
+      "test_sha256": "bac7cb05c8833a3d0624ed0a7f1cb89d5bb24623f3404a1853372ca890e6cda3"
+    },
+    {
+      "name": "hsn_r2",
+      "sampler": "hsn",
+      "mean_flip": 0.013456,
+      "test_sha256": "9f3927b0e7dfe11b6dc2490b8c198cd656655cf7694f0dcd7ed9ea234dbc0681"
+    },
+    {
+      "name": "h_r0",
+      "sampler": "fast",
+      "mean_flip": 0.014452,
+      "test_sha256": "6cd7ad38834f7f0ed3ab97ab530fb83edd751b7aa856a2b31f0af826b5055c18"
+    },
+    {
+      "name": "h_r1",
+      "sampler": "fast",
+      "mean_flip": 0.013793,
+      "test_sha256": "50f672e723c16e7147b1cb7c7283f917d29afd27828afdc4a3317de96d6f228d"
+    },
+    {
+      "name": "h_r2",
+      "sampler": "fast",
+      "mean_flip": 0.013841,
+      "test_sha256": "5234c96b78ab0cddc1a99dec147d2dc6477e19082c951ca6d14a0ccdfb3694ff"
+    }
+  ]
+}

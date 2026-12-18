@@ -137,3 +137,14 @@ Three additional captures use the documented FAST atlas (`noise=h`, 3,025,821 PN
 FAST mean RMSE is 0.00304097 [0.00303901, 0.00304389]; HSN mean is 0.00304845 [0.00304404, 0.00305179], 0.25% higher on this particular scene/reference. The bracketed intervals are observed ranges, not confidence intervals. Changing warmup does not create independent scene or seed samples; this result cannot establish equivalence and says nothing about disocclusion or motion. Preserve held-out VXGI and motion scenes for the frozen evaluation.
 
 For a new run, install this checkout's Node dependencies, prepare the pinned head tree and HSN harness as described above, then run `node research/baked-hsn/run_ssr.mjs TREE OUTPUT CHROME_EXECUTABLE`. The runner uses the listed jobs and flags, verifies the hardware adapter and corrected clock, and closes its local server and browser. `--smoke` as a fourth argument executes only a two-frame plumbing check; it is not a quality measurement. The current run's float means and metadata are also supplied as the `ssr-captures.zip` swarm artifact for independent reanalysis.
+
+### Exploratory LDR-FLIP on SSR snapshots
+
+Install NVIDIA's BSD-licensed `flip-evaluator==1.7` in a separate environment; `flip -h` identifies version 1.7. Run `python research/baked-hsn/ssr_flip.py RAW_CAPTURE_DIRECTORY OUTPUT_DIRECTORY PATH_TO_FLIP_EXECUTABLE`. This uses the final captured frame of each run against the same four-white-mean reference. Every image is clamped to nonnegative linear light, Reinhard tone mapped, transformed to sRGB and rounded to 8-bit, then evaluated with LDR-FLIP's default viewing conditions (0.7 m from a 0.7 m-wide 4K display). Input metadata is checked for hardware and clock validity. The transforms, scores and PNG hashes are recorded in `ssr-flip.json`; the images and float inputs are supplied in the swarm artifacts `ssr-ldr/`, `ssr-captures.zip` and `ssr-last-frames.zip`.
+
+| Sampler | Mean LDR-FLIP [range of three snapshots] |
+| --- | ---: |
+| HSN | 0.013661 [0.013456, 0.013992] |
+| FAST | 0.014029 [0.013793, 0.014452] |
+
+These are three temporally correlated snapshots from one static scene, compared to a filtered, noisy reference. They depend on the chosen tone mapper and viewing conditions, and do not establish perceptual parity or apply to motion, HDR-FLIP, other exposure settings or held-out scenes. FLIP reference: [NVIDIA FLIP](https://github.com/NVlabs/flip).

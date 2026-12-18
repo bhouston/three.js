@@ -52,3 +52,35 @@ Run `node research/baked-hsn/playback-spectrum.mjs`. For each development seed 1
 | 4 | −18.23 | −18.79 | −19.25 to −17.90 |
 
 Decision: the thresholded spectrum changes under playback; measuring frame 0 alone is insufficient. These deterministic exploratory values are not independent confidence intervals or a reproduction of the published spectrum, which may use different definitions. Extend the shared harness and compare identically quantized baselines before making quality claims.
+
+## Experiment 003: development reset histories
+
+Python 3.12 and the pinned dependencies in the HSN checkout's `analysis/requirements.txt` are required. At HSN commit `2eaaf62332f1f8c8abe7c9c39ca74f821dfeaa45`, run:
+
+```text
+python research/baked-hsn/reset_history.py PATH_TO_HSN_CHECKOUT > research/baked-hsn/reset-history.json
+python research/baked-hsn/summarize_reset.py research/baked-hsn/reset-history.json
+```
+
+The script verifies hashes of the sampler and FAST atlas. On a 128² periodic field it evaluates four HSN development seeds paired with FAST windows beginning at frames 0, 8, 16 and 24. HSN's per-dimension seeds are `4*seed + dimension + 1`; HSN and FAST values are represented at 8-bit bin centers. The EMA starts with zero accumulated weight and is normalized over the available history (α = 0.1); error against the analytic integral is blurred with a periodic Gaussian σ = 1, radius 4. FAST's atlas is deterministic: the four windows overlap its single 32-frame period and are not independent FAST realizations. The range is descriptive, not a confidence interval. This experiment has no optimized mask, no scene, and no held-out data. It does not reproduce the prior steady-state table.
+
+| Integrand | Frames | HSN mean [range] | FAST mean [range] |
+| --- | ---: | ---: | ---: |
+| threshold_0.3 | 1 | 0.07780 [0.07645, 0.07952] | 0.05266 [0.05231, 0.05288] |
+| threshold_0.3 | 2 | 0.04724 [0.04689, 0.04747] | 0.03418 [0.03382, 0.03449] |
+| threshold_0.3 | 4 | 0.03065 [0.03024, 0.03085] | 0.02100 [0.02071, 0.02132] |
+| threshold_0.3 | 8 | 0.01990 [0.01978, 0.02008] | 0.01314 [0.01306, 0.01333] |
+| threshold_0.5 | 1 | 0.06685 [0.06592, 0.06789] | 0.05457 [0.05379, 0.05489] |
+| threshold_0.5 | 2 | 0.03233 [0.03218, 0.03259] | 0.03463 [0.03419, 0.03498] |
+| threshold_0.5 | 4 | 0.02281 [0.02253, 0.02324] | 0.02112 [0.02077, 0.02137] |
+| threshold_0.5 | 8 | 0.00909 [0.00894, 0.00928] | 0.01318 [0.01296, 0.01340] |
+| square | 1 | 0.05067 [0.05037, 0.05081] | 0.02705 [0.02689, 0.02721] |
+| square | 2 | 0.02936 [0.02909, 0.02986] | 0.01621 [0.01616, 0.01638] |
+| square | 4 | 0.01900 [0.01875, 0.01920] | 0.00873 [0.00866, 0.00881] |
+| square | 8 | 0.01138 [0.01132, 0.01147] | 0.00477 [0.00474, 0.00480] |
+| box_0.3_0.6 | 1 | 0.08639 [0.08543, 0.08751] | 0.05967 [0.05908, 0.06051] |
+| box_0.3_0.6 | 2 | 0.06205 [0.06157, 0.06253] | 0.04113 [0.04078, 0.04140] |
+| box_0.3_0.6 | 4 | 0.04074 [0.04045, 0.04135] | 0.02742 [0.02714, 0.02767] |
+| box_0.3_0.6 | 8 | 0.03021 [0.03000, 0.03058] | 0.01853 [0.01841, 0.01866] |
+
+Decision: the gap depends strongly on integrand and history length. FAST wins all sampled histories for `u²` and the two-value box; HSN wins at two and eight frames for the 0.5 threshold. Do not infer equivalence or generalize from these fixed windows. Next add independent masks/seeds and validated uncertainty, reproduce the original steady-state definitions without examining held-out seeds, and verify the corrected hardware capture.

@@ -1,0 +1,127 @@
+{
+  "scope": "development static SSR; filtered white reference; not ground truth",
+  "old_frames": 1024,
+  "new_frames": 4096,
+  "warmup": 128,
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "new_reference_hashes": {
+    "seed_1": "f7104b081fad38b812d0b8bb0a5f73148c50f8aba1a67267d51797dc8cd58c80",
+    "seed_2": "f41cd6976d62059546c89f0575aac6f37e07f743f9dfc25506e3d53176dff81c",
+    "seed_3": "52d92f61ccc8761096f6a4754eb80039de1b219ae093bac764d729ed95084b91",
+    "seed_4": "ab4da8b8ca6d77d7c58f7452293df9a32b15f0baca50fac455ffd2c2267a7e9e"
+  },
+  "old_reference_hashes": {
+    "seed_1": "a21229783fe1166c8f1931bfa52fc54a9b3ebc585511f4e5de4dacc6d2941e85",
+    "seed_2": "9aa363f9a1eb42da0ca6dd122911baf5735b1a8bc86076ac696231a710f2dc7a",
+    "seed_3": "78690e746eeb97f8a04edb43e3612ad027f7704f02e6716c26cef4e306c39cbd",
+    "seed_4": "d3890c89bcd8a2b2c4cbd2425c92b27fe8ccd5003642f29f97167838a0801be0"
+  },
+  "reference_change_rms": 0.00023270634380723822,
+  "same_seed_label_old_vs_new_rms": [
+    0.00028971989935059825,
+    0.00030531397867749157,
+    0.00032142552183512575,
+    0.00030903705046913426
+  ],
+  "new_reference_spatial_rms_of_seed_standard_error": 7.056881330222576e-05,
+  "new_reference_seed_pair_rms": [
+    {
+      "a": 1,
+      "b": 2,
+      "rms": 0.00018816264521794544
+    },
+    {
+      "a": 1,
+      "b": 3,
+      "rms": 0.00019524911998047034
+    },
+    {
+      "a": 1,
+      "b": 4,
+      "rms": 0.0002058569601427378
+    },
+    {
+      "a": 2,
+      "b": 3,
+      "rms": 0.00019929288980242085
+    },
+    {
+      "a": 2,
+      "b": 4,
+      "rms": 0.00019690273176819706
+    },
+    {
+      "a": 3,
+      "b": 4,
+      "rms": 0.00021129393287811483
+    }
+  ],
+  "new_capture_wall_ms": [
+    191942.29999995232,
+    179688.60000002384,
+    153945.60000002384,
+    161609.29999995232
+  ],
+  "candidate_runs": [
+    {
+      "name": "hsn_r0",
+      "sampler": "hsn",
+      "old_reference_rmse": 0.003044042256608418,
+      "new_reference_rmse": 0.003036726602304114
+    },
+    {
+      "name": "hsn_r1",
+      "sampler": "hsn",
+      "old_reference_rmse": 0.003051785241416957,
+      "new_reference_rmse": 0.003044814489267256
+    },
+    {
+      "name": "hsn_r2",
+      "sampler": "hsn",
+      "old_reference_rmse": 0.0030495080857616125,
+      "new_reference_rmse": 0.003043437491854
+    },
+    {
+      "name": "h_r0",
+      "sampler": "fast",
+      "old_reference_rmse": 0.003040007682073165,
+      "new_reference_rmse": 0.003030428008911684
+    },
+    {
+      "name": "h_r1",
+      "sampler": "fast",
+      "old_reference_rmse": 0.003039009103171116,
+      "new_reference_rmse": 0.003029779329809588
+    },
+    {
+      "name": "h_r2",
+      "sampler": "fast",
+      "old_reference_rmse": 0.003043893461201804,
+      "new_reference_rmse": 0.0030345852217671227
+    }
+  ],
+  "candidate_mean_rmse": {
+    "hsn": {
+      "old": 0.0030484451945956624,
+      "new": 0.0030416595278084566
+    },
+    "fast": {
+      "old": 0.003040970082148695,
+      "new": 0.0030315975201627983
+    }
+  }
+}

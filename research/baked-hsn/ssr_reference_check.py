@@ -57,7 +57,7 @@ def main(old_root, new_root):
                 new_reference_hashes={f'seed_{i + 1}': r[2] for i, r in enumerate(new)},
                 old_reference_hashes={f'seed_{i + 1}': r[2] for i, r in enumerate(old)},
                 reference_change_rms=rms(new_mean - old_mean),
-                within_seed_change_rms=[rms(new[i][1] - old[i][1]) for i in range(4)],
+                same_seed_label_old_vs_new_rms=[rms(new[i][1] - old[i][1]) for i in range(4)],
                 new_reference_spatial_rms_of_seed_standard_error=rms(sem),
                 new_reference_seed_pair_rms=[dict(a=i + 1, b=j + 1, rms=rms(new[i][1] - new[j][1])) for i in range(4) for j in range(i + 1, 4)],
                 new_capture_wall_ms=[row[0]['result']['ms'] for row in new],

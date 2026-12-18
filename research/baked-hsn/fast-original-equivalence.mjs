@@ -10,11 +10,11 @@ import { dirname, extname, resolve, sep } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
+import { parseEquivalenceCase } from './fast-equivalence-case.mjs';
 
-const [ chromePath, puppeteerPath, sizeArg = '8', depthArg = '2' ] = process.argv.slice( 2 );
-const size = Number( sizeArg ), depth = Number( depthArg );
-if ( ! [ 8, 32 ].includes( size ) || ! [ 2, 4 ].includes( depth ) ) throw new Error( 'Supported correctness sizes: 8 or 32, depths: 2 or 4.' );
-if ( ! chromePath || ! puppeteerPath ) throw new Error( 'Usage: node fast-original-equivalence.mjs CHROME_PATH PUPPETEER_MODULE_PATH [SIZE DEPTH]' );
+const [ chromePath, puppeteerPath, ...caseArgs ] = process.argv.slice( 2 );
+if ( ! chromePath || ! puppeteerPath ) throw new Error( 'Usage: node fast-original-equivalence.mjs CHROME_PATH PUPPETEER_MODULE_PATH [SIZE DEPTH [SEED ITERATIONS]]' );
+const { size, depth, seeds, iterations: endpoints } = parseEquivalenceCase( caseArgs );
 const require = createRequire( import.meta.url );
 const puppeteer = require( resolve( puppeteerPath ) );
 const source = execFileSync( 'cmd.exe', [ '/d', '/s', '/c', 'git-dedup.cmd show bf8053703d208df3354256733d63c0506ef71c0f:utils/fastnoise/generator.html' ], { encoding: 'utf8' } );
@@ -42,29 +42,33 @@ let browser;
 try {
  browser = await puppeteer.launch( { executablePath: chromePath, headless: true, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync' ] } );
  const results = [];
- for ( const seed of [ 1, 2 ] ) {
-  for ( const iterations of [ 100, 200, 300 ] ) {
+ for ( const seed of seeds ) {
+  for ( const iterations of endpoints ) {
    for ( const version of [ 'original', 'adapter' ] ) {
     const page = await browser.newPage();
     const errors = []; page.on( 'pageerror', e => errors.push( e.message ) ); page.on( 'console', message => { if ( message.type() === 'error' ) errors.push( message.text() ); } );
     try {
      const url = version === 'original' ? `/original-fast-generator.html?size=${ size }&depth=${ depth }&seed=${ seed }&steps=${ iterations }` : `/research/baked-hsn/fast-checkpoint-adapter.html?size=${ size }&depth=${ depth }&seed=${ seed }&batch=100`;
      await page.goto( `http://127.0.0.1:${ server.address().port }${ url }` );
-     if ( version === 'original' ) await page.waitForFunction( 'window.result !== undefined', { timeout: 120000 } );
-     else await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
+     if ( version === 'original' ) await page.waitForFunction( 'window.result !== undefined', { timeout: 480000 } );
+     else await page.waitForFunction( 'window.__ready === true', { timeout: 480000 } );
      const data = await page.evaluate( async ( kind, steps ) => {
       if ( kind === 'original' ) {
-       const raw = window.atob( window.result );
-       return { adapter: window.adapterInfo, bytes: Array.from( raw, x => x.charCodeAt( 0 ) ), suppression: window.originalTrace.at( - 1 ).suppression, trace: window.originalTrace };
+       return { adapter: window.adapterInfo, base64: window.result, suppression: window.originalTrace.at( - 1 ).suppression, trace: window.originalTrace };
       }
       const output = await window.runFASTCheckpoints( [ 1000000 ], steps / 100 );
       const state = output.checkpoints[ 0 ].result.state;
-      return { adapter: output.adapter, bytes: Array.from( new Uint8Array( state.values.buffer ) ), suppression: state.suppression, step: state.step, intervalSwaps: state.intervalSwaps };
+      const bytes = new Uint8Array( state.values.buffer );
+      let base64 = '';
+      for ( let i = 0; i < bytes.length; i += 24576 ) base64 += window.btoa( String.fromCharCode( ...bytes.subarray( i, i + 24576 ) ) );
+      return { adapter: output.adapter, base64, suppression: state.suppression, step: state.step, intervalSwaps: state.intervalSwaps };
      }, version, iterations );
      if ( errors.length ) throw new Error( errors.join( '; ' ) );
      if ( data.adapter.isFallbackAdapter !== false || data.adapter.vendor !== 'nvidia' ) throw new Error( 'Expected NVIDIA hardware: ' + JSON.stringify( data.adapter ) );
      if ( version === 'adapter' && ( data.step !== iterations || data.intervalSwaps !== 0 ) ) throw new Error( 'Unexpected completion' );
-     results.push( { seed, iterations, version, adapter: data.adapter, suppression: data.suppression, trace: data.trace, valuesHash: createHash( 'sha256' ).update( Buffer.from( data.bytes ) ).digest( 'hex' ) } );
+     const bytes = Buffer.from( data.base64, 'base64' );
+     if ( bytes.length !== size * size * depth * 4 ) throw new Error( 'Invalid volume byte count' );
+     results.push( { seed, iterations, version, adapter: data.adapter, suppression: data.suppression, trace: data.trace, valuesHash: createHash( 'sha256' ).update( bytes ).digest( 'hex' ) } );
     } finally { await page.close(); }
    }
    const [ a, b ] = results.slice( - 2 );

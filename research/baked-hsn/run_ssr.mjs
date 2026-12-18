@@ -9,11 +9,13 @@ import { URL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer';
+import { verifySsrProvenance } from './ssr-provenance.mjs';
 
 const [ treeArg, outputArg, chrome, mode ] = process.argv.slice( 2 );
 if ( ! treeArg || ! outputArg || ! chrome ) throw new Error( 'Expected TREE OUTPUT CHROME_EXECUTABLE' );
 const root = path.resolve( treeArg );
 const output = path.resolve( outputArg );
+const provenance = verifySsrProvenance( root );
 fs.mkdirSync( output, { recursive: true } );
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.png': 'image/png' };
 const server = http.createServer( ( req, res ) => {
@@ -72,7 +74,7 @@ try {
 			fs.writeFileSync( path.join( output, `${ job.name }.wgsl` ), shaders.join( '\n// module\n' ) );
 
 		}
-		fs.writeFileSync( path.join( output, `${ job.name }.json` ), JSON.stringify( { job, adapter, chrome: await browser.version(), result }, null, 2 ) );
+		fs.writeFileSync( path.join( output, `${ job.name }.json` ), JSON.stringify( { job, adapter, provenance, chrome: await browser.version(), result }, null, 2 ) );
 		console.log( job.name, result.frameClock, result.frameIndexAdvance );
 		await page.close();
 

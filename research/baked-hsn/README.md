@@ -62,7 +62,7 @@ python research/baked-hsn/reset_history.py PATH_TO_HSN_CHECKOUT > research/baked
 python research/baked-hsn/summarize_reset.py research/baked-hsn/reset-history.json
 ```
 
-The script verifies hashes of the sampler and FAST atlas. On a 128² periodic field it evaluates four HSN development seeds paired with FAST windows beginning at frames 0, 8, 16 and 24. HSN's per-dimension seeds are `4*seed + dimension + 1`; HSN and FAST values are represented at 8-bit bin centers. The EMA starts with zero accumulated weight and is normalized over the available history (α = 0.1); error against the analytic integral is blurred with a periodic Gaussian σ = 1, radius 4. FAST's atlas is deterministic: the four windows overlap its single 32-frame period and are not independent FAST realizations. The range is descriptive, not a confidence interval. This experiment has no optimized mask, no scene, and no held-out data. It does not reproduce the prior steady-state table.
+The script verifies hashes of the sampler and FAST atlas. On a 128² periodic field it evaluates four HSN development seeds paired with FAST windows beginning at frames 0, 8, 16 and 24. HSN's per-dimension seeds are `4*seed + dimension + 1`; HSN and FAST values are represented at 8-bit bin centers. The EMA starts with zero accumulated weight and is normalized over the available history (α = 0.1); error against the analytic integral is blurred with a periodic Gaussian σ = 1, radius 4. FAST's atlas is deterministic: the four windows use its first 32-slice cycle and are not independent FAST realizations; later cycles shift the tile, with playback repeating after 4,096 frames. The range is descriptive, not a confidence interval. This experiment has no optimized mask, no scene, and no held-out data. It does not reproduce the prior steady-state table.
 
 | Integrand | Frames | HSN mean [range] | FAST mean [range] |
 | --- | ---: | ---: | ---: |
@@ -311,3 +311,5 @@ For the same frame-0 HSN 256² crops, the 256-bin histogram has expected count 2
 ## Experiment 023: void-and-cluster with Weyl playback
 
 A 64² void-and-cluster mask with the reference Weyl playback is evaluated on the same scalar and two-value development flat-field suites. Its mean two-value pooled reset RMSE at 1, 2, 4 and 8 frames is 0.08230, 0.05680, 0.03444 and 0.02284. The mask is generated locally from the pinned MIT-licensed reference and has 12-bit ranks; output is quantized to 8-bit bin centers after float32 playback. [The notes](vc-weyl-baseline.md) give the full results and limitations. This is one mask and correlated windows, not a statistical parity claim or an 8-bit storage measurement.
+
+A [baseline asset and playback audit](baseline-asset-audit.md) records the pinned hashes, channel mapping, sampler periods, cross-harness differences and provenance guard for future SSR captures.

@@ -12,6 +12,7 @@ import sys
 here = pathlib.Path(__file__).resolve().parent
 hsn = pathlib.Path(sys.argv[1]).resolve()
 cases = [
+    ('audit_baseline_assets.py', [str(hsn)], 'baseline-asset-audit.json'),
     ('reset_history.py', [str(hsn)], 'reset-history.json'),
     ('reset_history.py', [str(hsn), '--crossed'], 'reset-crossed.json'),
     ('scalar_spectrum.py', [str(hsn)], 'scalar-spectrum.json'),

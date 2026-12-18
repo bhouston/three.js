@@ -59,3 +59,5 @@ This is a coverage audit, not a gate pass. Historical table families are identif
 The archived tables contain many more sampler-specific cells than these families. The status column must not be read as saying unmentioned cells are reproduced. For precise experiment provenance and known missing data use `observation-log.md`, `run-log.md`, and the source JSON; rows in those indexes are recorded conditions, not independent experimental invocations. No held-out scene or per-seed result was opened and no reserved seed was generated for this audit; the archive’s aggregate table headers and existing committed reproduction notes were used to classify row families.
 
 Historical X1 bit-reversed pairing (`x1-reproduction.md`) and X5 phase-versus-hash (`temporal-x5-reproduction.md`) now reproduce their archived raw values. These fixed historical inputs do not establish matched-precision parity or held-out performance.
+
+The historical G long-index table is reproduced for HSN, white and fixed FAST; see `temporal-g-reproduction.md`. These are fixed original inputs, not independent runs.

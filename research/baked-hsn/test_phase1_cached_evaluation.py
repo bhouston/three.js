@@ -16,7 +16,7 @@ class CachedEvaluationTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'skipped'):
             main(['hsn', 'ssr', 'stbn', 'gsa', 'ref'])
         run.return_value.stdout = 'PASS one\n'
-        with self.assertRaisesRegex(RuntimeError, '61 recorded'):
+        with self.assertRaisesRegex(RuntimeError, '64 recorded'):
             main(['hsn', 'ssr', 'stbn', 'gsa', 'ref'])
 
     @patch('phase1_cached_evaluation.subprocess.run')
@@ -27,9 +27,9 @@ class CachedEvaluationTests(unittest.TestCase):
 
     @patch('phase1_cached_evaluation.subprocess.run')
     def test_scopes_success_to_cached_replay(self, run):
-        run.return_value = subprocess.CompletedProcess([], 0, stdout=''.join(f'PASS {i}\n' for i in range(61)), stderr='')
+        run.return_value = subprocess.CompletedProcess([], 0, stdout=''.join(f'PASS {i}\n' for i in range(64)), stderr='')
         result = main(['hsn', 'ssr', 'stbn', 'gsa', 'ref'])
-        self.assertEqual(result['verified_result_count'], 61)
+        self.assertEqual(result['verified_result_count'], 64)
         self.assertFalse(result['all_tier_a_metrics_covered'])
         self.assertFalse(result['phase_1_gate_passed'])
 

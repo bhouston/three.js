@@ -80,6 +80,19 @@ class FreshTimingTest(unittest.TestCase):
         self.assertEqual(report['failed_stage'], 'reference')
         self.assertFalse((self.output / 'ssr').exists())
 
+    def test_filter_grid_coverage_rejected(self):
+        def invoke(cmd):
+            response = self.invoke(cmd)
+            if pathlib.Path(cmd[1]).name == 'candidate_filter_grid.py':
+                data = json.loads(response)
+                data['results'].pop()
+                return json.dumps(data)
+            return response
+        report = self.run_it(invoke)
+        self.assertEqual(report['status'], 'failed')
+        self.assertEqual(report['failed_stage'], 'filter_grid')
+        self.assertFalse((self.output / 'ssr').exists())
+
     def test_plugin_mismatch_rejected(self):
         def invoke(cmd):
             response = self.invoke(cmd)

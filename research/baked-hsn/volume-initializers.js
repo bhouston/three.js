@@ -44,6 +44,7 @@ export function makeInitialVolumeU32( method, rootSeed ) {
 		}
 
 	}
+
 	return volume;
 
 }

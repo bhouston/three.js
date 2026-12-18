@@ -1,9 +1,13 @@
 /** Hardware correctness check only; no quality or performance comparison. */
+/* global window */
+import process from 'node:process';
+import console from 'node:console';
+import { Buffer } from 'node:buffer';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, extname, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, URL } from 'node:url';
 import { createHash } from 'node:crypto';
 
 const [ chromePath, puppeteerPath ] = process.argv.slice( 2 );
@@ -51,7 +55,7 @@ try {
   const a = results[ i ], b = results[ i + 1 ];
   if ( a.suppression !== b.suppression || a.intervalSwaps !== b.intervalSwaps || a.valuesHash !== b.valuesHash ) throw new Error( 'Split mismatch: ' + JSON.stringify( [ a, b ] ) );
  }
- console.log( JSON.stringify( { type: 'correctness-only', size: 8, depth: 2, iterations: 200, chrome: await browser.version(), results: results.map( ( { values, ...rest } ) => rest ) }, null, 2 ) );
+ console.log( JSON.stringify( { type: 'correctness-only', size: 8, depth: 2, iterations: 200, chrome: await browser.version(), results: results.map( result => { const copy = { ...result }; delete copy.values; return copy; } ) }, null, 2 ) );
 } finally {
  if ( browser ) await browser.close();
  await new Promise( done => server.close( done ) );

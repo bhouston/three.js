@@ -5,7 +5,7 @@
  */
 import { Material, LineBasicMaterial, LineDashedMaterial, NoBlending, warnOnce, MeshNormalMaterial, SRGBColorSpace, CubeTexture, EquirectangularReflectionMapping, EquirectangularRefractionMapping, CubeReflectionMapping, CubeRefractionMapping, warn, AddOperation, MixOperation, MultiplyOperation, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, BackSide, MeshStandardMaterial, MeshPhysicalMaterial, MeshToonMaterial, MeshMatcapMaterial, SpriteMaterial, PointsMaterial, Vector2, ShadowMaterial, Vector3, DynamicDrawUsage, Uint32BufferAttribute, Uint16BufferAttribute, error, ByteType, UnsignedByteType, ShortType, UnsignedShortType, HalfFloatType, IntType, UnsignedIntType, FloatType, AlphaFormat, RedFormat, RedIntegerFormat, DepthFormat, DepthStencilFormat, RGFormat, RGIntegerFormat, RGBFormat, RGBIntegerFormat, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedInt101111Type, getByteLength, DoubleSide, Vector4, DepthTexture, ColorManagement, SRGBTransfer, Mesh, SphereGeometry, Color, Matrix2, Matrix3, Matrix4, NormalBlending, RenderTarget, LinearFilter, LinearMipmapNearestFilter, NearestMipmapLinearFilter, LinearMipmapLinearFilter, REVISION, Data3DTexture, Texture, Plane, EventDispatcher, PerspectiveCamera, ArrayCamera, PlaneGeometry, RGBAFormat, FrontSide, CustomBlending, AddEquation, ZeroFactor, CylinderGeometry, Quaternion, WebXRController, RAD2DEG, FramebufferTexture, Frustum, FrustumArray, NoToneMapping, PCFShadowMap, PCFSoftShadowMap, Scene, RenderObjectRefreshType, VSMShadowMap, yieldToMain, NoColorSpace, createCanvasElement, DataTexture, RGBAIntegerFormat, MaxEquation, MinEquation, ReverseSubtractEquation, SubtractEquation, OneMinusConstantAlphaFactor, ConstantAlphaFactor, OneMinusConstantColorFactor, ConstantColorFactor, OneMinusDstAlphaFactor, OneMinusDstColorFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, DstAlphaFactor, DstColorFactor, SrcAlphaSaturateFactor, SrcAlphaFactor, SrcColorFactor, OneFactor, CullFaceNone, CullFaceBack, CullFaceFront, MaterialBlending, MultiplyBlending, SubtractiveBlending, AdditiveBlending, NotEqualDepth, GreaterDepth, GreaterEqualDepth, EqualDepth, LessEqualDepth, LessDepth, AlwaysDepth, NeverDepth, ReversedDepthFuncs, RGB_S3TC_DXT1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGB_PVRTC_4BPPV1_Format, RGB_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_PVRTC_2BPPV1_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGBA_ETC2_EAC_Format, R11_EAC_Format, SIGNED_R11_EAC_Format, RG11_EAC_Format, SIGNED_RG11_EAC_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_10x10_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_BPTC_Format, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RED_RGTC1_Format, SIGNED_RED_RGTC1_Format, RED_GREEN_RGTC2_Format, SIGNED_RED_GREEN_RGTC2_Format, MirroredRepeatWrapping, ClampToEdgeWrapping, RepeatWrapping, NearestMipmapNearestFilter, NearestFilter, NotEqualCompare, GreaterCompare, GreaterEqualCompare, EqualCompare, LessEqualCompare, LessCompare, AlwaysCompare, NeverCompare, LinearTransfer, WebGLCoordinateSystem, Compatibility, isTypedArray, NotEqualStencilFunc, GreaterStencilFunc, GreaterEqualStencilFunc, EqualStencilFunc, LessEqualStencilFunc, LessStencilFunc, AlwaysStencilFunc, NeverStencilFunc, DecrementWrapStencilOp, IncrementWrapStencilOp, DecrementStencilOp, IncrementStencilOp, InvertStencilOp, ReplaceStencilOp, ZeroStencilOp, KeepStencilOp, WebGPUCoordinateSystem, SpotLight, PointLight, DirectionalLight, RectAreaLight, AmbientLight, HemisphereLight, LinearToneMapping, ReinhardToneMapping, CineonToneMapping, ACESFilmicToneMapping, AgXToneMapping, NeutralToneMapping, Group, Loader, FileLoader, MaterialLoader, ObjectLoader } from './three.core.js';
 export { AdditiveAnimationBlendMode, AnimationAction, AnimationClip, AnimationLoader, AnimationMixer, AnimationObjectGroup, AnimationUtils, ArcCurve, ArrowHelper, AttachedBindMode, Audio, AudioAnalyser, AudioContext, AudioListener, AudioLoader, AxesHelper, BasicDepthPacking, BasicShadowMap, BatchedMesh, BezierInterpolant, Bone, BooleanKeyframeTrack, Box2, Box3, Box3Helper, BoxGeometry, BoxHelper, BufferAttribute, BufferGeometry, BufferGeometryLoader, Cache, Camera, CameraHelper, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Clock, ColorKeyframeTrack, CompressedArrayTexture, CompressedCubeTexture, CompressedTexture, CompressedTextureLoader, ConeGeometry, Controls, CubeCamera, CubeDepthTexture, CubeTextureLoader, CubicBezierCurve, CubicBezierCurve3, CubicInterpolant, CullFaceFrontBack, Curve, CurvePath, CustomToneMapping, Cylindrical, DataArrayTexture, DataTextureLoader, DataUtils, DefaultLoadingManager, DetachedBindMode, DirectionalLightHelper, DiscreteInterpolant, DodecahedronGeometry, DynamicCopyUsage, DynamicReadUsage, EdgesGeometry, EllipseCurve, Euler, ExternalTexture, ExtrudeGeometry, Float16BufferAttribute, Float32BufferAttribute, Fog, FogExp2, GLBufferAttribute, GLSL1, GLSL3, GridHelper, HTMLTexture, HemisphereLightHelper, IcosahedronGeometry, ImageBitmapLoader, ImageLoader, ImageUtils, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, Int16BufferAttribute, Int32BufferAttribute, Int8BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, Interpolant, InterpolateBezier, InterpolateDiscrete, InterpolateLinear, InterpolateSmooth, InterpolationSamplingMode, InterpolationSamplingType, KeyframeTrack, LOD, LatheGeometry, Layers, Light, LightProbe, LightShadow, Line, Line3, LineCurve, LineCurve3, LineLoop, LineSegments, LinearInterpolant, LinearMipMapLinearFilter, LinearMipMapNearestFilter, LinearSRGBColorSpace, LoaderUtils, LoadingManager, LoopOnce, LoopPingPong, LoopRepeat, MOUSE, MathUtils, MeshDepthMaterial, MeshDistanceMaterial, NearestMipMapLinearFilter, NearestMipMapNearestFilter, NoNormalPacking, NormalAnimationBlendMode, NormalGAPacking, NormalRGPacking, NumberKeyframeTrack, Object3D, ObjectSpaceNormalMap, OctahedronGeometry, OrthographicCamera, Path, PlaneHelper, PointLightHelper, Points, PolarGridHelper, PolyhedronGeometry, PositionalAudio, PropertyBinding, PropertyMixer, QuadraticBezierCurve, QuadraticBezierCurve3, QuaternionKeyframeTrack, QuaternionLinearInterpolant, RGBADepthPacking, RGBDepthPacking, RGDepthPacking, RawShaderMaterial, Ray, Raycaster, RenderTarget3D, RingGeometry, ShaderMaterial, Shape, ShapeGeometry, ShapePath, ShapeUtils, Skeleton, SkeletonHelper, SkinnedMesh, Source, Sphere, Spherical, SphericalHarmonics3, SplineCurve, SpotLightHelper, Sprite, StaticCopyUsage, StaticDrawUsage, StaticReadUsage, StereoCamera, StreamCopyUsage, StreamDrawUsage, StreamReadUsage, StringKeyframeTrack, TOUCH, TangentSpaceNormalMap, TetrahedronGeometry, TextureLoader, TextureSource, TextureUtils, Timer, TimestampQuery, TorusGeometry, TorusKnotGeometry, Triangle, TriangleFanDrawMode, TriangleStripDrawMode, TrianglesDrawMode, TubeGeometry, UVMapping, Uint8BufferAttribute, Uint8ClampedBufferAttribute, Uniform, UniformsGroup, VectorKeyframeTrack, VideoFrameTexture, VideoTexture, WebGL3DRenderTarget, WebGLArrayRenderTarget, WebGLRenderTarget, WireframeGeometry, WrapAroundEnding, ZeroCurvatureEnding, ZeroSlopeEnding, getConsoleFunction, log, setConsoleFunction } from './three.core.js';
-import { NodeMaterial, float, materialLineDashOffset, materialLineScale, materialLineDashSize, materialLineGapSize, dashSize, gapSize, varying, attribute, varyingProperty, Fn, cameraProjectionMatrix, vec2, vec4, modelViewMatrix, viewport, If, positionGeometry, mix, vec3, materialLineWidth, screenDPR, uv, smoothstep, diffuseColor, viewportOpaqueMipTexture, cameraProjectionMatrixInverse, modelWorldMatrixInverse, cameraWorldMatrix, positionLocal, positionPrevious, materialOpacity, colorSpaceToWorking, packNormalToRGB, normalView, Node, cubeTexture, NodeUpdateType, CubeRenderTarget, nodeProxy, LightingNode, materialEnvRotation, materialSpecularStrength, materialReflectivity, negateOnBackSide, normalViewGeometry, materialLightMap, BRDF_Lambert, positionViewDirection, F_Schlick, specularColor, shininess, materialShininess, materialSpecular, iridescenceThickness, iridescenceIOR, metalness, Schlick_to_F0, cameraPosition, positionWorld, normalWorld, roughness, diffuseContribution, specularColorBlended, specularF90, modelWorldMatrix, cameraViewMatrix, ior, thickness, attenuationColor, attenuationDistance, dispersion, transmission, DFGLUT, EON_DirectionalAlbedo, diffuseRoughness, iridescence, EnvironmentBRDF_MultiScattering, BRDF_Sheen, sheenRoughness, sheen, clearcoatNormalView, BRDF_GGX, clearcoatRoughness, retroreflectivity, BRDF_EON, positionView, LTC_Uv, mat3, LTC_Evaluate, EnvironmentBRDF, clearcoat, pow4, Loop, length, refract, normalize, div, cameraViewport, screenSize, log2, textureBicubicLevel, log, exp, viewportMipTexture, clamp, pmremTexture, isolate, materialEnvIntensity, bentNormalView, materialMetalness, materialRoughness, getRoughness, materialIOR, materialSpecularColor, materialSpecularIntensity, min, pow2, materialDiffuseRoughness, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialRetroreflectivity, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialAnisotropy, anisotropy, alphaT, anisotropyT, TBNViewMatrix, anisotropyB, materialTransmission, materialThickness, materialAttenuationDistance, materialAttenuationColor, materialDispersion, materialClearcoatNormal, subBuild, materialReference, matcapUV, reference$1 as reference, materialRotation, rotate, materialPointSize, viewportSize, uniform, renderGroup, property, max, depthToViewZ, cameraNear, cameraFar, Discard, Break, LTC_Evaluate_Volume, BasicPointShadowFilter, BasicShadowFilter, VSMShadowFilter, hashString, hashArray, ChainMap, Color4, backgroundIntensity, backgroundBlurriness, backgroundRotation, normalWorldGeometry, stack, getTextureType, shaderStages, mergeContext, getTypeFromLength, setCurrentStack, FunctionNode, ParameterNode, isArrayAsParameter, defaultBuildStages, getCurrentStack, texture3D, texture, AnalyticLightNode, lightTargetDirection, lightPosition, lightProjectionUV, getDistanceAttenuation, textureSize, remap, atan, lightShadowMatrix, sub, acos, saturate, lightViewPosition, StackTrace, textureMatrix, screenUV, reference as reference$1, fog, densityFogFactor, rangeFogFactor, builtin, LightsNode, context, renderOutput, InspectorBase, highpModelViewMatrix, highpModelNormalViewMatrix, QuadMesh, CodeNode, TextureNode, vectorComponents, NodeAccess, VarNode, ExpressionNode, PointLightNode, linearToneMapping, reinhardToneMapping, cineonToneMapping, acesFilmicToneMapping, agxToneMapping, neutralToneMapping, output, StorageBufferAttribute } from './three.nodes.js';
+import { NodeMaterial, float, materialLineDashOffset, materialLineScale, materialLineDashSize, materialLineGapSize, dashSize, gapSize, varying, attribute, varyingProperty, Fn, cameraProjectionMatrix, vec2, vec4, modelViewMatrix, viewport, If, positionGeometry, mix, vec3, materialLineWidth, screenDPR, uv, smoothstep, diffuseColor, viewportOpaqueMipTexture, cameraProjectionMatrixInverse, modelWorldMatrixInverse, cameraWorldMatrix, positionLocal, positionPrevious, materialOpacity, colorSpaceToWorking, packNormalToRGB, normalView, Node, cubeTexture, NodeUpdateType, CubeRenderTarget, nodeProxy, LightingNode, materialEnvRotation, materialSpecularStrength, materialReflectivity, negateOnBackSide, normalViewGeometry, materialLightMap, BRDF_Lambert, positionViewDirection, F_Schlick, specularColor, shininess, materialShininess, materialSpecular, iridescenceThickness, iridescenceIOR, metalness, Schlick_to_F0, cameraPosition, positionWorld, normalWorld, roughness, diffuseContribution, specularColorBlended, specularF90, modelWorldMatrix, cameraViewMatrix, ior, thickness, attenuationColor, attenuationDistance, dispersion, transmission, DFGLUT, EON_DirectionalAlbedo, diffuseRoughness, iridescence, EnvironmentBRDF_MultiScattering, BRDF_Sheen, sheenRoughness, sheen, clearcoatNormalView, BRDF_GGX, clearcoatRoughness, retroreflectivity, BRDF_EON, positionView, LTC_Uv, mat3, LTC_Evaluate, bentNormalView, EnvironmentBRDF, clearcoat, pow4, Loop, length, refract, normalize, div, cameraViewport, screenSize, log2, textureBicubicLevel, log, exp, viewportMipTexture, clamp, pmremTexture, isolate, materialEnvIntensity, materialMetalness, materialRoughness, getRoughness, materialIOR, materialSpecularColor, materialSpecularIntensity, min, pow2, materialDiffuseRoughness, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialRetroreflectivity, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialAnisotropy, anisotropy, alphaT, anisotropyT, TBNViewMatrix, anisotropyB, materialTransmission, materialThickness, materialAttenuationDistance, materialAttenuationColor, materialDispersion, materialClearcoatNormal, subBuild, materialReference, matcapUV, reference$1 as reference, materialRotation, rotate, materialPointSize, viewportSize, uniform, renderGroup, property, max, depthToViewZ, cameraNear, cameraFar, Discard, Break, LTC_Evaluate_Volume, BasicPointShadowFilter, BasicShadowFilter, VSMShadowFilter, hashString, hashArray, ChainMap, Color4, backgroundIntensity, backgroundBlurriness, backgroundRotation, normalWorldGeometry, stack, getTextureType, shaderStages, mergeContext, getTypeFromLength, setCurrentStack, FunctionNode, ParameterNode, isArrayAsParameter, defaultBuildStages, getCurrentStack, texture3D, texture, AnalyticLightNode, lightTargetDirection, lightPosition, lightProjectionUV, getDistanceAttenuation, textureSize, remap, atan, lightShadowMatrix, sub, acos, saturate, lightViewPosition, StackTrace, textureMatrix, screenUV, reference as reference$1, fog, densityFogFactor, rangeFogFactor, builtin, LightsNode, context, renderOutput, InspectorBase, highpModelViewMatrix, highpModelNormalViewMatrix, QuadMesh, CodeNode, TextureNode, vectorComponents, NodeAccess, VarNode, ExpressionNode, PointLightNode, linearToneMapping, reinhardToneMapping, cineonToneMapping, acesFilmicToneMapping, agxToneMapping, neutralToneMapping, output, StorageBufferAttribute } from './three.nodes.js';
 export { AONode, ArrayElementNode, ArrayNode, AssignNode, AtomicFunctionNode, AttributeNode, BarrierNode, BitcastNode, BitcountNode, BlendMode, BufferAttributeNode, BufferNode, BuiltinNode, BumpMapNode, BypassNode, ClippingNode, ColorSpaceNode, ComputeBuiltinNode, ComputeNode, ConditionalNode, ConstNode, ContextNode, ConvertNode, CubeTextureNode, DebugNode, DeferredNode, EventNode, FlipNode, FrontFacingNode, FunctionCallNode, FunctionOverloadingNode, IndexNode, InputNode, InspectorNode, IrradianceNode, IsolateNode, JoinNode, LightingContextNode, LoopNode, MRTNode, MaterialNode, MaterialReferenceNode, MathNode, MaxMipLevelNode, MemberNode, ModelNode, NodeError, NodeMaterialObserver, NodeShaderStage, NodeType, NodeUtils, NormalMapNode, Object3DNode, OperatorNode, OutputStructNode, OverrideContextNode, PMREMGenerator, PMREMNode, PackFloatNode, Packed4x8IntegerNode, PassNode, PointShadowNode, PointUVNode, PropertyNode, RTTNode, RangeNode, ReferenceAttributeNode, ReferenceBaseNode, ReferenceNode, ReflectorNode, RenderOutputNode, RendererReferenceNode, RendererUtils, RotateNode, SampleNode, SetNode, ShadowBaseNode, ShadowNode, SplitNode, StackNode, StorageBufferNode, StorageInstancedBufferAttribute, StorageStructNode, StorageTexture3DNode, StorageTextureNode, StructNode, StructTypeNode, SubBuildNode, SubgroupFunctionNode, Three_Nodes as TSL, Texture3DNode, TextureSizeNode, ToneMappingNode, ToonOutlinePassNode, UniformArrayNode, UniformGroupNode, UniformNode, UnpackFloatNode, UserDataNode, VaryingNode, VelocityNode, VertexColorNode, ViewportDepthNode, ViewportDepthTextureNode, ViewportSharedTextureNode, ViewportTextureNode, WorkgroupInfoNode, defaultShaderStages } from './three.nodes.js';
 
 /**
@@ -1470,14 +1470,14 @@ class LightingModel {
 	indirect( /*builder*/ ) { }
 
 	/**
-	 * This method is intended for reflecting ambient and hemisphere lights, which stand
-	 * in for a distant environment. It is called by the light nodes while they are set up.
+	 * This method is intended for reflecting ambient and hemisphere lights as a distant
+	 * environment. It is called by the light nodes while they are set up.
 	 *
 	 * @abstract
-	 * @param {function(Node<vec3>):Node<vec3>} irradianceAt - Returns the light's irradiance for a world space direction.
+	 * @param {function(Node<vec3>, Node<float>):Node<vec3>} radianceAt - Returns the light's prefiltered radiance for a world space direction and roughness.
 	 * @param {NodeBuilder} builder - The current node builder.
 	 */
-	indirectRadiance( /*irradianceAt, builder*/ ) { }
+	indirectRadiance( /*radianceAt, builder*/ ) { }
 
 	/**
 	 * This method is intended for implementing the ambient occlusion term.
@@ -2792,29 +2792,37 @@ class PhysicalLightingModel extends LightingModel {
 	}
 
 	/**
-	 * Reflects ambient and hemisphere lights, which stand in for a distant
-	 * environment that reflects its irradiance / PI.
+	 * Reflects ambient and hemisphere lights as a distant environment.
 	 *
-	 * @param {function(Node<vec3>):Node<vec3>} irradianceAt - Returns the light's irradiance for a world space direction.
+	 * @param {function(Node<vec3>, Node<float>):Node<vec3>} radianceAt - Returns the light's prefiltered radiance for a world space direction and roughness.
 	 * @param {NodeBuilder} builder - The current node builder.
 	 */
-	indirectRadiance( irradianceAt, builder ) {
+	indirectRadiance( radianceAt, builder ) {
 
-		const radianceAt = ( normal, roughness ) => {
+		// Same lookups as EnvironmentNode, mixed with the normal for rough objects
+		const radianceAlong = ( lookupVec, lookupNormal, roughness ) => {
 
-			// Mixing the reflection with the normal is more accurate for rough objects, see EnvironmentNode
-			const reflectVec = positionViewDirection.negate().reflect( normal );
-			const direction = pow4( roughness ).mix( reflectVec, normal ).normalize().transformDirection( cameraWorldMatrix );
+			const direction = pow4( roughness ).mix( lookupVec, lookupNormal ).normalize().transformDirection( cameraWorldMatrix );
 
-			return irradianceAt( direction ).div( Math.PI );
+			return radianceAt( direction, roughness );
 
 		};
 
-		builder.context.radiance.addAssign( radianceAt( normalView, roughness ) );
+		const radianceNormal = this.anisotropy === true ? bentNormalView : normalView;
+
+		let radiance = radianceAlong( positionViewDirection.negate().reflect( radianceNormal ), radianceNormal, roughness );
+
+		if ( this.retroreflection === true ) {
+
+			radiance = retroreflectivity.clamp().mix( radiance, radianceAlong( positionViewDirection, radianceNormal, roughness ) );
+
+		}
+
+		builder.context.radiance.addAssign( radiance );
 
 		if ( this.clearcoat === true ) {
 
-			this.clearcoatRadiance.addAssign( radianceAt( clearcoatNormalView, clearcoatRoughness ) );
+			this.clearcoatRadiance.addAssign( radianceAlong( positionViewDirection.negate().reflect( clearcoatNormalView ), clearcoatNormalView, clearcoatRoughness ) );
 
 		}
 
@@ -10669,11 +10677,9 @@ class Textures extends DataMap {
 
 			if ( 'requestPaint' in canvas ) {
 
-				if ( ! canvas.hasAttribute( 'layoutsubtree' ) ) {
-
-					canvas.setAttribute( 'layoutsubtree', 'true' );
-
-				}
+				// HTML-in-Canvas requires content="drawable" on the canvas and the drawable attribute on drawn children.
+				if ( canvas.getAttribute( 'content' ) !== 'drawable' ) canvas.setAttribute( 'content', 'drawable' );
+				if ( ! texture.image.hasAttribute( 'drawable' ) ) texture.image.setAttribute( 'drawable', '' );
 
 				if ( texture.image.parentNode !== canvas ) {
 
@@ -13146,11 +13152,12 @@ class NodeBuilder {
 		this.structs = { vertex: [], fragment: [], compute: [], index: 0 };
 
 		/**
-		 * This dictionary holds the types of the builder.
+		 * This map holds the types of the builder. It maps a struct name to its
+		 * {@link StructTypeNode}.
 		 *
-		 * @type {Object}
+		 * @type {Map<string, StructTypeNode>}
 		 */
-		this.types = { vertex: [], fragment: [], compute: [], index: 0 };
+		this.types = new Map();
 
 		/**
 		 * This dictionary holds the bindings for each shader stage.
@@ -15172,16 +15179,15 @@ class NodeBuilder {
 	}
 
 	/**
-	 * Returns an instance of {@link StructType} for the given struct name and shader stage
+	 * Returns an instance of {@link StructTypeNode} for the given struct name
 	 * or null if not found.
 	 *
 	 * @param {string} name - The name of the struct.
-	 * @param {('vertex'|'fragment'|'compute'|'any')} [shaderStage=this.shaderStage] - The shader stage.
-	 * @return {?StructType} The struct type or null if not found.
+	 * @return {?StructTypeNode} The struct type node or null if not found.
 	 */
-	getStructTypeNode( name, shaderStage = this.shaderStage ) {
+	getStructTypeNode( name ) {
 
-		return this.types[ shaderStage ][ name ] || null;
+		return this.types.get( name ) || null;
 
 	}
 
@@ -15209,7 +15215,7 @@ class NodeBuilder {
 			structType = new StructType( name, membersLayout );
 
 			this.structs[ shaderStage ].push( structType );
-			this.types[ shaderStage ][ name ] = node;
+			this.types.set( name, node );
 
 			nodeData.structType = structType;
 
@@ -17408,7 +17414,10 @@ class AmbientLightNode extends AnalyticLightNode {
 
 		builder.context.irradiance.addAssign( colorNode );
 
-		builder.context.lightingModel.indirectRadiance( () => colorNode, builder );
+		// A uniform environment reflects its irradiance / PI at any roughness
+		const radiance = colorNode.div( Math.PI );
+
+		builder.context.lightingModel.indirectRadiance( () => radiance, builder );
 
 	}
 
@@ -17515,18 +17524,32 @@ class HemisphereLightNode extends AnalyticLightNode {
 
 		const { colorNode, groundColorNode, lightDirectionNode } = this;
 
-		const irradianceAt = ( direction ) => {
+		const dotNL = normalWorld.dot( lightDirectionNode );
+		const hemiDiffuseWeight = dotNL.mul( 0.5 ).add( 0.5 );
 
-			const dotNL = direction.dot( lightDirectionNode );
-			const hemiDiffuseWeight = dotNL.mul( 0.5 ).add( 0.5 );
+		const irradiance = mix( groundColorNode, colorNode, hemiDiffuseWeight );
 
-			return mix( groundColorNode, colorNode, hemiDiffuseWeight );
+		builder.context.irradiance.addAssign( irradiance );
+
+		const radianceAt = ( direction, roughness ) => {
+
+			// GGX prefiltering of a sharp sky/ground horizon: Student-t marginal at low roughness, cosine irradiance at roughness = 1
+			const alpha = roughness.pow2();
+			const t = alpha.mul( 2.0 ).div( alpha.add( 1.0 ) );
+			const dotRL = direction.dot( lightDirectionNode );
+
+			// Box filtered over the pixel footprint, so the horizon doesn't alias on smooth surfaces
+			const pixelHalfWidth = vec2( dotRL.dFdx(), dotRL.dFdy() ).length().mul( 0.5 );
+			const lobeWidth2 = t.pow2().mul( dotRL.pow2().oneMinus() );
+			const upper = dotRL.add( pixelHalfWidth ).pow2().add( lobeWidth2 ).sqrt();
+			const lower = dotRL.sub( pixelHalfWidth ).pow2().add( lobeWidth2 ).sqrt();
+			const hemiSpecularWeight = dotRL.div( upper.add( lower ).max( 2e-4 ) ).add( 0.5 ).saturate();
+
+			return mix( groundColorNode, colorNode, hemiSpecularWeight ).div( Math.PI );
 
 		};
 
-		builder.context.irradiance.addAssign( irradianceAt( normalWorld ) );
-
-		builder.context.lightingModel.indirectRadiance( irradianceAt, builder );
+		builder.context.lightingModel.indirectRadiance( radianceAt, builder );
 
 	}
 
@@ -34345,6 +34368,9 @@ class WebGLTextureUtils {
 
 			this.setTextureParameters( glTextureType, texture );
 
+			// HTMLTexture storage must stay mutable. It is allocated in updateTexture() once the snapshot size is known.
+			const isHTMLInCanvas = texture.isHTMLTexture === true && typeof gl.texElementSubImage2D === 'function';
+
 			if ( texture.isArrayTexture || texture.isDataArrayTexture || texture.isCompressedArrayTexture ) {
 
 				gl.texStorage3D( gl.TEXTURE_2D_ARRAY, levels, glInternalFormat, width, height, depth );
@@ -34353,7 +34379,7 @@ class WebGLTextureUtils {
 
 				gl.texStorage3D( gl.TEXTURE_3D, levels, glInternalFormat, width, height, depth );
 
-			} else if ( ! texture.isVideoTexture ) {
+			} else if ( ! texture.isVideoTexture && ! isHTMLInCanvas ) {
 
 				gl.texStorage2D( glTextureType, levels, glInternalFormat, width, height );
 
@@ -34366,7 +34392,9 @@ class WebGLTextureUtils {
 			glTextureType,
 			glFormat,
 			glType,
-			glInternalFormat
+			glInternalFormat,
+			htmlWidth: 0,
+			htmlHeight: 0
 		} );
 
 	}
@@ -34423,7 +34451,8 @@ class WebGLTextureUtils {
 
 		const { gl } = this;
 		const { width, height } = options;
-		const { textureGPU, glTextureType, glFormat, glType, glInternalFormat } = this.backend.get( texture );
+		const textureData = this.backend.get( texture );
+		const { textureGPU, glTextureType, glFormat, glType, glInternalFormat } = textureData;
 
 		if ( texture.isRenderTargetTexture || ( textureGPU === undefined /* unsupported texture format */ ) )
 			return;
@@ -34588,21 +34617,56 @@ class WebGLTextureUtils {
 
 		} else if ( texture.isHTMLTexture ) {
 
-			if ( typeof gl.texElementImage2D === 'function' ) {
+			if ( typeof gl.texElementSubImage2D === 'function' ) {
 
-				if ( gl.texElementImage2D.length === 3 ) {
+				// The snapshot is copied into existing storage, sized to the element snapshot.
 
-					// Chrome 150+
+				const canvas = gl.canvas;
+				const element = options.image;
 
-					gl.texElementImage2D( gl.TEXTURE_2D, gl.RGBA8, options.image );
+				let size;
 
-				} else {
+				try {
 
-					// Chrome 138 - 149
+					size = canvas.getElementImageDefaultSize( element );
 
-					gl.texElementImage2D( gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, options.image );
+				} catch ( e ) {
+
+					if ( e.name !== 'InvalidStateError' ) throw e;
+
+					// No paint record for the element yet. Retry once the canvas has painted it.
+					canvas.addEventListener( 'paint', () => {
+
+						texture.needsUpdate = true;
+
+					}, { once: true } );
+
+					canvas.requestPaint();
+					return;
 
 				}
+
+				// Default sizes are fractional, whereas the copy is rounded up.
+				const elementWidth = Math.ceil( size.width );
+				const elementHeight = Math.ceil( size.height );
+
+				if ( elementWidth === 0 || elementHeight === 0 ) return;
+
+				// Re-allocate only when the size changes since it resets the contents.
+				if ( textureData.htmlWidth !== elementWidth || textureData.htmlHeight !== elementHeight ) {
+
+					gl.texImage2D( gl.TEXTURE_2D, 0, gl.RGBA8, elementWidth, elementHeight, 0, gl.RGBA, gl.UNSIGNED_BYTE, null );
+
+					// Only level 0 is defined, so mutable storage needs an explicit max level to stay complete.
+					gl.texParameteri( gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 0 );
+
+					textureData.htmlWidth = elementWidth;
+					textureData.htmlHeight = elementHeight;
+
+				}
+
+				// The destination size makes the copy fill the texture regardless of the canvas size.
+				gl.texElementSubImage2D( gl.TEXTURE_2D, 0, 0, 0, element, { width: elementWidth, height: elementHeight } );
 
 			}
 
@@ -41922,41 +41986,26 @@ class WebGPUTextureUtils {
 			const canvas = this.backend.renderer.domElement;
 			const image = texture.image;
 
-			if ( typeof device.queue.copyElementImageToTexture !== 'function' ) return;
-
-			// Skip the first frame — the element needs a paint record first.
-			if ( ! textureData.hasPaintCallback ) {
-
-				textureData.hasPaintCallback = true;
-				canvas.requestPaint();
-				return;
-
-			}
+			if ( typeof device.queue.drawElementImageToTexture !== 'function' ) return;
 
 			const width = textureDescriptorGPU.size.width;
 			const height = textureDescriptorGPU.size.height;
 
-			if ( device.queue.copyElementImageToTexture.length === 2 ) {
+			try {
 
-				// Chrome 150+
+				device.queue.drawElementImageToTexture( { source: image }, { texture: textureData.texture, size: { width, height } } );
 
-				device.queue.copyElementImageToTexture(
-					{ source: image },
-					{
-						destination: { texture: textureData.texture },
-						width: width,
-						height: height
-					}
-				);
+			} catch ( e ) {
 
-			} else {
+				// The canvas has no context or the element has no paint record yet. Retry once the canvas has painted.
+				canvas.addEventListener( 'paint', () => {
 
-				// Chrome 138 - 149
+					texture.needsUpdate = true;
 
-				device.queue.copyElementImageToTexture(
-					image, width, height,
-					{ texture: textureData.texture }
-				);
+				}, { once: true } );
+
+				canvas.requestPaint();
+				return;
 
 			}
 

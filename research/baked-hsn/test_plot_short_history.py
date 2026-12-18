@@ -9,8 +9,10 @@ from plot_short_history import collect, read
 class HistoryFigureTests(unittest.TestCase):
     def test_committed_means_and_ranges(self):
         vc, stbn = read('vc-weyl-baseline.json'), read('stbn-baseline.json')
-        one = collect(read('one-value-quantized.json'), vc, stbn, 1)
+        one = collect(read('one-value-quantized.json'), vc, stbn, 1, read('gsa-baseline.json'))
         two = collect(read('two-value-quantized.json'), vc, stbn, 2)
+        np.testing.assert_allclose(one['GSA']['mean'], [.042572, .027760, .017446, .010992], atol=5e-7, rtol=0)
+        self.assertNotIn('GSA', two)
         np.testing.assert_allclose(one['STBN']['mean'], [.053160, .032431, .018638, .012258], atol=5e-7, rtol=0)
         np.testing.assert_allclose(two['V&C + Weyl']['mean'], [.082304, .056796, .034444, .022837], atol=5e-7, rtol=0)
         for result in (one, two):
@@ -29,6 +31,8 @@ class HistoryFigureTests(unittest.TestCase):
         modified['reset_results'] = [row for row in modified['reset_results'] if not (row['sampler'] == 'hsn' and row.get('root_seed') == 1 and row['start'] == 0)]
         with self.assertRaises(ValueError):
             collect(modified, vc, stbn, 2)
+        with self.assertRaises(ValueError):
+            collect(primary, vc, stbn, 2, read('gsa-baseline.json'))
 
 
 if __name__ == '__main__':

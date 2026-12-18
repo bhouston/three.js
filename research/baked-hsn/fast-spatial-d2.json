@@ -1,0 +1,34 @@
+{
+  "fast_spatial_sha256": "43a02d620006aee446f0477a47695729fa0efccdf9f69bb4ca14d4a9f8a9ff3a",
+  "slice_indices": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28
+  ],
+  "protocol": "Historical D2: mean eight slice periodograms before peak or ring-anisotropy calculation; scalar B channel, 128x128 native period, 8-bit centers, 50% threshold, optional Hann window.",
+  "result": {
+    "n": 128,
+    "peak_value": 0.00023206260382025622,
+    "peak_mask": 0.00021967652488680928,
+    "peak_mask128": 0.00021967652488680928,
+    "peak_mask128_hann": 0.0002595370723032616,
+    "ani_mean": -9.108339024847774,
+    "ani_median": -9.025998910894586,
+    "ani_max": -7.24264919288564
+  },
+  "historical_fast_row": {
+    "n": 128,
+    "peak_value": 0.00023206260382025628,
+    "peak_mask": 0.00021967652488680928,
+    "peak_mask128": 0.00021967652488680928,
+    "peak_mask128_hann": 0.0002595370723032616,
+    "ani_mean": -9.108339024847776,
+    "ani_median": -9.025998910894588,
+    "ani_max": -7.242649192885638
+  }
+}

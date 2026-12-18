@@ -30,34 +30,84 @@ export async function openGsaBackend( register, { size = 128, depth = 32, seed =
 	await verifyGsaModules();
 	const adapter = await navigator.gpu?.requestAdapter( { powerPreference: 'high-performance' } );
 	const info = adapter?.info;
-	if ( ! info || info.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( info ) ) ) throw new Error( 'Physical GPU adapter required.' );
+	if ( ! info || info.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( [ info.vendor, info.architecture, info.device, info.description ].join( ' ' ) ) ) throw new Error( 'Physical GPU adapter required.' );
 	const gpu = await adapter.requestDevice();
 	const buffers = [];
-	let scopeOpen = false, lost;
+	let scopeCount = 0, lost, uncaptured;
+	const onUncaptured = event => {
+
+		uncaptured ||= event.error || new Error( 'Uncaptured WebGPU error' );
+
+	};
+
 	const backend = { queue: gpu.queue, gpuTimingAvailable: false, adapter: { vendor: info.vendor, architecture: info.architecture, isFallbackAdapter: info.isFallbackAdapter },
 		close: async () => {
 
-			let failure;
-			if ( scopeOpen ) {
+			let failure, failed = false;
+			const remember = error => {
 
-				try {
+				if ( ! failed ) {
 
-					const error = await gpu.popErrorScope(); if ( error ) failure = new Error( `WebGPU validation: ${ error.message }` );
-
-				} catch ( error ) {
-
-					failure = error;
+					failure = error; failed = true;
 
 				}
 
-				scopeOpen = false;
+			};
+
+			while ( scopeCount > 0 ) {
+
+				try {
+
+					const error = await gpu.popErrorScope();
+					if ( error ) remember( new Error( `WebGPU error: ${ error.message }` ) );
+
+				} catch ( error ) {
+
+					remember( error );
+
+				}
+
+				scopeCount --;
 
 			}
 
-			for ( const buffer of buffers ) buffer.destroy();
-			gpu.destroy();
-			if ( lost && ! failure ) failure = new Error( `GPU device lost: ${ lost.message }` );
-			if ( failure ) throw failure;
+			if ( uncaptured ) remember( new Error( `Uncaptured WebGPU error: ${ uncaptured.message }` ) );
+			if ( lost ) remember( new Error( `GPU device lost: ${ lost.message }` ) );
+			for ( const buffer of buffers ) {
+
+				try {
+
+					buffer.destroy();
+
+				} catch ( error ) {
+
+					remember( error );
+
+				}
+
+			}
+
+			try {
+
+				gpu.removeEventListener( 'uncapturederror', onUncaptured );
+
+			} catch ( error ) {
+
+				remember( error );
+
+			}
+
+			try {
+
+				gpu.destroy();
+
+			} catch ( error ) {
+
+				remember( error );
+
+			}
+
+			if ( failed ) throw failure;
 
 		} };
 	try {
@@ -66,14 +116,26 @@ export async function openGsaBackend( register, { size = 128, depth = 32, seed =
 
 	} catch ( error ) {
 
-		gpu.destroy(); throw error;
+		try {
+
+			gpu.destroy();
+
+		} catch { /* preserve registration failure */ }
+
+		throw error;
 
 	}
 
-	gpu.pushErrorScope( 'validation' ); scopeOpen = true;
+	gpu.addEventListener( 'uncapturederror', onUncaptured );
+	for ( const filter of [ 'validation', 'out-of-memory', 'internal' ] ) {
+
+		gpu.pushErrorScope( filter ); scopeCount ++;
+
+	}
+
 	gpu.lost.then( value => {
 
-		lost = value;
+		if ( value.reason !== 'destroyed' ) lost = value;
 
 	} );
 	const N = size * size * depth;
@@ -152,8 +214,16 @@ export async function openGsaBackend( register, { size = 128, depth = 32, seed =
 		}
 
 		encoder.copyBufferToBuffer( swaps, 0, readSwaps, 0, 4 ); gpu.queue.submit( [ encoder.finish() ] );
-		await readSwaps.mapAsync( GPUMapMode.READ ); const accepted = new Uint32Array( readSwaps.getMappedRange() )[ 0 ]; readSwaps.unmap();
-		return { swaps: accepted, gpuMs: null };
+		await readSwaps.mapAsync( GPUMapMode.READ );
+		try {
+
+			return { swaps: new Uint32Array( readSwaps.getMappedRange() )[ 0 ], gpuMs: null };
+
+		} finally {
+
+			readSwaps.unmap();
+
+		}
 
 	};
 
@@ -161,7 +231,16 @@ export async function openGsaBackend( register, { size = 128, depth = 32, seed =
 
 		if ( lost ) throw new Error( 'GPU device lost.' );
 		const encoder = gpu.createCommandEncoder(); encoder.copyBufferToBuffer( volume, 0, readVolume, 0, N * 4 ); gpu.queue.submit( [ encoder.finish() ] );
-		await readVolume.mapAsync( GPUMapMode.READ ); const out = new Float32Array( readVolume.getMappedRange().slice( 0 ) ); readVolume.unmap(); return out;
+		await readVolume.mapAsync( GPUMapMode.READ );
+		try {
+
+			return new Float32Array( readVolume.getMappedRange().slice( 0 ) );
+
+		} finally {
+
+			readVolume.unmap();
+
+		}
 
 	};
 

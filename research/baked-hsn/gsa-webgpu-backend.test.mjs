@@ -18,7 +18,7 @@ test( 'checks copied module hashes before GPU acquisition', async () => {
 } );
 
 test( 'rejects absent, fallback, software and unknown adapters without device creation', async () => {
- for ( const info of [ null, { vendor: 'nvidia', isFallbackAdapter: true }, { vendor: 'nvidia', isFallbackAdapter: null }, { vendor: 'unknown', isFallbackAdapter: false }, { vendor: 'nvidia', isFallbackAdapter: false, description: 'SwiftShader' } ] ) {
+ for ( const info of [ null, { vendor: 'nvidia', isFallbackAdapter: true }, { vendor: 'nvidia', isFallbackAdapter: null }, { vendor: 'unknown', isFallbackAdapter: false }, { vendor: 'nvidia', isFallbackAdapter: false, description: 'SwiftShader' }, Object.create( { vendor: 'nvidia', isFallbackAdapter: false, description: 'llvmpipe' } ) ] ) {
   let called = false;
   await setup( info && { info, requestDevice: async () => { called = true; } } );
   try { await assert.rejects( openGsaBackend( () => {} ), /Physical GPU/ ); assert.equal( called, false ); }
@@ -43,7 +43,7 @@ test( 'fake device preserves stratified initialization and releases buffers', as
  const all = [];
  const gpu = {
   limits: { maxStorageBufferBindingSize: 1e8, maxBufferSize: 1e8 }, lost: new Promise( () => {} ),
-  pushErrorScope: () => {}, popErrorScope: async () => null, destroy: () => { gpu.destroyed = true; },
+  pushErrorScope: filter => { gpu.scopes.push( filter ); }, scopes: [], popErrorScope: async () => null, addEventListener: ( name, callback ) => { gpu.listener = callback; }, removeEventListener: () => {}, destroy: () => { gpu.destroyed = true; },
   createBuffer: ( { size } ) => { const b = { bytes: new ArrayBuffer( size ), destroy() { this.destroyed = true; }, async mapAsync() {}, getMappedRange() { return this.bytes; }, unmap() {} }; all.push( b ); return b; },
   createShaderModule: () => ( { getCompilationInfo: async () => ( { messages: [] } ) } ),
   createBindGroupLayout: () => ( {} ), createPipelineLayout: () => ( {} ), createComputePipelineAsync: async () => ( {} ), createBindGroup: () => ( {} ),
@@ -66,6 +66,26 @@ test( 'fake device preserves stratified initialization and releases buffers', as
   const volume = await backend.snapshot(); assert.equal( volume.length, 128 );
   for ( let i = 0; i < 64; i ++ ) assert.notEqual( Math.floor( volume[ i ] * 2 ), Math.floor( volume[ i + 64 ] * 2 ) );
   assert.equal( ( await backend.submit( { step: 0, count: 1, suppression: 8 } ) ).swaps, 0 );
+  assert.deepEqual( gpu.scopes, [ 'validation', 'out-of-memory', 'internal' ] );
+  const readVolume = all.at( - 1 ), originalRange = readVolume.getMappedRange;
+  let unmapped = false;
+  readVolume.getMappedRange = () => { throw new Error( 'range failed' ); };
+  readVolume.unmap = () => { unmapped = true; };
+  await assert.rejects( backend.snapshot(), /range failed/ ); assert.equal( unmapped, true );
+  readVolume.getMappedRange = originalRange;
   await backend.close(); assert.equal( gpu.destroyed, true ); assert.ok( all.every( b => b.destroyed ) );
+  gpu.destroyed = false;
+  const second = await openGsaBackend( () => {}, { size: 8, depth: 2, seed: 1 } );
+  const secondBuffers = all.slice( -8 );
+  secondBuffers[ 0 ].destroy = () => { throw new Error( 'buffer destroy failed' ); };
+  gpu.listener( { error: new Error( 'uncaptured test' ) } );
+  await assert.rejects( second.close(), /uncaptured test/ );
+  assert.equal( gpu.destroyed, true ); assert.ok( secondBuffers.slice( 1 ).every( b => b.destroyed ) );
+  gpu.destroyed = false;
+  const third = await openGsaBackend( () => {}, { size: 8, depth: 2, seed: 1 } );
+  let popped = 0;
+  gpu.popErrorScope = async () => { popped ++; return popped === 2 ? { message: 'out of memory' } : null; };
+  await assert.rejects( third.close(), /out of memory/ );
+  assert.equal( popped, 3 ); assert.equal( gpu.destroyed, true );
  } finally { cleanup(); delete globalThis.GPUBufferUsage; delete globalThis.GPUShaderStage; delete globalThis.GPUMapMode; }
 } );

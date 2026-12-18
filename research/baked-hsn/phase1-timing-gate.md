@@ -58,3 +58,5 @@ The expanded 33-result cached replay, including the independent temporal Sobol r
 A 46-result cached integration replay passed in 250.36 seconds, with concurrent workload and cache state uncontrolled. It excludes the subsequent box-history and spatial-D1 additions and remains distinct from fresh complete Tier A evaluation.
 
 A 56-result replay completed in 323.66 seconds; this single cached CPU replay exceeds five minutes, with concurrent work and cache state uncontrolled. It precedes the X1 and X5 additions. This is not a complete Tier A candidate evaluation and does not settle an optimized gate budget.
+
+A 61-result cached replay including the historical X1 and X5 checks passed in 409.90 seconds, with concurrent work and uncontrolled caches. The subsequent long-index, X4 and spatial additions are not included in that timing.

@@ -44,7 +44,7 @@
 			import { pass, mrt, normalView, velocity, velocityViewZ, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, rtt, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
 			import { temporalDenoise } from 'three/addons/tsl/display/DenoiseNode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 			import { RapierPhysics } from 'three/addons/physics/RapierPhysics.js';
 
@@ -127,7 +127,7 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
-				// The execution order for this pipeline is: Pre-Pass -> SSGI -> Denoise -> Beauty -> TRAA
+				// The execution order for this pipeline is: Pre-Pass -> SSGI -> Denoise -> Beauty -> TAAU
 
 				// pre-pass: provides the data SSGI needs
 
@@ -173,10 +173,10 @@
 				const denoisedSample = denoised.sample( screenUV );
 				beautyPass.contextNode = builtinIndirectDiffuseContext( vec4( denoisedSample.rgb.mul( Math.PI ), denoisedSample.a.oneMinus() ) );
 
-				// traa
+				// taau
 
-				const traaPass = traa( beautyPassColor, passDepth, passVelocity, camera );
-				renderPipeline.outputNode = traaPass;
+				const taauPass = taau( beautyPassColor, passDepth, passVelocity, camera );
+				renderPipeline.outputNode = taauPass;
 
 				// light
 

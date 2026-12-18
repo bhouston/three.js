@@ -11,14 +11,14 @@ import path from 'node:path';
 import puppeteer from 'puppeteer';
 import { verifySsrProvenance } from './ssr-provenance.mjs';
 import { candidateJob } from './ssr-candidate-jobs.mjs';
-import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices } from './ssr-device-binding.mjs';
+import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices, requiresRendererDevice, validateRendererAdapter } from './ssr-device-binding.mjs';
 
 const [ treeArg, outputArg, chrome, mode ] = process.argv.slice( 2 );
 if ( ! treeArg || ! outputArg || ! chrome ) throw new Error( 'Expected TREE OUTPUT CHROME_EXECUTABLE' );
 const root = path.resolve( treeArg );
 const output = path.resolve( outputArg );
 const provenance = verifySsrProvenance( root );
-const verifyRendererDevice = mode === '--candidate-hsn' || mode === '--candidate-fast' || mode === '--noise4k' || mode === '--noise4k-smoke';
+const verifyRendererDevice = requiresRendererDevice( mode );
 fs.mkdirSync( output, { recursive: true } );
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.png': 'image/png' };
 const server = http.createServer( ( req, res ) => {
@@ -73,8 +73,8 @@ try {
 		await page.goto( `http://127.0.0.1:${ server.address().port }/examples/${ job.page || 'measure_ssr.html' }?${ job.query }` );
 		await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
 		const adapter = await page.evaluate( verifyRendererDevice ? 'window.__rendererAdapter' : 'window.__adapter' );
-		if ( verifyRendererDevice && adapter?.binding !== 'renderer-device-requested-from-adapter-v1' ) throw new Error( 'Renderer device adapter binding missing' );
-		if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
+		if ( verifyRendererDevice ) validateRendererAdapter( adapter );
+		else if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
 		const result = job.seconds ? await page.evaluate( seconds => window.__throughput( seconds ), job.seconds ) : await page.evaluate( options => window.__capture( options ), job );
 		if ( pageErrors.length ) throw new Error( `Browser errors: ${ pageErrors.join( '; ' ) }` );
 		if ( result.frameClock !== 'manual-v1' || result.frameIndexAdvance !== ( job.seconds ? result.frames : job.frames ) || ( job.seconds ? result.seconds < job.seconds : result.nonFinite !== 0 ) ) throw new Error( `Invalid capture: ${ job.name }` );

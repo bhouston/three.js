@@ -38,3 +38,14 @@ export function trackRendererDevices() {
   return result;
  };
 }
+
+/** Modes that require provenance from the actual renderer device. */
+export function requiresRendererDevice( mode ) {
+ return [ '--candidate-hsn', '--candidate-fast', '--noise4k', '--noise4k-smoke', '--reference-4096' ].includes( mode );
+}
+
+/** Reject missing, unbound, software or unidentified adapters before GPU work. */
+export function validateRendererAdapter( adapter ) {
+ if ( adapter?.binding !== 'renderer-device-requested-from-adapter-v1' ) throw new Error( 'Renderer device adapter binding missing' );
+ if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
+}

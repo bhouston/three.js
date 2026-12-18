@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices } from './ssr-device-binding.mjs';
+import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices, requiresRendererDevice, validateRendererAdapter } from './ssr-device-binding.mjs';
 
 test( 'scene instrumentation requires one exact initialization marker', () => {
  const marker = '\tawait renderer.init();';
@@ -35,4 +35,19 @@ test( 'tracking binds actual device to creating adapter rather than a later adap
   assert.equal( window.__adapterForDevice( rendererDevice ).binding, 'renderer-device-requested-from-adapter-v1' );
   assert.throws( () => window.__adapterForDevice( {} ) );
  } finally { delete globalThis.navigator; delete globalThis.window; }
+} );
+
+
+test( 'reference mode requires renderer binding; old capture metadata fails the bound check', () => {
+ assert.equal( requiresRendererDevice( '--reference-4096' ), true );
+ for ( const mode of [ '--candidate-hsn', '--candidate-fast', '--noise4k', '--noise4k-smoke' ] ) assert.equal( requiresRendererDevice( mode ), true );
+ for ( const mode of [ '--throughput', '--smoke', undefined, '--reference' ] ) assert.equal( requiresRendererDevice( mode ), false );
+ const bound = { vendor: 'nvidia', architecture: 'pascal', isFallbackAdapter: false, binding: 'renderer-device-requested-from-adapter-v1' };
+ assert.doesNotThrow( () => validateRendererAdapter( bound ) );
+ assert.throws( () => validateRendererAdapter( undefined ), /binding/ );
+ assert.throws( () => validateRendererAdapter( { ...bound, binding: undefined } ), /binding/ );
+ assert.throws( () => validateRendererAdapter( { ...bound, isFallbackAdapter: true } ), /Hardware/ );
+ assert.throws( () => validateRendererAdapter( { ...bound, isFallbackAdapter: null } ), /Hardware/ );
+ assert.throws( () => validateRendererAdapter( { ...bound, vendor: 'unknown' } ), /Hardware/ );
+ assert.throws( () => validateRendererAdapter( { ...bound, description: 'SwiftShader' } ), /Hardware/ );
 } );

@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Polished white quartz with a faint cloudy tone variation. -->
+  <nodegraph name="NG_window_sill">
+
+    <texcoord name="uv" type="vector2" />
+    <multiply name="uv_cloud" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="9.0" />
+    </multiply>
+    <fractal2d name="cloud" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_cloud" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="cloud_s" type="float">
+      <input name="in1" type="float" nodename="cloud" />
+      <input name="in2" type="float" value="0.6" />
+    </multiply>
+    <add name="cloud_t" type="float">
+      <input name="in1" type="float" nodename="cloud_s" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.78, 0.77, 0.75" />
+      <input name="fg" type="color3" value="0.84, 0.83, 0.81" />
+      <input name="mix" type="float" nodename="cloud_t" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.08" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_window_sill" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_window_sill" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_window_sill" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_window_sill" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="window_sill" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_window_sill" />
+  </surfacematerial>
+
+</materialx>

@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Satin black plastic: knobs, gaskets, kick plate, kettle handle. Uniform. -->
+  <nodegraph name="NG_plastic_black">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.025, 0.025, 0.027" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.42" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_plastic_black" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_plastic_black" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_plastic_black" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_plastic_black" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="plastic_black" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_plastic_black" />
+  </surfacematerial>
+
+</materialx>

@@ -1,0 +1,149 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Matte cream handmade tile, 0.10 m square with 2.5 mm grout, grout lines start at the UV origin. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_backsplash_tile">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- tile cells: 10 per metre -->
+    <multiply name="uv_cells" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="10" />
+    </multiply>
+    <fract name="cell" type="vector2">
+      <input name="in" type="vector2" nodename="uv_cells" />
+    </fract>
+    <subtract name="cell_c" type="vector2">
+      <input name="in1" type="vector2" nodename="cell" />
+      <input name="in2" type="float" value="0.5" />
+    </subtract>
+    <absval name="cell_a" type="vector2">
+      <input name="in" type="vector2" nodename="cell_c" />
+    </absval>
+    <separate2 name="cell_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="cell_a" />
+    </separate2>
+    <max name="cell_m" type="float">
+      <input name="in1" type="float" nodename="cell_xy" output="outx" />
+      <input name="in2" type="float" nodename="cell_xy" output="outy" />
+    </max>
+
+    <!-- hand-cut edges: the joint wanders by about a millimetre -->
+    <multiply name="uv_w_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="23, 23" />
+    </multiply>
+    <add name="uv_w" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_w_s" />
+      <input name="in2" type="vector2" value="5.3, 2.9" />
+    </add>
+    <fractal2d name="wobble" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_w" />
+      <input name="octaves" type="integer" value="2" />
+      <input name="amplitude" type="float" value="0.012" />
+    </fractal2d>
+    <subtract name="edge_s" type="float">
+      <input name="in1" type="float" value="0.5" />
+      <input name="in2" type="float" nodename="cell_m" />
+    </subtract>
+    <add name="edge" type="float">
+      <input name="in1" type="float" nodename="edge_s" />
+      <input name="in2" type="float" nodename="wobble" />
+    </add>
+    <smoothstep name="tile" type="float">
+      <input name="in" type="float" nodename="edge" />
+      <input name="low" type="float" value="0.008" />
+      <input name="high" type="float" value="0.026" />
+    </smoothstep>
+
+    <!-- per-tile tone plus soft glaze clouding -->
+    <cellnoise2d name="id" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_cells" />
+    </cellnoise2d>
+    <multiply name="uv_c_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="14, 14" />
+    </multiply>
+    <add name="uv_c" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_c_s" />
+      <input name="in2" type="vector2" value="7.7, 1.3" />
+    </add>
+    <fractal2d name="cloud_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_c" />
+      <input name="octaves" type="integer" value="2" />
+      <input name="amplitude" type="float" value="0.25" />
+    </fractal2d>
+    <add name="cloud" type="float">
+      <input name="in1" type="float" nodename="cloud_n" />
+      <input name="in2" type="float" value="0.2" />
+    </add>
+    <multiply name="id_tone" type="float">
+      <input name="in1" type="float" nodename="id" />
+      <input name="in2" type="float" value="0.6" />
+    </multiply>
+    <add name="tone" type="float">
+      <input name="in1" type="float" nodename="id_tone" />
+      <input name="in2" type="float" nodename="cloud" />
+    </add>
+    <mix name="glaze" type="color3">
+      <input name="bg" type="color3" value="0.66, 0.59, 0.46" />
+      <input name="fg" type="color3" value="0.8, 0.75, 0.63" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.5, 0.45, 0.37" />
+      <input name="fg" type="color3" nodename="glaze" />
+      <input name="mix" type="float" nodename="tile" />
+    </mix>
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.9" />
+      <input name="fg" type="float" value="0.55" />
+      <input name="mix" type="float" nodename="tile" />
+    </mix>
+
+    <!-- height in millimetres: tiles 1.2 mm proud of the grout with soft pillowed edges -->
+    <smoothstep name="pillow" type="float">
+      <input name="in" type="float" nodename="edge" />
+      <input name="low" type="float" value="0.008" />
+      <input name="high" type="float" value="0.14" />
+    </smoothstep>
+    <multiply name="height" type="float">
+      <input name="in1" type="float" nodename="pillow" />
+      <input name="in2" type="float" value="1.2" />
+    </multiply>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <!-- the renderer needs the height and its texcoord in millimetres -->
+    <multiply name="uv_mm" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="1000" />
+    </multiply>
+    <heighttonormal name="n_tangent" type="vector3">
+      <input name="in" type="float" nodename="height" />
+      <input name="scale" type="float" value="16" />
+      <input name="texcoord" type="vector2" nodename="uv_mm" />
+    </heighttonormal>
+    <normalmap name="n_world" type="vector3">
+      <input name="in" type="vector3" nodename="n_tangent" />
+    </normalmap>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+    <output name="normal" type="vector3" nodename="n_world" />
+  </nodegraph>
+
+  <standard_surface name="SR_backsplash_tile" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_backsplash_tile" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_backsplash_tile" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_backsplash_tile" output="metalness" />
+    <input name="normal" type="vector3" nodegraph="NG_backsplash_tile" output="normal" />
+  </standard_surface>
+
+  <surfacematerial name="backsplash_tile" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_backsplash_tile" />
+  </surfacematerial>
+
+</materialx>

@@ -1,0 +1,214 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Mid-tone warm oak floor, 0.19 m x 1.8 m planks running along +U, rows staggered at random. -->
+  <nodegraph name="NG_floor">
+
+    <texcoord name="uv" type="vector2" />
+    <separate2 name="uv_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="uv" />
+    </separate2>
+
+    <!-- rows 0.19 m wide across V, each shifted along U by a random amount -->
+    <multiply name="row_v" type="float">
+      <input name="in1" type="float" nodename="uv_xy" output="outy" />
+      <input name="in2" type="float" value="5.263158" />
+    </multiply>
+    <floor name="row_i" type="float">
+      <input name="in" type="float" nodename="row_v" />
+    </floor>
+    <combine2 name="row_cell" type="vector2">
+      <input name="in1" type="float" nodename="row_i" />
+      <input name="in2" type="float" value="0.5" />
+    </combine2>
+    <cellnoise2d name="row_rand" type="float">
+      <input name="texcoord" type="vector2" nodename="row_cell" />
+    </cellnoise2d>
+    <multiply name="row_shift" type="float">
+      <input name="in1" type="float" nodename="row_rand" />
+      <input name="in2" type="float" value="9.0" />
+    </multiply>
+    <multiply name="plank_u0" type="float">
+      <input name="in1" type="float" nodename="uv_xy" output="outx" />
+      <input name="in2" type="float" value="0.555556" />
+    </multiply>
+    <add name="plank_u" type="float">
+      <input name="in1" type="float" nodename="plank_u0" />
+      <input name="in2" type="float" nodename="row_shift" />
+    </add>
+    <combine2 name="plank_uv" type="vector2">
+      <input name="in1" type="float" nodename="plank_u" />
+      <input name="in2" type="float" nodename="row_v" />
+    </combine2>
+    <cellnoise2d name="plank_id" type="float">
+      <input name="texcoord" type="vector2" nodename="plank_uv" />
+    </cellnoise2d>
+
+    <!-- distance to the nearest plank edge in metres -->
+    <fract name="plank_f" type="vector2">
+      <input name="in" type="vector2" nodename="plank_uv" />
+    </fract>
+    <subtract name="plank_c" type="vector2">
+      <input name="in1" type="vector2" nodename="plank_f" />
+      <input name="in2" type="float" value="0.5" />
+    </subtract>
+    <absval name="plank_a" type="vector2">
+      <input name="in" type="vector2" nodename="plank_c" />
+    </absval>
+    <subtract name="plank_e" type="vector2">
+      <input name="in1" type="vector2" value="0.5, 0.5" />
+      <input name="in2" type="vector2" nodename="plank_a" />
+    </subtract>
+    <multiply name="plank_m" type="vector2">
+      <input name="in1" type="vector2" nodename="plank_e" />
+      <input name="in2" type="vector2" value="1.8, 0.19" />
+    </multiply>
+    <separate2 name="plank_exy" type="multioutput">
+      <input name="in" type="vector2" nodename="plank_m" />
+    </separate2>
+    <min name="edge" type="float">
+      <input name="in1" type="float" nodename="plank_exy" output="outx" />
+      <input name="in2" type="float" nodename="plank_exy" output="outy" />
+    </min>
+    <smoothstep name="board" type="float">
+      <input name="in" type="float" nodename="edge" />
+      <input name="low" type="float" value="0.0004" />
+      <input name="high" type="float" value="0.0024" />
+    </smoothstep>
+
+    <!-- each plank reads a different part of the grain -->
+    <multiply name="plank_off" type="vector2">
+      <input name="in1" type="vector2" value="37.0, 11.0" />
+      <input name="in2" type="float" nodename="plank_id" />
+    </multiply>
+    <add name="uv_g" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" nodename="plank_off" />
+    </add>
+
+    <!-- slow waviness that bends the growth rings -->
+    <multiply name="uv_bend" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_g" />
+      <input name="in2" type="vector2" value="0.22, 2.2" />
+    </multiply>
+    <fractal2d name="bend" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_bend" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <dotproduct name="across" type="float">
+      <input name="in1" type="vector2" nodename="uv_g" />
+      <input name="in2" type="vector2" value="0.0, 95" />
+    </dotproduct>
+    <multiply name="bend_s" type="float">
+      <input name="in1" type="float" nodename="bend" />
+      <input name="in2" type="float" value="6.0" />
+    </multiply>
+    <add name="ring_phase" type="float">
+      <input name="in1" type="float" nodename="across" />
+      <input name="in2" type="float" nodename="bend_s" />
+    </add>
+    <sin name="ring_sin" type="float">
+      <input name="in" type="float" nodename="ring_phase" />
+    </sin>
+    <multiply name="ring_s" type="float">
+      <input name="in1" type="float" nodename="ring_sin" />
+      <input name="in2" type="float" value="0.16" />
+    </multiply>
+    <!-- streaks and pores stretched along +U -->
+    <multiply name="uv_fibre" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_g" />
+      <input name="in2" type="vector2" value="2.5, 130.0" />
+    </multiply>
+    <fractal2d name="fibre" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_fibre" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="fibre_s" type="float">
+      <input name="in1" type="float" nodename="fibre" />
+      <input name="in2" type="float" value="0.38" />
+    </multiply>
+    <add name="grain_sum" type="float">
+      <input name="in1" type="float" nodename="ring_s" />
+      <input name="in2" type="float" nodename="fibre_s" />
+    </add>
+    <add name="grain" type="float">
+      <input name="in1" type="float" nodename="grain_sum" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="grain_c" type="float">
+      <input name="in" type="float" nodename="grain" />
+    </clamp>
+    <mix name="wood" type="color3">
+      <input name="bg" type="color3" value="0.2, 0.115, 0.052" />
+      <input name="fg" type="color3" value="0.4, 0.25, 0.125" />
+      <input name="mix" type="float" nodename="grain_c" />
+    </mix>
+    <mix name="wood_rough" type="float">
+      <input name="bg" type="float" value="0.5" />
+      <input name="fg" type="float" value="0.33" />
+      <input name="mix" type="float" nodename="grain_c" />
+    </mix>
+
+    <!-- per-plank tone, dark joints -->
+    <multiply name="tone_s" type="float">
+      <input name="in1" type="float" nodename="plank_id" />
+      <input name="in2" type="float" value="0.45" />
+    </multiply>
+    <add name="tone" type="float">
+      <input name="in1" type="float" nodename="tone_s" />
+      <input name="in2" type="float" value="0.72" />
+    </add>
+    <multiply name="wood_t" type="color3">
+      <input name="in1" type="color3" nodename="wood" />
+      <input name="in2" type="float" nodename="tone" />
+    </multiply>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.035, 0.022, 0.012" />
+      <input name="fg" type="color3" nodename="wood_t" />
+      <input name="mix" type="float" nodename="board" />
+    </mix>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <!-- height in millimetres: 0.3 mm micro-bevel at the joints -->
+    <smoothstep name="bevel" type="float">
+      <input name="in" type="float" nodename="edge" />
+      <input name="low" type="float" value="0.0" />
+      <input name="high" type="float" value="0.003" />
+    </smoothstep>
+    <multiply name="height" type="float">
+      <input name="in1" type="float" nodename="bevel" />
+      <input name="in2" type="float" value="0.3" />
+    </multiply>
+    <multiply name="uv_mm" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="1000" />
+    </multiply>
+    <heighttonormal name="n_tangent" type="vector3">
+      <input name="in" type="float" nodename="height" />
+      <input name="scale" type="float" value="16" />
+      <input name="texcoord" type="vector2" nodename="uv_mm" />
+    </heighttonormal>
+    <normalmap name="n_world" type="vector3">
+      <input name="in" type="vector3" nodename="n_tangent" />
+    </normalmap>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="wood_rough" />
+    <output name="metalness" type="float" nodename="metal" />
+    <output name="normal" type="vector3" nodename="n_world" />
+  </nodegraph>
+
+  <standard_surface name="SR_floor" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_floor" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_floor" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_floor" output="metalness" />
+    <input name="normal" type="vector3" nodegraph="NG_floor" output="normal" />
+  </standard_surface>
+
+  <surfacematerial name="floor" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_floor" />
+  </surfacematerial>
+
+</materialx>

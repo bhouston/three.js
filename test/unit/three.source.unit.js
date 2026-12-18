@@ -135,6 +135,7 @@ import './src/lights/LightShadow.tests.js';
 import './src/lights/PointLight.tests.js';
 import './src/lights/PointLightShadow.tests.js';
 import './src/lights/RectAreaLight.tests.js';
+import './src/lights/RectAreaLightShadow.tests.js';
 import './src/lights/SpotLight.tests.js';
 import './src/lights/SpotLightShadow.tests.js';
 
@@ -262,6 +263,7 @@ import './src/textures/CanvasTexture.tests.js';
 import './src/textures/CompressedArrayTexture.tests.js';
 import './src/textures/CompressedTexture.tests.js';
 import './src/textures/CubeTexture.tests.js';
+import './src/textures/CubeArrayTexture.tests.js';
 import './src/textures/Data3DTexture.tests.js';
 import './src/textures/DataArrayTexture.tests.js';
 import './src/textures/DataTexture.tests.js';

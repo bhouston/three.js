@@ -1,0 +1,91 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Walnut. Grain runs along +U. -->
+  <nodegraph name="NG_wood_tray">
+
+    <texcoord name="uv" type="vector2" />
+
+    <!-- slow waviness that bends the growth rings -->
+    <multiply name="uv_bend" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.22, 2.2" />
+    </multiply>
+    <fractal2d name="bend" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_bend" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <dotproduct name="across" type="float">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="0.0, 110" />
+    </dotproduct>
+    <multiply name="bend_s" type="float">
+      <input name="in1" type="float" nodename="bend" />
+      <input name="in2" type="float" value="6.0" />
+    </multiply>
+    <add name="ring_phase" type="float">
+      <input name="in1" type="float" nodename="across" />
+      <input name="in2" type="float" nodename="bend_s" />
+    </add>
+    <sin name="ring_sin" type="float">
+      <input name="in" type="float" nodename="ring_phase" />
+    </sin>
+    <multiply name="ring_s" type="float">
+      <input name="in1" type="float" nodename="ring_sin" />
+      <input name="in2" type="float" value="0.16" />
+    </multiply>
+    <!-- streaks and pores stretched along +U -->
+    <multiply name="uv_fibre" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="2.5, 130.0" />
+    </multiply>
+    <fractal2d name="fibre" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_fibre" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="fibre_s" type="float">
+      <input name="in1" type="float" nodename="fibre" />
+      <input name="in2" type="float" value="0.38" />
+    </multiply>
+    <add name="grain_sum" type="float">
+      <input name="in1" type="float" nodename="ring_s" />
+      <input name="in2" type="float" nodename="fibre_s" />
+    </add>
+    <add name="grain" type="float">
+      <input name="in1" type="float" nodename="grain_sum" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="grain_c" type="float">
+      <input name="in" type="float" nodename="grain" />
+    </clamp>
+    <mix name="wood" type="color3">
+      <input name="bg" type="color3" value="0.05, 0.028, 0.016" />
+      <input name="fg" type="color3" value="0.17, 0.095, 0.05" />
+      <input name="mix" type="float" nodename="grain_c" />
+    </mix>
+    <mix name="wood_rough" type="float">
+      <input name="bg" type="float" value="0.5" />
+      <input name="fg" type="float" value="0.35" />
+      <input name="mix" type="float" nodename="grain_c" />
+    </mix>
+
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="wood" />
+    <output name="specular_roughness" type="float" nodename="wood_rough" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_wood_tray" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_wood_tray" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_wood_tray" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_wood_tray" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="wood_tray" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_wood_tray" />
+  </surfacematerial>
+
+</materialx>

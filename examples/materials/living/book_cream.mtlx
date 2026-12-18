@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Cream matte book cloth. -->
+  <nodegraph name="NG_book_cream">
+
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.694, 0.624, 0.479" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.8" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_book_cream" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_book_cream" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_book_cream" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_book_cream" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="book_cream" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_book_cream" />
+  </surfacematerial>
+
+</materialx>

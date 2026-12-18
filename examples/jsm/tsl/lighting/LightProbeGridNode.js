@@ -52,7 +52,6 @@ function evaluateGridIrradiance( atlas, uvw, res, normal ) {
 /**
  * Evaluates the irradiance of a light probe grid at the given world-space position and normal.
  *
- * @private
  * @param {LightProbeGrid} light - The light probe grid.
  * @param {Node<vec3>} min - The minimum of the grid bounds.
  * @param {Node<vec3>} max - The maximum of the grid bounds.
@@ -165,4 +164,4 @@ class LightProbeGridNode extends AnalyticLightNode {
 
 }
 
-export { LightProbeGridNode };
+export { LightProbeGridNode, getGridIrradiance };

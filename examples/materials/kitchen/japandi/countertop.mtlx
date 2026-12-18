@@ -1,0 +1,111 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Honed beige limestone: soft clouds, fine grain and sparse pale fossil flecks. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_countertop">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- clouds about 0.4 m across -->
+    <multiply name="uv_c_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="2.2, 1.6" />
+    </multiply>
+    <add name="uv_c" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_c_s" />
+      <input name="in2" type="vector2" value="4.1, 9.3" />
+    </add>
+    <fractal2d name="cloud_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_c" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="amplitude" type="float" value="0.42" />
+    </fractal2d>
+    <add name="cloud" type="float">
+      <input name="in1" type="float" nodename="cloud_n" />
+      <input name="in2" type="float" value="0.35" />
+    </add>
+
+    <!-- fine sedimentary grain, about 15 mm -->
+    <multiply name="uv_f_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="60, 45" />
+    </multiply>
+    <add name="uv_f" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_f_s" />
+      <input name="in2" type="vector2" value="1.7, 6.2" />
+    </add>
+    <fractal2d name="fine_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_f" />
+      <input name="octaves" type="integer" value="2" />
+      <input name="amplitude" type="float" value="0.18" />
+    </fractal2d>
+    <add name="fine" type="float">
+      <input name="in1" type="float" nodename="fine_n" />
+      <input name="in2" type="float" value="0.15" />
+    </add>
+    <add name="tone" type="float">
+      <input name="in1" type="float" nodename="cloud" />
+      <input name="in2" type="float" nodename="fine" />
+    </add>
+    <mix name="stone" type="color3">
+      <input name="bg" type="color3" value="0.56, 0.49, 0.38" />
+      <input name="fg" type="color3" value="0.72, 0.66, 0.55" />
+      <input name="mix" type="float" nodename="tone" />
+    </mix>
+
+    <!-- fossil flecks: pale dots 4 to 8 mm across, one per 40 mm cell, only in some cells -->
+    <multiply name="uv_w_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="25, 25" />
+    </multiply>
+    <add name="uv_w" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_w_s" />
+      <input name="in2" type="vector2" value="0.37, 0.61" />
+    </add>
+    <worleynoise2d name="fleck_d" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_w" />
+    </worleynoise2d>
+    <worleynoise2d name="fleck_id" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_w" />
+      <input name="style" type="integer" value="1" />
+    </worleynoise2d>
+    <multiply name="fleck_r" type="float">
+      <input name="in1" type="float" nodename="fleck_id" />
+      <input name="in2" type="float" value="0.16" />
+    </multiply>
+    <subtract name="fleck_e" type="float">
+      <input name="in1" type="float" nodename="fleck_r" />
+      <input name="in2" type="float" nodename="fleck_d" />
+    </subtract>
+    <smoothstep name="fleck" type="float">
+      <input name="in" type="float" nodename="fleck_e" />
+      <input name="low" type="float" value="0.04" />
+      <input name="high" type="float" value="0.07" />
+    </smoothstep>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" nodename="stone" />
+      <input name="fg" type="color3" value="0.78, 0.74, 0.65" />
+      <input name="mix" type="float" nodename="fleck" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.6" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_countertop" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_countertop" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_countertop" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_countertop" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="countertop" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_countertop" />
+  </surfacematerial>
+
+</materialx>

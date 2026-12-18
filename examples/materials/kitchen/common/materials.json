@@ -1,0 +1,11 @@
+{
+	"appliance_black_glass": {"color": "#1d1d1f"},
+	"drain_dark": {"color": "#5d5b59", "metal": true},
+	"emitter_led": {"color": "#ffddad"},
+	"emitter_warm": {"color": "#ffd49b"},
+	"glass_clear": {"color": "#ffffff"},
+	"glass_window": {"color": "#ffffff"},
+	"plastic_black": {"color": "#2c2c2e"},
+	"plastic_white": {"color": "#e7e7e3"},
+	"stainless": {"color": "#d0cfcd", "metal": true}
+}

@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Brushed brass, brushing along +U. -->
+  <nodegraph name="NG_hardware">
+
+    <texcoord name="uv" type="vector2" />
+    <!-- brushing: streaks 2 to 4 mm wide, stretched along +U -->
+    <multiply name="uv_brush" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="5.0, 330.0" />
+    </multiply>
+    <fractal2d name="brush" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_brush" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="brush_s" type="float">
+      <input name="in1" type="float" nodename="brush" />
+      <input name="in2" type="float" value="0.6" />
+    </multiply>
+    <add name="brush_t" type="float">
+      <input name="in1" type="float" nodename="brush_s" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="brush_c" type="float">
+      <input name="in" type="float" nodename="brush_t" />
+    </clamp>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.7138, 0.5246, 0.2408" />
+      <input name="fg" type="color3" value="0.83, 0.61, 0.28" />
+      <input name="mix" type="float" nodename="brush_c" />
+    </mix>
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.4" />
+      <input name="fg" type="float" value="0.24" />
+      <input name="mix" type="float" nodename="brush_c" />
+    </mix>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_hardware" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_hardware" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_hardware" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_hardware" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="hardware" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_hardware" />
+  </surfacematerial>
+
+</materialx>

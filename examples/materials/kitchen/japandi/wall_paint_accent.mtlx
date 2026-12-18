@@ -1,0 +1,76 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Pale sage limewash: cloudy mottling, dead matte. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_wall_paint_accent">
+    <texcoord name="uv" type="vector2" />
+
+    <!-- large soft clouds, about 0.7 m across -->
+    <multiply name="uv_c_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="1.4, 1.4" />
+    </multiply>
+    <add name="uv_c" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_c_s" />
+      <input name="in2" type="vector2" value="7.7, 1.9" />
+    </add>
+    <fractal2d name="cloud_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_c" />
+      <input name="octaves" type="integer" value="3" />
+      <input name="amplitude" type="float" value="0.6" />
+    </fractal2d>
+    <add name="cloud" type="float">
+      <input name="in1" type="float" nodename="cloud_n" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+
+    <!-- brushed mottling, about 0.15 m, a little taller than wide -->
+    <multiply name="uv_b_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="7, 4.5" />
+    </multiply>
+    <add name="uv_b" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_b_s" />
+      <input name="in2" type="vector2" value="8.3, 9.1" />
+    </add>
+    <fractal2d name="brush_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_b" />
+      <input name="octaves" type="integer" value="2" />
+      <input name="amplitude" type="float" value="0.25" />
+    </fractal2d>
+    <add name="brush" type="float">
+      <input name="in1" type="float" nodename="brush_n" />
+      <input name="in2" type="float" value="0" />
+    </add>
+    <add name="wash" type="float">
+      <input name="in1" type="float" nodename="cloud" />
+      <input name="in2" type="float" nodename="brush" />
+    </add>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.42, 0.48, 0.37" />
+      <input name="fg" type="color3" value="0.58, 0.63, 0.51" />
+      <input name="mix" type="float" nodename="wash" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.92" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_wall_paint_accent" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_wall_paint_accent" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_wall_paint_accent" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_wall_paint_accent" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="wall_paint_accent" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_wall_paint_accent" />
+  </surfacematerial>
+
+</materialx>

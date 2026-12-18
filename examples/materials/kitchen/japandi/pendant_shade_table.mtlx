@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Pale paper globe pendant: matte, opaque, faint fibre clouding. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_pendant_shade_table">
+    <texcoord name="uv" type="vector2" />
+    <multiply name="uv_t_s" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="18, 18" />
+    </multiply>
+    <add name="uv_t" type="vector2">
+      <input name="in1" type="vector2" nodename="uv_t_s" />
+      <input name="in2" type="vector2" value="3.3, 7.7" />
+    </add>
+    <fractal2d name="tone_n" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_t" />
+      <input name="octaves" type="integer" value="2" />
+      <input name="amplitude" type="float" value="0.05" />
+    </fractal2d>
+    <add name="tone" type="float">
+      <input name="in1" type="float" nodename="tone_n" />
+      <input name="in2" type="float" value="1" />
+    </add>
+    <multiply name="color" type="color3">
+      <input name="in1" type="color3" value="0.8, 0.77, 0.68" />
+      <input name="in2" type="float" nodename="tone" />
+    </multiply>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.9" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_pendant_shade_table" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_pendant_shade_table" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_pendant_shade_table" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_pendant_shade_table" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="pendant_shade_table" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_pendant_shade_table" />
+  </surfacematerial>
+
+</materialx>

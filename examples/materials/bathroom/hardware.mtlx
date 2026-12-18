@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Polished chrome of the faucets, shower fixtures and pulls. Uniform. -->
+  <nodegraph name="NG_hardware">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.88, 0.89, 0.9" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.08" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_hardware" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_hardware" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_hardware" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_hardware" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="hardware" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_hardware" />
+  </surfacematerial>
+
+</materialx>

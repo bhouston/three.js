@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Warm off-white glazed ceramic. -->
+  <nodegraph name="NG_prop_ceramic">
+
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.791, 0.745, 0.658" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.25" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_prop_ceramic" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_prop_ceramic" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_prop_ceramic" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_prop_ceramic" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="prop_ceramic" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_prop_ceramic" />
+  </surfacematerial>
+
+</materialx>

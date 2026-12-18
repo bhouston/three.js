@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Mid grey woven upholstery. -->
+  <nodegraph name="NG_sofa_fabric">
+
+    <texcoord name="uv" type="vector2" />
+
+    <!-- warp and weft threads, 2.5 mm pitch -->
+    <multiply name="uv_warp" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="400, 66.6667" />
+    </multiply>
+    <fractal2d name="warp" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_warp" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <multiply name="uv_weft" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="66.6667, 400" />
+    </multiply>
+    <fractal2d name="weft" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_weft" />
+      <input name="octaves" type="integer" value="2" />
+    </fractal2d>
+    <add name="weave_sum" type="float">
+      <input name="in1" type="float" nodename="warp" />
+      <input name="in2" type="float" nodename="weft" />
+    </add>
+    <multiply name="weave_s" type="float">
+      <input name="in1" type="float" nodename="weave_sum" />
+      <input name="in2" type="float" value="0.5" />
+    </multiply>
+    <add name="weave" type="float">
+      <input name="in1" type="float" nodename="weave_s" />
+      <input name="in2" type="float" value="0.5" />
+    </add>
+    <clamp name="weave_c" type="float">
+      <input name="in" type="float" nodename="weave" />
+    </clamp>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.191, 0.191, 0.185" />
+      <input name="fg" type="color3" value="0.318, 0.318, 0.308" />
+      <input name="mix" type="float" nodename="weave_c" />
+    </mix>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.9" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_sofa_fabric" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_sofa_fabric" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_sofa_fabric" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_sofa_fabric" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="sofa_fabric" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_sofa_fabric" />
+  </surfacematerial>
+
+</materialx>

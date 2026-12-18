@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Warm white flat ceiling paint. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_ceiling_paint">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.8, 0.78, 0.72" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.9" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_ceiling_paint" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_ceiling_paint" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_ceiling_paint" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_ceiling_paint" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="ceiling_paint" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_ceiling_paint" />
+  </surfacematerial>
+
+</materialx>

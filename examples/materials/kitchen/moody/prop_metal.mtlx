@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Aged satin brass. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_prop_metal">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.8, 0.58, 0.25" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.36" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="1" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_prop_metal" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_prop_metal" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_prop_metal" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_prop_metal" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="prop_metal" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_prop_metal" />
+  </surfacematerial>
+
+</materialx>

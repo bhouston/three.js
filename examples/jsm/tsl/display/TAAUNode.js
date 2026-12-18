@@ -1,7 +1,6 @@
-import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { exp, float, Fn, max, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, struct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
-import { clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
-import { haltonSequence } from '../../math/Halton.js';
+import { HalfFloatType, RedFormat, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
+import { bool, exp, float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, outputStruct, context, OnBeforeRenderPipeline, OnAfterRenderPipeline } from 'three/tsl';
+import { accumulateStatic, jitterOffsets, resolveOutput, staticOffsets, clipAABB, flickerReduction, safeClamp, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { Reprojection } from '../../utils/Reprojection.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
@@ -48,10 +47,13 @@ class TAAUNode extends Node {
 	 * @param {TextureNode} depthNode - A node that represents the scene's depth.
 	 * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
 	 * @param {Camera} camera - The camera the scene is rendered with.
+	 * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips all history clipping and validity tests there, so lighting and material changes on still surfaces ghost.
 	 */
-	constructor( beautyNode, depthNode, velocityNode, camera ) {
+	constructor( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) {
 
 		super( 'vec4' );
+
+		const accumulateStill = accumulateStillMode !== 'off';
 
 		/**
 		 * This flag can be used for type testing.
@@ -136,6 +138,15 @@ class TAAUNode extends Node {
 		this.currentFrameWeight = 0.025;
 
 		/**
+		 * Whether to scale the current frame weight by how close this frame's samples
+		 * landed to each output pixel, as in FSR 2.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.useSampleWeighting = true;
+
+		/**
 		 * The jitter index selects the current camera offset value.
 		 *
 		 * @private
@@ -143,6 +154,9 @@ class TAAUNode extends Node {
 		 * @default 0
 		 */
 		this._jitterIndex = 0;
+		this._accumulateStill = accumulateStill;
+		this._noClipStill = accumulateStillMode === 'no-clip';
+		this._haltonOffsets = accumulateStill ? staticOffsets : jitterOffsets;
 
 		/**
 		 * A uniform node holding the current jitter offset in input-pixel
@@ -161,9 +175,8 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: accumulateStill ? 2 : 1 } );
 		this._historyRenderTarget.textures[ 0 ].name = 'TAAU / History / Color';
-		this._historyRenderTarget.textures[ 1 ].name = 'TAAU / History / Lock';
 
 		/**
 		 * The render target for the resolve. Sized to the renderer's drawing
@@ -172,8 +185,15 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
+		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: accumulateStill ? 2 : 1 } );
 		this._resolveRenderTarget.texture.name = 'TAAU / Resolve';
+
+		if ( accumulateStill ) {
+
+			this._historyRenderTarget.textures[ 1 ].format = RedFormat;
+			this._resolveRenderTarget.textures[ 1 ].format = RedFormat;
+
+		}
 
 		/**
 		 * Material used for the resolve step.
@@ -228,6 +248,22 @@ class TAAUNode extends Node {
 		 * @type {UniformNode<vec2>}
 		 */
 		this._cameraNearFar = uniform( new Vector2() );
+
+		/**
+		 * A texture node for the history.
+		 *
+		 * @private
+		 * @type {TextureNode}
+		 */
+		this._historyTextureNode = texture( this._historyRenderTarget.texture );
+
+		/**
+		 * A texture node for the sample count history.
+		 *
+		 * @private
+		 * @type {?TextureNode}
+		 */
+		this._historyCountNode = accumulateStill ? texture( this._historyRenderTarget.textures[ 1 ] ) : null;
 
 		/**
 		 * Maps the current frame to the previous one.
@@ -288,7 +324,7 @@ class TAAUNode extends Node {
 		// so we shrink the input-pixel-unit offset by the ratio of input to
 		// output resolution.
 
-		const haltonOffset = _haltonOffsets[ this._jitterIndex ];
+		const haltonOffset = this._haltonOffsets[ this._jitterIndex ];
 		const jitterX = ( haltonOffset[ 0 ] - 0.5 );
 		const jitterY = ( haltonOffset[ 1 ] - 0.5 );
 
@@ -323,7 +359,7 @@ class TAAUNode extends Node {
 		// update jitter index
 
 		this._jitterIndex ++;
-		this._jitterIndex = this._jitterIndex % _haltonOffsets.length;
+		this._jitterIndex = this._jitterIndex % this._haltonOffsets.length;
 
 	}
 
@@ -357,6 +393,16 @@ class TAAUNode extends Node {
 
 		this.setSize( outputWidth, outputHeight );
 
+		// swap history and resolve
+
+		const historyRenderTarget = this._historyRenderTarget;
+		this._historyRenderTarget = this._resolveRenderTarget;
+		this._resolveRenderTarget = historyRenderTarget;
+
+		this._historyTextureNode.value = this._historyRenderTarget.texture;
+		if ( this._accumulateStill ) this._historyCountNode.value = this._historyRenderTarget.textures[ 1 ];
+		this._textureNode.value = this._resolveRenderTarget.texture;
+
 		// every time the dimensions change we need fresh history data
 
 		if ( needsRestart === true ) {
@@ -382,10 +428,6 @@ class TAAUNode extends Node {
 		_quadMesh.name = 'TAAU';
 		_quadMesh.render( renderer );
 		renderer.setRenderTarget( null );
-
-		// update history
-
-		renderer.copyTextureToTexture( this._resolveRenderTarget.texture, this._historyRenderTarget.texture );
 
 		// store the depth and camera matrices for the next frame
 
@@ -432,8 +474,8 @@ class TAAUNode extends Node {
 
 		}
 
-		const historyNode = texture( this._historyRenderTarget.textures[ 0 ] );
-		const lockNode = texture( this._historyRenderTarget.textures[ 1 ] );
+		const historyNode = this._historyTextureNode;
+		const countNode = this._historyCountNode;
 
 		// --- TAAU resolve ---
 		//
@@ -445,8 +487,6 @@ class TAAUNode extends Node {
 		// sample center and the output pixel center. The same neighborhood
 		// also supplies the moments used for variance clipping of the
 		// reprojected history, so no second neighborhood read is needed.
-
-		const outputs = struct( { color: 'vec4', lock: 'vec4' } );
 
 		const resolve = Fn( () => {
 
@@ -492,6 +532,10 @@ class TAAUNode extends Node {
 			const moment1 = vec4( 0 ).toVar();
 			const moment2 = vec4( 0 ).toVar();
 
+			// with sample weighting, the kernel is sized in output pixels while the history is valid (FSR 2)
+
+			const kernelScale = this.useSampleWeighting ? hasValidHistory.select( vec2( historyNode.size() ).div( inputSizeF ), vec2( 1 ) ).toConst() : vec2( 1 );
+
 			const offsets = [
 				[ - 1, - 1 ], [ 0, - 1 ], [ 1, - 1 ],
 				[ - 1, 0 ], [ 0, 0 ], [ 1, 0 ],
@@ -502,7 +546,7 @@ class TAAUNode extends Node {
 
 				const tap = closestTap.add( ivec2( x, y ) );
 				const tapCenter = vec2( tap ).add( vec2( 0.5 ).add( this._jitterOffset ) );
-				const delta = pIn.sub( tapCenter );
+				const delta = pIn.sub( tapCenter ).mul( kernelScale );
 				const d2 = delta.dot( delta );
 				const w = exp( d2.mul( - 2.29 ) );
 
@@ -523,8 +567,9 @@ class TAAUNode extends Node {
 
 			const N = float( offsets.length );
 			const mean = moment1.div( N );
-			const motionFactor = uvNode.sub( historyUV ).mul( inputSizeF ).length().div( this.maxVelocityLength ).saturate();
-			const varianceGamma = mix( 0.5, 1, motionFactor.oneMinus().pow2() );
+			const motion = uvNode.sub( historyUV ).mul( inputSizeF ).length();
+			const motionFactor = motion.div( this.maxVelocityLength ).saturate();
+			const varianceGamma = mix( 0.5, 2, motionFactor.oneMinus().pow2() );
 			const variance = moment2.div( N ).sub( mean.pow2() ).max( 0 ).sqrt().mul( varianceGamma );
 			const minColor = mean.sub( variance );
 			const maxColor = mean.add( variance );
@@ -548,18 +593,30 @@ class TAAUNode extends Node {
 			// closer also makes the history stale.
 			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
 			const canLock = isValidUV.and( isDepthChanged.not() );
-			const gatedThinFeature = canLock.select( thinFeature, float( 0 ) );
-
-			const decay = isDisocclusion.select( 0, 0.5 );
-			const lock = max( gatedThinFeature, lockNode.r.mul( decay ) ).saturate();
+			const lock = canLock.select( thinFeature, float( 0 ) );
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
 			const currentWeight = float( this.currentFrameWeight ).toVar();
+
+			if ( this.useSampleWeighting ) {
+
+				// sumWeight relative to its average: high where a sample landed on the pixel, low where none came close
+
+				currentWeight.mulAssign( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ).mul( 2.29 / Math.PI ) );
+
+			}
+
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
 			const output = flickerReduction( currentColor, lockedHistoryColor, currentWeight );
 
-			return outputs( output, lock );
+			if ( this._accumulateStill ) {
+
+				return accumulateStatic( currentColor, this._noClipStill ? historyColor : lockedHistoryColor, output, this._noClipStill ? bool( true ) : hasValidHistory, motion, countNode.r, this._noClipStill );
+
+			}
+
+			return output;
 
 		} );
 
@@ -570,10 +627,12 @@ class TAAUNode extends Node {
 		const sharedContext = context( builder.getSharedContext() );
 
 		this._resolveMaterial.contextNode = sharedContext;
-		this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), resolved.get( 'lock' ) );
+		this._resolveMaterial.fragmentNode = resolveOutput( resolved, this._accumulateStill );
+		this._resolveMaterial.needsUpdate = true;
 
 		this._seedMaterial.contextNode = sharedContext;
-		this._seedMaterial.fragmentNode = outputStruct( this.beautyNode.sample( uv() ), vec4( 0 ) );
+		const seed = this.beautyNode.sample( uv() );
+		this._seedMaterial.fragmentNode = this._accumulateStill ? outputStruct( seed, float( 0 ) ) : seed;
 
 		return this._textureNode;
 
@@ -601,8 +660,6 @@ class TAAUNode extends Node {
 
 export default TAAUNode;
 
-const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
-
 /**
  * TSL function for creating a TAAU node for Temporal Anti-Aliasing Upscaling.
  *
@@ -612,6 +669,7 @@ const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
  * @param {TextureNode} depthNode - A node that represents the scene's depth.
  * @param {TextureNode} velocityNode - A node that represents the scene's velocity.
  * @param {Camera} camera - The camera the scene is rendered with.
- * @returns {TAAUNode}
+ * @param {('off'|'auto'|'no-clip')} [accumulateStillMode='off'] - `'auto'` averages up to 128 samples on stationary pixels. `'no-clip'` also skips all history clipping and validity tests there, so lighting and material changes on still surfaces ghost.
+ * @return {TAAUNode}
  */
-export const taau = ( beautyNode, depthNode, velocityNode, camera ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera );
+export const taau = ( beautyNode, depthNode, velocityNode, camera, accumulateStillMode = 'off' ) => new TAAUNode( convertToTexture( beautyNode ), depthNode, velocityNode, camera, accumulateStillMode );

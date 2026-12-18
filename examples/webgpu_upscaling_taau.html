@@ -39,7 +39,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { mrt, output, pass, velocity } from 'three/tsl';
+			import { context, mrt, output, pass, uniform, velocity } from 'three/tsl';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
 
@@ -52,6 +52,8 @@
 			const params = {
 				upscaleMethod: 'TAAU',
 				resolutionScale: 0.5,
+				accumulateStillMode: 'off',
+				useSampleWeighting: true,
 				sharpening: true,
 				sharpness: 0.2,
 			};
@@ -114,6 +116,8 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				const scenePass = pass( scene, camera );
+				const textureBias = uniform( 0 );
+				scenePass.contextNode = context( { textureBias } );
 				scenePass.setResolutionScale( params.resolutionScale );
 				scenePass.setMRT( mrt( {
 					output: output,
@@ -128,10 +132,12 @@
 				} );
 				const scenePassVelocity = scenePass.getTextureNode( 'velocity' ).toInspector( 'Velocity' );
 
-				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
-				const sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+				let taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+				let sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
 
 				function updatePipeline() {
+
+					textureBias.value = params.upscaleMethod === 'TAAU' ? Math.log2( params.resolutionScale ) : 0;
 
 					if ( params.upscaleMethod === 'TAAU' ) {
 
@@ -154,6 +160,23 @@
 				gui.add( params, 'resolutionScale', 0.25, 1.0, 0.25 ).onChange( ( value ) => {
 
 					scenePass.setResolutionScale( value );
+					textureBias.value = params.upscaleMethod === 'TAAU' ? Math.log2( value ) : 0;
+
+				} );
+				gui.add( params, 'accumulateStillMode', [ 'off', 'auto', 'no-clip' ] ).onChange( ( value ) => {
+
+					taauNode.dispose();
+					sharpenNode.dispose();
+					taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera, value );
+					taauNode.useSampleWeighting = params.useSampleWeighting;
+					sharpenNode = sharpen( taauNode.getTextureNode(), params.sharpness );
+					updatePipeline();
+
+				} );
+				gui.add( params, 'useSampleWeighting' ).onChange( ( value ) => {
+
+					taauNode.useSampleWeighting = value;
+					updatePipeline();
 
 				} );
 				gui.add( params, 'sharpening' ).onChange( updatePipeline );

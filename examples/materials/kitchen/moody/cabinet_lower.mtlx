@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Matte deep green cabinet paint. UV 0..1 = 1 m. -->
+  <nodegraph name="NG_cabinet_lower">
+    <constant name="color" type="color3">
+      <input name="value" type="color3" value="0.03, 0.068, 0.045" />
+    </constant>
+    <constant name="roughness" type="float">
+      <input name="value" type="float" value="0.6" />
+    </constant>
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+  </nodegraph>
+
+  <standard_surface name="SR_cabinet_lower" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_cabinet_lower" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_cabinet_lower" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_cabinet_lower" output="metalness" />
+  </standard_surface>
+
+  <surfacematerial name="cabinet_lower" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_cabinet_lower" />
+  </surfacematerial>
+
+</materialx>

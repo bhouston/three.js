@@ -35,8 +35,8 @@ let _rendererState;
  * {@link unwrapUVs}. See {@link RayTracedScene} for how the rest of the scene is traced. Create a new light
  * mapper after changing the scene or the lighting.
  *
- * The light map stores linear diffuse irradiance in lux. The direct light of directional, point and spot lights
- * is left to the materials, but their bounces are baked, and so is the light of emissive surfaces and the sky.
+ * The light map stores linear diffuse irradiance in lux. The direct light of directional, point, spot and rect
+ * area lights is left to the materials, but their bounces are baked, and so is the light of emissive surfaces and the sky.
  *
  * Samples accumulate in float precision with the 'float32-blendable' renderer feature. Without it, they
  * accumulate in half float precision with jittered weights, up to 1024 samples. Atlas charts need at least

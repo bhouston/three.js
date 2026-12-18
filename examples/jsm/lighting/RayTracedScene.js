@@ -1,5 +1,5 @@
 import { BackSide, BufferAttribute, BufferGeometry, Color, DoubleSide, EquirectangularReflectionMapping, EquirectangularRefractionMapping, FloatType, FrontSide, Matrix4, NodeMaterial, QuadMesh, RendererUtils, RenderTarget, StorageBufferAttribute, Vector3 } from 'three/webgpu';
-import { Fn, If, Loop, abs, asin, atan, cos, cross, dFdx, dFdy, dot, float, fract, hash, instanceIndex, int, length, luminance, mix, normalize, pmremTexture, screenCoordinate, select, sin, smoothstep, sqrt, storage, texture, textureLoad, uint, uniform, uvec2, vec2, vec3, vec4 } from 'three/tsl';
+import { Break, Fn, If, Loop, abs, asin, atan, cos, cross, dFdx, dFdy, dot, float, fract, hash, instanceIndex, int, length, luminance, mix, normalize, pmremTexture, screenCoordinate, select, sin, smoothstep, sqrt, storage, texture, textureLoad, uint, uniform, uvec2, vec2, vec3, vec4 } from 'three/tsl';
 import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 import { rSequence } from '../tsl/utils/RNoise.js';
@@ -29,7 +29,7 @@ let _rendererState;
 /**
  * A scene prepared for diffuse ray tracing with a {@link https://github.com/gkjohnson/three-mesh-bvh three-mesh-bvh}
  * BVH, used by {@link LightMapper}. `gather()` returns the irradiance at a point from cosine-distributed rays,
- * with shadow rays to the emissive surfaces, the sky and the directional, point and spot lights.
+ * with shadow rays to the emissive surfaces, the sky and the directional, point, spot and rect area lights.
  *
  * The visible meshes are merged into one world space geometry when it is created: create a new one after changing
  * the scene or the lighting. Meshes with light map UVs in `uv1` reflect light, the others only block it. The light
@@ -110,7 +110,7 @@ class RayTracedScene {
 	 * @param {Node<vec3>} positionNode - The world-space position.
 	 * @param {Node<vec3>} normalNode - The world-space normal.
 	 * @param {Texture} cacheTexture - The irradiance of the surfaces in `uv1`, read where rays hit them.
-	 * @param {UniformNode<bool>} directLightsNode - Whether to add the direct light of the directional, point and spot lights.
+	 * @param {UniformNode<bool>} directLightsNode - Whether to add the direct light of the directional, point, spot and rect area lights.
 	 * @return {Node<vec3>} The irradiance.
 	 */
 	gather( positionNode, normalNode, cacheTexture, directLightsNode ) {
@@ -293,7 +293,11 @@ class RayTracedScene {
 
 					const cosReceiver = dot( normal, direction ).toVar();
 
-					If( cosReceiver.greaterThan( 0 ).and( cosLight.greaterThan( 0 ) ).and( dot( direction, faceNormal ).greaterThan( 0 ) ), () => {
+					// the direct light of a rect area light is left to the materials, like that of the other lights
+
+					const enabled = edge2.w.lessThan( 4 ).or( directLightsNode );
+
+					If( enabled.and( cosReceiver.greaterThan( 0 ) ).and( cosLight.greaterThan( 0 ) ).and( dot( direction, faceNormal ).greaterThan( 0 ) ), () => {
 
 						// keep sample contributions unclamped to avoid bias
 
@@ -343,18 +347,20 @@ class RayTracedScene {
 
 			const irradiance = gathered.div( float( rays ) ).toVar();
 
-			// direct light of the directional, point and spot lights with a shadow ray to each one, only for the
-			// bounce cache: the materials add it at runtime. The distance attenuation of point and spot lights,
-			// see getDistanceAttenuation(), and the cone of spot lights, see SpotLightNode
+			// direct light of the directional, point and spot lights, only for the bounce cache: the materials add it at
+			// runtime. The distance attenuation of point and spot lights, see getDistanceAttenuation(), and the cone of
+			// spot lights, see SpotLightNode
 
 			if ( this._lightCount > 0 ) If( directLightsNode, () => {
 
-				Loop( this._lightCount, ( { i } ) => {
+				// the unshadowed irradiance from a light, zero below the horizon of the receiver
 
-					const location = lights.element( i.mul( LIGHT_STRIDE ) ).toVar();
-					const color = lights.element( i.mul( LIGHT_STRIDE ).add( 1 ) ).toVar();
-					const falloff = lights.element( i.mul( LIGHT_STRIDE ).add( 2 ) ).toVar();
-					const axis = lights.element( i.mul( LIGHT_STRIDE ).add( 3 ) ).toVar();
+				const evaluateLight = ( index ) => {
+
+					const location = lights.element( index.mul( LIGHT_STRIDE ) ).toVar();
+					const color = lights.element( index.mul( LIGHT_STRIDE ).add( 1 ) ).toVar();
+					const falloff = lights.element( index.mul( LIGHT_STRIDE ).add( 2 ) ).toVar();
+					const axis = lights.element( index.mul( LIGHT_STRIDE ).add( 3 ) ).toVar();
 
 					const isLocal = location.w.greaterThan( 0.5 );
 					const toLight = select( isLocal, location.xyz.sub( origin ), location.xyz ).toVar();
@@ -362,24 +368,55 @@ class RayTracedScene {
 					const direction = select( isLocal, toLight.div( distance.max( 1e-8 ) ), toLight ).toVar();
 					const cosReceiver = dot( normal, direction ).toVar();
 
-					If( cosReceiver.greaterThan( 0 ).and( dot( direction, faceNormal ).greaterThan( 0 ) ), () => {
+					const cutoff = select( falloff.x.greaterThan( 0 ), distance.div( falloff.x.max( 1e-8 ) ).pow( 4 ).oneMinus().clamp( 0, 1 ).pow2(), float( 1 ) );
+					const spot = select( location.w.greaterThan( 1.5 ), smoothstep( falloff.z, falloff.w, dot( direction, axis.xyz ) ), float( 1 ) );
+					const attenuation = select( isLocal, cutoff.mul( spot ).div( distance.pow( falloff.y ).max( 0.01 ) ), float( 1 ) );
+					const facing = cosReceiver.greaterThan( 0 ).and( dot( direction, faceNormal ).greaterThan( 0 ) );
 
-						const cutoff = select( falloff.x.greaterThan( 0 ), distance.div( falloff.x.max( 1e-8 ) ).pow( 4 ).oneMinus().clamp( 0, 1 ).pow2(), float( 1 ) );
-						const spot = select( location.w.greaterThan( 1.5 ), smoothstep( falloff.z, falloff.w, dot( direction, axis.xyz ) ), float( 1 ) );
-						const attenuation = select( isLocal, cutoff.mul( spot ).div( distance.pow( falloff.y ).max( 0.01 ) ), float( 1 ) );
-						const light = color.rgb.mul( cosReceiver.mul( attenuation ) ).toVar();
+					// the shadow ray ends just before point and spot lights, it is unbounded towards directional lights
 
-						If( dot( light, vec3( 1 ) ).greaterThan( 0 ), () => {
+					return {
+						light: select( facing, color.rgb.mul( cosReceiver.mul( attenuation ) ), vec3( 0 ) ).toVar(),
+						direction,
+						reach: select( isLocal, distance.mul( 0.999 ).max( 1e-6 ), float( 0 ) )
+					};
 
-							// the shadow ray ends just before point and spot lights, it is unbounded towards directional lights
+				};
 
-							const reach = select( isLocal, distance.mul( 0.999 ).max( 1e-6 ), float( 0 ) );
+				// one shadow ray per sample, to a light picked by the luminance of its unshadowed irradiance. The
+				// gathering rays can not hit the lights, so the estimate is the irradiance of the picked light over its
+				// probability: the sum of the unshadowed luminances times the visibility of the picked light
 
-							irradiance.addAssign( light.mul( visibility( origin, direction, reach ) ) );
+				const total = float( 0 ).toVar();
+
+				Loop( this._lightCount, ( { i } ) => {
+
+					total.addAssign( luminance( evaluateLight( i ).light ) );
+
+				} );
+
+				If( total.greaterThan( 0 ), () => {
+
+					const target = fract( hash( seed.add( 72 ) ).add( rSequence( this._firstRayNode, 1 ) ) ).mul( total ).toVar();
+					const sum = float( 0 ).toVar();
+					const picked = int( this._lightCount - 1 ).toVar();
+
+					Loop( this._lightCount, ( { i } ) => {
+
+						sum.addAssign( luminance( evaluateLight( i ).light ) );
+
+						If( sum.greaterThan( target ), () => {
+
+							picked.assign( i );
+							Break();
 
 						} );
 
 					} );
+
+					const { light, direction, reach } = evaluateLight( picked );
+
+					irradiance.addAssign( light.mul( total.div( luminance( light ).max( 1e-20 ) ) ).mul( visibility( origin, direction, reach ) ) );
 
 				} );
 
@@ -509,6 +546,23 @@ class RayTracedScene {
 					object.target.updateWorldMatrix( true, false );
 					_b.setFromMatrixPosition( object.target.matrixWorld ).subVectors( _a, _b ).normalize();
 					lights.push( _a.x, _a.y, _a.z, 2, color.r, color.g, color.b, 0, object.distance, object.decay, Math.cos( object.angle ), Math.cos( object.angle * ( 1 - object.penumbra ) ), _b.x, _b.y, _b.z, 0 );
+
+				}
+
+			}
+
+			// rect area lights are emitters of two triangles that emit along the negative z axis of the light
+
+			if ( object.isRectAreaLight === true ) {
+
+				const emission = new Color().copy( object.color ).multiplyScalar( object.intensity );
+				const [ a, b, c, d ] = [[ - 1, - 1 ], [ 1, - 1 ], [ 1, 1 ], [ - 1, 1 ]].map( ( [ x, y ] ) => new Vector3( x * object.width / 2, y * object.height / 2, 0 ).applyMatrix4( object.matrixWorld ) );
+
+				for ( const [ p1, p2 ] of [[ c, b ], [ d, c ]] ) {
+
+					const e1 = p1.clone().sub( a );
+					const e2 = p2.clone().sub( a );
+					emitters.push( { a, e1, e2, area: _normal.crossVectors( e1, e2 ).length() / 2, emission, side: FrontSide, runtime: true } );
 
 				}
 
@@ -800,7 +854,7 @@ class RayTracedScene {
 /**
  * Packs the emissive triangles for sampling by their power: the corner and the cumulative share of
  * the power, the edges with the area and the emitting sides, and the emission with the share of the
- * power of the triangle.
+ * power of the triangle. The sides are `4` for a triangle of a rect area light.
  *
  * @private
  * @param {Array<Object>} emitters - The emissive triangles.
@@ -816,14 +870,14 @@ function createEmitters( emitters ) {
 
 	for ( let i = 0; i < emitters.length; i ++ ) {
 
-		const { a, e1, e2, area, emission, side } = emitters[ i ];
+		const { a, e1, e2, area, emission, side, runtime } = emitters[ i ];
 
 		cumulative += powers[ i ];
 
 		data.push(
 			a.x, a.y, a.z, i === emitters.length - 1 ? 1 : cumulative / total,
 			e1.x, e1.y, e1.z, area,
-			e2.x, e2.y, e2.z, side === DoubleSide ? 2 : ( side === BackSide ? 1 : 0 ),
+			e2.x, e2.y, e2.z, runtime ? 4 : ( side === DoubleSide ? 2 : ( side === BackSide ? 1 : 0 ) ),
 			emission.r, emission.g, emission.b, powers[ i ] / total
 		);
 

@@ -1,0 +1,142 @@
+<?xml version="1.0"?>
+<materialx version="1.39">
+
+  <!-- Glossy white ceramic wall tile, 0.20 m x 0.10 m in running bond with 2 mm light grey grout. UV 0..1 = 1 m, a grout line sits at V = 0. -->
+  <nodegraph name="NG_shower_tile">
+
+    <!-- tile cells: 0.2 m along U, 0.1 m along V -->
+    <texcoord name="uv" type="vector2" />
+    <multiply name="uv_cells0" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="vector2" value="5, 10" />
+    </multiply>
+
+    <!-- running bond: every other row is shifted by half a tile -->
+    <separate2 name="cells_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="uv_cells0" />
+    </separate2>
+    <floor name="row_i" type="float">
+      <input name="in" type="float" nodename="cells_xy" output="outy" />
+    </floor>
+    <multiply name="row_shift" type="float">
+      <input name="in1" type="float" nodename="row_i" />
+      <input name="in2" type="float" value="0.5" />
+    </multiply>
+    <add name="cell_u" type="float">
+      <input name="in1" type="float" nodename="cells_xy" output="outx" />
+      <input name="in2" type="float" nodename="row_shift" />
+    </add>
+    <combine2 name="uv_cells" type="vector2">
+      <input name="in1" type="float" nodename="cell_u" />
+      <input name="in2" type="float" nodename="cells_xy" output="outy" />
+    </combine2>
+    <fract name="cell" type="vector2">
+      <input name="in" type="vector2" nodename="uv_cells" />
+    </fract>
+
+    <!-- distance to the nearest cell edge in metres -->
+    <subtract name="cell_c" type="vector2">
+      <input name="in1" type="vector2" nodename="cell" />
+      <input name="in2" type="float" value="0.5" />
+    </subtract>
+    <absval name="cell_a" type="vector2">
+      <input name="in" type="vector2" nodename="cell_c" />
+    </absval>
+    <subtract name="cell_e" type="vector2">
+      <input name="in1" type="vector2" value="0.5, 0.5" />
+      <input name="in2" type="vector2" nodename="cell_a" />
+    </subtract>
+    <multiply name="cell_m" type="vector2">
+      <input name="in1" type="vector2" nodename="cell_e" />
+      <input name="in2" type="vector2" value="0.2, 0.1" />
+    </multiply>
+    <separate2 name="cell_xy" type="multioutput">
+      <input name="in" type="vector2" nodename="cell_m" />
+    </separate2>
+    <min name="edge" type="float">
+      <input name="in1" type="float" nodename="cell_xy" output="outx" />
+      <input name="in2" type="float" nodename="cell_xy" output="outy" />
+    </min>
+
+    <!-- 1 on the glaze, 0 in the 2 mm grout joint -->
+    <smoothstep name="tile" type="float">
+      <input name="in" type="float" nodename="edge" />
+      <input name="low" type="float" value="0.0006" />
+      <input name="high" type="float" value="0.0014" />
+    </smoothstep>
+
+    <!-- a random value per tile for a slight tone and gloss variation -->
+    <cellnoise2d name="id" type="float">
+      <input name="texcoord" type="vector2" nodename="uv_cells" />
+    </cellnoise2d>
+
+    <mix name="glaze" type="color3">
+      <input name="bg" type="color3" value="0.8, 0.8, 0.78" />
+      <input name="fg" type="color3" value="0.87, 0.87, 0.86" />
+      <input name="mix" type="float" nodename="id" />
+    </mix>
+    <mix name="color" type="color3">
+      <input name="bg" type="color3" value="0.56, 0.56, 0.55" />
+      <input name="fg" type="color3" nodename="glaze" />
+      <input name="mix" type="float" nodename="tile" />
+    </mix>
+
+    <!-- roughness: glaze varies a little per tile, matte grout -->
+    <mix name="glaze_rough" type="float">
+      <input name="bg" type="float" value="0.13" />
+      <input name="fg" type="float" value="0.08" />
+      <input name="mix" type="float" nodename="id" />
+    </mix>
+    <mix name="roughness" type="float">
+      <input name="bg" type="float" value="0.85" />
+      <input name="fg" type="float" nodename="glaze_rough" />
+      <input name="mix" type="float" nodename="tile" />
+    </mix>
+
+    <constant name="metal" type="float">
+      <input name="value" type="float" value="0" />
+    </constant>
+
+    <!-- height in millimetres: tiles 1 mm proud of the grout with pillowed edges -->
+    <smoothstep name="pillow" type="float">
+      <input name="in" type="float" nodename="edge" />
+      <input name="low" type="float" value="0.0006" />
+      <input name="high" type="float" value="0.005" />
+    </smoothstep>
+    <multiply name="height" type="float">
+      <input name="in1" type="float" nodename="pillow" />
+      <input name="in2" type="float" value="1" />
+    </multiply>
+
+    <!-- the renderer needs the height and its texcoord in millimetres -->
+    <multiply name="uv_mm" type="vector2">
+      <input name="in1" type="vector2" nodename="uv" />
+      <input name="in2" type="float" value="1000" />
+    </multiply>
+    <heighttonormal name="n_tangent" type="vector3">
+      <input name="in" type="float" nodename="height" />
+      <input name="scale" type="float" value="16" />
+      <input name="texcoord" type="vector2" nodename="uv_mm" />
+    </heighttonormal>
+    <normalmap name="n_world" type="vector3">
+      <input name="in" type="vector3" nodename="n_tangent" />
+    </normalmap>
+
+    <output name="base_color" type="color3" nodename="color" />
+    <output name="specular_roughness" type="float" nodename="roughness" />
+    <output name="metalness" type="float" nodename="metal" />
+    <output name="normal" type="vector3" nodename="n_world" />
+  </nodegraph>
+
+  <standard_surface name="SR_shower_tile" type="surfaceshader">
+    <input name="base_color" type="color3" nodegraph="NG_shower_tile" output="base_color" />
+    <input name="specular_roughness" type="float" nodegraph="NG_shower_tile" output="specular_roughness" />
+    <input name="metalness" type="float" nodegraph="NG_shower_tile" output="metalness" />
+    <input name="normal" type="vector3" nodegraph="NG_shower_tile" output="normal" />
+  </standard_surface>
+
+  <surfacematerial name="shower_tile" type="material">
+    <input name="surfaceshader" type="surfaceshader" nodename="SR_shower_tile" />
+  </surfacematerial>
+
+</materialx>

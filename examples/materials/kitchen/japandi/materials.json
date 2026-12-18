@@ -1,0 +1,22 @@
+{
+	"backsplash_tile": {"color": "#dcd4c1"},
+	"cabinet_lower": {"color": "#b9a182"},
+	"cabinet_upper": {"color": "#bea788"},
+	"ceiling_paint": {"color": "#e7e5dd"},
+	"countertop": {"color": "#d2c8b6"},
+	"floor": {"color": "#c4b095"},
+	"hardware": {"color": "#3c3c3e", "metal": true},
+	"light_fixture_metal": {"color": "#38383a", "metal": true},
+	"pendant_shade": {"color": "#e2dbcb"},
+	"pendant_shade_table": {"color": "#e7e3d7"},
+	"picture_frame": {"color": "#b69d7c"},
+	"picture_print": {"color": "#cac6b9"},
+	"prop_metal": {"color": "#3f3f40", "metal": true},
+	"trim_paint": {"color": "#c2ac8f"},
+	"wall_paint": {"color": "#cbc5bb"},
+	"wall_paint_accent": {"color": "#bcc4b1"},
+	"window_frame": {"color": "#2c2c2e"},
+	"window_sill": {"color": "#c4ae90"},
+	"wood_table": {"color": "#bca17d"},
+	"wood_tray": {"color": "#cec1ac"}
+}

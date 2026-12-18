@@ -27,7 +27,7 @@ def validate_reference(result):
 
 
 def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monotonic, bound_manifest=None, bound_dirs=None):
-    """Run six fixed stages. Caller must supply a new output directory."""
+    """Run seven fixed stages. Caller must supply a new output directory."""
     if bound_manifest is not None and (reference is not None or bound_dirs is None or len(bound_dirs) != 4):
         raise ValueError('Bound mode requires four directories and no historical reference')
     if bound_manifest is None and (reference is None or bound_dirs is not None):
@@ -43,6 +43,7 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
                              if bound_manifest is not None else [sys.executable, str(HERE / 'verify_ssr_reference_manifest.py'), str(reference), str(tree)])
         steps = [
             ('flatfield', [sys.executable, str(HERE / 'candidate_flatfield.py'), str(hsn), str(plugin), '--check-hsn']),
+            ('scalar_comparison', [sys.executable, str(HERE / 'candidate_scalar_comparison.py'), str(output / 'flatfield.json')]),
             ('spectra', [sys.executable, str(HERE / 'candidate_spectra.py'), str(hsn), str(plugin), '--check-hsn']),
             ('filter_grid', [sys.executable, str(HERE / 'candidate_filter_grid.py'), str(hsn), str(plugin), '--check-hsn']),
             ('grid_comparison', [sys.executable, str(HERE / 'candidate_grid_comparison.py'), str(output / 'filter_grid.json')]),
@@ -60,6 +61,9 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
                 if result.get('hsn_reference_checked') is not True or len(result.get('prefix_results', [])) != 8 or len(result.get('results', [])) != 32:
                     raise ValueError('Flat-field coverage or HSN reference check missing')
                 plugin_hash = result['plugin_normalized_sha256']
+            elif name == 'scalar_comparison':
+                if len(result.get('conditions', [])) != 64 or len(result.get('root_summaries', [])) != 16 or result.get('plugin_normalized_sha256') != plugin_hash:
+                    raise ValueError('Scalar comparison coverage or HSN plug-in mismatch')
             elif name == 'spectra':
                 if result.get('hsn_reference_checked') is not True or len(result.get('scalar_results', [])) != 32 or len(result.get('threshold_results', [])) != 16 or result.get('plugin_normalized_sha256') != plugin_hash:
                     raise ValueError('Spectrum coverage or HSN plug-in mismatch')

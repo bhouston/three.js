@@ -11,12 +11,14 @@ import path from 'node:path';
 import puppeteer from 'puppeteer';
 import { verifySsrProvenance } from './ssr-provenance.mjs';
 import { candidateJob } from './ssr-candidate-jobs.mjs';
+import { instrumentSsrScene, trackRendererDevices } from './ssr-device-binding.mjs';
 
 const [ treeArg, outputArg, chrome, mode ] = process.argv.slice( 2 );
 if ( ! treeArg || ! outputArg || ! chrome ) throw new Error( 'Expected TREE OUTPUT CHROME_EXECUTABLE' );
 const root = path.resolve( treeArg );
 const output = path.resolve( outputArg );
 const provenance = verifySsrProvenance( root );
+const verifyRendererDevice = mode === '--candidate-hsn' || mode === '--candidate-fast';
 fs.mkdirSync( output, { recursive: true } );
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.png': 'image/png' };
 const server = http.createServer( ( req, res ) => {
@@ -28,7 +30,12 @@ const server = http.createServer( ( req, res ) => {
 
 		if ( error ) { res.writeHead( 404 ).end(); return; }
 		res.setHeader( 'Content-Type', mime[ path.extname( file ) ] || 'application/octet-stream' );
-		res.end( data );
+		if ( verifyRendererDevice && relative === '/examples/measure_ssr.html' ) {
+
+			try { res.end( instrumentSsrScene( data.toString( 'utf8' ) ) ); }
+			catch ( error ) { res.writeHead( 500 ).end( error.message ); }
+
+		} else res.end( data );
 
 	} );
 
@@ -54,6 +61,7 @@ try {
 	for ( const job of selected ) {
 
 		const page = await browser.newPage();
+		if ( verifyRendererDevice ) await page.evaluateOnNewDocument( trackRendererDevices );
 		const pageErrors = [];
 		page.on( 'pageerror', error => { pageErrors.push( error.message ); console.error( error.message ); } );
 		await page.exposeFunction( '__save', ( name, b64 ) => {
@@ -64,7 +72,8 @@ try {
 		} );
 		await page.goto( `http://127.0.0.1:${ server.address().port }/examples/${ job.page || 'measure_ssr.html' }?${ job.query }` );
 		await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
-		const adapter = await page.evaluate( 'window.__adapter' );
+		const adapter = await page.evaluate( verifyRendererDevice ? 'window.__rendererAdapter' : 'window.__adapter' );
+		if ( verifyRendererDevice && adapter?.binding !== 'renderer-device-requested-from-adapter-v1' ) throw new Error( 'Renderer device adapter binding missing' );
 		if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
 		const result = job.seconds ? await page.evaluate( seconds => window.__throughput( seconds ), job.seconds ) : await page.evaluate( options => window.__capture( options ), job );
 		if ( pageErrors.length ) throw new Error( `Browser errors: ${ pageErrors.join( '; ' ) }` );

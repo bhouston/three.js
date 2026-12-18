@@ -26,7 +26,7 @@ def validate_candidate(meta, image, selector):
               'warmup': 128, 'frames': 256, 'nonFinite': 0, 'noise': query[6:]}
     if any(result.get(k) != v for k, v in fields.items()):
         raise ValueError('Unexpected candidate result metadata')
-    if adapter.get('isFallbackAdapter') is not False or adapter.get('vendor') != 'nvidia' or adapter.get('architecture') != 'pascal':
+    if adapter.get('binding') != 'renderer-device-requested-from-adapter-v1' or adapter.get('isFallbackAdapter') is not False or adapter.get('vendor') != 'nvidia' or adapter.get('architecture') != 'pascal':
         raise ValueError('Candidate adapter does not match recorded reference')
     variance = result['temporalVariance']
     if not np.isfinite(variance) or variance < 0 or image.size != 960 * 720 * 3 or not np.isfinite(image).all():

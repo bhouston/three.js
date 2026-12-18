@@ -15,7 +15,8 @@ spec.loader.exec_module(module)
 
 def metadata():
     return {'job': {'name': 'candidate_hsn', 'query': 'noise=default', 'warmup': 128, 'frames': 256},
-            'adapter': {'isFallbackAdapter': False, 'vendor': 'nvidia', 'architecture': 'pascal'},
+            'adapter': {'isFallbackAdapter': False, 'vendor': 'nvidia', 'architecture': 'pascal',
+                        'binding': 'renderer-device-requested-from-adapter-v1'},
             'result': {'name': 'candidate_hsn', 'noise': 'default', 'frameClock': 'manual-v1',
                        'measuredStartFrameId': 128, 'frameIndexAdvance': 256, 'frameId': 384,
                        'width': 960, 'height': 720, 'warmup': 128, 'frames': 256,
@@ -31,6 +32,10 @@ class CandidateTest(unittest.TestCase):
             m[path] = value
             with self.assertRaises((ValueError, KeyError)):
                 module.validate_candidate(m, image, 'hsn')
+        m = copy.deepcopy(metadata())
+        del m['adapter']['binding']
+        with self.assertRaises(ValueError):
+            module.validate_candidate(m, image, 'hsn')
         image[0] = np.nan
         with self.assertRaises(ValueError):
             module.validate_candidate(metadata(), image, 'hsn')

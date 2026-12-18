@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { resolve, join } from 'node:path';
 import { URL } from 'node:url';
-import { BACKEND_FILES, validateManifest, validateComparison } from './gsa-equivalence-contract.mjs';
+import { BACKEND_FILES, validateManifest, validateComparison, validateVolumeBytes, responseStatus } from './gsa-equivalence-contract.mjs';
 
 const [ chrome, puppeteerPath, originalRoot, backendRoot, manifestPath ] = process.argv.slice( 2 );
 if ( process.argv.length !== 7 ) throw new Error( 'Expected CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON' );
@@ -36,10 +36,14 @@ for ( const name of BACKEND_FILES ) {
  if ( sha( text ) !== manifest[ name ] ) throw new Error( `Backend source hash mismatch: ${name}` );
  served.set( `/backend/${name}`, text );
 }
+const contract = normalized( readFileSync( new URL( './gsa-equivalence-contract.mjs', import.meta.url ) ) );
+served.set( '/harness/gsa-equivalence-contract.mjs', contract );
 const server = createServer( ( req, res ) => {
  const path = new URL( req.url, 'http://localhost' ).pathname;
+ const status = responseStatus( path, served.has( path ) );
+ if ( status === 204 ) { res.writeHead( 204 ).end(); return; }
  if ( path === '/' ) { res.setHeader( 'Content-Type', 'text/html' ); res.end( '<!doctype html><title>GSA correctness only</title>' ); return; }
- if ( ! served.has( path ) ) { res.writeHead( 404 ).end(); return; }
+ if ( status === 404 ) { res.writeHead( 404 ).end(); return; }
  res.setHeader( 'Content-Type', 'text/javascript' ); res.end( served.get( path ) );
 } );
 await new Promise( ( done, fail ) => { server.once( 'error', fail ); server.listen( 0, '127.0.0.1', done ); } );
@@ -56,6 +60,7 @@ try {
  // Fresh physical adapter per device; no held-out seeds.
  for ( const seed of [ 1, 2 ] ) for ( const steps of [ 100, 200 ] ) {
   const output = await page.evaluate( async ( { seed, steps } ) => {
+   const { isPhysicalAdapter } = await import( '/harness/gsa-equivalence-contract.mjs' );
    const { generateGSA } = await import( '/original/generator.js' );
    const { openGsaBackend } = await import( '/backend/gsa-webgpu-backend.js' );
    const { runGsaCheckpoints } = await import( '/backend/gsa-checkpoint-control.mjs' );
@@ -65,15 +70,14 @@ try {
    const requestAdapter = originalRequestAdapter.bind( gpu );
    const adapter = await requestAdapter( { powerPreference: 'high-performance' } );
    const info = adapter?.info;
-   const physical = i => i && i.isFallbackAdapter === false && /nvidia|amd|intel|apple/i.test( i.vendor ) && ! /swiftshader|llvmpipe|lavapipe/i.test( [ i.vendor, i.architecture, i.device, i.description ].join( ' ' ) );
-   if ( ! physical( info ) ) throw new Error( 'Physical GPU required.' );
+   if ( ! isPhysicalAdapter( info ) ) throw new Error( 'Physical GPU required.' );
    const previousDescriptor = Object.getOwnPropertyDescriptor( gpu, 'requestAdapter' );
    let backendInfo, backendRequests = 0, backendDevices = 0;
    Object.defineProperty( gpu, 'requestAdapter', { configurable: true, value: async options => {
     backendRequests ++;
     const next = await requestAdapter( options );
     const nextInfo = next?.info;
-    if ( ! physical( nextInfo ) || next === adapter || nextInfo.vendor !== info.vendor || nextInfo.architecture !== info.architecture || ( info.device && nextInfo.device && info.device !== nextInfo.device ) ) throw new Error( 'Fresh backend adapter metadata mismatch.' );
+    if ( ! isPhysicalAdapter( nextInfo ) || next === adapter || nextInfo.vendor !== info.vendor || nextInfo.architecture !== info.architecture || ( info.device && nextInfo.device && info.device !== nextInfo.device ) ) throw new Error( 'Fresh backend adapter metadata mismatch.' );
     backendInfo = { vendor: nextInfo.vendor, architecture: nextInfo.architecture, device: nextInfo.device, isFallbackAdapter: nextInfo.isFallbackAdapter };
     const requestDevice = next.requestDevice.bind( next );
     Object.defineProperty( next, 'requestDevice', { configurable: true, value: async ( ...args ) => { backendDevices ++; return requestDevice( ...args ); } } );
@@ -111,12 +115,14 @@ try {
   }, { seed, steps } );
   if ( errors.length ) throw new Error( errors.join( '; ' ) );
   const original = Buffer.from( output.original, 'base64' ), adapted = Buffer.from( output.adapted, 'base64' );
+  validateVolumeBytes( original, 8 * 8 * 2 * 4 );
+  validateVolumeBytes( adapted, 8 * 8 * 2 * 4 );
   const a = { length: original.length, hash: sha( original ) }, b = { length: adapted.length, hash: sha( adapted ), step: output.step, intervalSwaps: output.intervalSwaps };
   validateComparison( a, b, 8 * 8 * 2 * 4, steps );
   results.push( { seed, steps, originalAdapter: output.originalAdapter, backendAdapter: output.backendAdapter, original: a, adapted: b, suppression: output.suppression } );
  }
  await page.close();
- console.log( JSON.stringify( { scope: 'Hardware fixed-work small-volume correctness only; no quality or timing result', originalCommit: '37cfff66b5ed62111ee1518ca8871534a5fa696b', originalHashes, backendHashes: manifest, size: 8, depth: 2, browser: await browser.version(), results }, null, 2 ) );
+ console.log( JSON.stringify( { scope: 'Hardware fixed-work small-volume correctness only; no quality or timing result', originalCommit: '37cfff66b5ed62111ee1518ca8871534a5fa696b', originalHashes, backendHashes: manifest, contractHash: sha( contract ), size: 8, depth: 2, browser: await browser.version(), results }, null, 2 ) );
 } finally {
  if ( browser ) await browser.close();
  await new Promise( done => server.close( done ) );

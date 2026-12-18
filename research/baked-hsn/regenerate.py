@@ -1,0 +1,51 @@
+"""Recompute committed development CPU results; optionally verify archived SSR metrics.
+
+Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY]
+The original HSN checkout and FAST textures are hash-checked by each experiment.
+"""
+import json
+import math
+import pathlib
+import subprocess
+import sys
+
+here = pathlib.Path(__file__).resolve().parent
+hsn = pathlib.Path(sys.argv[1]).resolve()
+cases = [
+    ('reset_history.py', [str(hsn)], 'reset-history.json'),
+    ('reset_history.py', [str(hsn), '--crossed'], 'reset-crossed.json'),
+    ('scalar_spectrum.py', [str(hsn)], 'scalar-spectrum.json'),
+    ('reproduce_spatial.py', [str(hsn)], 'spatial-reproduction.json'),
+    ('box_thresholds.py', [str(hsn)], 'box-thresholds.json'),
+]
+if len(sys.argv) > 2:
+    cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))
+
+
+def compare(actual, expected, location='root'):
+    if isinstance(expected, dict):
+        if not isinstance(actual, dict) or actual.keys() != expected.keys():
+            raise AssertionError(f'{location}: keys differ')
+        for key in expected:
+            compare(actual[key], expected[key], f'{location}.{key}')
+    elif isinstance(expected, list):
+        if not isinstance(actual, list) or len(actual) != len(expected):
+            raise AssertionError(f'{location}: length differs')
+        for index, (a, b) in enumerate(zip(actual, expected)):
+            compare(a, b, f'{location}[{index}]')
+    elif isinstance(expected, (int, float)) and not isinstance(expected, bool):
+        if not isinstance(actual, (int, float)) or not math.isclose(actual, expected, rel_tol=1e-9, abs_tol=1e-12):
+            raise AssertionError(f'{location}: {actual} != {expected}')
+    elif actual != expected:
+        raise AssertionError(f'{location}: {actual} != {expected}')
+
+
+for script, args, result in cases:
+    process = subprocess.run([sys.executable, str(here / script), *args], check=True, capture_output=True, text=True, encoding='utf-8')
+    actual = json.loads(process.stdout)
+    expected = json.loads((here / result).read_text(encoding='utf-8-sig'))
+    compare(actual, expected)
+    print(f'PASS {result}')
+if len(sys.argv) <= 2:
+    print('SKIP SSR raw capture verification: no capture directory supplied')
+print('Scope: recorded development experiments only; no Phase 1 gate or paper completeness claim.')

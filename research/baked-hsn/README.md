@@ -205,3 +205,7 @@ Run `python research/baked-hsn/box_thresholds.py PATH_TO_HSN_CHECKOUT > research
 | 8 | 0.02936 [0.02929, 0.02945] | 0.01938 [0.01930, 0.01945] |
 
 Decision: in this grid FAST has lower pooled error at every tested history length. This is a new development metric, not a reproduction of the previously reported 2-value aggregate, which used a different integrand set. Individual threshold mean-square errors and all seed/window observations are recorded in the JSON; independent atlas and held-out evaluation are still required.
+
+## Reproduce the recorded development data
+
+With the pinned HSN checkout and its Python requirements installed, `python research/baked-hsn/regenerate.py PATH_TO_HSN_CHECKOUT` reruns and compares all committed CPU experiment JSON. Supply a second argument pointing to a directory containing the archived SSR mean floats and metadata to recompute the SSR metrics too. It checks hashes and compares numeric outputs with a tight floating-point tolerance. This command covers only the recorded development results; it does not rebuild unimplemented figures, rerun GPU capture or establish the Phase 1 gate. FLIP and throughput summaries have the separate commands documented above.

@@ -1,0 +1,38 @@
+{
+  "sampler": "fast",
+  "input_sha256": {
+    "analysis/temporal/run_all.py": "392b63a39580b19b4dbadd0beffe7b719da7d9bbdcfd68c05796b85726e8253e",
+    "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+    "analysis/temporal/integrands.py": "b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348",
+    "textures/fast/gauss1-ema01-spatio-temporal.png": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+    "results/temporal/C.json": "efddafa2cd3c53dee4572f61201093ceed0ae3226d28e968d4ce0299b0031319"
+  },
+  "checked_cells": 13,
+  "max_absolute_difference": 0.0,
+  "result": {
+    "disc": [
+      0.13534336733826768,
+      0.08150669631382232,
+      0.048993114386090254,
+      0.028148235536483233,
+      0.01988018501560854,
+      0.014057595136300336,
+      0.00988359971643995,
+      0.007020516436862056,
+      0.005049508231847737
+    ],
+    "t_r": {
+      "1-2": 0.0073721641674637794
+    },
+    "t_chi": {
+      "1-2": 0.7051004076760913
+    },
+    "s_r": {
+      "1-2": 6.196114554768428e-05
+    },
+    "s_chi": {
+      "1-2": 0.0
+    }
+  },
+  "protocol": "Historical temporal C two-value: 128 pixel prefixes through 1024 frames, pair correlations and chi-square in time and space; original mixed precision."
+}

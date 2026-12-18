@@ -60,3 +60,5 @@ A 46-result cached integration replay passed in 250.36 seconds, with concurrent 
 A 56-result replay completed in 323.66 seconds; this single cached CPU replay exceeds five minutes, with concurrent work and cache state uncontrolled. It precedes the X1 and X5 additions. This is not a complete Tier A candidate evaluation and does not settle an optimized gate budget.
 
 A 61-result cached replay including the historical X1 and X5 checks passed in 409.90 seconds, with concurrent work and uncontrolled caches. The subsequent long-index, X4 and spatial additions are not included in that timing.
+
+The 70-result cached replay passed in 456.46 seconds with concurrent work and uncontrolled cache state. It includes the spatial threshold and seed-free window sweeps, X4 and long-index additions, but not the later two-/four-value dependence reproductions. It is not a fresh complete candidate evaluation.

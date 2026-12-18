@@ -46,11 +46,13 @@ try {
 	];
 	const throughputJobs = [ [ 'default', 'h' ], [ 'h', 'default' ], [ 'default', 'h' ] ].flatMap( ( pair, round ) => pair.map( noise => ( { name: `throughput_${ noise }_${ round }`, query: `noise=${ noise }&w=1920&h=1080`, seconds: 5 } ) ) );
 	const noise4kJobs = [ [ 'baseline', 'hsn1', 'fast1', 'hsn4', 'fast4' ], [ 'fast4', 'hsn4', 'fast1', 'hsn1', 'baseline' ], [ 'baseline', 'fast1', 'hsn1', 'fast4', 'hsn4' ] ].flatMap( ( variants, round ) => variants.map( variant => ( { name: `noise4k_${ variant }_${ round }`, query: `variant=${ variant }`, seconds: 5, page: 'measure_noise_4k.html' } ) ) );
-	const selected = mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : mode === '--noise4k' ? noise4kJobs : mode === '--noise4k-smoke' ? [ noise4kJobs[ 0 ] ] : jobs;
+	const referenceJobs = [ 1, 2, 3, 4 ].map( seed => ( { name: `white_4096_s${ seed }`, query: `noise=white&seed=${ seed }`, warmup: 128, frames: 4096 } ) );
+	const selected = mode === '--reference-4096' ? referenceJobs : mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : mode === '--noise4k' ? noise4kJobs : mode === '--noise4k-smoke' ? [ noise4kJobs[ 0 ] ] : jobs;
 	for ( const job of selected ) {
 
 		const page = await browser.newPage();
-		page.on( 'pageerror', error => console.error( error.message ) );
+		const pageErrors = [];
+		page.on( 'pageerror', error => { pageErrors.push( error.message ); console.error( error.message ); } );
 		await page.exposeFunction( '__save', ( name, b64 ) => {
 
 			if ( path.basename( name ) !== name ) throw new Error( 'Invalid output filename' );
@@ -62,6 +64,7 @@ try {
 		const adapter = await page.evaluate( 'window.__adapter' );
 		if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
 		const result = job.seconds ? await page.evaluate( seconds => window.__throughput( seconds ), job.seconds ) : await page.evaluate( options => window.__capture( options ), job );
+		if ( pageErrors.length ) throw new Error( `Browser errors: ${ pageErrors.join( '; ' ) }` );
 		if ( result.frameClock !== 'manual-v1' || result.frameIndexAdvance !== ( job.seconds ? result.frames : job.frames ) || ( job.seconds ? result.seconds < job.seconds : result.nonFinite !== 0 ) ) throw new Error( `Invalid capture: ${ job.name }` );
 		if ( job.page ) {
 

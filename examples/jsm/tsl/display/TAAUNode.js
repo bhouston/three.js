@@ -1,5 +1,5 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat } from 'three/tsl';
+import { float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat, hash, screenCoordinate } from 'three/tsl';
 import { clipAABB, flickerReduction, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
@@ -7,6 +7,9 @@ import { Reprojection } from '../../utils/Reprojection.js';
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
 const _jitterMatrix = /*@__PURE__*/ new Matrix4();
+
+// beyond this many frames, half float precision outweighs the gain from averaging
+const MAX_ACCUMULATION = 512;
 
 let _rendererState;
 
@@ -134,6 +137,22 @@ class TAAUNode extends Node {
 		 * @default 0.025
 		 */
 		this.currentFrameWeight = 0.025;
+
+		/**
+		 * Whether to average all frames without history rejection. Only enable this while the camera, objects and lights are static.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.accumulate = false;
+
+		/**
+		 * The number of frames since `accumulate` was enabled, 0 when disabled.
+		 *
+		 * @private
+		 * @type {UniformNode<uint>}
+		 */
+		this._accumulationCount = uniform( 0, 'uint' );
 
 		/**
 		 * The jitter index selects the current camera offset value.
@@ -327,10 +346,10 @@ class TAAUNode extends Node {
 
 		velocity.setProjectionMatrix( null );
 
-		// update jitter index
+		// update jitter index, a long average needs more offsets to resolve edges evenly
 
 		this._jitterIndex ++;
-		this._jitterIndex = this._jitterIndex % _haltonOffsets.length;
+		this._jitterIndex = this._jitterIndex % ( this.accumulate ? _haltonOffsets.length : 32 );
 
 	}
 
@@ -372,6 +391,8 @@ class TAAUNode extends Node {
 
 		this._historyTextureNode.value = this._historyRenderTarget.texture;
 		this._textureNode.value = this._resolveRenderTarget.texture;
+
+		this._accumulationCount.value = ( this.accumulate && needsRestart === false ) ? this._accumulationCount.value + 1 : 0;
 
 		// every time the dimensions change we need fresh history data
 
@@ -487,7 +508,8 @@ class TAAUNode extends Node {
 			const isValidUV = historyUV.greaterThanEqual( 0 ).all().and( historyUV.lessThanEqual( 1 ).all() );
 			const isEdge = farthestDepth.sub( closestDepth ).greaterThan( this.edgeDepthDiff );
 			const isDisocclusion = closestDepth.sub( previousDepth ).greaterThan( this.depthThreshold );
-			const hasValidHistory = isValidUV.and( isEdge.or( isDisocclusion.not() ) );
+			const isAccumulating = this._accumulationCount.greaterThan( 0 ).toConst();
+			const hasValidHistory = isAccumulating.or( isValidUV.and( isEdge.or( isDisocclusion.not() ) ) );
 
 			// 9-tap Lanczos2 reconstruction and moment accumulation.
 
@@ -585,12 +607,22 @@ class TAAUNode extends Node {
 
 			// Scale coverage by the pixel area ratio and reject nonpositive sums.
 
-			const sampleWeight = hasCoverage.select( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ), 0 );
+			const sampleWeight = hasCoverage.select( sumWeight.mul( kernelScale.x.mul( kernelScale.y ) ), 0 ).toConst();
 
 			const currentWeight = sampleWeight.mul( this.currentFrameWeight ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
-			return flickerReduction( currentColor, lockedHistoryColor, currentWeight );
+			// plain running average of all frames
+
+			const accumulatedColor = mix( historyColor, currentColor, sampleWeight.div( float( this._accumulationCount.min( MAX_ACCUMULATION ) ) ).saturate() );
+
+			// dither to the half float grid, otherwise rounding makes a long average drift
+
+			const halfFloatStep = accumulatedColor.max( 2 ** - 14 ).log2().floor().sub( 10 ).exp2().toConst();
+			const noise = hash( screenCoordinate.y.mul( historyNode.size().x ).add( screenCoordinate.x ) ).add( hash( this._accumulationCount ) ).fract();
+			const ditheredColor = accumulatedColor.div( halfFloatStep ).add( noise ).floor().mul( halfFloatStep );
+
+			return isAccumulating.select( ditheredColor, flickerReduction( currentColor, lockedHistoryColor, currentWeight ) );
 
 		} );
 
@@ -630,7 +662,7 @@ class TAAUNode extends Node {
 
 export default TAAUNode;
 
-const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
+const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 128 );
 
 /**
  * TSL function for creating a TAAU node for Temporal Anti-Aliasing Upscaling.

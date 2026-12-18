@@ -101,6 +101,38 @@ for ( const [ file, sampler, provenance ] of [
   for ( const window of runs.reset ) recordSeries( file, sampler, `dimensions=${dimensions}; ${provenance}; reset start=${window.start}; EMA and Gaussian`, window.pooled_rmse, data.reset_ages, 'One fixed asset; windows are correlated; no parity inference.' );
  }
 }
+// Development-only baselines and diagnostics. New sources intentionally do not
+// receive inferred cross-source or cross-sampler deltas.
+const ign = read( 'ign-baseline.json' );
+for ( const [ dimensions, run ] of Object.entries( ign.results ) ) {
+ const decision = 'One deterministic IGN sequence; correlated windows; fixed-offset second component is correlated, not an independent dimension.';
+ recordSeries( 'ign-baseline.json', 'ign', `dimensions=${dimensions}; deterministic sequence; prefix; no spatial filter`, run.prefix.pooled_rmse, ign.prefixes, decision );
+ for ( const window of run.reset ) recordSeries( 'ign-baseline.json', 'ign', `dimensions=${dimensions}; deterministic sequence; reset start=${window.start}; EMA and Gaussian`, window.pooled_rmse, ign.reset_ages, decision );
+}
+const cprks = read( 'cprks-baseline.json' );
+for ( const [ dimensions, seeds ] of Object.entries( cprks.results ) ) for ( const seed of seeds ) {
+ const label = `dimensions=${dimensions}; PCG-offset Weyl seed=${seed.seed}`;
+ const decision = 'PCG-offset Weyl seeds are a distinct namespace from HSN root and white salt seeds; reset windows overlap.';
+ recordSeries( 'cprks-baseline.json', 'pcg_offset_weyl', `${label}; prefix; no spatial filter`, seed.prefix.pooled_rmse, cprks.prefixes, decision );
+ for ( const window of seed.reset ) recordSeries( 'cprks-baseline.json', 'pcg_offset_weyl', `${label}; reset start=${window.start}; EMA and Gaussian`, window.pooled_rmse, cprks.reset_ages, decision );
+}
+for ( const entry of read( 'edge-filter-baseline.json' ).results ) {
+ const seed = entry.sampler === 'hsn' ? `HSN root seed=${entry.seed}` : 'fixed FAST atlas';
+ const condition = `${seed}; thresholds=${entry.thresholds.join( '/' )}; reset start=${entry.start}; age=${entry.age}; filter=${entry.filter}; fixed clean guide`;
+ for ( const metric of [ 'rmse', 'edge_rmse', 'interior_rmse' ] ) add( 'edge-filter-baseline.json', condition, entry.sampler, metric, entry[ metric ], 'Synthetic clean guide; correlated windows; distinct filter widths; no parity inference.' );
+}
+const matchedShape = read( 'spectral-shape-matched.json' );
+for ( const [ group, entries ] of [ [ 'individual periodogram', matchedShape.results ], [ 'four-seed mean periodogram', matchedShape.seed_ensembles ] ] ) for ( const entry of entries ) {
+ const seed = group === 'individual periodogram' ? entry.sampler === 'hsn' ? `HSN root seed=${entry.seed}` : entry.sampler === 'white' ? `PCG salt seed=${entry.seed}` : 'fixed asset' : `seed count=${entry.seed_count}`;
+ const condition = `${group}; ${seed}; frame=${entry.frame}; field=${entry.field}; 128x128; 8-bit bin centers`;
+ for ( const metric of [ 'anisotropy_db', 'largest_bin_fraction' ] ) add( 'spectral-shape-matched.json', condition, entry.sampler, metric, entry[ metric ], 'dB and fraction, respectively; correlated frames; individual and mean periodograms use different nonlinear statistics.' );
+}
+for ( const entry of read( 'pair-dependence.json' ).results ) {
+ const seed = entry.sampler === 'hsn' ? `HSN root seed=${entry.seed}` : entry.sampler === 'white' ? `PCG salt seed=${entry.seed}` : 'fixed FAST atlas';
+ const condition = `${seed}; scope=${entry.scope}; frame=${entry.frame}; 8x8 joint bins`;
+ const metrics = entry.scope === 'spatial' ? [ 'pearson_r', 'joint_uniform_chi2_per_dof' ] : [ 'mean_abs_pearson_r', 'mean_joint_uniform_chi2_per_dof', 'max_abs_pearson_r' ];
+ for ( const metric of metrics ) add( 'pair-dependence.json', condition, entry.sampler, metric, entry[ metric ], 'Dimensionless diagnostic; chi-square tests joint uniformity, not independence conditional on margins; correlated atlas views.' );
+}
 const developmentSpectra = read( 'development-spectra.json' );
 for ( const entry of developmentSpectra.results ) {
  const seed = entry.sampler === 'hsn' ? `HSN root seed=${entry.seed}` : entry.sampler === 'white' ? `PCG salt seed=${entry.seed}` : 'fixed asset';

@@ -41,6 +41,8 @@ if has_stbn:
 has_gsa = len(sys.argv) > 4 and sys.argv[4] != '-'
 if has_gsa:
     cases.append(('gsa_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve())], 'gsa-baseline.json'))
+if has_stbn and has_gsa:
+    cases.append(('development_spectra.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve()), str(pathlib.Path(sys.argv[3]).resolve())], 'development-spectra.json'))
 if len(sys.argv) > 5:
     if not has_ssr:
         raise ValueError('The 4096-frame reference comparison also requires the original SSR captures')
@@ -77,4 +79,6 @@ if not has_stbn:
     print('SKIP STBN verification: no external archive supplied')
 if not has_gsa:
     print('SKIP GSA verification: no external checkout supplied')
+if not (has_stbn and has_gsa):
+    print('SKIP multi-sampler spectrum verification: STBN and GSA inputs are both required')
 print('Scope: recorded development experiments only; no Phase 1 gate or paper completeness claim.')

@@ -330,6 +330,10 @@ PCG white samples with four salt seeds have been evaluated on the same one- and 
 
 Four 4,096-frame static SSR white captures using distinct run salts are compared with the earlier, heavily overlapping 1,024-frame captures in [the reference audit](ssr-reference-4096.md). The old and new reference means differ by 0.000232706 RGB RMS. Against the longer reference the existing HSN and FAST capture means have RMSE 0.00304166 and 0.00303160, respectively. These are descriptive results on one filtered scene, not ground truth or a parity test. The four reference captures alone took 687 seconds on this GPU, exceeding the five-minute complete-suite gate; the full gate remains open.
 
+## Experiment 028: matched scalar threshold spectra
+
+The 50% scalar-threshold low-frequency spectrum is compared across the six development samplers at frames 0, 1, 7 and 100 with matched 8-bit output. HSN's mean is −19.54 dB and the FAST spatiotemporal atlas's is −15.56 dB under this finite-white normalization. [The notes](development-spectra.md) define the frequency band, log averaging, correlated windows and fixed-asset limitations. One threshold and four frames do not establish quality or parity, and the comparison is not the spatial-only FAST target.
+
 
 ### Development short-history figure
 

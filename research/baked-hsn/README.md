@@ -21,7 +21,7 @@ A common value rotation preserves circular spacings, but threshold membership ch
 
 The existing HSN repository provides bit-exact CPU references, spatial and temporal analysis, FAST assets, and an in-engine SSR/VXGI harness. Its GPU harness documentation records a corrected frame-clock bug: the historical captures predate the correction and must be rerun before describing them as consecutive noise-index measurements. The headline VXGI HSN result uses R4 steps (9.99 × 10⁻³); 9.26 is the separate R2 variant. These historical numbers are context, not reproduced results here. The temporal analysis alone is documented at approximately six minutes, so the complete under-five-minute gate has not been demonstrated.
 
-No baseline reproduction, GPU bake timing, reset-history study, FLIP evaluation, or quality comparison has yet been performed in this branch. Preserve seeds 5–8, VXGI, GGX and motion scenes for the frozen evaluation. Development work uses seeds 1–4 and the SSR scene.
+The initial gate assessment preceded experiments 003–005 below. Only one spatial baseline metric has since been reproduced; GPU bake timing, FLIP evaluation, and the complete baseline suite remain open. Preserve seeds 5–8, VXGI, GGX and motion scenes for the frozen evaluation. Development work uses seeds 1–4 and the SSR scene.
 
 Next: integrate the existing harness at pinned revisions; fix and verify capture clocks; reproduce baseline tables, including sample and texture quantization; add reset-history and low-frequency spectrum metrics; establish hardware-backed GPU timing and same-budget FAST/GSA controls. Do not enter the optimization phases until the Phase 1 and Phase 2 decisions are documented. The reported near-redundancy of tile phases in the HSN ablation makes the proposed phase-only explanation of the spectral floor a hypothesis requiring a direct test.
 
@@ -97,3 +97,15 @@ Run `python research/baked-hsn/scalar_spectrum.py PATH_TO_HSN_CHECKOUT > researc
 | 4 / 24 | −12.79 [−13.29, −12.37] | −25.65 [−26.47, −25.28] |
 
 These are arithmetic means of frame dB values and descriptive frame ranges, not confidence intervals. FAST windows come from a single deterministic atlas; HSN seed and start frame both vary. The measured FAST depth is specific to this cutoff, scalar channel, finite texture, and white normalization, so it is not directly comparable to other published spectrum definitions. The Phase 1 gate remains open until the shared baseline and engine measurements are reproduced.
+
+## Experiment 005: reproduce the published spatial threshold metric
+
+Run `python research/baked-hsn/reproduce_spatial.py PATH_TO_HSN_CHECKOUT > research/baked-hsn/spatial-reproduction.json` with the pinned Python dependencies and HSN revision. The script reproduces the original σ = 1 filtered-threshold definition: 16 thresholds, 256² crop at (1024,1024), 32-pixel padding, four HSN/PCG seeds 1–4, and FAST spatial atlas slices 0, 4, 8 and 12. It compares the pooled RMSE to the three corresponding historical four-realization values. The source and texture are hash-checked. This is the original 24-bit procedural HSN versus 8-bit FAST protocol, not the matched-quantization protocol in experiments 003–004.
+
+| Sampler | Reproduced RMSE | Published RMSE | Relative difference |
+| --- | ---: | ---: | ---: |
+| HSN | 0.0711489243 | 0.0711489243 | 0.000% |
+| White PCG3D | 0.1151141047 | 0.1151141047 | 0.000% |
+| FAST spatial | 0.0436232207 | 0.0436232207 | 0.000% |
+
+The four-realization pooled threshold metric reproduces exactly on this machine; HSN/white is 0.618 and FAST/white is 0.379. The raw per-realization and per-threshold mean-square errors are committed for auditing. This is one Phase 1 metric, not the full table or a completed gate. The other historical spatial and temporal figures use different sample counts or scopes; do not run the original full suite as-is because it also consumes held-out seeds.

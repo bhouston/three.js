@@ -11,14 +11,14 @@ import path from 'node:path';
 import puppeteer from 'puppeteer';
 import { verifySsrProvenance } from './ssr-provenance.mjs';
 import { candidateJob } from './ssr-candidate-jobs.mjs';
-import { instrumentSsrScene, trackRendererDevices } from './ssr-device-binding.mjs';
+import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices } from './ssr-device-binding.mjs';
 
 const [ treeArg, outputArg, chrome, mode ] = process.argv.slice( 2 );
 if ( ! treeArg || ! outputArg || ! chrome ) throw new Error( 'Expected TREE OUTPUT CHROME_EXECUTABLE' );
 const root = path.resolve( treeArg );
 const output = path.resolve( outputArg );
 const provenance = verifySsrProvenance( root );
-const verifyRendererDevice = mode === '--candidate-hsn' || mode === '--candidate-fast';
+const verifyRendererDevice = mode === '--candidate-hsn' || mode === '--candidate-fast' || mode === '--noise4k' || mode === '--noise4k-smoke';
 fs.mkdirSync( output, { recursive: true } );
 const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.png': 'image/png' };
 const server = http.createServer( ( req, res ) => {
@@ -30,9 +30,9 @@ const server = http.createServer( ( req, res ) => {
 
 		if ( error ) { res.writeHead( 404 ).end(); return; }
 		res.setHeader( 'Content-Type', mime[ path.extname( file ) ] || 'application/octet-stream' );
-		if ( verifyRendererDevice && relative === '/examples/measure_ssr.html' ) {
+		if ( verifyRendererDevice && ( relative === '/examples/measure_ssr.html' || relative === '/examples/measure_noise_4k.html' ) ) {
 
-			try { res.end( instrumentSsrScene( data.toString( 'utf8' ) ) ); }
+			try { res.end( ( relative === '/examples/measure_ssr.html' ? instrumentSsrScene : instrumentNoise4kScene )( data.toString( 'utf8' ) ) ); }
 			catch ( error ) { res.writeHead( 500 ).end( error.message ); }
 
 		} else res.end( data );

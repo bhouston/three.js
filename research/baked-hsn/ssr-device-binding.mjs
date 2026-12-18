@@ -6,6 +6,13 @@ export function instrumentSsrScene( source ) {
  return source.replace( marker, `${ marker }\n\twindow.__rendererAdapter = window.__adapterForDevice( renderer.backend.device );` );
 }
 
+/** Instrument the 4K page's one initialization without touching the prepared tree. */
+export function instrumentNoise4kScene( source ) {
+ const marker = 'await renderer.init();';
+ if ( source.split( marker ).length !== 2 ) throw new Error( 'Expected exactly one 4K renderer initialization marker' );
+ return source.replace( marker, `${ marker } window.__rendererAdapter = window.__adapterForDevice( renderer.backend.device );` );
+}
+
 /** Installed before scene scripts run. Bind each returned device to its creating adapter. */
 export function trackRendererDevices() {
  const gpu = navigator.gpu;

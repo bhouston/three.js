@@ -1,3 +1,4 @@
+/* global performance, structuredClone */
 /**
  * Capture the latest GPU-completed state that fits each wall-clock budget.
  * This is infrastructure for a future experiment; it does not invoke an optimizer.
@@ -18,10 +19,10 @@ export async function captureBudgets( { budgetsMs, initialize, advance, snapshot
 
 		// The queue drain is explicit even if the adapter's readback also waits.
 		await queue.onSubmittedWorkDone();
-		const state = await snapshot();
+		const state = structuredClone( await snapshot() );
 		const elapsedMs = now() - started;
 		if ( ! Number.isFinite( elapsedMs ) || elapsedMs < 0 ) throw new Error( 'Clock must be monotonic.' );
-		return { state: structuredClone( state ), elapsedMs, batches, gpuMs: gpuTimingAvailable ? gpuMs : null };
+		return { state, elapsedMs, batches, gpuMs: gpuTimingAvailable ? gpuMs : null };
 
 	};
 	const finishCrossed = ( elapsedMs ) => {

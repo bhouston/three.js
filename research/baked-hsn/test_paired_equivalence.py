@@ -14,6 +14,14 @@ class PairedEquivalenceTests(unittest.TestCase):
         self.assertGreater(result['interval'][1], 0)
         self.assertFalse(result['equivalent'])
 
+    def test_known_interval_and_strict_margin(self):
+        result = paired_equivalence([.99, 1.01, 1.02], [1] * 3, minimum_baseline=.1, margin=.5)
+        # For df=2, t(.975)=4.3026527299; the sample mean is 1/150.
+        self.assertAlmostEqual(result['mean_relative_difference'], 1 / 150)
+        self.assertAlmostEqual(result['interval'][0], -.0312791636693, places=9)
+        boundary = result['interval'][1]
+        self.assertFalse(paired_equivalence([.99, 1.01, 1.02], [1] * 3, minimum_baseline=.1, margin=boundary)['equivalent'])
+
     def test_rejects_degenerate_and_numerically_invalid_cases(self):
         for a, b, minimum in [([1.01] * 3, [1] * 3, .1), ([1e308] * 3, [1e-308] * 3, 1e-309), ([1e-300] * 3, [1e-300] * 3, .1)]:
             with self.assertRaises(ValueError):

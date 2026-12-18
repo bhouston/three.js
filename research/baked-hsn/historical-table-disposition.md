@@ -65,3 +65,5 @@ The historical G long-index table is reproduced for HSN, white and fixed FAST; s
 Historical spatial E2/E4 threshold filter sweeps reproduce 561 raw values for HSN, white and fixed FAST; see `spatial-threshold-sweep.md`. Other sampler rows remain unverified.
 
 Historical F1/G spatial windows and autocorrelations reproduce 1,120 raw values for seed-free FAST, IGN, R2 and Bayer inputs; see `spatial-window-reproduction.md`. Seeded eight-field rows remain held out.
+
+Historical temporal C two-value discrepancy and joint correlation reproduce 39 HSN/white/FAST cells; see `temporal-c-two-reproduction.md`. A joint-uniformity chi-square is not a conditional independence test.

@@ -1,0 +1,378 @@
+{
+  "input_sha256": {
+    "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+    "textures/fast/gauss1-ema01-spatio-temporal.png": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11"
+  },
+  "protocol": "Matched 8-bit bin centers; two sample dimensions; joint 8x8 equiprobable bins, chi-square divided by 63; Pearson r. Spatial 128\u00b2 at frames 0,8,16,24; temporal 256 consecutive frames at each pixel in a 32\u00b2 region. HSN root seeds 1\u20134, PCG white salt seeds 1\u20134, FAST one fixed atlas. Spatial pixels and temporal pixel groups are correlated; statistics are descriptive and do not constitute calibrated hypothesis tests.",
+  "results": [
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": 0.010130329988896847,
+      "joint_uniform_chi2_per_dof": 1.2306547619047619
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": -0.0039317188784480095,
+      "joint_uniform_chi2_per_dof": 0.8908730158730159
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": -0.007315144408494234,
+      "joint_uniform_chi2_per_dof": 1.2731894841269842
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": -0.00038628641050308943,
+      "joint_uniform_chi2_per_dof": 1.0985863095238095
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.026551080867648125,
+      "mean_joint_uniform_chi2_per_dof": 0.17568824404761904,
+      "max_abs_pearson_r": 0.08840549737215042
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": 0.01960335671901703,
+      "joint_uniform_chi2_per_dof": 0.7080853174603174
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": -0.009217258542776108,
+      "joint_uniform_chi2_per_dof": 0.5884176587301587
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": 0.004633602686226368,
+      "joint_uniform_chi2_per_dof": 0.5295138888888888
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": 0.0013671326451003551,
+      "joint_uniform_chi2_per_dof": 0.8783482142857143
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.026208484545350075,
+      "mean_joint_uniform_chi2_per_dof": 0.17513020833333331,
+      "max_abs_pearson_r": 0.09348048269748688
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": -0.0023229492362588644,
+      "joint_uniform_chi2_per_dof": 0.8253968253968254
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": 0.004839360248297453,
+      "joint_uniform_chi2_per_dof": 0.884796626984127
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": -0.0025502177886664867,
+      "joint_uniform_chi2_per_dof": 0.6252480158730159
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": -0.0050515844486653805,
+      "joint_uniform_chi2_per_dof": 0.7814980158730159
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.02643321081995964,
+      "mean_joint_uniform_chi2_per_dof": 0.175750248015873,
+      "max_abs_pearson_r": 0.09547152370214462
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": -0.006503299809992313,
+      "joint_uniform_chi2_per_dof": 0.876984126984127
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": -0.001235881121829152,
+      "joint_uniform_chi2_per_dof": 0.4887152777777778
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": -0.009495344012975693,
+      "joint_uniform_chi2_per_dof": 0.6971726190476191
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": 0.0030957888811826706,
+      "joint_uniform_chi2_per_dof": 0.4635416666666667
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.026356274262070656,
+      "mean_joint_uniform_chi2_per_dof": 0.17757936507936506,
+      "max_abs_pearson_r": 0.08734935522079468
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": 2.389686051174067e-05,
+      "joint_uniform_chi2_per_dof": 0.0
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": -5.908901584916748e-05,
+      "joint_uniform_chi2_per_dof": 0.0
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": -2.731245149334427e-05,
+      "joint_uniform_chi2_per_dof": 0.0
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": -0.00016690001939423382,
+      "joint_uniform_chi2_per_dof": 0.0
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.01501542516052723,
+      "mean_joint_uniform_chi2_per_dof": 0.7040163070436508,
+      "max_abs_pearson_r": 0.060888830572366714
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": 0.006689287722110748,
+      "joint_uniform_chi2_per_dof": 0.8137400793650794
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": 0.0024524270556867123,
+      "joint_uniform_chi2_per_dof": 1.1103670634920635
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": -0.0019199377857148647,
+      "joint_uniform_chi2_per_dof": 0.7937748015873016
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": -0.010544070973992348,
+      "joint_uniform_chi2_per_dof": 1.0282738095238095
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.04820108786225319,
+      "mean_joint_uniform_chi2_per_dof": 1.0011160714285714,
+      "max_abs_pearson_r": 0.24840295314788818
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": 0.013455327600240707,
+      "joint_uniform_chi2_per_dof": 1.021577380952381
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": 0.008419213816523552,
+      "joint_uniform_chi2_per_dof": 1.181547619047619
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": -0.007932811975479126,
+      "joint_uniform_chi2_per_dof": 1.290922619047619
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": -0.006421803496778011,
+      "joint_uniform_chi2_per_dof": 1.023561507936508
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.05056503415107727,
+      "mean_joint_uniform_chi2_per_dof": 1.0021313864087302,
+      "max_abs_pearson_r": 0.19847793877124786
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": -0.011908140033483505,
+      "joint_uniform_chi2_per_dof": 0.9677579365079365
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": -0.0005702277994714677,
+      "joint_uniform_chi2_per_dof": 1.0119047619047619
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": 0.0043586669489741325,
+      "joint_uniform_chi2_per_dof": 0.7638888888888888
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": -0.003375416621565819,
+      "joint_uniform_chi2_per_dof": 1.0440228174603174
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.050022535026073456,
+      "mean_joint_uniform_chi2_per_dof": 1.0046502976190474,
+      "max_abs_pearson_r": 0.2001381814479828
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 0,
+      "pearson_r": -0.0042642224580049515,
+      "joint_uniform_chi2_per_dof": 1.1493055555555556
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 8,
+      "pearson_r": 0.00983509887009859,
+      "joint_uniform_chi2_per_dof": 1.1587301587301588
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 16,
+      "pearson_r": 0.0057976134121418,
+      "joint_uniform_chi2_per_dof": 1.0964781746031746
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "scope": "spatial",
+      "frame": 24,
+      "pearson_r": 0.013727487064898014,
+      "joint_uniform_chi2_per_dof": 1.3297371031746033
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "scope": "temporal",
+      "frame": 0,
+      "mean_abs_pearson_r": 0.049787990748882294,
+      "mean_joint_uniform_chi2_per_dof": 1.0016353546626984,
+      "max_abs_pearson_r": 0.19502709805965424
+    }
+  ]
+}

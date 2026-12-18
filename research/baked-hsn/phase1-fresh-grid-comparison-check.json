@@ -1,0 +1,39 @@
+{
+  "status": "ok",
+  "stages": [
+    {
+      "name": "flatfield",
+      "wall_seconds": 17.45300000000043,
+      "result_sha256": "0ae24d410c82401080f54d0775178099a579b97b5b26e9789cb1df95314a1a88"
+    },
+    {
+      "name": "spectra",
+      "wall_seconds": 0.8440000000000509,
+      "result_sha256": "0223e2d5db63201b983e839614cca76c44b36855ee9479ddac33e0a7e93547db"
+    },
+    {
+      "name": "filter_grid",
+      "wall_seconds": 2.3900000000003274,
+      "result_sha256": "0ab2238c19713da00d4f49bf9514948a17205b18cbcdeb4c7ff4843fc1cc5c2a"
+    },
+    {
+      "name": "grid_comparison",
+      "wall_seconds": 0.75,
+      "result_sha256": "506c0f56011b3e7f609781a67bd9d54925ee41ff5904de1b898520d2c16dbcaa"
+    },
+    {
+      "name": "reference",
+      "wall_seconds": 0.3279999999995198,
+      "result_sha256": "2e132b539a26c22290b1c9599106a34f85775e1a2f2e588360c536b1a1c4a2e5"
+    },
+    {
+      "name": "ssr",
+      "wall_seconds": 16.71900000000005,
+      "result_sha256": "57ef303a5ed7b4b4141b06f398647ac5336348c92d545ed8e4cc1e2f9b7dd907"
+    }
+  ],
+  "scope": "development HSN proxy only; not a complete Tier A or bake-time evaluation",
+  "plugin_normalized_sha256": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+  "reference_mode": "renderer-bound",
+  "wall_seconds": 38.53200000000015
+}

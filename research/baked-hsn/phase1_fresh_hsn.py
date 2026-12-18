@@ -27,7 +27,7 @@ def validate_reference(result):
 
 
 def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monotonic, bound_manifest=None, bound_dirs=None):
-    """Run five fixed stages. Caller must supply a new output directory."""
+    """Run six fixed stages. Caller must supply a new output directory."""
     if bound_manifest is not None and (reference is not None or bound_dirs is None or len(bound_dirs) != 4):
         raise ValueError('Bound mode requires four directories and no historical reference')
     if bound_manifest is None and (reference is None or bound_dirs is not None):
@@ -45,6 +45,7 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
             ('flatfield', [sys.executable, str(HERE / 'candidate_flatfield.py'), str(hsn), str(plugin), '--check-hsn']),
             ('spectra', [sys.executable, str(HERE / 'candidate_spectra.py'), str(hsn), str(plugin), '--check-hsn']),
             ('filter_grid', [sys.executable, str(HERE / 'candidate_filter_grid.py'), str(hsn), str(plugin), '--check-hsn']),
+            ('grid_comparison', [sys.executable, str(HERE / 'candidate_grid_comparison.py'), str(output / 'filter_grid.json')]),
             ('reference', reference_command),
             ('ssr', [sys.executable, str(HERE / 'capture_ssr_candidate.py'), str(tree), '-' if reference is None else str(reference), str(output / 'ssr'), str(chrome), 'hsn', *bound_args]),
         ]
@@ -65,6 +66,9 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
             elif name == 'filter_grid':
                 if result.get('hsn_reference_checked') is not True or len(result.get('results', [])) != 192 or result.get('plugin_normalized_sha256') != plugin_hash:
                     raise ValueError('Filter grid coverage or HSN plug-in mismatch')
+            elif name == 'grid_comparison':
+                if len(result.get('conditions', [])) != 192 or len(result.get('root_summaries', [])) != 48 or result.get('plugin_normalized_sha256') != plugin_hash:
+                    raise ValueError('Grid comparison coverage or HSN plug-in mismatch')
             elif name == 'reference':
                 validate_reference(result)
                 if bound_manifest is not None:

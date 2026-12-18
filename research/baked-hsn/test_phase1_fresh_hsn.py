@@ -29,6 +29,8 @@ class FreshTimingTest(unittest.TestCase):
             return json.dumps({'hsn_reference_checked': True, 'scalar_results': [1] * 32, 'threshold_results': [1] * 16, 'plugin_normalized_sha256': 'abc'})
         if script == 'candidate_filter_grid.py':
             return json.dumps({'hsn_reference_checked': True, 'results': [1] * 192, 'plugin_normalized_sha256': 'abc'})
+        if script == 'candidate_grid_comparison.py':
+            return json.dumps({'conditions': [1] * 192, 'root_summaries': [1] * 48, 'plugin_normalized_sha256': 'abc'})
         if script in ('verify_ssr_reference_manifest.py', 'ssr_reference_selection.py'):
             details = dict(self.ref)
             if script == 'ssr_reference_selection.py':
@@ -47,8 +49,8 @@ class FreshTimingTest(unittest.TestCase):
     def test_all_stages_and_no_reuse(self):
         report = self.run_it()
         self.assertEqual(report['status'], 'ok')
-        self.assertEqual([s['name'] for s in report['stages']], ['flatfield', 'spectra', 'filter_grid', 'reference', 'ssr'])
-        self.assertEqual(len(self.calls), 5)
+        self.assertEqual([s['name'] for s in report['stages']], ['flatfield', 'spectra', 'filter_grid', 'grid_comparison', 'reference', 'ssr'])
+        self.assertEqual(len(self.calls), 6)
         self.assertTrue(all(s['wall_seconds'] >= 0 for s in report['stages']))
         self.assertEqual(json.loads((self.output / 'report.json').read_text()), report)
         with self.assertRaises(FileExistsError):
@@ -58,8 +60,8 @@ class FreshTimingTest(unittest.TestCase):
         result = module.run(self.root, self.root, None, self.root / 'chrome', self.output, invoke=self.invoke, bound_manifest=self.root / 'manifest', bound_dirs=[self.root] * 4)
         self.assertEqual(result['status'], 'ok')
         self.assertEqual(result['reference_mode'], 'renderer-bound')
-        self.assertIn('--bound', self.calls[3])
         self.assertIn('--bound', self.calls[4])
+        self.assertIn('--bound', self.calls[5])
 
     def test_failure_stops_and_reports(self):
         def invoke(cmd):

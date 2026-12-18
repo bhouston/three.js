@@ -352,3 +352,11 @@ Regenerate the SVG and 200 dpi PNG with `python research/baked-hsn/plot_short_hi
 The deterministic [run-condition index](run-log.md) groups recorded metrics into one CSV row per source, condition and sampler, with recorded deltas and caveats. It does not identify independent experiment invocations.
 
 The [PCG-offset integer Weyl baseline](cprks-baseline.md), called Hash + R_d in the pinned HSN reference, now has development-only one- and two-value reset and prefix metrics. It was checked against the seedable JavaScript reference and uses matched 8-bit output.
+
+## Experiment 031: edge-aware filtering probe
+
+The [synthetic edge probe](edge-filter-baseline.md) compares HSN and FAST through a fixed-guide à-trous filter. A greater-than-twofold HSN advantage for one threshold pair shrinks substantially for a second development pair. The larger result remains unverified on a preregistered held-out integrand; the clean guide and fixed FAST atlas limit interpretation.
+
+## Experiment 032: matched spectral shape
+
+The [matched spectral probe](spectral-shape-matched.md) compares individual 128², 8-bit periodograms for six baselines and separate four-seed HSN and white ensembles. Its individual-periodogram anisotropy values are not comparable to the ensemble-based target. Repeating the 64² V&C mask produces pronounced peaks at 128².

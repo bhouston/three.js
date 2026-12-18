@@ -34,6 +34,7 @@ cases = [
     ('white_baseline.py', [str(hsn)], 'white-baseline.json'),
     ('ign_baseline.py', [str(hsn)], 'ign-baseline.json'),
     ('cprks_baseline.py', [str(hsn)], 'cprks-baseline.json'),
+    ('edge_filter_baseline.py', [str(hsn)], 'edge-filter-baseline.json'),
 ]
 has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
 if has_ssr:
@@ -46,6 +47,7 @@ if has_gsa:
     cases.append(('gsa_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve())], 'gsa-baseline.json'))
 if has_stbn and has_gsa:
     cases.append(('development_spectra.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve()), str(pathlib.Path(sys.argv[3]).resolve())], 'development-spectra.json'))
+    cases.append(('spectral_shape_matched.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve()), str(pathlib.Path(sys.argv[3]).resolve())], 'spectral-shape-matched.json'))
 if len(sys.argv) > 5:
     if not has_ssr:
         raise ValueError('The 4096-frame reference comparison also requires the original SSR captures')

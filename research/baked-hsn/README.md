@@ -317,3 +317,10 @@ A [baseline asset and playback audit](baseline-asset-audit.md) records the pinne
 ## Experiment 024: STBN baseline
 
 The pinned NVIDIA STBN research archive is evaluated with native 8-bit bin centers on the same development reset and prefix suites. All 24 historical per-integrand 256-frame values match the archived reference. [The notes](stbn-baseline.md) specify provenance, license, playback and full results. The restricted atlas is kept outside this repository; the comparison uses one fixed atlas and correlated windows and does not establish parity.
+
+
+### Development short-history figure
+
+![Short-history error on development flat fields](figures/short-history-development.svg)
+
+Regenerate the SVG and 200 dpi PNG with `python research/baked-hsn/plot_short_history.py`; the script consumes only the four committed baseline JSON files. The bands show the range of four HSN root-seed means or the range of four correlated reset windows for each fixed FAST atlas, STBN atlas per dimensionality, and V&C mask; they are not confidence intervals. Means are averages of per-window pooled RMSEs, after averaging windows within each HSN root. Different integrand sets appear in the two panels, so their absolute heights do not measure the same error functional. The result is development-only and does not establish parity. Run `python -m unittest discover -s research/baked-hsn -p test_plot_short_history.py` to check aggregation, recorded means, root-seed filtering and missing-window rejection.

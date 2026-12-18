@@ -1,5 +1,6 @@
 {
 	"appliance_black_glass": {"color": "#1d1d1f"},
+	"appliance_steel": {"color": "#c5c8ca", "metal": true},
 	"drain_dark": {"color": "#5d5b59", "metal": true},
 	"emitter_led": {"color": "#ffddad"},
 	"emitter_warm": {"color": "#ffd49b"},

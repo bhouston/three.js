@@ -276,3 +276,7 @@ Decision: spectral averaging materially changes both statistics. These are descr
 ## Experiment 015: historical temporal-spectrum reproduction
 
 The historical temporal-spectrum rows for HSN, PCG white and FAST reproduce all 18 archived metrics within 6.7×10⁻¹⁶ relative difference. The development-seed extension and the exact mapping of the historical HSN seed are documented in [temporal-spectrum-reproduction.md](temporal-spectrum-reproduction.md). This is one historical metric family, not a Phase 1 gate pass or a same-quantization comparison.
+
+## Experiment 016: historical spatial quality over time
+
+The historical HSN, PCG white and FAST spatial-over-time rows reproduce 54 archived values within 5.6×10⁻¹⁷ absolute difference. Definitions, development seed results and limitations are in [spatial-over-time-reproduction.md](spatial-over-time-reproduction.md). The historical samplers use different quantization and FAST is one fixed atlas; this does not establish parity.

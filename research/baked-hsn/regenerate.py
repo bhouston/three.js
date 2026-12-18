@@ -17,6 +17,7 @@ cases = [
     ('reset_history.py', [str(hsn), '--crossed'], 'reset-crossed.json'),
     ('scalar_spectrum.py', [str(hsn)], 'scalar-spectrum.json'),
     ('reproduce_spatial.py', [str(hsn)], 'spatial-reproduction.json'),
+    ('spatial_threshold_sweep.py', [str(hsn)], 'spatial-threshold-sweep.json'),
     ('box_thresholds.py', [str(hsn)], 'box-thresholds.json'),
     ('x1_reproduction.py', [str(hsn), 'standard'], 'x1-standard.json'),
     ('x1_reproduction.py', [str(hsn), 'bitrev'], 'x1-bitrev.json'),

@@ -61,3 +61,5 @@ The archived tables contain many more sampler-specific cells than these families
 Historical X1 bit-reversed pairing (`x1-reproduction.md`) and X5 phase-versus-hash (`temporal-x5-reproduction.md`) now reproduce their archived raw values. These fixed historical inputs do not establish matched-precision parity or held-out performance.
 
 The historical G long-index table is reproduced for HSN, white and fixed FAST; see `temporal-g-reproduction.md`. These are fixed original inputs, not independent runs.
+
+Historical spatial E2/E4 threshold filter sweeps reproduce 561 raw values for HSN, white and fixed FAST; see `spatial-threshold-sweep.md`. Other sampler rows remain unverified.

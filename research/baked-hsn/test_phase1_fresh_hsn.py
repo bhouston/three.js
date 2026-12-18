@@ -27,12 +27,15 @@ class FreshTimingTest(unittest.TestCase):
             return json.dumps({'hsn_reference_checked': True, 'prefix_results': [1] * 8, 'results': [1] * 32, 'plugin_normalized_sha256': 'abc'})
         if script == 'candidate_spectra.py':
             return json.dumps({'hsn_reference_checked': True, 'scalar_results': [1] * 32, 'threshold_results': [1] * 16, 'plugin_normalized_sha256': 'abc'})
-        if script == 'verify_ssr_reference_manifest.py':
-            return json.dumps(self.ref)
+        if script in ('verify_ssr_reference_manifest.py', 'ssr_reference_selection.py'):
+            details = dict(self.ref)
+            if script == 'ssr_reference_selection.py':
+                details.update(reference_mode='renderer-bound', manifest_sha256='boundhash')
+            return json.dumps(details)
         if script == 'capture_ssr_candidate.py':
             p = pathlib.Path(cmd[4])
             p.mkdir()
-            (p / 'candidate-report.json').write_text(json.dumps({'selector': 'hsn', 'rmse': .01, 'reference_verification': self.ref}), encoding='utf8')
+            (p / 'candidate-report.json').write_text(json.dumps({'selector': 'hsn', 'rmse': .01, 'reference_verification': self.ref, 'reference_mode': 'renderer-bound' if '--bound' in cmd else 'historical-unbound', 'reference_manifest_sha256': 'boundhash'}), encoding='utf8')
             return 'browser output and progress\n'
         raise AssertionError(script)
 
@@ -48,6 +51,13 @@ class FreshTimingTest(unittest.TestCase):
         self.assertEqual(json.loads((self.output / 'report.json').read_text()), report)
         with self.assertRaises(FileExistsError):
             self.run_it()
+
+    def test_bound_mode(self):
+        result = module.run(self.root, self.root, None, self.root / 'chrome', self.output, invoke=self.invoke, bound_manifest=self.root / 'manifest', bound_dirs=[self.root] * 4)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['reference_mode'], 'renderer-bound')
+        self.assertIn('--bound', self.calls[2])
+        self.assertIn('--bound', self.calls[3])
 
     def test_failure_stops_and_reports(self):
         def invoke(cmd):

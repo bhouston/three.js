@@ -11,7 +11,7 @@ import time
 
 import numpy as np
 
-from verify_ssr_reference_manifest import verify
+from ssr_reference_selection import select_reference
 
 HERE = pathlib.Path(__file__).resolve().parent
 
@@ -34,13 +34,16 @@ def validate_candidate(meta, image, selector):
 
 
 def main():
-    if len(sys.argv) != 6 or sys.argv[5] not in ('hsn', 'fast'):
-        raise SystemExit('Expected TREE REFERENCE OUTPUT CHROME {hsn,fast}')
-    tree, reference, output, chrome = (pathlib.Path(x).resolve() for x in sys.argv[1:5])
+    if len(sys.argv) not in (6, 12) or sys.argv[5] not in ('hsn', 'fast') or (len(sys.argv) == 12 and (sys.argv[6] != '--bound' or sys.argv[2] != '-')):
+        raise SystemExit('Expected TREE REFERENCE OUTPUT CHROME {hsn,fast} [--bound MANIFEST DIR1 DIR2 DIR3 DIR4]; use - for REFERENCE in bound mode')
+    tree, output, chrome = (pathlib.Path(x).resolve() for x in (sys.argv[1], sys.argv[3], sys.argv[4]))
+    reference = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) == 6 else None
+    bound_manifest = pathlib.Path(sys.argv[7]).resolve() if len(sys.argv) == 12 else None
+    bound_dirs = [pathlib.Path(x).resolve() for x in sys.argv[8:12]] if len(sys.argv) == 12 else None
     selector = sys.argv[5]
     start = time.monotonic()
-    manifest = json.loads((HERE / 'ssr-reference-manifest.json').read_text(encoding='utf8'))
-    verification = verify(reference, manifest, tree)
+    selection, reference_paths = select_reference(tree, reference, bound_manifest, bound_dirs)
+    verification = selection['verification']
     # The output must be a new directory so prior candidate files cannot be mistaken for a fresh run.
     output.mkdir(parents=True, exist_ok=False)
     subprocess.run(['node', str(HERE / 'run_ssr.mjs'), str(tree), str(output), str(chrome), f'--candidate-{selector}'], check=True)
@@ -50,11 +53,11 @@ def main():
     raw = image_path.read_bytes()
     image = np.frombuffer(raw, dtype='<f4').astype(np.float64)
     validate_candidate(meta, image, selector)
-    baseline = sum(np.fromfile(reference / f'white_4096_s{s}_mean.f32', dtype='<f4').astype(np.float64) for s in range(1, 5)) / 4
+    baseline = sum(np.fromfile(path, dtype='<f4').astype(np.float64) for path in reference_paths) / 4
     rmse = float(np.sqrt(meta['result']['temporalVariance'] + np.mean((image - baseline) ** 2)))
     report = {'selector': selector, 'rmse': rmse, 'candidate_mean_sha256': hashlib.sha256(raw).hexdigest(),
               'candidate_metadata_sha256': hashlib.sha256(meta_path.read_bytes()).hexdigest(),
-              'reference_manifest_sha256': hashlib.sha256((HERE / 'ssr-reference-manifest.json').read_bytes()).hexdigest(),
+              'reference_mode': selection['mode'], 'reference_manifest_sha256': selection['manifest_sha256'],
               'reference_verification': verification, 'elapsed_wall_seconds': time.monotonic() - start,
               'scope': 'single static development scene and history offset; reference is a filtered finite-sample estimate, not ground truth; no parity claim'}
     (output / 'candidate-report.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf8')

@@ -1,6 +1,6 @@
 """Recompute committed development CPU results; optionally verify archived SSR metrics.
 
-Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY|-] [STBN_ARCHIVE]
+Usage: python regenerate.py HSN_CHECKOUT [SSR_CAPTURE_DIRECTORY|-] [STBN_ARCHIVE|-] [GSA_CHECKOUT]
 The original HSN checkout and FAST textures are hash-checked by each experiment.
 """
 import json
@@ -34,8 +34,11 @@ cases = [
 has_ssr = len(sys.argv) > 2 and sys.argv[2] != '-'
 if has_ssr:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))
-if len(sys.argv) > 3:
+has_stbn = len(sys.argv) > 3 and sys.argv[3] != '-'
+if has_stbn:
     cases.append(('stbn_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[3]).resolve())], 'stbn-baseline.json'))
+if len(sys.argv) > 4:
+    cases.append(('gsa_baseline.py', [str(hsn), str(pathlib.Path(sys.argv[4]).resolve())], 'gsa-baseline.json'))
 
 
 def compare(actual, expected, location='root'):
@@ -64,6 +67,8 @@ for script, args, result in cases:
     print(f'PASS {result}')
 if not has_ssr:
     print('SKIP SSR raw capture verification: no capture directory supplied')
-if len(sys.argv) <= 3:
+if not has_stbn:
     print('SKIP STBN verification: no external archive supplied')
+if len(sys.argv) <= 4:
+    print('SKIP GSA verification: no external checkout supplied')
 print('Scope: recorded development experiments only; no Phase 1 gate or paper completeness claim.')

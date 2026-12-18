@@ -318,6 +318,10 @@ A [baseline asset and playback audit](baseline-asset-audit.md) records the pinne
 
 The pinned NVIDIA STBN research archive is evaluated with native 8-bit bin centers on the same development reset and prefix suites. All 24 historical per-integrand 256-frame values match the archived reference. [The notes](stbn-baseline.md) specify provenance, license, playback and full results. The restricted atlas is kept outside this repository; the comparison uses one fixed atlas and correlated windows and does not establish parity.
 
+## Experiment 025: GSA scalar baseline
+
+The pinned precomputed GSA scalar atlas is evaluated with the matched one-value development suite. Its mean pooled reset RMSE at 1, 2, 4 and 8 frames is 0.04257, 0.02776, 0.01745 and 0.01099. [The notes](gsa-baseline.md) document the external source, playback checks and limitations. This is one fixed scalar atlas; no two-value, bake-time or statistical parity claim is made.
+
 
 ### Development short-history figure
 

@@ -334,6 +334,10 @@ Four 4,096-frame static SSR white captures using distinct run salts are compared
 
 The 50% scalar-threshold low-frequency spectrum is compared across the six development samplers at frames 0, 1, 7 and 100 with matched 8-bit output. HSN's mean is −19.54 dB and the FAST spatiotemporal atlas's is −15.56 dB under this finite-white normalization. [The notes](development-spectra.md) define the frequency band, log averaging, correlated windows and fixed-asset limitations. One threshold and four frames do not establish quality or parity, and the comparison is not the spatial-only FAST target.
 
+## Experiment 029: historical FAST spatial spectrum
+
+All eight fields of the historical FAST spatial D2 row reproduce from the pinned atlas and original slice selection. [The notes](fast-spatial-d2.md) give the definitions and tests. The eight slices share one atlas and are not independent realizations; this check does not evaluate held-out HSN or white seeds or establish the eight-seed HSN result.
+
 
 ### Development short-history figure
 

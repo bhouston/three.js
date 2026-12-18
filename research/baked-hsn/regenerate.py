@@ -23,6 +23,7 @@ cases = [
     ('disk_warp_histories.py', [str(hsn)], 'disk-warp-histories.json'),
     ('spectral_shape.py', [str(hsn)], 'spectral-shape.json'),
     ('spectral_ensemble_dev.py', [str(hsn)], 'spectral-ensemble-dev.json'),
+    ('fast_spatial_d2.py', [str(hsn)], 'fast-spatial-d2.json'),
     ('temporal_spectrum_reproduction.py', [str(hsn)], 'temporal-spectrum-reproduction.json'),
     ('spatial_over_time_reproduction.py', [str(hsn)], 'spatial-over-time-reproduction.json'),
     ('two_value_convergence_reproduction.py', [str(hsn)], 'two-value-convergence-reproduction.json'),

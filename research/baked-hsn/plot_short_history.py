@@ -17,9 +17,9 @@ def read(name):
     return json.loads((HERE / name).read_text(encoding='utf-8-sig'))
 
 
-def collect(primary, vc, stbn, dimensions, gsa=None):
+def collect(primary, vc, stbn, white, dimensions, gsa=None):
     """Mean/range of HSN root means and fixed-texture windows."""
-    if tuple(primary['reset_ages']) != AGES or tuple(vc['reset_ages']) != AGES or tuple(stbn['reset_ages']) != AGES:
+    if tuple(primary['reset_ages']) != AGES or tuple(vc['reset_ages']) != AGES or tuple(stbn['reset_ages']) != AGES or tuple(white['reset_ages']) != AGES:
         raise ValueError('Unexpected history ages')
     records = primary['reset_results']
     hsn = []
@@ -37,6 +37,16 @@ def collect(primary, vc, stbn, dimensions, gsa=None):
               'FAST': np.asarray([r['pooled_rmse'] for r in fast]),
               'V&C + Weyl': np.asarray([r['pooled_rmse'] for r in vc_entries]),
               'STBN': np.asarray([r['pooled_rmse'] for r in stbn_entries])}
+    white_seeds = white['results'][str(dimensions)]
+    if sorted(r['seed'] for r in white_seeds) != list(ROOTS):
+        raise ValueError('Missing or repeated PCG white seeds')
+    white_means = []
+    for seed in white_seeds:
+        entries = seed['reset']
+        if sorted(r['start'] for r in entries) != list(STARTS):
+            raise ValueError('Missing or repeated PCG white windows')
+        white_means.append(np.mean([r['pooled_rmse'] for r in entries], axis=0))
+    values['PCG white'] = np.asarray(white_means)
     if gsa is not None:
         if dimensions != 1 or tuple(gsa['reset_ages']) != AGES:
             raise ValueError('GSA baseline is available only for scalar history ages')
@@ -53,34 +63,35 @@ def collect(primary, vc, stbn, dimensions, gsa=None):
 def draw():
     vc = read('vc-weyl-baseline.json')
     stbn = read('stbn-baseline.json')
-    panels = [collect(read('one-value-quantized.json'), vc, stbn, 1, read('gsa-baseline.json')),
-              collect(read('two-value-quantized.json'), vc, stbn, 2)]
+    white = read('white-baseline.json')
+    panels = [collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json')),
+              collect(read('two-value-quantized.json'), vc, stbn, white, 2)]
     plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 10,
                          'svg.hashsalt': 'bhsn-short-history-v1', 'axes.spines.top': False,
                          'axes.spines.right': False, 'svg.fonttype': 'none'})
     fig, axes = plt.subplots(1, 2, figsize=(10, 5.6), sharex=True, sharey=True)
-    styles = {'HSN': ('#235d9f', 'o'), 'FAST': ('#b4332d', 's'), 'V&C + Weyl': ('#357b49', '^'), 'STBN': ('#8750a2', 'D'), 'GSA': ('#c77816', 'X')}
+    styles = {'HSN': ('#235d9f', 'o'), 'FAST': ('#b4332d', 's'), 'V&C + Weyl': ('#357b49', '^'), 'STBN': ('#8750a2', 'D'), 'GSA': ('#c77816', 'X'), 'PCG white': ('#333333', 'P')}
     for ax, data, title in zip(axes, panels, ('One value · 10 integrands', 'Two values · 14 integrands')):
         for name, series in data.items():
             color, marker = styles[name]
             ax.fill_between(AGES, series['low'], series['high'], color=color, alpha=.14, linewidth=0)
-            ax.plot(AGES, series['mean'], label=name, color=color, marker=marker, markersize=5, linewidth=1.8)
+            ax.plot(AGES, series['mean'], label=name, color=color, marker=marker, markersize=5, linewidth=1.8, linestyle='--' if name == 'PCG white' else '-')
         ax.set_xscale('log', base=2)
         ax.set_xticks(AGES, [str(n) for n in AGES])
-        ax.set_ylim(0, .11)
+        ax.set_ylim(0, .125)
         ax.set_title(title, loc='left', fontweight='bold', pad=9)
         ax.set_xlabel('Frames since reset')
         ax.grid(axis='y', color='#d9d9d9', linewidth=.65)
         ax.set_axisbelow(True)
     axes[0].set_ylabel('Pooled RMSE (lower is better)')
-    axes[1].legend(loc='upper right', frameon=False)
     handles, labels = axes[0].get_legend_handles_labels()
-    axes[0].legend(handles[-1:], labels[-1:], loc='upper right', frameon=False)
+    labels = ['GSA (1D only)' if label == 'GSA' else label for label in labels]
+    fig.legend(handles, labels, loc='lower center', bbox_to_anchor=(.5, .165), ncol=6, frameon=False, fontsize=9, handlelength=1.7, columnspacing=1.0)
     fig.suptitle('Short-history error on development flat fields', x=.1, ha='left', fontsize=14, fontweight='bold')
     fig.text(.1, .855, '8-bit output · normalized EMA α = 0.1 · Gaussian σ = 1 · 128 × 128', fontsize=10)
-    fig.text(.1, .085, 'Lines: mean pooled RMSE. Bands: range, not confidence intervals. HSN: four root-seed means;\nFAST, STBN, GSA: one fixed atlas per sampler/dimension; V&C: one fixed mask. Four correlated starts.', fontsize=9, linespacing=1.35)
-    fig.text(.1, .025, 'Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json, stbn-baseline.json · No parity claim.', fontsize=8, color='#454545')
-    fig.subplots_adjust(left=.1, right=.975, top=.79, bottom=.29, wspace=.13)
+    fig.text(.1, .09, 'Lines: mean pooled RMSE. Bands: range, not confidence intervals. HSN and PCG: four seed means;\nFAST, STBN, GSA: one fixed atlas per sampler/dimension; V&C: one fixed mask. Four correlated starts.', fontsize=9, linespacing=1.35)
+    fig.text(.1, .03, 'Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json,\nstbn-baseline.json, gsa-baseline.json, white-baseline.json · No parity claim.', fontsize=8, color='#454545')
+    fig.subplots_adjust(left=.1, right=.975, top=.79, bottom=.34, wspace=.13)
     target = HERE / 'figures'
     target.mkdir(exist_ok=True)
     svg = target / 'short-history-development.svg'

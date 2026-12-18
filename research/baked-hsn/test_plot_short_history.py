@@ -8,9 +8,11 @@ from plot_short_history import collect, read
 
 class HistoryFigureTests(unittest.TestCase):
     def test_committed_means_and_ranges(self):
-        vc, stbn = read('vc-weyl-baseline.json'), read('stbn-baseline.json')
-        one = collect(read('one-value-quantized.json'), vc, stbn, 1, read('gsa-baseline.json'))
-        two = collect(read('two-value-quantized.json'), vc, stbn, 2)
+        vc, stbn, white = read('vc-weyl-baseline.json'), read('stbn-baseline.json'), read('white-baseline.json')
+        one = collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'))
+        two = collect(read('two-value-quantized.json'), vc, stbn, white, 2)
+        np.testing.assert_allclose(one['PCG white']['mean'], [.109925, .077965, .055448, .040193], atol=5e-7, rtol=0)
+        np.testing.assert_allclose(two['PCG white']['mean'], [.110985, .078655, .055982, .040375], atol=5e-7, rtol=0)
         np.testing.assert_allclose(one['GSA']['mean'], [.042572, .027760, .017446, .010992], atol=5e-7, rtol=0)
         self.assertNotIn('GSA', two)
         np.testing.assert_allclose(one['STBN']['mean'], [.053160, .032431, .018638, .012258], atol=5e-7, rtol=0)
@@ -21,18 +23,22 @@ class HistoryFigureTests(unittest.TestCase):
                 self.assertTrue(np.all(curve['mean'] <= curve['high']))
 
     def test_supplementary_pairs_are_excluded_and_missing_windows_fail(self):
-        primary, vc, stbn = read('two-value-quantized.json'), read('vc-weyl-baseline.json'), read('stbn-baseline.json')
-        before = collect(primary, vc, stbn, 2)['HSN']['mean']
+        primary, vc, stbn, white = read('two-value-quantized.json'), read('vc-weyl-baseline.json'), read('stbn-baseline.json'), read('white-baseline.json')
+        before = collect(primary, vc, stbn, white, 2)['HSN']['mean']
         modified = copy.deepcopy(primary)
         for row in modified['reset_results']:
             if row['sampler'] == 'hsn' and row.get('root_seed') is None:
                 row['pooled_rmse'] = [999] * 4
-        np.testing.assert_array_equal(before, collect(modified, vc, stbn, 2)['HSN']['mean'])
+        np.testing.assert_array_equal(before, collect(modified, vc, stbn, white, 2)['HSN']['mean'])
         modified['reset_results'] = [row for row in modified['reset_results'] if not (row['sampler'] == 'hsn' and row.get('root_seed') == 1 and row['start'] == 0)]
         with self.assertRaises(ValueError):
-            collect(modified, vc, stbn, 2)
+            collect(modified, vc, stbn, white, 2)
         with self.assertRaises(ValueError):
-            collect(primary, vc, stbn, 2, read('gsa-baseline.json'))
+            collect(primary, vc, stbn, white, 2, read('gsa-baseline.json'))
+        missing = copy.deepcopy(white)
+        missing['results']['2'][0]['reset'].pop()
+        with self.assertRaises(ValueError):
+            collect(primary, vc, stbn, missing, 2)
 
 
 if __name__ == '__main__':

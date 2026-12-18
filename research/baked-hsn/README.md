@@ -373,6 +373,8 @@ The [development candidate interface](candidate-flatfield.md) now accepts a trus
 
 The [candidate spectral evaluator](candidate-spectra.md) uses the same plug-in contract and exactly reproduces 32 scalar and 16 threshold HSN development observations. The two metrics deliberately retain their different white-reference definitions.
 
+The [candidate filter-grid evaluator](candidate-filter-grid.md) adds two-value thresholds under Gaussian σ=1, σ=2 and binomial filters. Its HSN plug-in reproduces all 192 recorded filter conditions and 3,072 individual threshold errors.
+
 The [SSR reference manifest](ssr-reference-manifest.md) verifies the preserved reference files and six documented source hashes. Its capture metadata does not bind those source files to the images, and the full scene dependency graph is not verified.
 
 The [fresh SSR interface](ssr-candidate-interface.md) has been exercised end to end for the fixed HSN and FAST modes. It checks the reference and source manifest and records fresh-capture metadata and single-scene error. The original captures recorded an adapter requested separately from the renderer device; new candidate captures bind the actual renderer device, but the older reference remains unverified. A baked candidate is not yet registered and the measurement cannot establish parity.

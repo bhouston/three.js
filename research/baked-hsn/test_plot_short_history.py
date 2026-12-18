@@ -9,12 +9,14 @@ from plot_short_history import collect, read
 class HistoryFigureTests(unittest.TestCase):
     def test_committed_means_and_ranges(self):
         vc, stbn, white = read('vc-weyl-baseline.json'), read('stbn-baseline.json'), read('white-baseline.json')
-        one = collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'))
+        one = collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'), read('ign-baseline.json'))
         two = collect(read('two-value-quantized.json'), vc, stbn, white, 2)
         np.testing.assert_allclose(one['PCG white']['mean'], [.109925, .077965, .055448, .040193], atol=5e-7, rtol=0)
         np.testing.assert_allclose(two['PCG white']['mean'], [.110985, .078655, .055982, .040375], atol=5e-7, rtol=0)
         np.testing.assert_allclose(one['GSA']['mean'], [.042572, .027760, .017446, .010992], atol=5e-7, rtol=0)
         self.assertNotIn('GSA', two)
+        self.assertNotIn('Animated IGN', two)
+        np.testing.assert_allclose(one['Animated IGN']['mean'], [.036514, .024912, .012639, .008070], atol=5e-7, rtol=0)
         np.testing.assert_allclose(one['STBN']['mean'], [.053160, .032431, .018638, .012258], atol=5e-7, rtol=0)
         np.testing.assert_allclose(two['V&C + Weyl']['mean'], [.082304, .056796, .034444, .022837], atol=5e-7, rtol=0)
         for result in (one, two):
@@ -35,6 +37,12 @@ class HistoryFigureTests(unittest.TestCase):
             collect(modified, vc, stbn, white, 2)
         with self.assertRaises(ValueError):
             collect(primary, vc, stbn, white, 2, read('gsa-baseline.json'))
+        with self.assertRaises(ValueError):
+            collect(primary, vc, stbn, white, 2, ign=read('ign-baseline.json'))
+        bad_ign = copy.deepcopy(read('ign-baseline.json'))
+        bad_ign['results']['1']['reset'].pop()
+        with self.assertRaises(ValueError):
+            collect(read('one-value-quantized.json'), vc, stbn, white, 1, ign=bad_ign)
         missing = copy.deepcopy(white)
         missing['results']['2'][0]['reset'].pop()
         with self.assertRaises(ValueError):

@@ -38,7 +38,7 @@ With both inputs quantized to 8-bit bin centers, the same integrand suite gives 
 
 ![Development short-history comparison](figures/short-history-development.svg)
 
-The figure compares development flat fields for HSN, FAST, STBN, V&C with Weyl playback, PCG white and scalar GSA. Bands are descriptive ranges, not confidence intervals; fixed texture windows do not provide independent atlas realizations. GSA is shown only for one value. Its generating script and source data are linked from the [experiment log](README.md#development-short-history-figure).
+The figure compares development flat fields for HSN, FAST, STBN, V&C with Weyl playback, PCG white, scalar GSA and scalar animated IGN. Bands are descriptive ranges, not confidence intervals; fixed texture windows do not provide independent atlas realizations. GSA and IGN are shown only for one value; the historical fixed-offset IGN second component is correlated and is reported separately as a diagnostic. Its generating script and source data are linked from the [experiment log](README.md#development-short-history-figure).
 
 A separate matched 8-bit experiment evaluates four HSN seeds across four reset start frames, compared with four windows of one FAST atlas. It observes an integrand-dependent short-history gap: FAST wins the tested `u²` and two-value box cases at each of 1, 2, 4 and 8 frames, while HSN wins the 0.5 threshold at two and eight frames. These are development observations and ranges, not inference over independent FAST atlases. A scalar low-frequency probe at 0.1 Nyquist yields approximately −12 to −14 dB for HSN and −25 to −27 dB for FAST on its selected frames, normalized to expected 8-bit white-noise power. Other spectrum definitions need not produce the same numbers.
 

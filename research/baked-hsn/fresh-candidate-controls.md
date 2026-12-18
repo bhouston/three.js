@@ -1,0 +1,15 @@
+# Fresh FAST and white development controls
+
+`fresh_candidate_controls.py` runs the pinned FAST and PCG-white plug-ins through the common flat-field, scalar/threshold spectrum and two-value filter-grid evaluators. It is a CPU-only baseline workflow, not a new optimizer experiment or a complete Tier A gate.
+
+```text
+python research/baked-hsn/fresh_candidate_controls.py HSN_CHECKOUT NEW_OUTPUT_DIRECTORY
+```
+
+The output directory must not already exist; this prevents overwriting prior results. On failure, the partially written directory is retained for diagnosis and must not be treated as a successful run. A success writes six fresh sampler outputs, `spectrum-grid-baseline-checks.json` and `manifest.json`. The manifest records normalized SHA-256 hashes of scripts and outputs, pinned flat-field reference hashes, Python/NumPy/SciPy versions, sequential stage times and overall time. Other pinned source and spectrum/grid reference hashes are recorded and checked by the child evaluators and baseline-check file. It contains no claim that plug-in hashes alone capture all transitive provenance.
+
+Each flat-field output is checked against the pinned committed baseline for all 40 dimension/seed-label/prefix-or-reset conditions. Spectrum and grid outputs are recomputed once and compared exactly to their freshly written results, then `candidate_extra_baseline_checks.py` evaluates them a third time and checks existing FAST and white spectrum/grid reference cells and separately coded white formulas. This repeated work is intentional validation, contributes to the reported timing, and should not be mistaken for independent quality runs. The first development attempt failed because a Python tuple was compared to a JSON array; the workflow now normalizes in-memory outputs to JSON form before checking them. A second full run succeeded after the fix.
+
+The recorded successful [example](fresh-controls-example-final/manifest.json) took 55.17 seconds on Build001, before final manifest serialization. Stage times include child interpreter startup, generation and writes; the overall additionally includes validation reruns. The FAST and white flat-field stages took 20.21 and 21.05 seconds respectively, while spectrum/grid rechecks took 7.31 seconds. Cache state and competing workloads were uncontrolled; a single run is not a timing distribution or cold-start measurement. The example outputs and manifest are retained together. The checks use only development roots/salts 1–4: FAST seed labels all refer to the same fixed atlas, and white labels are PCG salts. Repeated windows and atlas slices are correlated; these are not independent FAST runs or confidence intervals.
+
+The workflow deliberately excludes GPU work, held-out roots or scenes, bHSN baking, optimization, Phase 2 and reference recapture. Its timing cannot close the five-minute full-candidate gate. `python -m unittest discover -s research/baked-hsn -p test_fresh_candidate_controls.py` checks no-overwrite behavior, failure handling, JSON stage writes and hashes, and the committed example's output hashes.

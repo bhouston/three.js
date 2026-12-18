@@ -1,0 +1,78 @@
+{
+  "scope": "Fresh development FAST/PCG white flatfield, spectra and filter grid, CPU only; no held-out roots or scenes, GPU work, optimizer or Phase 2.",
+  "sampling": "FAST seed labels reuse one fixed atlas; white labels are PCG salts, not HSN root seeds. Windows are correlated.",
+  "timing": "Sequential wall time includes child interpreter startup, validation, computation, JSON serialization and output writes; overall also includes reference checking and validation reruns, excludes wrapper interpreter startup and final manifest serialization. Cache and concurrent work uncontrolled.",
+  "duplicate_work": "Flatfield outputs are checked directly against committed baseline metrics. Spectrum and grid outputs are first rerun and checked for exact equality; independent baseline checker then runs those evaluations again plus separate white formulas.",
+  "python": "3.12.16",
+  "numpy": "2.5.4",
+  "scipy": "1.18.1",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "input_normalized_sha256": {
+    "candidate_flatfield.py": "f0aec4c07df5b023157f54b7c68da9225fd50b1ae44424236669aa0395b77cda",
+    "candidate_spectra.py": "12736a97761839cb038834f2edb17537db51dc90ba6c8d6abfb585802db7ee2f",
+    "candidate_filter_grid.py": "7a607bb30241a3ec3702c5402c263433dde0692c6ad80dd9a4bd73457392dbb3",
+    "candidate_baseline_equivalence.py": "999e89a3daccd6e8e8bf7b07058dbcc20e2178092b66c696aac21c59b7b34918",
+    "candidate_extra_baseline_checks.py": "96c14392265dec10722b392c77eeffc9bce97c84e7baeb9895a99df2aa74270f",
+    "candidate_fast_plugin.py": "82bda35babd53a750fedff5c4609c43a9f15fc8166e10a9267a1d2a33ca6fdcf",
+    "candidate_white_plugin.py": "476ee2845b9c02547bb77fac48242548b89ec17bd382229aa474613da2dac06f",
+    "fresh_candidate_controls.py": "0cc131a3550f91c18db739f88110f2e235e3fc87d336ddecd61c27d1f218cf24"
+  },
+  "flatfield_reference_normalized_sha256": {
+    "white-baseline.json": "3fa1c24458cd650a1611687a68ca9b3e0dd4435bf64cbc3340c700b96b5fde2e",
+    "one-value-quantized.json": "93b2c037e6e08128f33dfcc34af165e806963d299659aa08251382bfc829f9fe",
+    "two-value-quantized.json": "511d28637b3d69aef475ae83b29498a6f74c8d141abb28f8f380c67004bf4a87"
+  },
+  "stages": [
+    {
+      "name": "fast-flatfield",
+      "wall_seconds": 20.21325220000017,
+      "output": "fast-flatfield.json",
+      "normalized_sha256": "bfd6ec49725d6feee85a02545916f3354f80c5bfe957ebc42c85b70c2468500c"
+    },
+    {
+      "name": "fast-spectra",
+      "wall_seconds": 0.9020982000001823,
+      "output": "fast-spectra.json",
+      "normalized_sha256": "8498faafe4b46a24e243753cca8d716640fe3ff3bfa4e25caf0fede9360f8238"
+    },
+    {
+      "name": "fast-grid",
+      "wall_seconds": 2.3696428000002925,
+      "output": "fast-grid.json",
+      "normalized_sha256": "c932e7ebd3ce1de33bee0970f4601ddd641dbca38574db045b525832de3b12bf"
+    },
+    {
+      "name": "white-flatfield",
+      "wall_seconds": 21.0501761000005,
+      "output": "white-flatfield.json",
+      "normalized_sha256": "5afeedbd79d2df18b7923473a9631a49361f6aaeda3fbabb489bc985d967e8c6"
+    },
+    {
+      "name": "white-spectra",
+      "wall_seconds": 0.8655901000001904,
+      "output": "white-spectra.json",
+      "normalized_sha256": "1f83ad4bb8cd2175c08cfb8634f4d34ba42dfc602ad710bdd3b66719032cfccd"
+    },
+    {
+      "name": "white-grid",
+      "wall_seconds": 2.3721424000004845,
+      "output": "white-grid.json",
+      "normalized_sha256": "79440b0d3b2629fea2f0e974f9c469c16a86248b222976e11eacc18021da397d"
+    },
+    {
+      "name": "flatfield-baseline-checks",
+      "wall_seconds": 0.006957700000384648,
+      "conditions": {
+        "fast": 40,
+        "white": 40
+      }
+    },
+    {
+      "name": "spectrum-grid-recompute-and-checks",
+      "wall_seconds": 7.310060800000429,
+      "output": "spectrum-grid-baseline-checks.json",
+      "normalized_sha256": "4b5290940eece03831c7e56897249d3ee3f4141dc6b7b9082eea15d1efaf388e"
+    }
+  ],
+  "overall_wall_seconds_before_manifest": 55.168923399999585
+}

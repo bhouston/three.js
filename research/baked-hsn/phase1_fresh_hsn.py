@@ -27,7 +27,7 @@ def validate_reference(result):
 
 
 def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monotonic, bound_manifest=None, bound_dirs=None):
-    """Run seven fixed stages. Caller must supply a new output directory."""
+    """Run nine fixed stages. Caller must supply a new output directory."""
     if bound_manifest is not None and (reference is not None or bound_dirs is None or len(bound_dirs) != 4):
         raise ValueError('Bound mode requires four directories and no historical reference')
     if bound_manifest is None and (reference is None or bound_dirs is not None):
@@ -42,6 +42,7 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
         reference_command = ([sys.executable, str(HERE / 'ssr_reference_selection.py'), '--bound', str(tree), str(bound_manifest), *map(str, bound_dirs)]
                              if bound_manifest is not None else [sys.executable, str(HERE / 'verify_ssr_reference_manifest.py'), str(reference), str(tree)])
         steps = [
+            ('inventory_start', [sys.executable, str(HERE / 'hsn_workflow_manifest.py'), 'record', str(hsn), str(output / 'workflow-manifest.json')]),
             ('flatfield', [sys.executable, str(HERE / 'candidate_flatfield.py'), str(hsn), str(plugin), '--check-hsn']),
             ('scalar_comparison', [sys.executable, str(HERE / 'candidate_scalar_comparison.py'), str(output / 'flatfield.json')]),
             ('spectra', [sys.executable, str(HERE / 'candidate_spectra.py'), str(hsn), str(plugin), '--check-hsn']),
@@ -49,6 +50,7 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
             ('grid_comparison', [sys.executable, str(HERE / 'candidate_grid_comparison.py'), str(output / 'filter_grid.json')]),
             ('reference', reference_command),
             ('ssr', [sys.executable, str(HERE / 'capture_ssr_candidate.py'), str(tree), '-' if reference is None else str(reference), str(output / 'ssr'), str(chrome), 'hsn', *bound_args]),
+            ('inventory_end', [sys.executable, str(HERE / 'hsn_workflow_manifest.py'), 'verify', str(hsn), str(output / 'workflow-manifest.json')]),
         ]
         plugin_hash = None
         reference_hash = None
@@ -57,7 +59,11 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
             stage_start = clock()
             stdout = invoke(command)
             result = json.loads((output / 'ssr' / 'candidate-report.json').read_text(encoding='utf8')) if name == 'ssr' else json.loads(stdout)
-            if name == 'flatfield':
+            if name in ('inventory_start', 'inventory_end'):
+                if result.get('status') != ('recorded' if name == 'inventory_start' else 'verified') or result.get('workflow_files') != 23 or result.get('hsn_files') != 4:
+                    raise ValueError('Workflow inventory verification incomplete')
+                report['workflow_manifest_sha256'] = digest(output / 'workflow-manifest.json')
+            elif name == 'flatfield':
                 if result.get('hsn_reference_checked') is not True or len(result.get('prefix_results', [])) != 8 or len(result.get('results', [])) != 32:
                     raise ValueError('Flat-field coverage or HSN reference check missing')
                 plugin_hash = result['plugin_normalized_sha256']
@@ -79,7 +85,7 @@ def run(hsn, tree, reference, chrome, output, invoke=run_stage, clock=time.monot
                     if result.get('reference_mode') != 'renderer-bound':
                         raise ValueError('Bound reference mode missing')
                     reference_hash = result['manifest_sha256']
-            else:
+            elif name == 'ssr':
                 if result.get('selector') != 'hsn' or not isinstance(result.get('rmse'), (int, float)) or not 0 <= result['rmse'] < float('inf'):
                     raise ValueError('SSR candidate report is invalid')
                 validate_reference(result['reference_verification'])

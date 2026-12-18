@@ -1,0 +1,55 @@
+{
+  "status": "ok",
+  "stages": [
+    {
+      "name": "inventory_start",
+      "wall_seconds": 0.26600000000053114,
+      "result_sha256": "340b2a58170da0c2df4893cd6e8118c70a2de459bf3e81bf0116b291b5b06767"
+    },
+    {
+      "name": "flatfield",
+      "wall_seconds": 20.875,
+      "result_sha256": "0ae24d410c82401080f54d0775178099a579b97b5b26e9789cb1df95314a1a88"
+    },
+    {
+      "name": "scalar_comparison",
+      "wall_seconds": 0.75,
+      "result_sha256": "45b56d0eb2853469787309b6f600c6d30dd273fe8c4b445429a49070322afce0"
+    },
+    {
+      "name": "spectra",
+      "wall_seconds": 0.8440000000000509,
+      "result_sha256": "0223e2d5db63201b983e839614cca76c44b36855ee9479ddac33e0a7e93547db"
+    },
+    {
+      "name": "filter_grid",
+      "wall_seconds": 2.7960000000002765,
+      "result_sha256": "0ab2238c19713da00d4f49bf9514948a17205b18cbcdeb4c7ff4843fc1cc5c2a"
+    },
+    {
+      "name": "grid_comparison",
+      "wall_seconds": 0.9070000000001528,
+      "result_sha256": "506c0f56011b3e7f609781a67bd9d54925ee41ff5904de1b898520d2c16dbcaa"
+    },
+    {
+      "name": "reference",
+      "wall_seconds": 0.3600000000005821,
+      "result_sha256": "2e132b539a26c22290b1c9599106a34f85775e1a2f2e588360c536b1a1c4a2e5"
+    },
+    {
+      "name": "ssr",
+      "wall_seconds": 16.79699999999957,
+      "result_sha256": "ee8109ccbce714523f7599c30e72f8aae7c9c3b29e617753d9edd2eeb08e98b1"
+    },
+    {
+      "name": "inventory_end",
+      "wall_seconds": 0.23400000000037835,
+      "result_sha256": "ceeb93dc956811950206b9734e7044f3a7242b3ea5722d50386d62d89eb2ab80"
+    }
+  ],
+  "scope": "development HSN proxy only; not a complete Tier A or bake-time evaluation",
+  "workflow_manifest_sha256": "bfd6c1ccbbcf01753d596927fe00132e2cbc9163bc66f1831ada6790c9db5ff0",
+  "plugin_normalized_sha256": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+  "reference_mode": "renderer-bound",
+  "wall_seconds": 43.89100000000053
+}

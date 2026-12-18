@@ -23,6 +23,10 @@ class FreshTimingTest(unittest.TestCase):
     def invoke(self, cmd):
         self.calls.append(cmd)
         script = pathlib.Path(cmd[1]).name
+        if script == 'hsn_workflow_manifest.py':
+            if cmd[2] == 'record':
+                pathlib.Path(cmd[4]).write_text('{}', encoding='utf8')
+            return json.dumps({'status': 'recorded' if cmd[2] == 'record' else 'verified', 'workflow_files': 23, 'hsn_files': 4})
         if script == 'candidate_flatfield.py':
             return json.dumps({'hsn_reference_checked': True, 'prefix_results': [1] * 8, 'results': [1] * 32, 'plugin_normalized_sha256': 'abc'})
         if script == 'candidate_scalar_comparison.py':
@@ -51,8 +55,8 @@ class FreshTimingTest(unittest.TestCase):
     def test_all_stages_and_no_reuse(self):
         report = self.run_it()
         self.assertEqual(report['status'], 'ok')
-        self.assertEqual([s['name'] for s in report['stages']], ['flatfield', 'scalar_comparison', 'spectra', 'filter_grid', 'grid_comparison', 'reference', 'ssr'])
-        self.assertEqual(len(self.calls), 7)
+        self.assertEqual([s['name'] for s in report['stages']], ['inventory_start', 'flatfield', 'scalar_comparison', 'spectra', 'filter_grid', 'grid_comparison', 'reference', 'ssr', 'inventory_end'])
+        self.assertEqual(len(self.calls), 9)
         self.assertTrue(all(s['wall_seconds'] >= 0 for s in report['stages']))
         self.assertEqual(json.loads((self.output / 'report.json').read_text()), report)
         with self.assertRaises(FileExistsError):
@@ -62,8 +66,8 @@ class FreshTimingTest(unittest.TestCase):
         result = module.run(self.root, self.root, None, self.root / 'chrome', self.output, invoke=self.invoke, bound_manifest=self.root / 'manifest', bound_dirs=[self.root] * 4)
         self.assertEqual(result['status'], 'ok')
         self.assertEqual(result['reference_mode'], 'renderer-bound')
-        self.assertIn('--bound', self.calls[5])
         self.assertIn('--bound', self.calls[6])
+        self.assertIn('--bound', self.calls[7])
 
     def test_failure_stops_and_reports(self):
         def invoke(cmd):
@@ -73,7 +77,7 @@ class FreshTimingTest(unittest.TestCase):
         report = self.run_it(invoke)
         self.assertEqual(report['status'], 'failed')
         self.assertEqual(report['failed_stage'], 'spectra')
-        self.assertEqual(len(report['stages']), 2)
+        self.assertEqual(len(report['stages']), 3)
         self.assertFalse((self.output / 'ssr').exists())
         self.assertEqual(json.loads((self.output / 'report.json').read_text())['status'], 'failed')
 

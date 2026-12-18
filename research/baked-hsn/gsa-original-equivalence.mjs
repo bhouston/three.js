@@ -53,18 +53,32 @@ try {
  page.on( 'console', message => { if ( message.type() === 'error' ) errors.push( message.text() ); } );
  await page.goto( `http://127.0.0.1:${server.address().port}/` );
  const results = [];
- // Fresh runs with one physical adapter per comparison; no held-out seeds.
+ // Fresh physical adapter per device; no held-out seeds.
  for ( const seed of [ 1, 2 ] ) for ( const steps of [ 100, 200 ] ) {
   const output = await page.evaluate( async ( { seed, steps } ) => {
    const { generateGSA } = await import( '/original/generator.js' );
    const { openGsaBackend } = await import( '/backend/gsa-webgpu-backend.js' );
    const { runGsaCheckpoints } = await import( '/backend/gsa-checkpoint-control.mjs' );
-   const adapter = await navigator.gpu?.requestAdapter( { powerPreference: 'high-performance' } );
+   const gpu = navigator.gpu;
+   const originalRequestAdapter = gpu?.requestAdapter;
+   if ( ! originalRequestAdapter ) throw new Error( 'WebGPU unavailable.' );
+   const requestAdapter = originalRequestAdapter.bind( gpu );
+   const adapter = await requestAdapter( { powerPreference: 'high-performance' } );
    const info = adapter?.info;
-   if ( ! info || info.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( info ) ) ) throw new Error( 'Physical GPU required.' );
-   // Route the backend's request to the exact same GPUAdapter object used below.
-   const originalRequestAdapter = navigator.gpu.requestAdapter;
-   Object.defineProperty( navigator.gpu, 'requestAdapter', { configurable: true, value: async () => adapter } );
+   const physical = i => i && i.isFallbackAdapter === false && /nvidia|amd|intel|apple/i.test( i.vendor ) && ! /swiftshader|llvmpipe|lavapipe/i.test( [ i.vendor, i.architecture, i.device, i.description ].join( ' ' ) );
+   if ( ! physical( info ) ) throw new Error( 'Physical GPU required.' );
+   const previousDescriptor = Object.getOwnPropertyDescriptor( gpu, 'requestAdapter' );
+   let backendInfo, backendRequests = 0, backendDevices = 0;
+   Object.defineProperty( gpu, 'requestAdapter', { configurable: true, value: async options => {
+    backendRequests ++;
+    const next = await requestAdapter( options );
+    const nextInfo = next?.info;
+    if ( ! physical( nextInfo ) || next === adapter || nextInfo.vendor !== info.vendor || nextInfo.architecture !== info.architecture || ( info.device && nextInfo.device && info.device !== nextInfo.device ) ) throw new Error( 'Fresh backend adapter metadata mismatch.' );
+    backendInfo = { vendor: nextInfo.vendor, architecture: nextInfo.architecture, device: nextInfo.device, isFallbackAdapter: nextInfo.isFallbackAdapter };
+    const requestDevice = next.requestDevice.bind( next );
+    Object.defineProperty( next, 'requestDevice', { configurable: true, value: async ( ...args ) => { backendDevices ++; return requestDevice( ...args ); } } );
+    return next;
+   } } );
    let device;
    try {
     device = await adapter.requestDevice();
@@ -87,19 +101,19 @@ try {
     const checkpoints = await runGsaCheckpoints( { budgetsMs: [ 3600000 ], totalValues: 8 * 8 * 2, batchSize: 100, maxBatches: steps / 100,
      open: async register => openGsaBackend( backend => { boundInfo = backend.adapter; register( backend ); }, { size: 8, depth: 2, seed } ) } );
     const state = checkpoints[ 0 ]?.result?.state;
-    if ( ! state || ! boundInfo || boundInfo.isFallbackAdapter !== false || boundInfo.vendor !== info.vendor || boundInfo.architecture !== info.architecture ) throw new Error( 'Backend device metadata mismatch or snapshot missing.' );
+    if ( ! state || ! boundInfo || ! backendInfo || backendRequests !== 1 || backendDevices !== 1 || boundInfo.isFallbackAdapter !== false || boundInfo.vendor !== backendInfo.vendor || boundInfo.architecture !== backendInfo.architecture ) throw new Error( 'Backend device metadata mismatch or snapshot missing.' );
     const base64 = array => btoa( String.fromCharCode( ...new Uint8Array( array.buffer, array.byteOffset, array.byteLength ) ) );
-    return { adapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, isFallbackAdapter: info.isFallbackAdapter }, original: base64( original.values ), adapted: base64( state.values ), step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps };
+    return { originalAdapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, isFallbackAdapter: info.isFallbackAdapter }, backendAdapter: backendInfo, original: base64( original.values ), adapted: base64( state.values ), step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps };
    } finally {
     if ( device ) { await device.queue.onSubmittedWorkDone().catch( () => {} ); device.destroy(); }
-    Object.defineProperty( navigator.gpu, 'requestAdapter', { configurable: true, value: originalRequestAdapter } );
+    if ( previousDescriptor ) Object.defineProperty( gpu, 'requestAdapter', previousDescriptor ); else delete gpu.requestAdapter;
    }
   }, { seed, steps } );
   if ( errors.length ) throw new Error( errors.join( '; ' ) );
   const original = Buffer.from( output.original, 'base64' ), adapted = Buffer.from( output.adapted, 'base64' );
   const a = { length: original.length, hash: sha( original ) }, b = { length: adapted.length, hash: sha( adapted ), step: output.step, intervalSwaps: output.intervalSwaps };
   validateComparison( a, b, 8 * 8 * 2 * 4, steps );
-  results.push( { seed, steps, adapter: output.adapter, original: a, adapted: b, suppression: output.suppression } );
+  results.push( { seed, steps, originalAdapter: output.originalAdapter, backendAdapter: output.backendAdapter, original: a, adapted: b, suppression: output.suppression } );
  }
  await page.close();
  console.log( JSON.stringify( { scope: 'Hardware fixed-work small-volume correctness only; no quality or timing result', originalCommit: '37cfff66b5ed62111ee1518ca8871534a5fa696b', originalHashes, backendHashes: manifest, size: 8, depth: 2, browser: await browser.version(), results }, null, 2 ) );

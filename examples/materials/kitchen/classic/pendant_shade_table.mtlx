@@ -1,11 +1,11 @@
 <?xml version="1.0"?>
 <materialx version="1.39">
 
-  <!-- White painted metal dome, satin. -->
+  <!-- Navy painted metal dome, satin. -->
   <nodegraph name="NG_pendant_shade_table">
 
     <constant name="color" type="color3">
-      <input name="value" type="color3" value="0.82, 0.82, 0.8" />
+      <input name="value" type="color3" value="0.036, 0.068, 0.124" />
     </constant>
     <constant name="roughness" type="float">
       <input name="value" type="float" value="0.35" />

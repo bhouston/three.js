@@ -19,6 +19,7 @@ cases = [
     ('box_thresholds.py', [str(hsn)], 'box-thresholds.json'),
     ('scalar_thresholds.py', [str(hsn)], 'scalar-thresholds.json'),
     ('filter_histories.py', [str(hsn)], 'filter-histories.json'),
+    ('disk_warp_histories.py', [str(hsn)], 'disk-warp-histories.json'),
     ('spectral_shape.py', [str(hsn)], 'spectral-shape.json'),
     ('temporal_spectrum_reproduction.py', [str(hsn)], 'temporal-spectrum-reproduction.json'),
     ('spatial_over_time_reproduction.py', [str(hsn)], 'spatial-over-time-reproduction.json'),

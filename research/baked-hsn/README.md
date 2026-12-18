@@ -360,3 +360,7 @@ The [synthetic edge probe](edge-filter-baseline.md) compares HSN and FAST throug
 ## Experiment 032: matched spectral shape
 
 The [matched spectral probe](spectral-shape-matched.md) compares individual 128², 8-bit periodograms for six baselines and separate four-seed HSN and white ensembles. Its individual-periodogram anisotropy values are not comparable to the ensemble-based target. Repeating the 64² V&C mask produces pronounced peaks at 128².
+
+## Experiment 033: two-value dependence
+
+The [pair-dependence probe](pair-dependence.md) measures coarse joint occupancy and linear correlation in spatial fields and per-pixel temporal sequences. These characterize different aspects of the samples and do not establish integration-error parity. Its exploratory greater-than-twofold occupancy contrast remains unverified on a preregistered held-out integrand.

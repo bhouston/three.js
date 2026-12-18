@@ -280,3 +280,7 @@ The historical temporal-spectrum rows for HSN, PCG white and FAST reproduce all 
 ## Experiment 016: historical spatial quality over time
 
 The historical HSN, PCG white and FAST spatial-over-time rows reproduce 54 archived values within 5.6×10⁻¹⁷ absolute difference. Definitions, development seed results and limitations are in [spatial-over-time-reproduction.md](spatial-over-time-reproduction.md). The historical samplers use different quantization and FAST is one fixed atlas; this does not establish parity.
+
+## Experiment 017: historical two-value convergence
+
+The historical two-value prefix convergence suite reproduces 228 archived values across HSN, PCG white and FAST within 5.0×10⁻¹⁶ relative difference. It includes 14 flat-field integrands and all 11 prefix lengths. At 256 frames the historical grouped HSN RMSE is 0.005179 versus 0.009963 for one fixed FAST atlas; the historical precision differs between samplers and no spatial reconstruction is applied. See [two-value-convergence-reproduction.md](two-value-convergence-reproduction.md) for the development seed pairs and full limitations. This does not establish short-history or scene parity.

@@ -27,7 +27,7 @@ for ( const r of read( 'spectral-shape.json' ).results ) {
 	for ( const metric of [ 'peak_fraction', 'anisotropy_db' ] ) add( 'spectral-shape.json', `seed=${r.seed}; start=${r.start}; frame=${r.frame}; individual periodogram`, r.sampler, metric, r[ metric ], 'Correlated frames; not the historical ensemble protocol.' );
 
 }
-for ( const file of [ 'temporal-spectrum-reproduction.json', 'spatial-over-time-reproduction.json' ] ) {
+for ( const file of [ 'temporal-spectrum-reproduction.json', 'spatial-over-time-reproduction.json', 'two-value-convergence-reproduction.json' ] ) {
 	const data = read( file );
 	const append = ( sampler, condition, object, prefix = '' ) => {
 
@@ -41,7 +41,7 @@ for ( const file of [ 'temporal-spectrum-reproduction.json', 'spatial-over-time-
 
 	};
 	for ( const [ sampler, values ] of Object.entries( data.historical ) ) append( sampler, 'historical protocol', values );
-	for ( const [ seed, values ] of Object.entries( data.hsn_effective_development_seeds ) ) append( 'hsn', `effective development seed=${seed}`, values );
+	for ( const [ seed, values ] of Object.entries( data.hsn_effective_development_seeds ?? data.hsn_development_seed_pairs ) ) append( 'hsn', `effective development seed(s)=${seed}`, values );
 
 }
 for ( const r of read( 'ssr-results.json' ).runs ) for ( const metric of [ 'bias', 'rmse', 'flicker' ] ) add( 'ssr-results.json', `static SSR; capture=${r.name}`, r.sampler, metric, r[ metric ], 'History offsets share scene and seed; no parity inference.' );

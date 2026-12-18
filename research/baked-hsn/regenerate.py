@@ -22,6 +22,7 @@ cases = [
     ('spectral_shape.py', [str(hsn)], 'spectral-shape.json'),
     ('temporal_spectrum_reproduction.py', [str(hsn)], 'temporal-spectrum-reproduction.json'),
     ('spatial_over_time_reproduction.py', [str(hsn)], 'spatial-over-time-reproduction.json'),
+    ('two_value_convergence_reproduction.py', [str(hsn)], 'two-value-convergence-reproduction.json'),
 ]
 if len(sys.argv) > 2:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))

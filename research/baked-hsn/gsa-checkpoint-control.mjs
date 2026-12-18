@@ -10,7 +10,7 @@ export async function runGsaCheckpoints( { open, budgetsMs, totalValues, batchSi
  if ( typeof open !== 'function' || ! Number.isSafeInteger( totalValues ) || totalValues < 1 ) throw new RangeError( 'Invalid backend or volume size.' );
  // Validate the requested batch even when initialization crosses all budgets.
  nextFastBatch( 0, batchSize );
- let backend, step = 0, suppression = 8, intervalSwaps = 0, activeError, checkpoints;
+ let backend, step = 0, suppression = 8, intervalSwaps = 0, activeError, failed = false, checkpoints;
  const register = value => {
   if ( backend || ! value || typeof value.close !== 'function' || typeof value.queue?.onSubmittedWorkDone !== 'function' ) throw new Error( 'Invalid or repeated backend registration.' );
   backend = value;
@@ -40,6 +40,7 @@ export async function runGsaCheckpoints( { open, budgetsMs, totalValues, batchSi
   } );
  } catch ( error ) {
   activeError = error;
+  failed = true;
  }
  {
   if ( backend ) {
@@ -47,9 +48,9 @@ export async function runGsaCheckpoints( { open, budgetsMs, totalValues, batchSi
    let cleanupError;
    try { await backend.queue.onSubmittedWorkDone(); } catch ( error ) { cleanupError = error; }
    try { await backend.close(); } catch ( error ) { cleanupError ||= error; }
-   if ( cleanupError && ! activeError ) activeError = cleanupError;
+   if ( cleanupError && ! failed ) { activeError = cleanupError; failed = true; }
   }
  }
- if ( activeError ) throw activeError;
+ if ( failed ) throw activeError;
  return checkpoints;
 }

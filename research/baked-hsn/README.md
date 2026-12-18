@@ -338,6 +338,10 @@ The 50% scalar-threshold low-frequency spectrum is compared across the six devel
 
 All eight fields of the historical FAST spatial D2 row reproduce from the pinned atlas and original slice selection. [The notes](fast-spatial-d2.md) give the definitions and tests. The eight slices share one atlas and are not independent realizations; this check does not evaluate held-out HSN or white seeds or establish the eight-seed HSN result.
 
+## Experiment 030: animated IGN baseline
+
+The pinned continuously animated IGN scalar baseline and its historical fixed-offset second component are evaluated with matched 8-bit output. All 24 historical unquantized 256-frame per-integrand values reproduce. [The notes](ign-baseline.md) document that the two components are correlated; the two-value measurements diagnose that specific construction rather than an independent two-dimensional IGN sampler.
+
 
 ### Development short-history figure
 

@@ -579,7 +579,9 @@ class TAAUNode extends Node {
 			// the scene moves farther), but new geometry appearing
 			// closer also makes the history stale.
 			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
-			const canLock = isValidUV.and( isDepthChanged.not() );
+			// At native resolution the lock is not needed and leaves trails behind moving shadows.
+			const isUpscaling = kernelScale.x.greaterThan( 1 );
+			const canLock = isUpscaling.and( isValidUV ).and( isDepthChanged.not() );
 			const lock = canLock.select( thinFeature, float( 0 ) );
 			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 

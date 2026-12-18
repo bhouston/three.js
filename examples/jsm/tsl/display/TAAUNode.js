@@ -1,5 +1,5 @@
 import { HalfFloatType, Vector2, RenderTarget, RendererUtils, QuadMesh, NodeMaterial, Node, NodeUpdateType, Matrix4 } from 'three/webgpu';
-import { float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat } from 'three/tsl';
+import { float, Fn, texture, uniform, uv, vec2, vec4, luminance, convertToTexture, passTexture, velocity, ivec2, mix, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, clampHalfFloat, max, min, outputStruct, struct } from 'three/tsl';
 import { clipAABB, flickerReduction, sampleCatmullRom, sampleCurrentDepth } from '../utils/TAAUtils.js';
 import { haltonSequence } from '../../math/Halton.js';
 import { Reprojection } from '../../utils/Reprojection.js';
@@ -23,6 +23,8 @@ let _rendererState;
  * filter over the jittered input samples. The result
  * is an alternative to FSR2/3 that does anti-aliasing and upscaling in a
  * single pass.
+ *
+ * Features thinner than a pixel are protected from variance clipping by pixel locks, as in FSR 2.
  *
  * References:
  * - Karis, "High Quality Temporal Supersampling", SIGGRAPH 2014, {@link https://advances.realtimerendering.com/s2014/}
@@ -170,8 +172,9 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._historyRenderTarget.texture.name = 'TAAU / History';
+		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._historyRenderTarget.textures[ 0 ].name = 'TAAU / History';
+		this._historyRenderTarget.textures[ 1 ].name = 'TAAU / History Lock';
 
 		/**
 		 * The render target for the resolve. Sized to the renderer's drawing
@@ -180,8 +183,9 @@ class TAAUNode extends Node {
 		 * @private
 		 * @type {?RenderTarget}
 		 */
-		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType } );
-		this._resolveRenderTarget.texture.name = 'TAAU / Resolve';
+		this._resolveRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
+		this._resolveRenderTarget.textures[ 0 ].name = 'TAAU / Resolve';
+		this._resolveRenderTarget.textures[ 1 ].name = 'TAAU / Resolve Lock';
 
 		/**
 		 * Material used for the resolve step.
@@ -244,6 +248,15 @@ class TAAUNode extends Node {
 		 * @type {TextureNode}
 		 */
 		this._historyTextureNode = texture( this._historyRenderTarget.texture );
+
+		/**
+		 * A texture node for the locks of the previous frame: the remaining lifetime,
+		 * the local luminance and the motion in output pixels.
+		 *
+		 * @private
+		 * @type {TextureNode}
+		 */
+		this._lockTextureNode = texture( this._historyRenderTarget.textures[ 1 ] );
 
 		/**
 		 * Maps the current frame to the previous one.
@@ -380,6 +393,7 @@ class TAAUNode extends Node {
 		this._resolveRenderTarget = historyRenderTarget;
 
 		this._historyTextureNode.value = this._historyRenderTarget.texture;
+		this._lockTextureNode.value = this._historyRenderTarget.textures[ 1 ];
 		this._textureNode.value = this._resolveRenderTarget.texture;
 
 		// every time the dimensions change we need fresh history data
@@ -468,6 +482,7 @@ class TAAUNode extends Node {
 			const uvNode = uv();
 			const inputSize = this.beautyNode.size(); // ivec2
 			const inputSizeF = vec2( inputSize );
+			const outputSize = vec2( historyNode.size() );
 
 			// output pixel center in input-pixel coordinates
 
@@ -496,7 +511,16 @@ class TAAUNode extends Node {
 			const isValidUV = historyUV.greaterThanEqual( 0 ).all().and( historyUV.lessThanEqual( 1 ).all() );
 			const isEdge = farthestDepth.sub( closestDepth ).greaterThan( this.edgeDepthDiff );
 			const isDisocclusion = closestDepth.sub( previousDepth ).greaterThan( this.depthThreshold );
-			const hasValidHistory = isValidUV.and( isEdge.or( isDisocclusion.not() ) );
+
+			// A lock follows its surface. When the motion differs, the surface has moved away. When it
+			// matches, the jitter has just missed a thin feature, which is not a disocclusion.
+
+			const motion = uvNode.sub( historyUV ).mul( outputSize ).toConst();
+			const previousLock = this._lockTextureNode.sample( historyUV ).toConst();
+			const hasLockMotion = isValidUV.and( motion.distance( previousLock.zw ).lessThan( 0.1 ) ).toConst();
+			const isLocked = hasLockMotion.and( previousLock.x.greaterThan( 1 ) );
+
+			const hasValidHistory = isValidUV.and( isEdge.or( isDisocclusion.not() ).or( isLocked ) );
 
 			// 9-tap Lanczos2 reconstruction and moment accumulation.
 
@@ -505,6 +529,7 @@ class TAAUNode extends Node {
 			const sumWeight = float( 0 ).toVar();
 			const moment1 = vec4( 0 ).toVar();
 			const moment2 = vec4( 0 ).toVar();
+			const lumas = [];
 
 			// size the kernel in output pixels while the history is valid (FSR 2)
 
@@ -551,6 +576,9 @@ class TAAUNode extends Node {
 				moment1.addAssign( c );
 				moment2.addAssign( c.pow2() );
 
+				// perceived luminance for the locks (FSR 2)
+				lumas.push( luminance( c.rgb ).pow( 1 / 6 ).toConst() );
+
 			}
 
 			// Negative lobes can cancel the central lobe. Fall back to the closest
@@ -566,31 +594,40 @@ class TAAUNode extends Node {
 			const mean = moment1.div( N );
 			const motionFactor = uvNode.sub( historyUV ).mul( inputSizeF ).length().div( this.maxVelocityLength ).saturate();
 			const varianceGamma = mix( 0.5, 1, motionFactor.oneMinus().pow2() );
-			const variance = moment2.div( N ).sub( mean.pow2() ).max( 0 ).sqrt().mul( varianceGamma );
-			const minColor = mean.sub( variance );
-			const maxColor = mean.add( variance );
+
+			// Upscaled pixels at rest keep details a single frame misses. Widen the box with the
+			// upscaling ratio, up to the range of the neighborhood (FSR 2).
+
+			const upscaling = outputSize.x.mul( outputSize.y ).div( inputSizeF.x.mul( inputSizeF.y ) );
+			const boxScale = mix( upscaling.pow( 3 ).min( 20 ), 1, motion.length().div( 20 ).saturate() );
+
+			const variance = moment2.div( N ).sub( mean.pow2() ).max( 0 ).sqrt().mul( varianceGamma ).mul( boxScale );
+			const minColor = mean.sub( variance ).max( sampleMin );
+			const maxColor = mean.add( variance ).min( sampleMax );
 
 			const historyColor = clampHalfFloat( this.historySampling === 'catmull-rom' ? sampleCatmullRom( historyNode, historyUV, vec2( historyNode.size() ) ) : historyNode.sample( historyUV ) );
 			const clippedHistoryColor = clipAABB( mean.clamp( minColor, maxColor ), historyColor, minColor, maxColor );
+
+			// Pixel locks (FSR 2). A thin feature locks its pixel once it is detected twice. The lock expires
+			// after one jitter sequence and is released when the shading changes. The median ignores the
+			// thin feature itself, which comes and goes with the jitter.
+
+			const shadingLuma = median( lumas );
+			const isSameShading = min( shadingLuma, previousLock.y ).greaterThan( max( shadingLuma, previousLock.y ).mul( 0.9 ) );
+			const previousLifetime = hasLockMotion.and( isSameShading ).select( previousLock.x, 0 ).toConst();
+
+			const isThin = isThinFeature( lumas ).toConst();
+			const lifetime = isThin.select( previousLifetime.greaterThan( 0 ).select( 2, 1 ), previousLifetime ).toConst();
+			const lockLuma = isThin.select( shadingLuma, previousLock.y );
+
+			const lock = lifetime.sub( 1 ).mul( 4 ).saturate();
+			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
 			// Current weight. Under TAAU a single input frame covers less of
 			// the output grid, so the baseline current weight is lower than
 			// in standard TRAA to give the accumulator more frames to fill
 			// in sub-pixel detail. Motion still biases toward the current
 			// frame to keep disoccluded and fast-moving pixels responsive.
-
-			const currentLuma = luminance( currentColor.rgb );
-			const meanLuma = luminance( mean.rgb ).toConst();
-			const thinFeature = currentLuma.sub( meanLuma ).abs().div( meanLuma ).smoothstep( 0, 0.2 );
-
-			// Gate the lock by a two-sided depth change check. The
-			// existing `isDisocclusion` is one-sided (only fires when
-			// the scene moves farther), but new geometry appearing
-			// closer also makes the history stale.
-			const isDepthChanged = closestDepth.sub( previousDepth ).abs().greaterThan( this.depthThreshold );
-			const canLock = isValidUV.and( isDepthChanged.not() );
-			const lock = canLock.select( thinFeature, float( 0 ) );
-			const lockedHistoryColor = mix( clippedHistoryColor, historyColor, lock );
 
 			// Scale coverage by the pixel area ratio and reject nonpositive sums.
 
@@ -599,19 +636,23 @@ class TAAUNode extends Node {
 			const currentWeight = sampleWeight.mul( this.currentFrameWeight ).toVar();
 			currentWeight.assign( hasValidHistory.select( currentWeight.add( motionFactor ).saturate(), 1 ) );
 
-			return flickerReduction( currentColor, lockedHistoryColor, currentWeight );
+			return resolveStruct(
+				flickerReduction( currentColor, lockedHistoryColor, currentWeight ),
+				vec4( lifetime.sub( 1 / _haltonOffsets.length ).max( 0 ), lockLuma, motion )
+			);
 
 		} );
 
 		// materials
 
 		const sharedContext = context( builder.getSharedContext() );
+		const resolved = resolve();
 
 		this._resolveMaterial.contextNode = sharedContext;
-		this._resolveMaterial.fragmentNode = resolve();
+		this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), resolved.get( 'lock' ) );
 
 		this._seedMaterial.contextNode = sharedContext;
-		this._seedMaterial.fragmentNode = this.beautyNode.sample( uv() );
+		this._seedMaterial.fragmentNode = outputStruct( this.beautyNode.sample( uv() ), vec4( 0 ) );
 
 		return this._textureNode;
 
@@ -640,6 +681,66 @@ class TAAUNode extends Node {
 export default TAAUNode;
 
 const _haltonOffsets = /*@__PURE__*/ haltonSequence( 2, 3, 32 );
+
+const resolveStruct = /*@__PURE__*/ struct( {
+	color: 'vec4',
+	lock: 'vec4'
+} );
+
+/**
+ * Detects a feature thinner than a pixel with FSR 2's ridge test: the center is brighter or darker
+ * than all dissimilar neighbors and no 2×2 quadrant around it is similar.
+ *
+ * @private
+ * @param {Array<Node<float>>} lumas - The luminance of the 3×3 neighborhood, center first.
+ * @return {Node<bool>} Whether the center is a thin feature.
+ */
+function isThinFeature( lumas ) {
+
+	const [ center, ...neighbors ] = lumas;
+
+	const similar = neighbors.map( ( luma ) => max( luma, center ).lessThan( min( luma, center ).mul( 1.05 ) ).toConst() );
+	const dissimilarMin = min( ...neighbors.map( ( luma, i ) => similar[ i ].select( 65504, luma ) ) );
+	const dissimilarMax = max( ...neighbors.map( ( luma, i ) => similar[ i ].select( 0, luma ) ) );
+
+	const isRidge = center.greaterThan( dissimilarMax ).or( center.lessThan( dissimilarMin ) );
+	const isFlat = [[ 0, 1, 3 ], [ 1, 2, 4 ], [ 3, 5, 6 ], [ 4, 6, 7 ]]
+		.map( ( [ a, b, c ] ) => similar[ a ].and( similar[ b ] ).and( similar[ c ] ) )
+		.reduce( ( a, b ) => a.or( b ) );
+
+	return isRidge.and( isFlat.not() );
+
+}
+
+/**
+ * Returns the median of nine values.
+ *
+ * Reference: {@link http://ndevilla.free.fr/median/median.pdf}
+ *
+ * @private
+ * @param {Array<Node<float>>} values - The values.
+ * @return {Node<float>} The median.
+ */
+function median( values ) {
+
+	const v = [ ...values ];
+
+	for ( const [ a, b ] of _medianSwaps ) {
+
+		const low = min( v[ a ], v[ b ] ).toConst();
+		v[ b ] = max( v[ a ], v[ b ] ).toConst();
+		v[ a ] = low;
+
+	}
+
+	return v[ 4 ];
+
+}
+
+const _medianSwaps = [
+	[ 1, 2 ], [ 4, 5 ], [ 7, 8 ], [ 0, 1 ], [ 3, 4 ], [ 6, 7 ], [ 1, 2 ], [ 4, 5 ], [ 7, 8 ], [ 0, 3 ],
+	[ 5, 8 ], [ 4, 7 ], [ 3, 6 ], [ 1, 4 ], [ 2, 5 ], [ 4, 7 ], [ 4, 2 ], [ 6, 4 ], [ 4, 2 ]
+];
 
 /**
  * TSL function for creating a TAAU node for Temporal Anti-Aliasing Upscaling.

@@ -2,8 +2,8 @@
 /**
  * Capture the latest GPU-completed state that fits each wall-clock budget.
  * This is infrastructure for a future experiment; it does not invoke an optimizer.
- * initialize and snapshot must include their own transfers. advance submits exactly
- * one batch, and returns optional GPU timestamp duration for that batch in ms.
+ * initialize and snapshot include their transfers. advance submits one batch and
+ * returns its optional GPU timestamp duration in ms.
  */
 export async function captureBudgets( { budgetsMs, initialize, advance, snapshot, queue, now = () => performance.now(), maxBatches = 100000 } ) {
 
@@ -15,44 +15,67 @@ export async function captureBudgets( { budgetsMs, initialize, advance, snapshot
 	let gpuMs = 0;
 	let gpuTimingAvailable = true;
 	let batches = 0;
+	const rejectShared = ( value, seen = new Set() ) => {
+
+		if ( typeof SharedArrayBuffer !== 'undefined' && ( value instanceof SharedArrayBuffer || ( ArrayBuffer.isView( value ) && value.buffer instanceof SharedArrayBuffer ) ) ) throw new TypeError( 'Shared-backed snapshots are unsupported.' );
+		if ( ! value || typeof value !== 'object' || seen.has( value ) ) return;
+		if ( ArrayBuffer.isView( value ) || value instanceof ArrayBuffer ) return;
+		seen.add( value );
+		if ( value instanceof Map ) for ( const [ k, v ] of value ) { rejectShared( k, seen ); rejectShared( v, seen ); }
+		else if ( value instanceof Set ) for ( const v of value ) rejectShared( v, seen );
+		else for ( const v of Object.values( value ) ) rejectShared( v, seen );
+
+	};
 	const capture = async () => {
 
-		// The queue drain is explicit even if the adapter's readback also waits.
 		await queue.onSubmittedWorkDone();
-		const state = structuredClone( await snapshot() );
+		const snapshotState = await snapshot();
+		// The snapshot must await its own CPU readback; also drain work it submitted.
+		await queue.onSubmittedWorkDone();
+		rejectShared( snapshotState );
+		const state = structuredClone( snapshotState );
 		const elapsedMs = now() - started;
 		if ( ! Number.isFinite( elapsedMs ) || elapsedMs < 0 ) throw new Error( 'Clock must be monotonic.' );
 		return { state, elapsedMs, batches, gpuMs: gpuTimingAvailable ? gpuMs : null };
 
 	};
-	const finishCrossed = ( elapsedMs ) => {
+	const record = ( next ) => {
 
-		while ( checkpoints.length < budgetsMs.length && budgetsMs[ checkpoints.length ] < elapsedMs ) {
+		if ( candidate && next.elapsedMs < candidate.elapsedMs ) throw new Error( 'Clock must be monotonic.' );
+		while ( checkpoints.length < budgetsMs.length && budgetsMs[ checkpoints.length ] <= next.elapsedMs ) {
 
 			const budgetMs = budgetsMs[ checkpoints.length ];
-			checkpoints.push( { budgetMs, result: candidate && candidate.elapsedMs <= budgetMs ? structuredClone( candidate ) : null } );
+			const selected = next.elapsedMs === budgetMs ? next : candidate;
+			checkpoints.push( { budgetMs, result: selected && selected.elapsedMs <= budgetMs ? structuredClone( selected ) : null } );
 
 		}
 
-	};
-	await initialize();
-	let next = await capture();
-	finishCrossed( next.elapsedMs );
-	candidate = next;
-	while ( checkpoints.length < budgetsMs.length && batches < maxBatches ) {
-
-		const duration = await advance();
-		batches ++;
-		if ( duration === null || duration === undefined ) gpuTimingAvailable = false;
-		else if ( ! Number.isFinite( duration ) || duration < 0 ) throw new RangeError( 'GPU duration must be nonnegative or unavailable.' );
-		else gpuMs += duration;
-		next = await capture();
-		if ( next.elapsedMs < candidate.elapsedMs ) throw new Error( 'Clock must be monotonic.' );
-		finishCrossed( next.elapsedMs );
 		candidate = next;
 
+	};
+	try {
+
+		await initialize();
+		record( await capture() );
+		while ( checkpoints.length < budgetsMs.length && batches < maxBatches ) {
+
+			const duration = await advance();
+			batches ++;
+			if ( duration === null || duration === undefined ) gpuTimingAvailable = false;
+			else if ( ! Number.isFinite( duration ) || duration < 0 ) throw new RangeError( 'GPU duration must be nonnegative or unavailable.' );
+			else gpuMs += duration;
+			record( await capture() );
+
+		}
+
+	} catch ( error ) {
+
+		// Do not allow failed work to overlap a subsequent experiment.
+		try { await queue.onSubmittedWorkDone(); } catch { /* preserve the original error */ }
+		throw error;
+
 	}
-	// A batch limit is not a time-budget crossing; retain that distinction.
+
 	while ( checkpoints.length < budgetsMs.length ) {
 
 		const budgetMs = budgetsMs[ checkpoints.length ];

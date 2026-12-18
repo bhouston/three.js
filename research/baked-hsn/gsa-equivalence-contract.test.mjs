@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import { Buffer } from 'node:buffer';
-import { BACKEND_FILES, validateManifest, validateComparison, validateVolumeBytes, responseStatus, isPhysicalAdapter } from './gsa-equivalence-contract.mjs';
+import { BACKEND_FILES, validateManifest, validateComparison, validateVolumeBytes, responseStatus, isPhysicalAdapter, parseGsaEquivalenceCase, encodeVolumeBase64 } from './gsa-equivalence-contract.mjs';
 
 test( 'manifest must pin each and only each backend source file', () => {
  const good = Object.fromEntries( BACKEND_FILES.map( name => [ name, 'a'.repeat( 64 ) ] ) );
@@ -56,4 +56,24 @@ test( 'volume guard rejects nonfinite and out-of-range values', () => {
   const bad = Buffer.from( good ); bad.writeFloatLE( value, 4 );
   assert.throws( () => validateVolumeBytes( bad, 8 ) );
  }
+} );
+
+
+test( 'full volume requires one allowed seed and endpoint', () => {
+ assert.deepEqual( parseGsaEquivalenceCase( [ '128', '32', '1', '100' ] ), { size: 128, depth: 32, seeds: [ 1 ], endpoints: [ 100 ] } );
+ assert.deepEqual( parseGsaEquivalenceCase( [] ).seeds, [ 1, 2 ] );
+ for ( const args of [ [ '128', '32' ], [ '128', '32', '5', '100' ], [ '128', '32', '1', '50' ], [ '128', '32', '01', '100' ], [ '8', '2', '1', '100' ] ] ) assert.throws( () => parseGsaEquivalenceCase( args ) );
+} );
+
+test( 'chunked encoding preserves full volume and validation rejects invalid values', () => {
+ const data = new Float32Array( 128 * 128 * 32 );
+ for ( let i = 0; i < data.length; i ++ ) data[ i ] = ( i % 256 ) / 256;
+ const decoded = Buffer.from( encodeVolumeBase64( data ), 'base64' );
+ assert.deepEqual( decoded, Buffer.from( data.buffer ) );
+ assert.doesNotThrow( () => validateVolumeBytes( decoded, data.byteLength ) );
+ for ( const value of [ NaN, 1, - 0.1 ] ) {
+  data[ 0 ] = value;
+  assert.throws( () => validateVolumeBytes( Buffer.from( data.buffer ), data.byteLength ) );
+ }
+ assert.throws( () => validateVolumeBytes( decoded, data.byteLength - 1 ) );
 } );

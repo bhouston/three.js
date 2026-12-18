@@ -1,4 +1,4 @@
-/* global navigator, btoa */
+/* global navigator */
 /** Hardware-only fixed-work correctness harness; never a quality or timing experiment.
  * node gsa-original-equivalence.mjs CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON
  */
@@ -11,10 +11,11 @@ import { createServer } from 'node:http';
 import { createRequire, stripTypeScriptTypes } from 'node:module';
 import { resolve, join } from 'node:path';
 import { URL } from 'node:url';
-import { BACKEND_FILES, validateManifest, validateComparison, validateVolumeBytes, responseStatus } from './gsa-equivalence-contract.mjs';
+import { BACKEND_FILES, validateManifest, validateComparison, validateVolumeBytes, responseStatus, parseGsaEquivalenceCase } from './gsa-equivalence-contract.mjs';
 
-const [ chrome, puppeteerPath, originalRoot, backendRoot, manifestPath ] = process.argv.slice( 2 );
-if ( process.argv.length !== 7 ) throw new Error( 'Expected CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON' );
+const [ chrome, puppeteerPath, originalRoot, backendRoot, manifestPath, ...caseArgs ] = process.argv.slice( 2 );
+if ( ! chrome || ! puppeteerPath || ! originalRoot || ! backendRoot || ! manifestPath ) throw new Error( 'Expected CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON [128 32 SEED ITERATIONS]' );
+const { size, depth, seeds, endpoints } = parseGsaEquivalenceCase( caseArgs );
 const manifest = JSON.parse( readFileSync( resolve( manifestPath ), 'utf8' ).replace( /^\uFEFF/, '' ) );
 validateManifest( manifest );
 const sha = raw => createHash( 'sha256' ).update( raw ).digest( 'hex' );
@@ -50,7 +51,7 @@ await new Promise( ( done, fail ) => { server.once( 'error', fail ); server.list
 let browser;
 try {
  const puppeteer = createRequire( import.meta.url )( resolve( puppeteerPath ) );
- browser = await puppeteer.launch( { executablePath: chrome, headless: true, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist' ] } );
+ browser = await puppeteer.launch( { executablePath: chrome, headless: true, protocolTimeout: 480000, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist' ] } );
  const page = await browser.newPage();
  const errors = [];
  page.on( 'pageerror', error => errors.push( error.message ) );
@@ -58,9 +59,9 @@ try {
  await page.goto( `http://127.0.0.1:${server.address().port}/` );
  const results = [];
  // Fresh physical adapter per device; no held-out seeds.
- for ( const seed of [ 1, 2 ] ) for ( const steps of [ 100, 200 ] ) {
-  const output = await page.evaluate( async ( { seed, steps } ) => {
-   const { isPhysicalAdapter } = await import( '/harness/gsa-equivalence-contract.mjs' );
+ for ( const seed of seeds ) for ( const steps of endpoints ) {
+  const output = await page.evaluate( async ( { seed, steps, size, depth } ) => {
+   const { isPhysicalAdapter, encodeVolumeBase64 } = await import( '/harness/gsa-equivalence-contract.mjs' );
    const { generateGSA } = await import( '/original/generator.js' );
    const { openGsaBackend } = await import( '/backend/gsa-webgpu-backend.js' );
    const { runGsaCheckpoints } = await import( '/backend/gsa-checkpoint-control.mjs' );
@@ -90,7 +91,7 @@ try {
     device.pushErrorScope( 'validation' );
     let original, originalError, scopeError;
     try {
-     original = await generateGSA( { size: 8, depth: 2, seed, steps, device } );
+     original = await generateGSA( { size, depth, seed, steps, device } );
      await device.queue.onSubmittedWorkDone();
     } catch ( error ) {
      originalError = error;
@@ -102,27 +103,26 @@ try {
     if ( lost ) throw new Error( 'Original device lost.' );
     device.destroy(); device = null;
     let boundInfo;
-    const checkpoints = await runGsaCheckpoints( { budgetsMs: [ 3600000 ], totalValues: 8 * 8 * 2, batchSize: 100, maxBatches: steps / 100,
-     open: async register => openGsaBackend( backend => { boundInfo = backend.adapter; register( backend ); }, { size: 8, depth: 2, seed } ) } );
+    const checkpoints = await runGsaCheckpoints( { budgetsMs: [ 3600000 ], totalValues: size * size * depth, batchSize: 100, maxBatches: steps / 100,
+     open: async register => openGsaBackend( backend => { boundInfo = backend.adapter; register( backend ); }, { size, depth, seed } ) } );
     const state = checkpoints[ 0 ]?.result?.state;
     if ( ! state || ! boundInfo || ! backendInfo || backendRequests !== 1 || backendDevices !== 1 || boundInfo.isFallbackAdapter !== false || boundInfo.vendor !== backendInfo.vendor || boundInfo.architecture !== backendInfo.architecture ) throw new Error( 'Backend device metadata mismatch or snapshot missing.' );
-    const base64 = array => btoa( String.fromCharCode( ...new Uint8Array( array.buffer, array.byteOffset, array.byteLength ) ) );
-    return { originalAdapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, isFallbackAdapter: info.isFallbackAdapter }, backendAdapter: backendInfo, original: base64( original.values ), adapted: base64( state.values ), step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps };
+    return { originalAdapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, isFallbackAdapter: info.isFallbackAdapter }, backendAdapter: backendInfo, original: encodeVolumeBase64( original.values ), adapted: encodeVolumeBase64( state.values ), step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps };
    } finally {
     if ( device ) { await device.queue.onSubmittedWorkDone().catch( () => {} ); device.destroy(); }
     if ( previousDescriptor ) Object.defineProperty( gpu, 'requestAdapter', previousDescriptor ); else delete gpu.requestAdapter;
    }
-  }, { seed, steps } );
+  }, { seed, steps, size, depth } );
   if ( errors.length ) throw new Error( errors.join( '; ' ) );
   const original = Buffer.from( output.original, 'base64' ), adapted = Buffer.from( output.adapted, 'base64' );
-  validateVolumeBytes( original, 8 * 8 * 2 * 4 );
-  validateVolumeBytes( adapted, 8 * 8 * 2 * 4 );
+  validateVolumeBytes( original, size * size * depth * 4 );
+  validateVolumeBytes( adapted, size * size * depth * 4 );
   const a = { length: original.length, hash: sha( original ) }, b = { length: adapted.length, hash: sha( adapted ), step: output.step, intervalSwaps: output.intervalSwaps };
-  validateComparison( a, b, 8 * 8 * 2 * 4, steps );
+  validateComparison( a, b, size * size * depth * 4, steps );
   results.push( { seed, steps, originalAdapter: output.originalAdapter, backendAdapter: output.backendAdapter, original: a, adapted: b, suppression: output.suppression } );
  }
  await page.close();
- console.log( JSON.stringify( { scope: 'Hardware fixed-work small-volume correctness only; no quality or timing result', originalCommit: '37cfff66b5ed62111ee1518ca8871534a5fa696b', originalHashes, backendHashes: manifest, contractHash: sha( contract ), size: 8, depth: 2, browser: await browser.version(), results }, null, 2 ) );
+ console.log( JSON.stringify( { scope: 'Hardware fixed-work correctness only; no quality or timing result', originalCommit: '37cfff66b5ed62111ee1518ca8871534a5fa696b', originalHashes, backendHashes: manifest, contractHash: sha( contract ), size, depth, browser: await browser.version(), results }, null, 2 ) );
 } finally {
  if ( browser ) await browser.close();
  await new Promise( done => server.close( done ) );

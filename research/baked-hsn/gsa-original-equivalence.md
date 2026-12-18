@@ -19,3 +19,10 @@ The second hardware attempt stopped on a browser 404 console error before any ac
 The hardened backend at `6ddb66dceea` checks explicit adapter info fields, records uncaptured errors, pushes validation/out-of-memory/internal error scopes, handles mapped-buffer unmapping and attempts cleanup of all resources even after an earlier failure. Its recorded source hash is verified here, but these checks and matching vendor/architecture metadata do not constitute a hardware equivalence result.
 
 The original and adapted float32 volume hashes matched for development seeds 1 and 2 at 100 and 200 completed iterations on 8×8×2; `gsa-original-equivalence-8.json` records the second successful run. Device identifiers were empty, so metadata does not prove both fresh adapters designate the same physical device. The first attempt failed because Chrome consumed the adapter after one device request; the second failed on a 404, before any accepted result. The successful checks remain limited to this small volume, GPU and endpoints, and do not establish optimizer quality or budget performance.
+
+
+## Full-volume fixed-work mode (prepared, not run)
+
+Append `128 32 SEED ITERATIONS` to the command to check one development seed (1 or 2) and one full-batch endpoint (100, 200, or 300). Each invocation is independently checkpointable; it transfers the full 128×128×32 float volume in bounded Base64 chunks and retains all source, adapter, device, range and bit-equality checks above. The output records dimensions and the served contract hash. The browser protocol timeout is a safety limit, not a performance measurement or a guarantee of completion within ten minutes.
+
+This mode has not been run on a GPU. The 8×8×2 results above remain the only hardware evidence. Adapter identity limitations and the requirement to review the source manifest still apply; this mode does not establish optimizer quality or equal-budget performance.

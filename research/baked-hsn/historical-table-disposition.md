@@ -42,7 +42,7 @@ This is a coverage audit, not a gate pass. Historical table families are identif
 | G: long-index 64-frame window errors and value diversity | Development subset only | `check-assumptions.mjs` and `invariant-audit.test.mjs` check selected integer-wrap properties; they do not reproduce window-error or diversity table. In particular 4×10⁹ is not the 2³² period. |
 | X1: alternate 2-value construction prefix, filters, EMA and per-integrand ablation | Development subset only | `two-value-convergence-reproduction.md` covers the ordinary AB HSN/white/FAST rows, not the X1 alternate phase/bit-reversal ablation. |
 | X3: one-, two-, and four-value step combinations | Missing | `steps.js` and initializer validation are implementation checks, not the original step-quality ablation table. |
-| X4: A/B/HSN phase × one/two/four dimensions, prefix, box, EMA, filters and ratios | Development subset only | `cprks-baseline.md` evaluates a seedable PCG-offset Weyl construction under a different matched-8-bit development protocol. It does not reproduce X4. |
+| X4: A/B/HSN phase × one/two/four dimensions, prefix, box, EMA, filters and ratios | Development subset only | `temporal-x4-reproduction.md` reproduces 138 HSN and hash-phase cells; other X4 rows remain missing. `cprks-baseline.md` evaluates a seedable PCG-offset Weyl construction under a different matched-8-bit development protocol. |
 | X5: HSN phase versus plain hash phase, 1/2 values | Development subset only | `cprks-baseline.md` and matched flat-field baselines are related but use different inputs and protocol; no same-condition X5 ratios verified. |
 
 ## Engine, cost and step-search families

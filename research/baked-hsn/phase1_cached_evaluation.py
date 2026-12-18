@@ -24,8 +24,8 @@ def main(args):
     if any(line.startswith('SKIP ') for line in lines):
         raise RuntimeError('Cached evaluation skipped required input')
     passed = [line.removeprefix('PASS ') for line in lines if line.startswith('PASS ')]
-    if len(passed) != 64 or len(set(passed)) != 64:
-        raise RuntimeError(f'Expected 64 recorded results, got {len(passed)}')
+    if len(passed) != 65 or len(set(passed)) != 65:
+        raise RuntimeError(f'Expected 65 recorded results, got {len(passed)}')
     return {'scope': 'development CPU recomputation and cached SSR capture reanalysis; no GPU recapture',
             'python': platform.python_version(), 'platform': platform.platform(), 'wall_seconds': elapsed,
             'verified_result_count': len(passed), 'verified_results': passed,

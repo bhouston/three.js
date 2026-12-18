@@ -22,6 +22,7 @@ cases = [
     ('x1_reproduction.py', [str(hsn), 'bitrev'], 'x1-bitrev.json'),
     ('x1_reproduction.py', [str(hsn), 'white'], 'x1-white.json'),
     ('x1_reproduction.py', [str(hsn), 'fast'], 'x1-fast.json'),
+    ('temporal_x4_reproduction.py', [str(hsn)], 'temporal-x4-reproduction.json'),
     ('temporal_x5_reproduction.py', [str(hsn)], 'temporal-x5-reproduction.json'),
     ('temporal_g_reproduction.py', [str(hsn), 'hsn'], 'temporal-g-hsn.json'),
     ('temporal_g_reproduction.py', [str(hsn), 'white'], 'temporal-g-white.json'),

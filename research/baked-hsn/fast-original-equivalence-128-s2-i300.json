@@ -1,0 +1,55 @@
+{
+  "type": "original-generator-correctness-only",
+  "sourceCommit": "bf8053703d208df3354256733d63c0506ef71c0f",
+  "size": 128,
+  "depth": 32,
+  "chrome": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "seed": 2,
+      "iterations": 300,
+      "version": "original",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "suppression": 1,
+      "trace": [
+        {
+          "step": 100,
+          "suppression": 4,
+          "swaps": 5208.6,
+          "seed": 1055038130
+        },
+        {
+          "step": 200,
+          "suppression": 2,
+          "swaps": 3518.89,
+          "seed": 1894942466
+        },
+        {
+          "step": 300,
+          "suppression": 1,
+          "swaps": 3890.12,
+          "seed": 2027071314
+        }
+      ],
+      "valuesHash": "998c7727673b358570d77adc970992daaaeaf4cd3855fe8b2f2acf96c273b8dd"
+    },
+    {
+      "seed": 2,
+      "iterations": 300,
+      "version": "adapter",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false,
+        "timestampRequested": false,
+        "timestampSupported": false
+      },
+      "suppression": 1,
+      "valuesHash": "998c7727673b358570d77adc970992daaaeaf4cd3855fe8b2f2acf96c273b8dd"
+    }
+  ]
+}

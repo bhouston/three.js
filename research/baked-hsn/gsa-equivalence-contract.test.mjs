@@ -21,7 +21,7 @@ test( 'comparison rejects unfinished work, short reads, and unequal bits', () =>
 } );
 
 test( 'finalized backend manifest has the required hashes', () => {
- const manifest = JSON.parse( readFileSync( new URL( './gsa-equivalence-manifest-78a1fc5.json', import.meta.url ), 'utf8' ) );
+ const manifest = JSON.parse( readFileSync( new URL( './gsa-equivalence-manifest-6ddb66d.json', import.meta.url ), 'utf8' ) );
  assert.doesNotThrow( () => validateManifest( manifest ) );
 } );
 

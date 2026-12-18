@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>TAA explainer: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; width: 100vw; height: 100vh; image-rendering: pixelated; }
+		</style>
+	</head>
+	<body>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../../../build/three.webgpu.js",
+					"three/webgpu": "../../../build/three.webgpu.js",
+					"three/tsl": "../../../build/three.tsl.js",
+					"three/addons/": "../../../examples/jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			// Two scenes, driven frame by frame through window.__explainer.
+			// ?scene=traa  ?mode=off|traa|msaa|fxaa|velocity  the brass gallery.
+			//              msaa is 4 samples in the scene pass, fxaa as examples/webgpu_postprocessing_fxaa.html,
+			//              velocity shows the motion vectors: hue is the direction, brightness the distance.
+			// ?scene=taau  ?mode=native|bilinear|taau Littlest Tokyo, as examples/webgpu_upscaling_taau.html (?bias=auto adds the mip bias)
+			// ?scene=follow ?mode=traa  a camera carried along with a car, as examples/webgpu_postprocessing_traa_follow.html.
+			//              ?depth=motion lets TRAA follow the car in its disocclusion test (it needs TRAANode.usePreviousViewZ,
+			//              three.js PR 35716; without it the option does nothing).
+			// ?res=270     the height of the rendered image. It is enlarged to the window without filtering,
+			//              by a whole factor, so its pixels stay visible in the video.
+
+			import * as THREE from 'three/webgpu';
+			import * as TSL from 'three/tsl';
+			import { atan, context, cos, length, mrt, output, pass, renderOutput, uniform, vec3, vec4, velocity } from 'three/tsl';
+			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
+			import { sharpen } from 'three/addons/tsl/display/SharpenNode.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+			import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+			import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+			const query = new URL( location.href ).searchParams;
+			const sceneName = query.get( 'scene' ) ?? 'traa';
+			const mode = query.get( 'mode' ) ?? ( sceneName === 'taau' ? 'taau' : 'traa' );
+			const res = Number( query.get( 'res' ) ?? ( sceneName === 'taau' ? 540 : 270 ) );
+			const DT = 1 / 30;
+			const VELOCITY_GAIN = Number( query.get( 'gain' ) ?? 400 ); // brightness of mode=velocity per unit of velocity
+
+			const width = window.innerWidth, height = window.innerHeight;
+
+			if ( height % res !== 0 || ( res * width / height ) % 1 !== 0 ) throw new Error( `res=${ res } does not divide the ${ width } by ${ height } window by a whole factor.` );
+
+			const renderer = new THREE.WebGPURenderer();
+			renderer.setPixelRatio( 1 );
+			renderer.setSize( res * width / height, res, false );
+			renderer.toneMapping = THREE.NeutralToneMapping;
+			renderer.shadowMap.enabled = sceneName === 'traa';
+			document.body.appendChild( renderer.domElement );
+
+			await renderer.init();
+
+			const camera = new THREE.PerspectiveCamera( 45, width / height, 0.1, 100 );
+			const scene = new THREE.Scene();
+			const environment = new THREE.PMREMGenerator( renderer ).fromScene( new RoomEnvironment(), 0.04 ).texture;
+
+			// what the tracks of a shot move, besides the camera
+			let animate;
+
+			const surface = ( color, metalness = 0, roughness = 0.45 ) => new THREE.MeshStandardMaterial( { color, metalness, roughness } );
+			const glow = ( color ) => new THREE.MeshBasicMaterial( { color } );
+
+			function place( geometry, material, x, y, z ) {
+
+				const mesh = new THREE.Mesh( geometry, material );
+				mesh.position.set( x, y, z );
+				mesh.castShadow = mesh.receiveShadow = material.isMeshStandardMaterial === true;
+				scene.add( mesh );
+				return mesh;
+
+			}
+
+			const block = ( w, h, d, mat, x, y, z ) => place( new THREE.BoxGeometry( w, h, d ), mat, x, y, z );
+
+			function paint( size, draw ) {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = canvas.height = size;
+				draw( canvas.getContext( '2d' ), size );
+				const map = new THREE.CanvasTexture( canvas );
+				map.colorSpace = THREE.SRGBColorSpace;
+				return map;
+
+			}
+
+			function backdrop() {
+
+				// A sky on a large cylinder, so that the horizon follows the camera.
+				const map = paint( 512, ( ctx, n ) => {
+
+					const gradient = ctx.createLinearGradient( 0, 0, 0, n );
+					const colors = [ '#3b91b3', '#f6b7a5', '#ffd495', '#ffe2b6' ];
+					[ 0, 0.23, 0.42, 0.51 ].forEach( ( t, i ) => gradient.addColorStop( t, colors[ i ] ) );
+					ctx.fillStyle = gradient;
+					ctx.fillRect( 0, 0, n, n );
+
+				} );
+				const sky = new THREE.Mesh( new THREE.CylinderGeometry( 60, 60, 58, 96, 1, true ), new THREE.MeshBasicMaterial( { map, side: THREE.BackSide } ) );
+				scene.add( sky );
+				const disk = place( new THREE.CircleGeometry( 4.1, 96 ), glow( 0xfff5ce ), - 22, 5, - 39 );
+				sky.add( disk );
+
+				for ( let layer = 0; layer < 3; layer ++ ) {
+
+					const ridge = new THREE.Shape();
+					ridge.moveTo( - 60, - 15 );
+					for ( let x = - 60; x <= 60; x += 0.45 ) {
+
+						const t = x * 0.37 + layer * 7;
+						const y = 3.2 - layer * 1.2 + Math.sin( t ) + 0.45 * Math.sin( t * 2.1 ) + 0.15 * Math.cos( t * 9.5 );
+						ridge.lineTo( x, y );
+
+					}
+
+					ridge.lineTo( 60, - 15 );
+					const colors = [ 0xe79a88, 0xb47278, 0x604c69 ];
+					const mesh = place( new THREE.ShapeGeometry( ridge ), glow( colors[ layer ] ), 0, 0, - 33 + 9 * layer );
+					sky.add( mesh );
+
+				}
+
+				return sky;
+
+			}
+
+			if ( sceneName === 'traa' ) {
+
+				scene.environment = environment;
+				scene.environmentIntensity = 0.44;
+				const sun = new THREE.DirectionalLight( 0xffe1bc, 2.4 );
+				sun.position.set( - 5, 7, 3 );
+				sun.castShadow = true;
+				sun.shadow.mapSize.setScalar( 2048 );
+				sun.shadow.camera.left = sun.shadow.camera.bottom = - 8;
+				sun.shadow.camera.right = sun.shadow.camera.top = 8;
+				sun.shadow.normalBias = 0.012;
+				sun.shadow.radius = 4;
+				scene.add( sun );
+
+				const gold = surface( 0xffc274, 0.95, 0.135 );
+				const stone = surface( 0x0d3d44, 0.1 );
+				const trim = glow( 0xffd599 );
+				const pale = surface( 0x16444a );
+				const dark = surface( 0x143641, 0.42 );
+
+				scene.background = new THREE.Color( 0x10363d );
+				// Recessed, brass-lined arches.
+				for ( let i = - 3; i <= 3; i ++ ) {
+
+					const x = i * 4.65;
+					const opening = new THREE.Shape();
+					opening.moveTo( - 2.325, 0 );
+					opening.lineTo( - 2.325, 10 );
+					opening.lineTo( 2.325, 10 );
+					opening.lineTo( 2.325, 0 );
+					opening.lineTo( 1.97, 0 );
+					opening.absarc( 0, 2.35, 1.97, 0, Math.PI, false );
+					opening.lineTo( - 1.97, 0 );
+					place( new THREE.ExtrudeGeometry( opening, { depth: 0.6, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 48 } ), stone, x, 0, - 4 );
+					for ( const r of [ 2.06, 2.15 ] ) {
+
+						place( new THREE.TorusGeometry( r, 0.022, 8, 80, Math.PI ), gold, x, 2.35, - 3.34 );
+						for ( const sign of [ - 1, 1 ] ) block( 0.04, 2.35, 0.06, gold, x + sign * r, 1.175, - 3.34 );
+
+					}
+
+				}
+
+				block( 40, 12, 0.2, surface( 0x10333a ), 0, 3, - 6 );
+				for ( let i = - 3; i <= 3; i ++ ) {
+
+					const light = new THREE.PointLight( 0x61ffe9, 8 );
+					light.position.set( i * 4.65, 1.7, - 4.7 );
+					scene.add( light );
+
+				}
+
+				// Lines and inlaid diamonds, deliberately nearest-filtered for the texture sampling examples.
+				function tile( base, line, repeat ) {
+
+					const map = paint( 128, ( ctx, n ) => {
+
+						ctx.fillStyle = base;
+						ctx.fillRect( 0, 0, n, n );
+						ctx.strokeStyle = ctx.fillStyle = line;
+						ctx.lineWidth = 3;
+						ctx.strokeRect( 0, 0, n, n );
+						ctx.translate( 64, 64 );
+						ctx.rotate( Math.PI / 4 );
+						ctx.strokeRect( - 45, - 45, 90, 90 );
+						ctx.fillRect( - 10, - 10, 20, 20 );
+
+					} );
+					map.wrapS = map.wrapT = THREE.RepeatWrapping;
+					map.minFilter = map.magFilter = THREE.NearestFilter;
+					map.generateMipmaps = false;
+					map.repeat.setScalar( repeat );
+					return map;
+
+				}
+
+				const floor = surface( 0xffffff, 0.22, 0.51 );
+				floor.map = tile( '#0d3035', '#416568', 24 );
+				floor.map.repeat.x = 36;
+				const ground = place( new THREE.PlaneGeometry( 36, 24 ), floor, 0, 0, 8 );
+				ground.rotation.x = - Math.PI / 2;
+				ground.castShadow = false;
+
+				const bar = Number( query.get( 'bar' ) ?? 0.038 );
+
+				const post = new THREE.BoxGeometry( bar, 0.94, bar );
+				for ( let i = - 80; i <= 80; i ++ ) place( post, gold, i * 0.22, 0.47, - 3.2 );
+				for ( const y of [ 0.16, 0.9, 1 ] ) block( 36, 0.034, 0.042, y === 1 ? trim : gold, 0, y, - 3.2 );
+
+				// Soft contact shading beneath each plinth and its suspended sculpture.
+				const occlusion = paint( 128, ( ctx, n ) => {
+
+					const fade = ctx.createRadialGradient( 64, 64, 0, 64, 64, 64 );
+					fade.addColorStop( 0, '#000b' );
+					fade.addColorStop( 0.55, '#0006' );
+					fade.addColorStop( 1, '#0000' );
+					ctx.fillStyle = fade;
+					ctx.fillRect( 0, 0, n, n );
+
+				} );
+				const shadow = new THREE.MeshBasicMaterial( { map: occlusion, transparent: true, depthWrite: false } );
+
+				// Three kinetic sculptures on stepped plinths.
+				for ( const x of [ - 2.93, 0, 2.93 ] ) {
+
+					const r = x === 0 ? 1.47 : 1.02;
+					const z = x === 0 ? 0.45 : - 0.48;
+					for ( const [ width, y ] of [[ 3.2 * r, 0.004 ], [ 1.54 * r, 0.497 ]] ) {
+
+						place( new THREE.PlaneGeometry( width, width ), shadow, x, y, z ).rotation.x = - Math.PI / 2;
+
+					}
+
+					for ( const [ radius, height, y, mat ] of [[ r, 0.12, 0.06, dark ], [ r - 0.06, 0.045, 0.142, trim ], [ r - 0.1, 0.23, 0.28, stone ], [ r - 0.1, 0.055, 0.42, gold ], [ r - 0.12, 0.045, 0.47, pale ]] ) {
+
+						place( new THREE.CylinderGeometry( radius, radius, height, 96 ), mat, x, y, z );
+
+					}
+
+				}
+
+				const pattern = surface( 0xffffff, 0.2, 0.3 );
+				pattern.map = tile( '#bc4424', '#ffe5a3', 4 );
+				const cube = place( new RoundedBoxGeometry( 1.28, 1.28, 1.28, 3, 0.075 ), pattern, - 2.93, 1.82, - 0.48 );
+				const cage = place( new THREE.IcosahedronGeometry( 0.88, 1 ), new THREE.MeshBasicMaterial( { color: 0xffde91, wireframe: true } ), 2.93, 1.82, - 0.48 );
+				const core = place( new THREE.IcosahedronGeometry( 0.53, 0 ), surface( 0x08b8ac, 0.64, 0.18 ), 2.93, 1.82, - 0.48 );
+				const knot = place( new THREE.TorusKnotGeometry( 0.76, 0.208, 256, 32 ), gold, 0, 2, 0.45 );
+
+				for ( const [ color, x ] of [[ 0xffad61, - 3 ], [ 0x6beaff, 3 ]] ) {
+
+					const light = new THREE.PointLight( color, 6 );
+					light.position.set( x, 2.7, 1.8 );
+					scene.add( light );
+
+				}
+
+				animate = ( state ) => {
+
+					const t = state.spin;
+					knot.rotation.set( 0.24 + 0.24 * Math.sin( t * 2 ), 0.48 * Math.cos( t * 2 ), t - 1.2 );
+					cube.rotation.set( 0.44 + 0.22 * Math.sin( t ), t + 0.59, 0.24 );
+					cage.rotation.set( t * 0.5, t, 0 );
+					core.rotation.copy( cage.rotation );
+
+				};
+
+			} else if ( sceneName === 'follow' ) {
+
+				// a road with posts along it, and a car that the camera is carried along with: it never moves on the screen
+				const LENGTH = 800;
+
+				const sky = await new HDRLoader().loadAsync( `../../../examples/textures/equirectangular/${ query.get( 'env' ) ?? 'venice_sunset_1k.hdr' }` );
+				sky.mapping = THREE.EquirectangularReflectionMapping;
+				scene.environment = sky;
+				scene.environmentIntensity = 1.25;
+				const hills = backdrop();
+				hills.traverse( object => {
+
+		object.material.fog = false;
+
+	} );
+				scene.fog = new THREE.Fog( 0x604c69, 15, 74 );
+				const sun = new THREE.DirectionalLight( 0xffcc8a, 2.5 );
+				sun.position.set( - 6, 3, - 4 );
+				scene.add( sun );
+
+				// Pull the horizon back so it never crosses the roadside furniture.
+				hills.scale.setScalar( 5 );
+				camera.far = 500;
+				const roadMap = paint( 512, ( ctx, n ) => {
+
+					let seed = 7;
+					for ( let y = 0; y < n; y ++ ) for ( let x = 0; x < n; x ++ ) {
+
+						seed = ( seed * 16807 ) % 2147483647;
+						const shade = 42 + Math.floor( seed / 2147483647 * 32 );
+						ctx.fillStyle = `rgb(${ shade - 6 },${ shade - 3 },${ shade })`;
+						ctx.fillRect( x, y, 1, 1 );
+
+					}
+
+					ctx.fillStyle = '#ece3c4';
+					for ( const x of [ 162, 344 ] ) ctx.fillRect( x, 0, 6, 160 );
+					for ( const x of [ 28, 478 ] ) ctx.fillRect( x, 0, 6, n );
+					ctx.fillStyle = '#c74630';
+					for ( const x of [ 0, 24, 486, 510 ] ) ctx.fillRect( x, 0, 2, n );
+
+				} );
+				roadMap.wrapT = THREE.RepeatWrapping;
+				roadMap.repeat.y = LENGTH / 10;
+				roadMap.anisotropy = 16;
+				const asphalt = surface( 0xffffff, 0.05, 0.65 );
+				asphalt.map = roadMap;
+				place( new THREE.PlaneGeometry( 10, LENGTH ), asphalt, 0, 0, - LENGTH / 2 + 10 ).rotation.x = - Math.PI / 2;
+
+				const steel = surface( 0x384253, 0.55 );
+				const concrete = surface( 0xb8a897 );
+				const reflector = glow( 0xffae50 );
+				for ( const side of [ - 1, 1 ] ) {
+
+					const x = side * 5;
+					block( 0.47, 0.42, LENGTH, concrete, x, 0.18, - LENGTH / 2 + 10 );
+					for ( const y of [ 0.52, 0.84 ] ) block( 0.12, 0.105, LENGTH, steel, x, y, - LENGTH / 2 + 10 );
+					for ( let z = - 260; z > - 760; z -= 5 ) {
+
+						block( 0.09, 0.86, 0.15, steel, x, 0.43, z );
+						block( 0.12, 0.13, 0.06, reflector, x, 0.94, z );
+						if ( z % 30 === 0 ) {
+
+							block( 0.09, 6, 0.09, steel, x, 3, z );
+							block( 1.6, 0.1, 0.14, steel, x - side * 0.75, 6, z );
+							block( 0.95, 0.06, 0.12, glow( 0xffeac3 ), x - side, 5.92, z );
+
+						}
+
+					}
+
+				}
+
+				const loader = new GLTFLoader();
+				loader.setDRACOLoader( new DRACOLoader().setDecoderPath( '../../../examples/jsm/libs/draco/gltf/' ) );
+
+				const car = ( await loader.loadAsync( '../../../examples/models/gltf/ferrari.glb' ) ).scene;
+				// car paint and dark glass, after examples/webgl_materials_car.html, polished metal for the rims and the exhaust pipes,
+				// and a semi-gloss black for everything else but the lights, the badges and the display
+				const details = new THREE.MeshStandardMaterial( { color: 0x94959d, metalness: 1, roughness: 0.28 } );
+				const black = new THREE.MeshStandardMaterial( { color: 0x0b0b0c, roughness: 0.4 } );
+				const kept = /^(Taillight_Glass|Projector_Glass|Turn_Signal_LED|Ferrari_Yellow|_0098_DodgerBlue)$/;
+
+				car.traverse( ( object ) => {
+
+					if ( object.isMesh ) object.material = /^metal_/.test( object.material.name ) ? details : kept.test( object.material.name ) ? object.material : black;
+
+				} );
+
+				car.getObjectByName( 'body' ).material = new THREE.MeshPhysicalMaterial( { color: 0xc80903, metalness: 0.62, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03 } );
+				car.getObjectByName( 'glass' ).material = new THREE.MeshStandardMaterial( { color: 0x101418, metalness: 1, roughness: 0.05 } );
+
+				const shadow = new THREE.Mesh( new THREE.PlaneGeometry( 2.62, 5.2 ), new THREE.MeshBasicMaterial( {
+					map: await new THREE.TextureLoader().loadAsync( '../../../examples/models/gltf/ferrari_ao.png' ),
+					blending: THREE.MultiplyBlending, transparent: true, premultipliedAlpha: true, depthWrite: false
+				} ) );
+				shadow.rotation.x = - Math.PI / 2;
+				shadow.position.y = 0.01;
+				car.add( shadow );
+				const wheels = [ 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr' ].map( name => car.getObjectByName( name ) );
+
+				if ( query.get( 'wheels' ) === 'covers' ) {
+
+					// The spokes turn nearly a third of a revolution per frame. Use smooth
+					// covers so their strobing does not obscure the depth comparison.
+					const profile = [
+						[ 0.282, - 0.012 ], [ 0.278, 0.002 ], [ 0.268, 0.009 ], [ 0.259, 0.007 ],
+						[ 0.244, 0.004 ], [ 0.18, 0.007 ], [ 0.09, 0.012 ], [ 0.055, 0.014 ],
+						[ 0.046, 0.017 ], [ 0.038, 0.022 ], [ 0, 0.022 ]
+					];
+					const disk = new THREE.LatheGeometry( profile.map( ( [ r, y ] ) => new THREE.Vector2( r, y ) ), 96 );
+
+					for ( const wheel of wheels ) {
+
+						const rim = car.getObjectByName( wheel.name.replace( 'wheel_', 'rim_' ) );
+						const sign = Math.sign( rim.position.x );
+						const cover = new THREE.Mesh( disk, details );
+						cover.rotation.z = - sign * Math.PI / 2;
+						cover.position.copy( wheel.position );
+						cover.position.x += rim.position.x + sign * 0.017;
+						// The cover is rotationally symmetric. Only the car motion affects its appearance.
+						car.add( cover );
+
+					}
+
+				}
+
+				const follower = new THREE.Group();
+				follower.add( car );
+				scene.add( follower );
+
+				// the camera of a shot is relative to the car
+				animate = ( state ) => {
+
+					follower.position.z = - 300 - state.travel;
+					hills.position.z = follower.position.z;
+					for ( const wheel of wheels ) wheel.rotation.x = - state.travel / 0.34;
+					camera.position.add( follower.position );
+					camera.lookAt( target.add( follower.position ) );
+
+				};
+
+			} else {
+
+				scene.background = new THREE.Color( 0xbfe3dd );
+				scene.environment = environment;
+
+				const loader = new GLTFLoader();
+				loader.setDRACOLoader( new DRACOLoader() );
+
+				const gltf = await loader.loadAsync( '../../../examples/models/gltf/LittlestTokyo.glb' );
+				gltf.scene.scale.setScalar( 0.01 );
+				scene.add( gltf.scene );
+
+				const mixer = new THREE.AnimationMixer( gltf.scene );
+				mixer.clipAction( gltf.animations[ 0 ] ).play();
+
+				animate = ( state ) => mixer.setTime( state.time );
+
+			}
+
+			// pipeline
+
+			const scenePass = pass( scene, camera, { samples: mode === 'msaa' ? 4 : 0 } );
+			// ?depth=motion: the alpha of the velocity is the change of the view-space depth, for the disocclusion test of TRAA
+			const depthMotion = query.get( 'depth' ) === 'motion';
+
+			scenePass.setMRT( mrt( { output, velocity: depthMotion ? vec4( velocity, 0, TSL.viewZDelta ?? TSL.velocityViewZ ) : velocity } ) );
+			if ( mode === 'bilinear' || mode === 'taau' ) scenePass.setResolutionScale( 0.5 );
+
+			// ?bias=auto picks texture mip levels for the output instead of the smaller render
+			if ( query.get( 'bias' ) === 'auto' ) scenePass.contextNode = context( { textureBias: uniform( Math.log2( scenePass.getResolutionScale() ) ) } );
+
+			const color = scenePass.getTextureNode( 'output' ), depth = scenePass.getTextureNode( 'depth' ), motion = scenePass.getTextureNode( 'velocity' );
+			const pipeline = new THREE.RenderPipeline( renderer );
+
+			if ( mode === 'traa' ) {
+
+				const node = traa( color, depth, motion, camera );
+				if ( depthMotion ) node.usePreviousViewZ = true;
+				pipeline.outputNode = node;
+
+			} else if ( mode === 'taau' ) pipeline.outputNode = sharpen( taau( color, depth, motion, camera ).getTextureNode(), 0.2 );
+			else if ( mode === 'fxaa' ) {
+
+				pipeline.outputColorTransform = false;
+				pipeline.outputNode = fxaa( renderOutput( scenePass ) );
+
+			} else if ( mode === 'velocity' ) {
+
+				pipeline.outputColorTransform = false;
+				pipeline.outputNode = cos( atan( motion.y, motion.x ).add( vec3( 0, 2.094, 4.189 ) ) ).mul( 0.5 ).add( 0.5 ).mul( length( motion.xy ).mul( VELOCITY_GAIN ).min( 1 ) );
+
+			} else pipeline.outputNode = color;
+
+			// the state of a frame
+
+			const state = {};
+			const target = new THREE.Vector3();
+
+			function apply( values ) {
+
+				Object.assign( state, values );
+
+				camera.position.fromArray( state.camera.position );
+				camera.fov = state.camera.fov;
+				camera.updateProjectionMatrix();
+				camera.lookAt( target.fromArray( state.camera.target ) );
+
+				animate( state );
+
+			}
+
+			apply( sceneName === 'traa' ? { camera: { position: [ 0, 2.2, 7.5 ], target: [ 0, 1.2, 0 ], fov: 45 }, spin: 0 } : sceneName === 'follow' ? { camera: { position: [ 2.5, 1.8, 5 ], target: [ 0, 0.6, 0 ], fov: 45 }, travel: 0 } : { camera: { position: [ - 0.5, 0, 12 ], target: [ - 0.5, 0, 0 ], fov: 25 }, time: 0 } );
+
+			// compute() and render() restart the internal loop, which would advance the frame ID on its own
+			const nodeFrame = renderer._nodes.nodeFrame;
+			renderer._animation.stop();
+			renderer._animation.start = () => {};
+
+			nodeFrame.frameId = 1 << 20;
+			nodeFrame.time = 0;
+
+			// the frame as the video shows it: enlarged to the window, pixel for pixel
+			const grab = new OffscreenCanvas( width, height ).getContext( '2d', { willReadFrequently: true } );
+			grab.imageSmoothingEnabled = false;
+
+			const explainer = {
+
+				apply,
+
+				// Renders the given number of frames and resolves when the GPU has finished the last one.
+				async step( frames = 1 ) {
+
+					for ( let i = 0; i < frames; i ++ ) {
+
+						nodeFrame.frameId ++;
+						nodeFrame.deltaTime = DT;
+						nodeFrame.time += DT;
+						renderer.info.frame = nodeFrame.frameId;
+						if ( renderer.info.autoReset === true ) renderer.info.reset();
+
+						const pending = pipeline.render();
+
+						// the canvas is copied before anything is awaited, while it still holds the frame
+						if ( i === frames - 1 ) grab.drawImage( renderer.domElement, 0, 0, width, height );
+
+						await pending;
+
+					}
+
+					await renderer.backend.device.queue.onSubmittedWorkDone();
+
+				},
+
+				// The RGBA bytes of the last frame of step(), at the size of the window.
+				pixels: () => grab.getImageData( 0, 0, width, height ).data
+
+			};
+
+			explainer.ready = explainer.step( 2 );
+			explainer.samples = () => scenePass.renderTarget.samples;
+
+			window.__explainer = explainer;
+
+		</script>
+	</body>
+</html>

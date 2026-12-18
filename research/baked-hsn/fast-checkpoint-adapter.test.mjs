@@ -1,3 +1,5 @@
+import { URL } from 'node:url';
+import { Buffer } from 'node:buffer';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -16,7 +18,7 @@ async function loadPage( adapter ) {
  source = source.replace( "'./budget-checkpoints.mjs'", JSON.stringify( new URL( './budget-checkpoints.mjs', import.meta.url ).href ) )
   .replace( "'./fast-batch-schedule.mjs'", JSON.stringify( new URL( './fast-batch-schedule.mjs', import.meta.url ).href ) );
  await import( `data:text/javascript;base64,${ Buffer.from( source ).toString( 'base64' ) }#${ Math.random() }` );
- return { events, run: window.runFASTCheckpoints };
+ return { events, run: globalThis.window.runFASTCheckpoints };
 }
 
 function fakeDevice( events ) {

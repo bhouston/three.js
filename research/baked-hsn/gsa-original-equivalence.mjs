@@ -1,0 +1,102 @@
+/** Hardware-only fixed-work correctness harness; never a quality or timing experiment.
+ * node gsa-original-equivalence.mjs CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON
+ */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { createRequire, stripTypeScriptTypes } from 'node:module';
+import { resolve, join } from 'node:path';
+import { URL } from 'node:url';
+import { BACKEND_FILES, validateManifest, validateComparison } from './gsa-equivalence-contract.mjs';
+
+const [ chrome, puppeteerPath, originalRoot, backendRoot, manifestPath ] = process.argv.slice( 2 );
+if ( process.argv.length !== 7 ) throw new Error( 'Expected CHROME PUPPETEER THREE_GSA BACKEND_DIR MANIFEST_JSON' );
+const manifest = JSON.parse( readFileSync( resolve( manifestPath ), 'utf8' ).replace( /^\uFEFF/, '' ) );
+validateManifest( manifest );
+const sha = raw => createHash( 'sha256' ).update( raw ).digest( 'hex' );
+const normalized = raw => raw.toString( 'utf8' ).replaceAll( '\r\n', '\n' );
+const originalHashes = {
+ 'index.ts': '689f56ca187c8c4bb9595fa81bc3c6385a1b25867feea3cfcef74e911af46256',
+ 'generator.ts': '575773261d1634f8dd61eac3b7bacb5d6d121fd7d54f3243aaf21e41584e5e27',
+ 'kernel.ts': 'dc5507c58a93640b49578e1a2db6139011b3769b644cd988d1434a08e2897f8c',
+ 'shader.ts': 'c5084aabf231c77e854294a5e61568f0aec5a3b5ddfd7492c5a5bc4564ff5078'
+};
+const served = new Map();
+for ( const [ name, expected ] of Object.entries( originalHashes ) ) {
+ const text = normalized( readFileSync( join( resolve( originalRoot ), 'packages/three-gsa/src', name ) ) );
+ if ( sha( text ) !== expected ) throw new Error( `Original source hash mismatch: ${name}` );
+ served.set( `/original/${name.replace( /\.ts$/, '.js' )}`, stripTypeScriptTypes( text, { mode: 'strip' } ) );
+}
+for ( const name of BACKEND_FILES ) {
+ const text = normalized( readFileSync( join( resolve( backendRoot ), name ) ) );
+ if ( sha( text ) !== manifest[ name ] ) throw new Error( `Backend source hash mismatch: ${name}` );
+ served.set( `/backend/${name}`, text );
+}
+const server = createServer( ( req, res ) => {
+ const path = new URL( req.url, 'http://localhost' ).pathname;
+ if ( path === '/' ) { res.setHeader( 'Content-Type', 'text/html' ); res.end( '<!doctype html><title>GSA correctness only</title>' ); return; }
+ if ( ! served.has( path ) ) { res.writeHead( 404 ).end(); return; }
+ res.setHeader( 'Content-Type', 'text/javascript' ); res.end( served.get( path ) );
+} );
+await new Promise( ( done, fail ) => { server.once( 'error', fail ); server.listen( 0, '127.0.0.1', done ); } );
+let browser;
+try {
+ const puppeteer = createRequire( import.meta.url )( resolve( puppeteerPath ) );
+ browser = await puppeteer.launch( { executablePath: chrome, headless: true, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist' ] } );
+ const page = await browser.newPage();
+ const errors = [];
+ page.on( 'pageerror', error => errors.push( error.message ) );
+ page.on( 'console', message => { if ( message.type() === 'error' ) errors.push( message.text() ); } );
+ await page.goto( `http://127.0.0.1:${server.address().port}/` );
+ const results = [];
+ // Fresh runs with one physical adapter per comparison; no held-out seeds.
+ for ( const seed of [ 1, 2 ] ) for ( const steps of [ 100, 200 ] ) {
+  const output = await page.evaluate( async ( { seed, steps } ) => {
+   const { generateGSA } = await import( '/original/generator.js' );
+   const { openGsaBackend } = await import( '/backend/gsa-webgpu-backend.js' );
+   const { runGsaCheckpoints } = await import( '/backend/gsa-checkpoint-control.mjs' );
+   const adapter = await navigator.gpu?.requestAdapter( { powerPreference: 'high-performance' } );
+   const info = adapter?.info;
+   if ( ! info || info.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( info ) ) ) throw new Error( 'Physical GPU required.' );
+   // Route the backend's request to the exact same GPUAdapter object used below.
+   const originalRequestAdapter = navigator.gpu.requestAdapter;
+   Object.defineProperty( navigator.gpu, 'requestAdapter', { configurable: true, value: async () => adapter } );
+   let device;
+   try {
+    device = await adapter.requestDevice();
+    let lost; device.lost.then( value => { if ( value.reason !== 'destroyed' ) lost = value; } );
+    device.pushErrorScope( 'validation' );
+    let original;
+    try {
+     original = await generateGSA( { size: 8, depth: 2, seed, steps, device } );
+     await device.queue.onSubmittedWorkDone();
+    } finally {
+     const error = await device.popErrorScope();
+     if ( error ) throw new Error( `Original validation: ${error.message}` );
+    }
+    if ( lost ) throw new Error( 'Original device lost.' );
+    device.destroy(); device = null;
+    let boundInfo;
+    const checkpoints = await runGsaCheckpoints( { budgetsMs: [ 3600000 ], totalValues: 8 * 8 * 2, batchSize: 100, maxBatches: steps / 100,
+     open: async register => openGsaBackend( backend => { boundInfo = backend.adapter; register( backend ); }, { size: 8, depth: 2, seed } ) } );
+    const state = checkpoints[ 0 ]?.result?.state;
+    if ( ! state || ! boundInfo || boundInfo.isFallbackAdapter !== false || boundInfo.vendor !== info.vendor || boundInfo.architecture !== info.architecture ) throw new Error( 'Backend device metadata mismatch or snapshot missing.' );
+    const base64 = array => btoa( String.fromCharCode( ...new Uint8Array( array.buffer, array.byteOffset, array.byteLength ) ) );
+    return { adapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, isFallbackAdapter: info.isFallbackAdapter }, original: base64( original.values ), adapted: base64( state.values ), step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps };
+   } finally {
+    if ( device ) { await device.queue.onSubmittedWorkDone().catch( () => {} ); device.destroy(); }
+    Object.defineProperty( navigator.gpu, 'requestAdapter', { configurable: true, value: originalRequestAdapter } );
+   }
+  }, { seed, steps } );
+  if ( errors.length ) throw new Error( errors.join( '; ' ) );
+  const original = Buffer.from( output.original, 'base64' ), adapted = Buffer.from( output.adapted, 'base64' );
+  const a = { length: original.length, hash: sha( original ) }, b = { length: adapted.length, hash: sha( adapted ), step: output.step, intervalSwaps: output.intervalSwaps };
+  validateComparison( a, b, 8 * 8 * 2 * 4, steps );
+  results.push( { seed, steps, adapter: output.adapter, original: a, adapted: b, suppression: output.suppression } );
+ }
+ await page.close();
+ console.log( JSON.stringify( { scope: 'Hardware fixed-work small-volume correctness only; no quality or timing result', originalCommit: '37cfff66b5ed62111ee1518ca8871534a5fa696b', originalHashes, backendHashes: manifest, size: 8, depth: 2, browser: await browser.version(), results }, null, 2 ) );
+} finally {
+ if ( browser ) await browser.close();
+ await new Promise( done => server.close( done ) );
+}

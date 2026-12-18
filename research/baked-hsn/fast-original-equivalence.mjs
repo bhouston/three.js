@@ -11,8 +11,10 @@ import { fileURLToPath, URL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
-const [ chromePath, puppeteerPath ] = process.argv.slice( 2 );
-if ( ! chromePath || ! puppeteerPath ) throw new Error( 'Usage: node fast-checkpoint-hardware-check.mjs CHROME_PATH PUPPETEER_MODULE_PATH' );
+const [ chromePath, puppeteerPath, sizeArg = '8', depthArg = '2' ] = process.argv.slice( 2 );
+const size = Number( sizeArg ), depth = Number( depthArg );
+if ( ! [ 8, 32 ].includes( size ) || ! [ 2, 4 ].includes( depth ) ) throw new Error( 'Supported correctness sizes: 8 or 32, depths: 2 or 4.' );
+if ( ! chromePath || ! puppeteerPath ) throw new Error( 'Usage: node fast-original-equivalence.mjs CHROME_PATH PUPPETEER_MODULE_PATH [SIZE DEPTH]' );
 const require = createRequire( import.meta.url );
 const puppeteer = require( resolve( puppeteerPath ) );
 const source = execFileSync( 'cmd.exe', [ '/d', '/s', '/c', 'git-dedup.cmd show bf8053703d208df3354256733d63c0506ef71c0f:utils/fastnoise/generator.html' ], { encoding: 'utf8' } );
@@ -46,7 +48,7 @@ try {
     const page = await browser.newPage();
     const errors = []; page.on( 'pageerror', e => errors.push( e.message ) ); page.on( 'console', message => { if ( message.type() === 'error' ) errors.push( message.text() ); } );
     try {
-     const url = version === 'original' ? `/original-fast-generator.html?size=8&depth=2&seed=${ seed }&steps=${ iterations }` : `/research/baked-hsn/fast-checkpoint-adapter.html?size=8&depth=2&seed=${ seed }&batch=100`;
+     const url = version === 'original' ? `/original-fast-generator.html?size=${ size }&depth=${ depth }&seed=${ seed }&steps=${ iterations }` : `/research/baked-hsn/fast-checkpoint-adapter.html?size=${ size }&depth=${ depth }&seed=${ seed }&batch=100`;
      await page.goto( `http://127.0.0.1:${ server.address().port }${ url }` );
      if ( version === 'original' ) await page.waitForFunction( 'window.result !== undefined', { timeout: 120000 } );
      else await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
@@ -70,7 +72,7 @@ try {
   }
  }
 
- console.log( JSON.stringify( { type: 'original-generator-correctness-only', sourceCommit: 'bf8053703d208df3354256733d63c0506ef71c0f', size: 8, depth: 2, chrome: await browser.version(), results: results.map( result => { const copy = { ...result }; delete copy.values; return copy; } ) }, null, 2 ) );
+ console.log( JSON.stringify( { type: 'original-generator-correctness-only', sourceCommit: 'bf8053703d208df3354256733d63c0506ef71c0f', size, depth, chrome: await browser.version(), results: results.map( result => { const copy = { ...result }; delete copy.values; return copy; } ) }, null, 2 ) );
 } finally {
  if ( browser ) await browser.close();
  await new Promise( done => server.close( done ) );

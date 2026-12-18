@@ -9,11 +9,14 @@ from plot_short_history import collect, read
 class HistoryFigureTests(unittest.TestCase):
     def test_committed_means_and_ranges(self):
         vc, stbn, white = read('vc-weyl-baseline.json'), read('stbn-baseline.json'), read('white-baseline.json')
-        one = collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'), read('ign-baseline.json'))
-        two = collect(read('two-value-quantized.json'), vc, stbn, white, 2)
+        cprks = read('cprks-baseline.json')
+        one = collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'), read('ign-baseline.json'), cprks)
+        two = collect(read('two-value-quantized.json'), vc, stbn, white, 2, cprks=cprks)
         np.testing.assert_allclose(one['PCG white']['mean'], [.109925, .077965, .055448, .040193], atol=5e-7, rtol=0)
         np.testing.assert_allclose(two['PCG white']['mean'], [.110985, .078655, .055982, .040375], atol=5e-7, rtol=0)
         np.testing.assert_allclose(one['GSA']['mean'], [.042572, .027760, .017446, .010992], atol=5e-7, rtol=0)
+        np.testing.assert_allclose(one['PCG-offset Weyl']['mean'], [.110232, .059824, .036226, .016461], atol=5e-7, rtol=0)
+        np.testing.assert_allclose(two['PCG-offset Weyl']['mean'], [.110980, .069454, .037622, .025137], atol=5e-7, rtol=0)
         self.assertNotIn('GSA', two)
         self.assertNotIn('Animated IGN', two)
         np.testing.assert_allclose(one['Animated IGN']['mean'], [.036514, .024912, .012639, .008070], atol=5e-7, rtol=0)
@@ -43,6 +46,10 @@ class HistoryFigureTests(unittest.TestCase):
         bad_ign['results']['1']['reset'].pop()
         with self.assertRaises(ValueError):
             collect(read('one-value-quantized.json'), vc, stbn, white, 1, ign=bad_ign)
+        bad_cprks = copy.deepcopy(read('cprks-baseline.json'))
+        bad_cprks['results']['2'][0]['reset'].pop()
+        with self.assertRaises(ValueError):
+            collect(primary, vc, stbn, white, 2, cprks=bad_cprks)
         missing = copy.deepcopy(white)
         missing['results']['2'][0]['reset'].pop()
         with self.assertRaises(ValueError):

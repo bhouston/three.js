@@ -17,7 +17,7 @@ def read(name):
     return json.loads((HERE / name).read_text(encoding='utf-8-sig'))
 
 
-def collect(primary, vc, stbn, white, dimensions, gsa=None, ign=None):
+def collect(primary, vc, stbn, white, dimensions, gsa=None, ign=None, cprks=None):
     """Mean/range of HSN root means and fixed-texture windows."""
     if tuple(primary['reset_ages']) != AGES or tuple(vc['reset_ages']) != AGES or tuple(stbn['reset_ages']) != AGES or tuple(white['reset_ages']) != AGES:
         raise ValueError('Unexpected history ages')
@@ -47,6 +47,19 @@ def collect(primary, vc, stbn, white, dimensions, gsa=None, ign=None):
             raise ValueError('Missing or repeated PCG white windows')
         white_means.append(np.mean([r['pooled_rmse'] for r in entries], axis=0))
     values['PCG white'] = np.asarray(white_means)
+    if cprks is not None:
+        if tuple(cprks['reset_ages']) != AGES:
+            raise ValueError('Unexpected PCG-offset Weyl history ages')
+        seeds = cprks['results'][str(dimensions)]
+        if sorted(r['seed'] for r in seeds) != list(ROOTS):
+            raise ValueError('Missing or repeated PCG-offset Weyl seeds')
+        seed_means = []
+        for seed in seeds:
+            entries = seed['reset']
+            if sorted(r['start'] for r in entries) != list(STARTS):
+                raise ValueError('Missing or repeated PCG-offset Weyl windows')
+            seed_means.append(np.mean([r['pooled_rmse'] for r in entries], axis=0))
+        values['PCG-offset Weyl'] = np.asarray(seed_means)
     if gsa is not None:
         if dimensions != 1 or tuple(gsa['reset_ages']) != AGES:
             raise ValueError('GSA baseline is available only for scalar history ages')
@@ -71,13 +84,14 @@ def draw():
     vc = read('vc-weyl-baseline.json')
     stbn = read('stbn-baseline.json')
     white = read('white-baseline.json')
-    panels = [collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'), read('ign-baseline.json')),
-              collect(read('two-value-quantized.json'), vc, stbn, white, 2)]
+    cprks = read('cprks-baseline.json')
+    panels = [collect(read('one-value-quantized.json'), vc, stbn, white, 1, read('gsa-baseline.json'), read('ign-baseline.json'), cprks),
+              collect(read('two-value-quantized.json'), vc, stbn, white, 2, cprks=cprks)]
     plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 10,
                          'svg.hashsalt': 'bhsn-short-history-v1', 'axes.spines.top': False,
                          'axes.spines.right': False, 'svg.fonttype': 'none'})
     fig, axes = plt.subplots(1, 2, figsize=(10, 5.6), sharex=True, sharey=True)
-    styles = {'HSN': ('#235d9f', 'o'), 'FAST': ('#b4332d', 's'), 'V&C + Weyl': ('#357b49', '^'), 'STBN': ('#8750a2', 'D'), 'GSA': ('#c77816', 'X'), 'PCG white': ('#333333', 'P'), 'Animated IGN': ('#008b8b', 'v')}
+    styles = {'HSN': ('#235d9f', 'o'), 'FAST': ('#b4332d', 's'), 'V&C + Weyl': ('#357b49', '^'), 'STBN': ('#8750a2', 'D'), 'GSA': ('#c77816', 'X'), 'PCG white': ('#333333', 'P'), 'Animated IGN': ('#008b8b', 'v'), 'PCG-offset Weyl': ('#d15a9f', 'p')}
     for ax, data, title in zip(axes, panels, ('One value · 10 integrands', 'Two values · 14 integrands')):
         for name, series in data.items():
             color, marker = styles[name]
@@ -96,8 +110,8 @@ def draw():
     fig.legend(handles, labels, loc='lower center', bbox_to_anchor=(.5, .165), ncol=4, frameon=False, fontsize=9, handlelength=1.7, columnspacing=1.0)
     fig.suptitle('Short-history error on development flat fields', x=.1, ha='left', fontsize=14, fontweight='bold')
     fig.text(.1, .855, '8-bit output · normalized EMA α = 0.1 · Gaussian σ = 1 · 128 × 128', fontsize=10)
-    fig.text(.1, .09, 'Lines: mean pooled RMSE. Bands: range, not confidence intervals. HSN and PCG: four seed means;\nFAST, STBN, GSA: one fixed atlas; V&C: one fixed mask; IGN: one deterministic sequence. Four correlated starts.', fontsize=9, linespacing=1.35)
-    fig.text(.1, .03, 'Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json,\nstbn-baseline.json, gsa-baseline.json, white-baseline.json, ign-baseline.json · No parity claim.', fontsize=8, color='#454545')
+    fig.text(.1, .09, 'Lines: mean pooled RMSE. Bands: range, not confidence intervals. HSN, PCG white and PCG-offset Weyl: four seed means;\nFAST, STBN, GSA: one fixed atlas; V&C: one fixed mask; IGN: one deterministic sequence. Four correlated starts.', fontsize=9, linespacing=1.35)
+    fig.text(.1, .03, 'Sources: one-value-quantized.json, two-value-quantized.json, vc-weyl-baseline.json,\nstbn-baseline.json, gsa-baseline.json, white-baseline.json, ign-baseline.json, cprks-baseline.json · No parity claim.', fontsize=8, color='#454545')
     fig.subplots_adjust(left=.1, right=.975, top=.79, bottom=.34, wspace=.13)
     target = HERE / 'figures'
     target.mkdir(exist_ok=True)

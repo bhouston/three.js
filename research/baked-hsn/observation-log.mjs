@@ -1,0 +1,62 @@
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const dir = dirname( fileURLToPath( import.meta.url ) );
+const rows = [];
+const read = path => JSON.parse( readFileSync( join( dir, path ), 'utf8' ) );
+const add = ( source, condition, sampler, metric, value, decision ) => {
+	if ( ! Number.isFinite( value ) ) throw new Error( `Invalid ${source} ${metric}` );
+	rows.push( { id: `${source}:${rows.length + 1}`, source, condition, sampler, bake_ms: 'n/a', metric, value, delta_vs_hsn: '', delta_vs_fast: '', decision } );
+};
+
+for ( const file of [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresholds.json', 'box-thresholds.json', 'scalar-spectrum.json' ] ) {
+	const data = read( file );
+	for ( const r of data.results ) {
+		const condition = `seed=${r.seed ?? 'fixed atlas'}; start=${r.start}; frame=${r.frame ?? 'n/a'}; history=${r.frames ?? 'n/a'}; integrand=${r.integrand ?? file.replace( '.json', '' )}`;
+		const metric = r.rmse !== undefined ? 'rmse' : r.pooled_rmse !== undefined ? 'pooled_rmse' : 'low_frequency_db';
+		add( file, condition, r.sampler, metric, r[ metric ], 'Descriptive development observation; no parity inference.' );
+	}
+}
+
+const spatial = read( 'spatial-reproduction.json' );
+for ( const [ sampler, r ] of Object.entries( spatial.results ) ) add( 'spatial-reproduction.json', 'historical spatial protocol; pooled realizations', sampler, 'pooled_rmse', r.pooled_rmse, 'Historical metric reproduced; quantization differs between samplers.' );
+for ( const r of read( 'ssr-results.json' ).runs ) for ( const metric of [ 'bias', 'rmse', 'flicker' ] ) add( 'ssr-results.json', `static SSR; capture=${r.name}`, r.sampler, metric, r[ metric ], 'History offsets share scene and seed; no parity inference.' );
+for ( const r of read( 'ssr-flip.json' ).results ) add( 'ssr-flip.json', `static SSR snapshot=${r.name}; LDR-FLIP`, r.sampler, 'mean_flip', r.mean_flip, 'Exploratory tone-mapped snapshots; no parity inference.' );
+for ( const sub of [ 'ssr-metadata', 'noise4k', 'bake-timer-probe', 'bake-timer-probe/extended', 'bake-timer-probe/runner-validation', 'noise4k/runner-validation', 'ssr-metadata/throughput-validation' ] ) {
+	for ( const name of readdirSync( join( dir, sub ) ).filter( n => n.endsWith( '.json' ) ).sort() ) {
+		const file = `${sub}/${name}`, d = read( file ), r = d.result;
+		if ( ! r ) continue;
+		if ( sub.startsWith( 'bake-timer' ) ) {
+			for ( const metric of [ 'gpuMs', 'wallMs' ] ) add( file, 'synthetic timer probe; see source scope', 'synthetic', metric, r[ metric ], 'Instrumentation only; not a baker measurement.' );
+		} else if ( r.ms !== undefined ) {
+			add( file, `capture=${d.job.name}; warmup=${r.warmup}; frames=${r.frames}`, d.job.query, 'capture_wall_ms', r.ms, 'Capture metadata only; not a sustained throughput measurement.' );
+		} else if ( r.fps !== undefined ) {
+			add( file, `completed frames=${r.frames}; seconds=${r.seconds}; ${d.job.query}`, d.job.query, 'fps', r.fps, 'Hardware throughput observation; not quality or bake time.' );
+		}
+	}
+}
+// Compare only individual observations in the same source and condition. The
+// fixed FAST atlas can be compared to each HSN seed at the same start, but
+// its window is not an independent seed realization.
+for ( const row of rows ) {
+ if ( [ 'ssr-results.json', 'ssr-flip.json' ].includes( row.source ) ) {
+  const index = row.condition.match( /_r(\d+)/ )?.[ 1 ];
+  for ( const sampler of [ 'hsn', 'fast' ] ) {
+   const match = rows.find( other => other.source === row.source && other.metric === row.metric && other.sampler === sampler && other.condition.match( /_r(\d+)/ )?.[ 1 ] === index );
+   if ( match ) row[ `delta_vs_${sampler}` ] = row.value - match.value;
+  }
+  continue;
+ }
+ if ( ! [ 'reset-history.json', 'reset-crossed.json', 'scalar-thresholds.json', 'box-thresholds.json', 'scalar-spectrum.json' ].includes( row.source ) ) continue;
+ const same = rows.filter( other => other.source === row.source && other.metric === row.metric && other.condition === row.condition );
+ const fast = same.find( other => other.sampler === 'fast' ) ?? rows.find( other => other.source === row.source && other.metric === row.metric && other.sampler === 'fast' && other.condition.replace( /seed=[^;]+/, 'seed=*' ) === row.condition.replace( /seed=[^;]+/, 'seed=*' ) );
+ const hsn = same.find( other => other.sampler === 'hsn' );
+ if ( hsn ) row.delta_vs_hsn = row.value - hsn.value;
+ if ( fast ) row.delta_vs_fast = row.value - fast.value;
+}
+const columns = [ 'id', 'source', 'condition', 'sampler', 'bake_ms', 'metric', 'value', 'delta_vs_hsn', 'delta_vs_fast', 'decision' ];
+const csv = v => `"${String( v).replaceAll( '"', '""' )}"`;
+const output = [ columns.join( ',' ), ...rows.map( row => columns.map( c => csv( row[ c ] ) ).join( ',' ) ) ].join( '\n' ) + '\n';
+const dest = process.argv[ 2 ];
+if ( dest ) writeFileSync( dest, output ); else process.stdout.write( output );

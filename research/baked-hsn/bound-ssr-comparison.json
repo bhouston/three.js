@@ -1,0 +1,69 @@
+{
+  "reference_mean_difference_rms": 0.0,
+  "old_seed_variance_mean": 1.9919829643537577e-08,
+  "new_seed_variance_mean": 1.9919829643537577e-08,
+  "old_spatial_rms_seed_standard_error": 7.056881330222576e-05,
+  "new_spatial_rms_seed_standard_error": 7.056881330222576e-05,
+  "old_pairwise_rms": [
+    0.00018816264521794544,
+    0.00019524911998047034,
+    0.0002058569601427378,
+    0.00019929288980242085,
+    0.00019690273176819706,
+    0.00021129393287811483
+  ],
+  "new_pairwise_rms": [
+    0.00018816264521794544,
+    0.00019524911998047034,
+    0.0002058569601427378,
+    0.00019929288980242085,
+    0.00019690273176819706,
+    0.00021129393287811483
+  ],
+  "same_seed_old_new_rms": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "candidate_runs": [
+    {
+      "name": "hsn_r0",
+      "sampler": "hsn",
+      "old_reference_rmse": 0.003036726602304114,
+      "new_reference_rmse": 0.003036726602304114
+    },
+    {
+      "name": "hsn_r1",
+      "sampler": "hsn",
+      "old_reference_rmse": 0.003044814489267256,
+      "new_reference_rmse": 0.003044814489267256
+    },
+    {
+      "name": "hsn_r2",
+      "sampler": "hsn",
+      "old_reference_rmse": 0.003043437491854,
+      "new_reference_rmse": 0.003043437491854
+    },
+    {
+      "name": "h_r0",
+      "sampler": "fast",
+      "old_reference_rmse": 0.003030428008911684,
+      "new_reference_rmse": 0.003030428008911684
+    },
+    {
+      "name": "h_r1",
+      "sampler": "fast",
+      "old_reference_rmse": 0.003029779329809588,
+      "new_reference_rmse": 0.003029779329809588
+    },
+    {
+      "name": "h_r2",
+      "sampler": "fast",
+      "old_reference_rmse": 0.0030345852217671227,
+      "new_reference_rmse": 0.0030345852217671227
+    }
+  ],
+  "bound_manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+  "scope": "development static scene, fixed filtered references and correlated history offsets; descriptive comparison, no parity, ground-truth or independent-stream claim; historical adapter was not renderer-bound"
+}

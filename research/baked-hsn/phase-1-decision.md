@@ -4,6 +4,8 @@
 
 An adapter-binding audit found that the SSR capture page reports a separately requested adapter rather than proving the renderer's actual device binding. Treat SSR rendering and throughput evidence below as provisional until that binding is validated, notwithstanding earlier descriptions of the reported adapter as verified.
 
+Subsequent bound-device recaptures reproduced all four historical salted reference mean images exactly; see [the comparison](compare-bound-ssr.md). This verifies the new renderer path on a non-fallback NVIDIA adapter, while the old captures' original device remains unknown. New renderer-bound 4K throughput is also recorded separately; the historical unbound throughput remains provisional.
+
 ## Evidence obtained
 
 - The historical σ=1 spatial threshold metric for HSN, PCG white and FAST spatial reproduces exactly from four development realizations. This is one metric, not the entire historical table. [Experiment 005](README.md#experiment-005-reproduce-the-published-spatial-threshold-metric).

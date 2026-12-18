@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices, requiresRendererDevice, validateRendererAdapter } from './ssr-device-binding.mjs';
+import { instrumentSsrScene, instrumentNoise4kScene, trackRendererDevices, requiresRendererDevice, validateRendererAdapter, referenceSeed, referenceJobsForMode } from './ssr-device-binding.mjs';
 
 test( 'scene instrumentation requires one exact initialization marker', () => {
  const marker = '\tawait renderer.init();';
@@ -50,4 +50,21 @@ test( 'reference mode requires renderer binding; old capture metadata fails the 
  assert.throws( () => validateRendererAdapter( { ...bound, isFallbackAdapter: null } ), /Hardware/ );
  assert.throws( () => validateRendererAdapter( { ...bound, vendor: 'unknown' } ), /Hardware/ );
  assert.throws( () => validateRendererAdapter( { ...bound, description: 'SwiftShader' } ), /Hardware/ );
+} );
+
+
+test( 'single-reference modes admit only canonical development seeds and require binding', () => {
+ for ( let seed = 1; seed <= 4; seed ++ ) {
+  const mode = `--reference-4096-seed=${ seed }`;
+  assert.equal( referenceSeed( mode ), seed );
+  assert.equal( requiresRendererDevice( mode ), true );
+  assert.deepEqual( referenceJobsForMode( mode ), [ { name: `white_4096_s${ seed }`, query: `noise=white&seed=${ seed }`, warmup: 128, frames: 4096 } ] );
+ }
+ for ( const mode of [ '--reference-4096-seed=0', '--reference-4096-seed=5', '--reference-4096-seed=01', '--reference-4096-seed=1&seed=5', '--reference-4096-seed', '--reference-4096-seed=' ] ) {
+  assert.throws( () => referenceSeed( mode ) );
+  assert.throws( () => requiresRendererDevice( mode ) );
+ }
+ assert.equal( referenceJobsForMode( '--reference-4096' ).length, 4 );
+ assert.equal( referenceSeed( '--reference-4096' ), null );
+ assert.equal( requiresRendererDevice( '--reference-4096' ), true );
 } );

@@ -41,6 +41,7 @@
 			const params = {
 				output: 'TRAA',
 				historySampling: 'catmull-rom',
+				subpixelCorrection: true,
 				cameraMotion: 'Pan',
 				animate: true
 			};
@@ -102,6 +103,7 @@
 				const gui = renderer.inspector.createParameters( 'TRAA settings' );
 				gui.add( params, 'output', [ 'TRAA', 'No AA' ] ).onChange( updatePostprocessing );
 				gui.add( params, 'historySampling', [ 'catmull-rom', 'linear' ] ).name( 'history sampling' ).onChange( updatePostprocessing );
+				gui.add( params, 'subpixelCorrection' ).name( 'subpixel correction' ).onChange( updatePostprocessing );
 				gui.add( params, 'cameraMotion', [ 'Still', 'Pan', 'Orbit', 'Zoom' ] ).name( 'camera motion' );
 				gui.add( params, 'animate' );
 
@@ -118,6 +120,7 @@
 
 					traaPass = traa( scenePass.getTextureNode( 'output' ), scenePass.getTextureNode( 'depth' ), scenePass.getTextureNode( 'velocity' ), camera );
 					traaPass.historySampling = params.historySampling;
+					traaPass.useSubpixelCorrection = params.subpixelCorrection;
 					renderPipeline.outputNode = traaPass;
 
 				} else {

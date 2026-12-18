@@ -72,3 +72,13 @@ test( 'drains snapshot-submitted work before recording completion', async () => 
 	assert.equal( result[ 0 ].result, null );
 
 } );
+
+
+test( 'initial snapshot reports unsupported GPU timing as null', async () => {
+
+ const result = await captureBudgets( { budgetsMs: [ 0 ], now: () => 1,
+  initialize: async () => {}, isGpuTimingAvailable: () => false, advance: async () => {},
+  queue: { onSubmittedWorkDone: async () => {} }, snapshot: async () => ( {} ) } );
+ assert.equal( result[ 0 ].result.gpuMs, null );
+
+} );

@@ -5,7 +5,7 @@
  * initialize and snapshot include their transfers. advance submits one batch and
  * returns its optional GPU timestamp duration in ms.
  */
-export async function captureBudgets( { budgetsMs, initialize, advance, snapshot, queue, now = () => performance.now(), maxBatches = 100000 } ) {
+export async function captureBudgets( { budgetsMs, initialize, advance, snapshot, queue, now = () => performance.now(), maxBatches = 100000, isGpuTimingAvailable = () => true } ) {
 
 	if ( ! Array.isArray( budgetsMs ) || budgetsMs.length === 0 || budgetsMs.some( ( n, i ) => ! Number.isFinite( n ) || n < 0 || ( i > 0 && n <= budgetsMs[ i - 1 ] ) ) ) throw new RangeError( 'Budgets must be finite, nonnegative and strictly increasing.' );
 	if ( ! Number.isInteger( maxBatches ) || maxBatches < 1 ) throw new RangeError( 'maxBatches must be a positive integer.' );
@@ -56,6 +56,7 @@ export async function captureBudgets( { budgetsMs, initialize, advance, snapshot
 	try {
 
 		await initialize();
+		gpuTimingAvailable = isGpuTimingAvailable();
 		record( await capture() );
 		while ( checkpoints.length < budgetsMs.length && batches < maxBatches ) {
 

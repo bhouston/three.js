@@ -111,7 +111,9 @@ for ( let z = 0; z < Z; z ++ ) {
 const adapter = await navigator.gpu.requestAdapter();
 const adapterInfo = adapter?.info;
 if ( ! adapterInfo || adapterInfo.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapterInfo.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( `${ adapterInfo.vendor } ${ adapterInfo.architecture } ${ adapterInfo.description }` ) ) throw new Error( 'A verified hardware WebGPU adapter is required.' );
-const device = await adapter.requestDevice();
+const timestampRequested = q.get( 'timestamps' ) === '1';
+const timestampSupported = timestampRequested && adapter.features.has( 'timestamp-query' );
+const device = await adapter.requestDevice( timestampSupported ? { requiredFeatures: [ 'timestamp-query' ] } : {} );
 queueDevice = device;
 const bits = Math.log2( S );
 // Keep 64 invocations, but put a full warp along contiguous x coordinates.
@@ -205,6 +207,9 @@ const BATCH = 100, STRIDE = 256;
 const paramsBuf = device.createBuffer( { size: BATCH * STRIDE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST } );
 const swapsBuf = device.createBuffer( { size: 4, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST } );
 const swapsRead = device.createBuffer( { size: 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST } );
+const timestampQuery = timestampSupported ? device.createQuerySet( { type: 'timestamp', count: 2 } ) : null;
+const timestampResolve = timestampSupported ? device.createBuffer( { size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC } ) : null;
+const timestampRead = timestampSupported ? device.createBuffer( { size: 16, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST } ) : null;
 
 const layout = device.createBindGroupLayout( { entries: [
 	{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
@@ -234,18 +239,25 @@ const advance = async () => {
  device.queue.writeBuffer( paramsBuf, 0, p );
  device.queue.writeBuffer( swapsBuf, 0, new Uint32Array( [ 0 ] ) );
  const enc = device.createCommandEncoder();
- for ( let b = 0; b < n; b ++ ) { const pass = enc.beginComputePass(); pass.setBindGroup( 0, bindGroup, [ b * STRIDE ] ); pass.setPipeline( lossPipeline ); pass.dispatchWorkgroups( S / workgroupX, S / workgroupY, Z ); pass.setPipeline( swapPipeline ); pass.dispatchWorkgroups( S / workgroupX, S / workgroupY, Z ); pass.end(); }
+ for ( let b = 0; b < n; b ++ ) {
+  const timestampWrites = timestampSupported && ( b === 0 || b === n - 1 ) ? { querySet: timestampQuery, ...( b === 0 ? { beginningOfPassWriteIndex: 0 } : {} ), ...( b === n - 1 ? { endOfPassWriteIndex: 1 } : {} ) } : undefined;
+  const pass = enc.beginComputePass( timestampWrites ? { timestampWrites } : {} ); pass.setBindGroup( 0, bindGroup, [ b * STRIDE ] ); pass.setPipeline( lossPipeline ); pass.dispatchWorkgroups( S / workgroupX, S / workgroupY, Z ); pass.setPipeline( swapPipeline ); pass.dispatchWorkgroups( S / workgroupX, S / workgroupY, Z ); pass.end();
+ }
+ if ( timestampSupported ) { enc.resolveQuerySet( timestampQuery, 0, 2, timestampResolve, 0 ); enc.copyBufferToBuffer( timestampResolve, 0, timestampRead, 0, 16 ); }
  enc.copyBufferToBuffer( swapsBuf, 0, swapsRead, 0, 4 ); device.queue.submit( [ enc.finish() ] );
- await swapsRead.mapAsync( GPUMapMode.READ ); intervalSwaps += new Uint32Array( swapsRead.getMappedRange() )[ 0 ]; swapsRead.unmap();
+ await Promise.all( [ swapsRead.mapAsync( GPUMapMode.READ ), ...( timestampSupported ? [ timestampRead.mapAsync( GPUMapMode.READ ) ] : [] ) ] );
+ intervalSwaps += new Uint32Array( swapsRead.getMappedRange() )[ 0 ]; swapsRead.unmap();
+ let gpuMs = null;
+ if ( timestampSupported ) { const timestamps = new BigUint64Array( timestampRead.getMappedRange() ); if ( timestamps[ 1 ] < timestamps[ 0 ] ) throw new Error( 'GPU timestamps out of order.' ); gpuMs = Number( timestamps[ 1 ] - timestamps[ 0 ] ) / 1e6; timestampRead.unmap(); }
  step += n;
  if ( step % 100 === 0 ) { suppression = updateFastSuppression( suppression, intervalSwaps, N ); intervalSwaps = 0; }
- return null;
+ return gpuMs;
 };
 const snapshot = async () => {
  const read = device.createBuffer( { size: N * 4, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST } );
  try { const enc = device.createCommandEncoder(); enc.copyBufferToBuffer( valuesBuf, 0, read, 0, N * 4 ); device.queue.submit( [ enc.finish() ] ); await read.mapAsync( GPUMapMode.READ ); const copy = new Float32Array( read.getMappedRange().slice( 0 ) ); read.unmap(); return { values: copy, step, suppression, intervalSwaps, size: S, depth: Z, initializer, rootSeed }; } finally { read.destroy(); }
 };
-return { advance, snapshot, device, adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: adapter.info.isFallbackAdapter } };
+return { advance, snapshot, device, timestampSupported, adapter: { vendor: adapter.info.vendor, architecture: adapter.info.architecture, isFallbackAdapter: adapter.info.isFallbackAdapter, timestampRequested, timestampSupported } };
 };
 // Correctness-only path: read the uploaded starting state without dispatching optimization.
 window.readFASTInitialVolume = async () => {
@@ -264,7 +276,7 @@ window.runFASTCheckpoints = async ( budgetsMs, maxBatches = 100000 ) => {
   const checkpoints = await captureBudgets( { budgetsMs, maxBatches,
    queue: { onSubmittedWorkDone: () => queueDevice.queue.onSubmittedWorkDone() },
    initialize: async () => { generator = await initialize(); },
-   advance: () => generator.advance(), snapshot: () => generator.snapshot()
+   advance: () => generator.advance(), snapshot: () => generator.snapshot(), isGpuTimingAvailable: () => generator.timestampSupported
   } );
   return { checkpoints, adapter: generator.adapter };
  } finally { if ( queueDevice ) { await queueDevice.queue.onSubmittedWorkDone().catch( () => {} ); queueDevice.destroy(); } }

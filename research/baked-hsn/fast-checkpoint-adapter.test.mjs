@@ -10,7 +10,7 @@ async function loadPage( adapter, search = '?size=8&depth=1&batch=1' ) {
  globalThis.window = {};
  globalThis.location = { search };
  globalThis.document = { getElementById: () => ( { textContent: '' } ) };
- globalThis.GPUBufferUsage = { STORAGE: 1, COPY_SRC: 2, COPY_DST: 4, UNIFORM: 8, MAP_READ: 16 };
+ globalThis.GPUBufferUsage = { STORAGE: 1, COPY_SRC: 2, COPY_DST: 4, UNIFORM: 8, MAP_READ: 16, QUERY_RESOLVE: 32 };
  globalThis.GPUShaderStage = { COMPUTE: 1 };
  globalThis.GPUMapMode = { READ: 1 };
  const html = await readFile( new URL( './fast-checkpoint-adapter.html', import.meta.url ), 'utf8' );
@@ -104,4 +104,45 @@ test( 'initial-state readback does not dispatch optimization', async () => {
  assert.equal( result.state.initializer, 'stratified' );
  assert.equal( events.filter( event => event === 'submit' ).length, 1 );
  assert.equal( events.at( -1 ), 'device-destroy' );
+} );
+
+
+test( 'timestamps completed compute passes and reports unavailable timing explicitly', async () => {
+ for ( const supported of [ false, true ] ) {
+  const events = [];
+  const device = fakeDevice( events );
+  const descriptors = [];
+  let requestedFeatures;
+  device.createQuerySet = () => ( {} );
+  const createBuffer = device.createBuffer;
+  device.createBuffer = ( options ) => {
+   const buffer = createBuffer( options );
+   if ( options.size === 16 && ( options.usage & 16 ) ) {
+    const times = new BigUint64Array( [ 1000n, 1250n ] );
+    buffer.getMappedRange = () => times.buffer;
+   }
+   return buffer;
+  };
+  const createEncoder = device.createCommandEncoder;
+  device.createCommandEncoder = () => {
+   const encoder = createEncoder();
+   const begin = encoder.beginComputePass;
+   encoder.beginComputePass = descriptor => { descriptors.push( descriptor ); return begin(); };
+   encoder.resolveQuerySet = () => {};
+   return encoder;
+  };
+  const adapter = { info: { vendor: 'nvidia', isFallbackAdapter: false }, features: new Set( supported ? [ 'timestamp-query' ] : [] ), requestDevice: async options => { requestedFeatures = options.requiredFeatures || []; return device; } };
+  const { run } = await loadPage( adapter, '?size=8&depth=1&batch=3&timestamps=1' );
+  const result = await run( [ 60000 ], 1 );
+  assert.equal( result.adapter.timestampRequested, true );
+  assert.equal( result.adapter.timestampSupported, supported );
+  assert.deepEqual( requestedFeatures, supported ? [ 'timestamp-query' ] : [] );
+  assert.equal( result.checkpoints[ 0 ].result.gpuMs, supported ? 0.00025 : null );
+  assert.equal( descriptors.length, 3 );
+  if ( supported ) {
+   assert.equal( descriptors[ 0 ].timestampWrites.beginningOfPassWriteIndex, 0 );
+   assert.equal( descriptors[ 1 ].timestampWrites, undefined );
+   assert.equal( descriptors[ 2 ].timestampWrites.endOfPassWriteIndex, 1 );
+  }
+ }
 } );

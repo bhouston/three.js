@@ -1,0 +1,25 @@
+{
+  "job": {
+    "name": "noise4k_baseline_1",
+    "query": "variant=baseline",
+    "seconds": 5
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "result": {
+    "frameClock": "manual-v1",
+    "measuredStartFrameId": 60,
+    "frameIndexAdvance": 2632,
+    "frames": 2632,
+    "seconds": 5.004799999952317,
+    "fps": 525.8951406699721,
+    "vcGenerateMs": null
+  }
+}

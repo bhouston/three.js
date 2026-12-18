@@ -1,0 +1,18 @@
+<!doctype html><html><script type="importmap">{"imports":{"three":"../src/Three.WebGPU.js","three/webgpu":"../src/Three.WebGPU.js","three/tsl":"../src/Three.TSL.js","three/addons/":"./jsm/"}}</script><script type="module">
+import * as THREE from 'three/webgpu';
+import { frameId, screenCoordinate, vec4, float } from 'three/tsl';
+import { hierarchicalHashedWeyl, R4_STEPS } from './jsm/tsl/utils/HierarchicalHashedWeyl.js';
+import { loadFASTNoise, fastNoise } from './jsm/tsl/utils/FASTNoise.js';
+import { throughput, adapterInfo } from './measure_common.js';
+const variant = new URLSearchParams(location.search).get('variant');
+const renderer = new THREE.WebGPURenderer(); renderer.setPixelRatio(1); renderer.setSize(3840,2160); await renderer.init();
+const shaders=[]; const device=renderer.backend.device, original=device.createShaderModule.bind(device); device.createShaderModule=(descriptor)=>{ shaders.push(descriptor.code); return original(descriptor); };
+const material=new THREE.NodeMaterial(); let output;
+if(variant==='baseline') output=vec4(screenCoordinate.x.div(3840),screenCoordinate.y.div(2160),float(0.5),float(1));
+else if(variant==='hsn1'){ const s=hierarchicalHashedWeyl(screenCoordinate,frameId,1,R4_STEPS[0]); output=vec4(s,s,s,1); }
+else if(variant==='hsn4') output=vec4(...R4_STEPS.map((step,i)=>hierarchicalHashedWeyl(screenCoordinate,frameId,i+1,step)));
+else {const atlas=await loadFASTNoise('textures/noises/fast/gauss1-ema01-spatio-temporal.png');const noise=fastNoise(atlas,new THREE.Vector2(0,0),frameId);output=variant==='fast1'?vec4(noise.x,noise.x,noise.x,1):noise;}
+material.fragmentNode=output;const quad=new THREE.QuadMesh(material);const target=new THREE.RenderTarget(3840,2160,{type:THREE.FloatType,depthBuffer:false});
+const renderFrame=()=>{renderer.setRenderTarget(target);quad.render(renderer);renderer.setRenderTarget(null);};
+window.__adapter=await adapterInfo();window.__throughput=s=>throughput(renderer,renderFrame,s);window.__shaders=shaders;window.__ready=true;
+</script></html>

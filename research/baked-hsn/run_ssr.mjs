@@ -15,7 +15,7 @@ if ( ! treeArg || ! outputArg || ! chrome ) throw new Error( 'Expected TREE OUTP
 const root = path.resolve( treeArg );
 const output = path.resolve( outputArg );
 fs.mkdirSync( output, { recursive: true } );
-const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream' };
+const mime = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.glb': 'model/gltf-binary', '.hdr': 'application/octet-stream', '.png': 'image/png' };
 const server = http.createServer( ( req, res ) => {
 
 	const relative = decodeURIComponent( new URL( req.url, 'http://localhost' ).pathname );
@@ -45,7 +45,8 @@ try {
 		... [ 128, 171, 233 ].map( ( warmup, i ) => ( { name: `h_r${ i }`, query: 'noise=h', warmup, frames: 256 } ) )
 	];
 	const throughputJobs = [ [ 'default', 'h' ], [ 'h', 'default' ], [ 'default', 'h' ] ].flatMap( ( pair, round ) => pair.map( noise => ( { name: `throughput_${ noise }_${ round }`, query: `noise=${ noise }&w=1920&h=1080`, seconds: 5 } ) ) );
-	const selected = mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : jobs;
+	const noise4kJobs = [ [ 'baseline', 'hsn1', 'fast1', 'hsn4', 'fast4' ], [ 'fast4', 'hsn4', 'fast1', 'hsn1', 'baseline' ], [ 'baseline', 'fast1', 'hsn1', 'fast4', 'hsn4' ] ].flatMap( ( variants, round ) => variants.map( variant => ( { name: `noise4k_${ variant }_${ round }`, query: `variant=${ variant }`, seconds: 5, page: 'measure_noise_4k.html' } ) ) );
+	const selected = mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : mode === '--noise4k' ? noise4kJobs : mode === '--noise4k-smoke' ? [ noise4kJobs[ 0 ] ] : jobs;
 	for ( const job of selected ) {
 
 		const page = await browser.newPage();
@@ -56,12 +57,18 @@ try {
 			fs.writeFileSync( path.join( output, name ), Buffer.from( b64, 'base64' ) );
 
 		} );
-		await page.goto( `http://127.0.0.1:${ server.address().port }/examples/measure_ssr.html?${ job.query }` );
+		await page.goto( `http://127.0.0.1:${ server.address().port }/examples/${ job.page || 'measure_ssr.html' }?${ job.query }` );
 		await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
 		const adapter = await page.evaluate( 'window.__adapter' );
 		if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
 		const result = job.seconds ? await page.evaluate( seconds => window.__throughput( seconds ), job.seconds ) : await page.evaluate( options => window.__capture( options ), job );
 		if ( result.frameClock !== 'manual-v1' || result.frameIndexAdvance !== ( job.seconds ? result.frames : job.frames ) || ( job.seconds ? result.seconds < job.seconds : result.nonFinite !== 0 ) ) throw new Error( `Invalid capture: ${ job.name }` );
+		if ( job.page ) {
+
+			const shaders = await page.evaluate( () => window.__shaders );
+			fs.writeFileSync( path.join( output, `${ job.name }.wgsl` ), shaders.join( '\n// module\n' ) );
+
+		}
 		fs.writeFileSync( path.join( output, `${ job.name }.json` ), JSON.stringify( { job, adapter, chrome: await browser.version(), result }, null, 2 ) );
 		console.log( job.name, result.frameClock, result.frameIndexAdvance );
 		await page.close();

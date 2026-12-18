@@ -209,3 +209,21 @@ Decision: in this grid FAST has lower pooled error at every tested history lengt
 ## Reproduce the recorded development data
 
 With the pinned HSN checkout and its Python requirements installed, `python research/baked-hsn/regenerate.py PATH_TO_HSN_CHECKOUT` reruns and compares all committed CPU experiment JSON. Supply a second argument pointing to a directory containing the archived SSR mean floats and metadata to recompute the SSR metrics too. It checks hashes and compares numeric outputs with a tight floating-point tolerance. This command covers only the recorded development results; it does not rebuild unimplemented figures, rerun GPU capture or establish the Phase 1 gate. FLIP and throughput summaries have the separate commands documented above.
+
+## Experiment 010: isolated 4K sampler passes
+
+A 3840×2160 offscreen RGBA32Float target receives a fullscreen pass. The output-only pass writes a coordinate gradient; HSN scalar computes one independently seeded value with the first R4 step and replicates it in RGB; HSN four-value computes all four independently seeded R4 dimensions. FAST scalar uses the x component of the vec4 FAST atlas sampler and replicates it; FAST four-value writes all four components. All use the same target and draw path. This is the FAST **vector-atlas channel**, not a separate scalar-optimized texture implementation. Shaders, per-run metadata and the exact page are under `noise4k/` and `measure_noise_4k.html`.
+
+Each variant warms up for 60 frames and then measures at least five seconds of GPU-completed frames, in batches of four with queue drains. Three orders are: baseline, HSN1, FAST1, HSN4, FAST4; the reverse; and baseline, FAST1, HSN1, FAST4, HSN4. Vsync and frame limits were disabled. The physical GPU, browser and clock are those in experiment 006. Generate the table with `python research/baked-hsn/summarize_noise4k.py research/baked-hsn/noise4k`.
+
+| Pass | Mean fps [range] | Completed frames / seconds by round |
+| --- | ---: | --- |
+| Output only | 530.40 [525.90, 535.44] | 2680 / 5.0052, 2632 / 5.0048, 2652 / 5.0051 |
+| HSN scalar | 511.89 [510.25, 513.85] | 2560 / 5.0041, 2572 / 5.0054, 2552 / 5.0015 |
+| FAST scalar | 526.45 [523.58, 529.83] | 2652 / 5.0054, 2620 / 5.0040, 2632 / 5.0044 |
+| HSN four values | 305.17 [304.07, 306.69] | 1536 / 5.0083, 1524 / 5.0009, 1524 / 5.0120 |
+| FAST four values | 534.00 [523.71, 544.08] | 2724 / 5.0066, 2620 / 5.0028, 2672 / 5.0019 |
+
+The 15 generated WGSL files confirm that the measured HSN four-value shader computes four values, and both FAST shaders contain two `textureLoad` expressions. The backend compiler may remove the unused second result in the scalar shader; these source expressions are not a machine-instruction count. The output-only baseline is near the scalar passes, so the scalar timing difference does not isolate sampler cost. Four-value HSN has lower throughput in this configuration, but frame throughput cannot be converted directly to per-query latency; target bandwidth, compiler and cache behavior, and shared GPU load are confounders. There is no baked-HSN pass yet and these ranges are not statistical confidence intervals.
+
+To collect new measurements, prepare the pinned head and harness as in experiment 006, copy `research/baked-hsn/measure_noise_4k.html` to that tree's `examples/`, then run the SSR runner with `--noise4k`. The runner validation used only its output-only pass and completed 2,628 frames in 5.0041 s (525.17 fps); its metadata and shader are in `noise4k/runner-validation/`. This is a separate plumbing check, not another sampler comparison.

@@ -1,0 +1,25 @@
+{
+  "job": {
+    "name": "noise4k_hsn4_2",
+    "query": "variant=hsn4",
+    "seconds": 5
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "result": {
+    "frameClock": "manual-v1",
+    "measuredStartFrameId": 60,
+    "frameIndexAdvance": 1524,
+    "frames": 1524,
+    "seconds": 5.012,
+    "fps": 304.07023144453314,
+    "vcGenerateMs": null
+  }
+}

@@ -1,0 +1,904 @@
+{
+  "protocol": "128x128 matched 8-bit bin centers; periodic unwindowed FFT; DC removed; value and u<0.5 fields; individual periodograms for HSN/white seeds 1-4 and each fixed atlas, frames 0,1,7,100. Ensembles average four seed periodograms separately per frame for HSN and white only. Ring anisotropy averages 10log10(sample variance/mean power squared) on rounded integer frequency radii 4..64; peak is largest non-DC bin divided by total non-DC power. Seeds are distinct namespaces; fixed atlases and frames are not independent realizations.",
+  "source_script_sha256": "90757326f76e63cf608b33d5b363e1b00d4cca0b4ab0916db1b07578438e373c",
+  "results": [
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.23038566332684782,
+      "largest_bin_fraction": 0.0006882759427587252
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": 0.04367714642275416,
+      "largest_bin_fraction": 0.0008732277394292337
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.18502041643445105,
+      "largest_bin_fraction": 0.0007249286093929578
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": 0.04284777620294068,
+      "largest_bin_fraction": 0.0008239184186082858
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.18213918108823757,
+      "largest_bin_fraction": 0.0006261040538560589
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.049007682008505526,
+      "largest_bin_fraction": 0.0008656662257820821
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.23696309576819163,
+      "largest_bin_fraction": 0.0006900366366427423
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.2172553418551938,
+      "largest_bin_fraction": 0.000820429012903016
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.16583088318108413,
+      "largest_bin_fraction": 0.0006220678184727596
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": 0.03303215478569861,
+      "largest_bin_fraction": 0.0007669858356005687
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.38256398907615524,
+      "largest_bin_fraction": 0.0006613813258101389
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.44758852320997905,
+      "largest_bin_fraction": 0.0008766173793480223
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.17467564487867904,
+      "largest_bin_fraction": 0.000884119643312345
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.4117021980689029,
+      "largest_bin_fraction": 0.0011346825364303929
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.24757831491294308,
+      "largest_bin_fraction": 0.0006885623043443375
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.06131746583596068,
+      "largest_bin_fraction": 0.0009026717733701224
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.2509799903595415,
+      "largest_bin_fraction": 0.0007507823961890109
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.20125087048906035,
+      "largest_bin_fraction": 0.001003012153359018
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.2946364209886508,
+      "largest_bin_fraction": 0.0007618240617769599
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": 0.06065149270333543,
+      "largest_bin_fraction": 0.000969274154768712
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.12972649037310616,
+      "largest_bin_fraction": 0.0006152880042998585
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.31851045285206825,
+      "largest_bin_fraction": 0.0007928482226012014
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.31649828572381894,
+      "largest_bin_fraction": 0.0008507751646721753
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.17587530355193387,
+      "largest_bin_fraction": 0.0011418843731572743
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.028024609108094914,
+      "largest_bin_fraction": 0.0007095643081498794
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.2571357572970564,
+      "largest_bin_fraction": 0.0009845221005406225
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": 0.026875746122861414,
+      "largest_bin_fraction": 0.0008038110847971
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.11113272125710182,
+      "largest_bin_fraction": 0.001019117123383075
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.3216598277372651,
+      "largest_bin_fraction": 0.0005220288985697494
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.11225828115448176,
+      "largest_bin_fraction": 0.0006448647226903371
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": 0.009937165868857838,
+      "largest_bin_fraction": 0.0005888801349818477
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.17373863798702258,
+      "largest_bin_fraction": 0.0007892847088636718
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.1950592060550563,
+      "largest_bin_fraction": 0.0005676867857154718
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.22837106216087294,
+      "largest_bin_fraction": 0.0005392480897356035
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.223125381066227,
+      "largest_bin_fraction": 0.0006876964054127268
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.22835576244551548,
+      "largest_bin_fraction": 0.0005254483903595439
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.30667477540942356,
+      "largest_bin_fraction": 0.0006309780250292309
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.19310762547277824,
+      "largest_bin_fraction": 0.0007506092753397635
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.23610472932112003,
+      "largest_bin_fraction": 0.0005324514882991707
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.06979314914178816,
+      "largest_bin_fraction": 0.000618180687634686
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.02111553615368586,
+      "largest_bin_fraction": 0.0005131860693345517
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.12835231546883435,
+      "largest_bin_fraction": 0.0005067316484263946
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.18937865595474174,
+      "largest_bin_fraction": 0.0005717155858950783
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.2426396451865022,
+      "largest_bin_fraction": 0.0006939837324141544
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.36159515993553576,
+      "largest_bin_fraction": 0.0005511938829677722
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.5445510374738047,
+      "largest_bin_fraction": 0.0005654378787368974
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.2352114854903363,
+      "largest_bin_fraction": 0.0006467082558355174
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.09139186829757343,
+      "largest_bin_fraction": 0.0006612283953871667
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.34531076274235073,
+      "largest_bin_fraction": 0.0004974388486738914
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.303280299798691,
+      "largest_bin_fraction": 0.000543389730184034
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.11298233569548893,
+      "largest_bin_fraction": 0.0006075099769686645
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.1563729947961496,
+      "largest_bin_fraction": 0.0005177732101882308
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.34425900300136875,
+      "largest_bin_fraction": 0.0005678835501955576
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.1486158784729365,
+      "largest_bin_fraction": 0.0005988996936927606
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.12660911030567668,
+      "largest_bin_fraction": 0.0005824361392380381
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.023913272501595816,
+      "largest_bin_fraction": 0.0005440204453286109
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.2880703088328797,
+      "largest_bin_fraction": 0.0005188190157975166
+    },
+    {
+      "sampler": "white",
+      "seed": 1,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.3677088154042984,
+      "largest_bin_fraction": 0.0005987793823832887
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.180672871189393,
+      "largest_bin_fraction": 0.0005638868912073194
+    },
+    {
+      "sampler": "white",
+      "seed": 2,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.16558604534760654,
+      "largest_bin_fraction": 0.0006406113959341225
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.18614063124953323,
+      "largest_bin_fraction": 0.0005496008505834635
+    },
+    {
+      "sampler": "white",
+      "seed": 3,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.3636697149051752,
+      "largest_bin_fraction": 0.0006484072248266046
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.1480102622306643,
+      "largest_bin_fraction": 0.000598653009242289
+    },
+    {
+      "sampler": "white",
+      "seed": 4,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.2571531927326616,
+      "largest_bin_fraction": 0.0005793020855337337
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.4089495483648057,
+      "largest_bin_fraction": 0.0008908078761829132
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.24647103366528322,
+      "largest_bin_fraction": 0.000663974831259298
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.3852492167482186,
+      "largest_bin_fraction": 0.0006453891228360615
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.3038242385461473,
+      "largest_bin_fraction": 0.0006856965603324632
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.22487030096357374,
+      "largest_bin_fraction": 0.0005890243100976619
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.35412223794175135,
+      "largest_bin_fraction": 0.0007477724507868218
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.13399101238789618,
+      "largest_bin_fraction": 0.0006559603915955021
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.11479145548677479,
+      "largest_bin_fraction": 0.0007846330095519462
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": -0.12363182012718914,
+      "largest_bin_fraction": 0.000629142803616566
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.3261630540582123,
+      "largest_bin_fraction": 0.0005857172123135229
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.4057385686307577,
+      "largest_bin_fraction": 0.0006804340269544932
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.10603235649501382,
+      "largest_bin_fraction": 0.0006771748374376482
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.29650873757979024,
+      "largest_bin_fraction": 0.0008707636788588624
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.3769593501836447,
+      "largest_bin_fraction": 0.0007400319837892356
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.21681793847894823,
+      "largest_bin_fraction": 0.000658749576235834
+    },
+    {
+      "sampler": "stbn",
+      "seed": null,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.007068842878109477,
+      "largest_bin_fraction": 0.0006374024606983134
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": 8.080040135453528,
+      "largest_bin_fraction": 0.0029190232414176846
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": 8.19128320673884,
+      "largest_bin_fraction": 0.0027702313701731757
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": 8.21746693616736,
+      "largest_bin_fraction": 0.0018017477950624976
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": 8.277997927614601,
+      "largest_bin_fraction": 0.0027163426103987017
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": 8.084584624837003,
+      "largest_bin_fraction": 0.0025384001671793087
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": 8.016791650920688,
+      "largest_bin_fraction": 0.0022630521690691382
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": 8.100344635135917,
+      "largest_bin_fraction": 0.002199446987827386
+    },
+    {
+      "sampler": "vc_weyl",
+      "seed": null,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": 8.09607803617687,
+      "largest_bin_fraction": 0.0019169458390107586
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 0,
+      "field": "value",
+      "anisotropy_db": 0.00015018307665975187,
+      "largest_bin_fraction": 0.0010384443018607986
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 0,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.2445778130625551,
+      "largest_bin_fraction": 0.0009611338021053735
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 1,
+      "field": "value",
+      "anisotropy_db": -0.25367621063674894,
+      "largest_bin_fraction": 0.0008250027371329942
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 1,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.38412694198262903,
+      "largest_bin_fraction": 0.0007239809398417425
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 7,
+      "field": "value",
+      "anisotropy_db": -0.1626342172992469,
+      "largest_bin_fraction": 0.00077245539666911
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 7,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.29381246452673593,
+      "largest_bin_fraction": 0.0007030795064374968
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 100,
+      "field": "value",
+      "anisotropy_db": -0.11841054955974208,
+      "largest_bin_fraction": 0.0010490325991336842
+    },
+    {
+      "sampler": "gsa",
+      "seed": null,
+      "frame": 100,
+      "field": "threshold_0.5",
+      "anisotropy_db": -0.3101667280533934,
+      "largest_bin_fraction": 0.0008189041727817499
+    }
+  ],
+  "seed_ensembles": [
+    {
+      "sampler": "hsn",
+      "frame": 0,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.163684686778012,
+      "largest_bin_fraction": 0.0002960412688487166
+    },
+    {
+      "sampler": "hsn",
+      "frame": 0,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.048231295181116,
+      "largest_bin_fraction": 0.0003543965298368126
+    },
+    {
+      "sampler": "hsn",
+      "frame": 1,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.183263041059437,
+      "largest_bin_fraction": 0.00034143290222334564
+    },
+    {
+      "sampler": "hsn",
+      "frame": 1,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.06543691759704,
+      "largest_bin_fraction": 0.00044036169600993036
+    },
+    {
+      "sampler": "hsn",
+      "frame": 7,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.080045876451819,
+      "largest_bin_fraction": 0.00026142747206617874
+    },
+    {
+      "sampler": "hsn",
+      "frame": 7,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -5.992060886002762,
+      "largest_bin_fraction": 0.0003396980188893836
+    },
+    {
+      "sampler": "hsn",
+      "frame": 100,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -5.909096189070022,
+      "largest_bin_fraction": 0.0003285539700736395
+    },
+    {
+      "sampler": "hsn",
+      "frame": 100,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.073419253046185,
+      "largest_bin_fraction": 0.0004025845955437658
+    },
+    {
+      "sampler": "white",
+      "frame": 0,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.234899358774614,
+      "largest_bin_fraction": 0.00022930399853017815
+    },
+    {
+      "sampler": "white",
+      "frame": 0,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.044045072376559,
+      "largest_bin_fraction": 0.00022722440426157695
+    },
+    {
+      "sampler": "white",
+      "frame": 1,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.1260453641930885,
+      "largest_bin_fraction": 0.000247165447171446
+    },
+    {
+      "sampler": "white",
+      "frame": 1,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.246095172436243,
+      "largest_bin_fraction": 0.0002909161344373498
+    },
+    {
+      "sampler": "white",
+      "frame": 7,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.258102960769618,
+      "largest_bin_fraction": 0.0003068185945995528
+    },
+    {
+      "sampler": "white",
+      "frame": 7,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.165650004824946,
+      "largest_bin_fraction": 0.00024303209031442764
+    },
+    {
+      "sampler": "white",
+      "frame": 100,
+      "field": "value",
+      "seed_count": 4,
+      "anisotropy_db": -6.1912229873717814,
+      "largest_bin_fraction": 0.00021879165252378658
+    },
+    {
+      "sampler": "white",
+      "frame": 100,
+      "field": "threshold_0.5",
+      "seed_count": 4,
+      "anisotropy_db": -6.2582786989092165,
+      "largest_bin_fraction": 0.0002474539042623199
+    }
+  ]
+}

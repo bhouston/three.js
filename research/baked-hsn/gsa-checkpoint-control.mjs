@@ -10,14 +10,14 @@ export async function runGsaCheckpoints( { open, budgetsMs, totalValues, batchSi
  if ( typeof open !== 'function' || ! Number.isSafeInteger( totalValues ) || totalValues < 1 ) throw new RangeError( 'Invalid backend or volume size.' );
  // Validate the requested batch even when initialization crosses all budgets.
  nextFastBatch( 0, batchSize );
- let backend, step = 0, suppression = 8, intervalSwaps = 0, activeError;
+ let backend, step = 0, suppression = 8, intervalSwaps = 0, activeError, checkpoints;
  const register = value => {
   if ( backend || ! value || typeof value.close !== 'function' || typeof value.queue?.onSubmittedWorkDone !== 'function' ) throw new Error( 'Invalid or repeated backend registration.' );
   backend = value;
  };
  const queue = { onSubmittedWorkDone: async () => { if ( backend ) await backend.queue.onSubmittedWorkDone(); } };
  try {
-  const checkpoints = await captureBudgets( { budgetsMs, maxBatches, queue, ...( now ? { now } : {} ),
+  checkpoints = await captureBudgets( { budgetsMs, maxBatches, queue, ...( now ? { now } : {} ),
    initialize: async () => {
     const opened = await open( register );
     if ( ! backend || opened !== backend || typeof backend.submit !== 'function' || typeof backend.snapshot !== 'function' ) throw new Error( 'Backend not registered or incomplete.' );
@@ -38,17 +38,18 @@ export async function runGsaCheckpoints( { open, budgetsMs, totalValues, batchSi
    },
    snapshot: async () => ( { values: await backend.snapshot(), step, suppression, intervalSwaps } )
   } );
-  return checkpoints;
  } catch ( error ) {
   activeError = error;
-  throw error;
- } finally {
+ }
+ {
   if ( backend ) {
    // Cleanup failures fail successful runs; on a primary failure preserve that error.
    let cleanupError;
    try { await backend.queue.onSubmittedWorkDone(); } catch ( error ) { cleanupError = error; }
    try { await backend.close(); } catch ( error ) { cleanupError ||= error; }
-   if ( cleanupError && ! activeError ) throw cleanupError;
+   if ( cleanupError && ! activeError ) activeError = cleanupError;
   }
  }
+ if ( activeError ) throw activeError;
+ return checkpoints;
 }

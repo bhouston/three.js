@@ -296,3 +296,7 @@ The historical two-value integrands are also evaluated with both samplers at 8-b
 ## Experiment 020: two-value threshold grid across filters
 
 The 16-box threshold grid now covers σ=1 and σ=2 Gaussians and a 3×3 binomial filter at each reset age. FAST's pooled mean error is lower at all tested ages under the two additional filters. The σ=1 values independently match all 1,280 corresponding existing per-threshold measurements. [The experiment notes](two-value-filter-grid.md) record exact definitions, ranges and the fixed-atlas limitation; the results do not establish parity.
+
+## Experiment 021: ten one-value integrands with matched quantization
+
+With both samplers at 8-bit bin centers, pooled reset RMSE over ten historical scalar integrands at 1, 2, 4 and 8 frames is 0.06365, 0.03676, 0.02292 and 0.01314 for HSN versus 0.04612, 0.03000, 0.01845 and 0.01146 for FAST. The unfiltered 256-frame prefix is 0.00276 versus 0.00567. [The notes](one-value-quantized.md) document the exact integrands, references, root seed mapping and correlated windows. This is a flat-field development comparison with one FAST atlas, not a parity claim.

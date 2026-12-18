@@ -44,7 +44,8 @@ try {
 		... [ 128, 171, 233 ].map( ( warmup, i ) => ( { name: `hsn_r${ i }`, query: 'noise=default', warmup, frames: 256 } ) ),
 		... [ 128, 171, 233 ].map( ( warmup, i ) => ( { name: `h_r${ i }`, query: 'noise=h', warmup, frames: 256 } ) )
 	];
-	const selected = mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : jobs;
+	const throughputJobs = [ [ 'default', 'h' ], [ 'h', 'default' ], [ 'default', 'h' ] ].flatMap( ( pair, round ) => pair.map( noise => ( { name: `throughput_${ noise }_${ round }`, query: `noise=${ noise }&w=1920&h=1080`, seconds: 5 } ) ) );
+	const selected = mode === '--smoke' ? [ { name: 'smoke', query: 'noise=default', warmup: 2, frames: 2 } ] : mode === '--throughput' ? throughputJobs : jobs;
 	for ( const job of selected ) {
 
 		const page = await browser.newPage();
@@ -59,8 +60,8 @@ try {
 		await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
 		const adapter = await page.evaluate( 'window.__adapter' );
 		if ( adapter.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( adapter.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( adapter ) ) ) throw new Error( `Hardware adapter required: ${ JSON.stringify( adapter ) }` );
-		const result = await page.evaluate( options => window.__capture( options ), job );
-		if ( result.frameClock !== 'manual-v1' || result.frameIndexAdvance !== job.frames || result.nonFinite !== 0 ) throw new Error( `Invalid capture: ${ job.name }` );
+		const result = job.seconds ? await page.evaluate( seconds => window.__throughput( seconds ), job.seconds ) : await page.evaluate( options => window.__capture( options ), job );
+		if ( result.frameClock !== 'manual-v1' || result.frameIndexAdvance !== ( job.seconds ? result.frames : job.frames ) || ( job.seconds ? result.seconds < job.seconds : result.nonFinite !== 0 ) ) throw new Error( `Invalid capture: ${ job.name }` );
 		fs.writeFileSync( path.join( output, `${ job.name }.json` ), JSON.stringify( { job, adapter, chrome: await browser.version(), result }, null, 2 ) );
 		console.log( job.name, result.frameClock, result.frameIndexAdvance );
 		await page.close();

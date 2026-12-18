@@ -1,0 +1,25 @@
+{
+  "job": {
+    "name": "throughput_default_1",
+    "query": "noise=default&w=1920&h=1080",
+    "seconds": 5
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "result": {
+    "frameClock": "manual-v1",
+    "measuredStartFrameId": 60,
+    "frameIndexAdvance": 212,
+    "frames": 212,
+    "seconds": 5.085100000023842,
+    "fps": 41.69042889992449,
+    "vcGenerateMs": null
+  }
+}

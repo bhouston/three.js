@@ -173,3 +173,22 @@ Experiment 003 paired each seed with just one reset start, confounding those two
 | box_0.3_0.6 | 8 | 0.03028 [0.03008, 0.03047] | 0.01853 [0.01841, 0.01866] |
 
 Decision: the qualitative results of experiment 003 survive crossing the selected seeds and starts. The large `u²` gap remains a development observation requiring a broader, independent seed/atlas design before statistical claims. No held-out scene or seed was evaluated.
+
+## Experiment 008: sustained 1080p SSR throughput
+
+The corrected-clock hardware harness was run sequentially in the order HSN, FAST / FAST, HSN / HSN, FAST. Each implementation warmed for 60 frames, drained the queue, rendered offscreen without a frame cap or vsync for at least five seconds, waited for completed GPU work in batches of four frames, and drained again before switching. The full scene includes SSR, denoising and TRAA at 1920×1080; it is not a 4K isolated per-value noise benchmark. Hardware and browser are as in experiment 006. Reproduce the table with `python research/baked-hsn/summarize_throughput.py research/baked-hsn/ssr-metadata`; use the SSR runner with `--throughput` to collect a new run.
+
+| Sampler | Round | Completed frames | Seconds | Frames/s |
+| --- | ---: | ---: | ---: | ---: |
+| HSN | 1 | 212 | 5.0212 | 42.221 |
+| HSN | 2 | 212 | 5.0851 | 41.690 |
+| HSN | 3 | 212 | 5.0799 | 41.733 |
+| HSN | mean [range] | - | - | 41.882 [41.690, 42.221] |
+| FAST | 1 | 216 | 5.0952 | 42.393 |
+| FAST | 2 | 212 | 5.0062 | 42.347 |
+| FAST | 3 | 212 | 5.0246 | 42.192 |
+| FAST | mean [range] | - | - | 42.311 [42.192, 42.393] |
+
+These three rounds measure the same scene on one GPU and their ranges are descriptive, not confidence intervals. The approximately 1% difference in mean whole-scene throughput may reflect other GPU load and is not evidence of sampler-cost parity. Isolated runtime cost, bake timing and other hardware remain unmeasured.
+
+A second six-run set validated the reusable runner, with the same conditions and ordering. Its metadata is in `ssr-metadata/throughput-validation/`; use the same summary script on that directory. HSN averaged 41.971 fps [41.860, 42.046] and FAST 42.299 fps [42.069, 42.560]. This is a second measurement session, not six independent scenes.

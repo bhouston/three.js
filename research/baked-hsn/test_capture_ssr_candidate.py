@@ -1,5 +1,7 @@
 """Validate candidate capture metadata independently of a GPU."""
 import copy
+import hashlib
+import tempfile
 import importlib.util
 import pathlib
 import sys
@@ -39,6 +41,24 @@ class CandidateTest(unittest.TestCase):
         image[0] = np.nan
         with self.assertRaises(ValueError):
             module.validate_candidate(metadata(), image, 'hsn')
+
+    def test_reference_bytes_and_post_capture_state(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            raw = np.zeros(960 * 720 * 3, dtype='<f4').tobytes()
+            paths = [root / str(i) for i in range(4)]
+            for path in paths:
+                path.write_bytes(raw)
+            hashes = [hashlib.sha256(raw).hexdigest()] * 4
+            self.assertTrue(np.all(module.load_reference_mean(paths, hashes) == 0))
+            paths[2].write_bytes(raw[:-4] + b'changed!')
+            with self.assertRaises(ValueError):
+                module.load_reference_mean(paths, hashes)
+            module.require_stable_reference({'mode': 'bound'}, {'mode': 'bound'}, paths, paths)
+            with self.assertRaises(ValueError):
+                module.require_stable_reference({'mode': 'bound'}, {'mode': 'historical'}, paths, paths)
+            with self.assertRaises(ValueError):
+                module.require_stable_reference({}, {}, paths, paths[:-1])
 
 
 if __name__ == '__main__':

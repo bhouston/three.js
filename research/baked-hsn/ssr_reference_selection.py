@@ -17,7 +17,8 @@ def select_reference(tree, historical, bound_manifest=None, bound_dirs=None):
             raise ValueError('Historical reference directory required')
         details = verify(historical, old, tree)
         paths = [historical / f'white_4096_s{s}_mean.f32' for s in range(1, 5)]
-        return {'mode': 'historical-unbound', 'manifest_sha256': hashlib.sha256(old_path.read_bytes()).hexdigest(), 'verification': details}, paths
+        return {'mode': 'historical-unbound', 'manifest_sha256': hashlib.sha256(old_path.read_bytes()).hexdigest(), 'verification': details,
+                'mean_sha256': [old['capture_files'][p.name]['sha256'] for p in paths]}, paths
     if historical is not None or bound_dirs is None or len(bound_dirs) != 4:
         raise ValueError('Bound reference requires four directories and no historical reference')
     path = pathlib.Path(bound_manifest)
@@ -33,7 +34,8 @@ def select_reference(tree, historical, bound_manifest=None, bound_dirs=None):
     details = {'status': 'verified', 'capture_files_checked': len(actual['files']),
                'source_files_checked': list(actual['checked_source_sha256']),
                'scope': 'renderer-bound metadata and source hashes checked; no capture-to-source or hardware attestation'}
-    return {'mode': 'renderer-bound', 'manifest_sha256': hashlib.sha256(raw).hexdigest(), 'verification': details}, paths
+    return {'mode': 'renderer-bound', 'manifest_sha256': hashlib.sha256(raw).hexdigest(), 'verification': details,
+            'mean_sha256': [actual['files'][p.name]['sha256'] for p in paths]}, paths
 
 if __name__ == '__main__':
     import sys

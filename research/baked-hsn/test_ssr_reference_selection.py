@@ -20,7 +20,7 @@ class SelectionTest(unittest.TestCase):
             root = pathlib.Path(tmp)
             old = {'provenance': {'reported_source_hashes': {}}}
             (root / 'ssr-reference-manifest.json').write_text(json.dumps(old), encoding='utf8')
-            expected = {'files': {str(i): {} for i in range(12)}, 'checked_source_sha256': {str(i): '' for i in range(6)}}
+            expected = {'files': {**{str(i): {} for i in range(8)}, **{f'white_4096_s{i}_mean.f32': {'sha256': str(i)} for i in range(1, 5)}}, 'checked_source_sha256': {str(i): '' for i in range(6)}}
             data = json.dumps(expected)
             (root / 'bound-ssr-reference.json').write_text(data, encoding='utf8')
             candidate = root / 'external.json'
@@ -42,7 +42,7 @@ class SelectionTest(unittest.TestCase):
     def test_historical_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
-            (root / 'ssr-reference-manifest.json').write_text('{}', encoding='utf8')
+            (root / 'ssr-reference-manifest.json').write_text(json.dumps({'capture_files': {f'white_4096_s{i}_mean.f32': {'sha256': str(i)} for i in range(1, 5)}}), encoding='utf8')
             with patch.object(module, 'HERE', root), patch.object(module, 'verify', return_value={'status': 'verified'}):
                 result, paths = module.select_reference(root, root)
                 self.assertEqual(result['mode'], 'historical-unbound')

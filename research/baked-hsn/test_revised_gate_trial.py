@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from revised_gate_trial import HERE, check_hsn, check_controls, check_ssr, file_sha, inventory_inputs, main, normalized_hash
+from revised_gate_trial import HERE, check_hsn, check_controls, check_ssr, check_spectrum_alignment, check_comparison, file_sha, inventory_inputs, main, normalized_hash
 
 
 def write(path, value):
@@ -16,7 +16,7 @@ def write(path, value):
 def fake_ssr(output, reference, selector='fast'):
     output.mkdir()
     (output / f'candidate_{selector}_mean.f32').write_bytes(b'fake pixels for mocked orchestration only')
-    write(output / f'candidate_{selector}.json', {'adapter': {'binding': 'renderer-device-requested-from-adapter-v1', 'isFallbackAdapter': False, 'vendor': 'nvidia', 'architecture': 'pascal'}})
+    write(output / f'candidate_{selector}.json', {'adapter': {'binding': 'renderer-device-requested-from-adapter-v1', 'isFallbackAdapter': False, 'vendor': 'nvidia', 'architecture': 'pascal'}, 'result': {'flickerMSE': .0004}})
     report = {'selector': selector, 'rmse': .01, 'reference_mode': 'renderer-bound', 'reference_post_capture_verified': True,
               'reference_manifest_sha256': file_sha(reference), 'reference_verification': {'status': 'verified'},
               'reference_mean_sha256': ['hash'] * 4, 'candidate_metadata_sha256': file_sha(output / f'candidate_{selector}.json'),
@@ -50,14 +50,26 @@ class RevisedGateTrialTests(unittest.TestCase):
                         'checked_runner_assets': {'atlas': {'path': 'atlas.png', 'sha256': file_sha(asset), 'normalizedLineEndings': False}}}
             manifest_path = root / 'manifest.json'
             write(manifest_path, manifest)
-            for name in ('revised_gate_trial.py', 'candidate_hsn_plugin.py', 'candidate_flatfield.py', 'candidate_spectra.py', 'candidate_filter_grid.py', 'fresh_candidate_controls.py', 'capture_ssr_candidate.py', 'run_ssr.mjs'):
+            for name in ('revised_gate_trial.py', 'candidate_hsn_plugin.py', 'candidate_flatfield.py', 'candidate_spectra.py', 'candidate_filter_grid.py', 'fresh_candidate_controls.py', 'capture_ssr_candidate.py', 'run_ssr.mjs', 'candidate_scalar_comparison.py', 'candidate_grid_comparison.py', 'candidate_fast_plugin.py', 'candidate_white_plugin.py', 'candidate_baseline_equivalence.py', 'candidate_extra_baseline_checks.py'):
+                (scripts / name).write_text(name, encoding='utf-8')
+            for name in ('one-value-quantized.json', 'two-value-quantized.json', 'two-value-filter-grid.json', 'white-baseline.json', 'scalar-spectrum.json', 'development-spectra.json'):
                 (scripts / name).write_text(name, encoding='utf-8')
             expected = {'noises.py': 'a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d', 'integrands.py': 'b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348'}
             def test_hash(path):
                 return expected[path.name] if path.name in expected else normalized_hash(path)
-            with patch('revised_gate_trial.normalized_hash', side_effect=test_hash):
+            atlas = hsn / 'textures/fast/gauss1-ema01-spatio-temporal.png'
+            atlas.parent.mkdir(parents=True)
+            atlas.write_bytes(b'atlas')
+            original_sha = file_sha
+            def test_file_sha(path):
+                return '2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11' if path == atlas and path.read_bytes() == b'atlas' else original_sha(path)
+            with patch('revised_gate_trial.file_sha', side_effect=test_file_sha), patch('revised_gate_trial.normalized_hash', side_effect=test_hash):
                 inv = inventory_inputs(hsn, tree, manifest_path, dirs, manifest_path, scripts)
                 self.assertEqual(len(inv['reference_file_sha256']), 12)
+                atlas.write_bytes(b'changed')
+                with self.assertRaisesRegex(ValueError, 'FAST atlas'):
+                    inventory_inputs(hsn, tree, manifest_path, dirs, manifest_path, scripts)
+                atlas.write_bytes(b'atlas')
                 source.write_bytes(b'changed')
                 with self.assertRaisesRegex(ValueError, 'SSR source differs'):
                     inventory_inputs(hsn, tree, manifest_path, dirs, manifest_path, scripts)
@@ -105,6 +117,55 @@ class RevisedGateTrialTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'reference mode'):
                 check_ssr(output, reference, 'fast', ['hash'] * 4)
 
+    def test_flicker_and_spectrum_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            reference = root / 'reference.json'
+            reference.write_text('{}', encoding='utf-8')
+            output = root / 'ssr'
+            fake_ssr(output, reference)
+            meta_path = output / 'candidate_fast.json'
+            report_path = output / 'candidate-report.json'
+            meta = json.loads(meta_path.read_text(encoding='utf-8'))
+            report = json.loads(report_path.read_text(encoding='utf-8'))
+            for value in (-1, float('nan'), None, True):
+                meta['result']['flickerMSE'] = value
+                write(meta_path, meta)
+                report['candidate_metadata_sha256'] = file_sha(meta_path)
+                write(report_path, report)
+                with self.assertRaisesRegex(ValueError, 'flicker'):
+                    check_ssr(output, reference, 'fast', ['hash'] * 4)
+        def load(name):
+            return json.loads((HERE / name).read_text(encoding='utf-8-sig'))
+        names = ['candidate-hsn-spectra.json', 'fresh-controls-example-final/fast-spectra.json', 'fresh-controls-example-final/white-spectra.json']
+        data = [load(name) for name in names]
+        check_spectrum_alignment(*data)
+        data[2]['threshold_results'][0]['low_mean_power'] *= 2
+        with self.assertRaisesRegex(ValueError, 'normalization'):
+            check_spectrum_alignment(*data)
+        data = [load(name) for name in names]
+        data[0]['scalar_results'][0]['frame'] = 1000
+        with self.assertRaisesRegex(ValueError, 'coverage'):
+            check_spectrum_alignment(*data)
+        data = [load(name) for name in names]
+        data[1]['threshold_results'][0]['low_power_db_to_white'] = float('nan')
+        with self.assertRaisesRegex(ValueError, 'invalid'):
+            check_spectrum_alignment(*data)
+
+    def test_comparison_fails_closed(self):
+        import candidate_scalar_comparison, candidate_grid_comparison
+        for kind, module, name in [('scalar', candidate_scalar_comparison, 'candidate-hsn-equivalence.json'), ('grid', candidate_grid_comparison, 'candidate-hsn-filter-grid.json')]:
+            candidate = HERE / name
+            result = module.main(candidate)
+            check_comparison(result, candidate, kind)
+            result['conditions'][0]['relative_difference'] += 1
+            with self.assertRaisesRegex(ValueError, 'condition'):
+                check_comparison(result, candidate, kind)
+            result = module.main(candidate)
+            result['root_summaries'].pop()
+            with self.assertRaisesRegex(ValueError, 'summaries'):
+                check_comparison(result, candidate, kind)
+
     def test_failed_child_leaves_no_success_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
@@ -130,6 +191,10 @@ class RevisedGateTrialTests(unittest.TestCase):
                 if script in names:
                     self.assertEqual(command[-1], '--check-hsn')
                     return subprocess.CompletedProcess(command, 0, stdout=(HERE / names[script]).read_text(encoding='utf-8-sig'), stderr='')
+                if script in ('candidate_scalar_comparison.py', 'candidate_grid_comparison.py'):
+                    import candidate_scalar_comparison, candidate_grid_comparison
+                    module = candidate_scalar_comparison if script == 'candidate_scalar_comparison.py' else candidate_grid_comparison
+                    return subprocess.CompletedProcess(command, 0, stdout=json.dumps(module.main(command[2])), stderr='')
                 if script == 'fresh_candidate_controls.py':
                     shutil.copytree(HERE / 'fresh-controls-example-final', command[-1])
                 elif script == 'capture_ssr_candidate.py':
@@ -144,8 +209,9 @@ class RevisedGateTrialTests(unittest.TestCase):
             with patch('revised_gate_trial.subprocess.run', side_effect=child), patch('revised_gate_trial.inventory_inputs', return_value=inventory) as inv:
                 result = main(root, root, root / 'chrome', reference, [root] * 4, output)
             self.assertEqual(inv.call_count, 2)
-            self.assertEqual(seen, [*names, 'fresh_candidate_controls.py', 'capture_ssr_candidate.py', 'capture_ssr_candidate.py'])
-            self.assertEqual(len(result['stages']), 6)
+            self.assertEqual(seen, [*names, 'fresh_candidate_controls.py', 'candidate_scalar_comparison.py', 'candidate_grid_comparison.py', 'capture_ssr_candidate.py', 'capture_ssr_candidate.py'])
+            self.assertEqual(len(result['stages']), 9)
+            self.assertEqual(result['ssr_flicker_rms'], {'hsn': .02, 'fast': .02})
             self.assertEqual(set(result['ssr_rmse']), {'hsn', 'fast'})
             self.assertFalse(result['phase_1_gate_passed'])
             self.assertFalse(result['complete_tier_a'])

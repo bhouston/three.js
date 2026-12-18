@@ -1,0 +1,8 @@
+{
+  "scope": "One subprocess trial; no Phase 1 gate or FAST parity claim.",
+  "timing_scope": "Wall clock from immediately before child interpreter startup through trial stdout capture, manifest readback and verification. Wrapper interpreter startup and final timing-report serialization are excluded.",
+  "cache_and_concurrent_work_conditions": "Fresh process; browser and filesystem caches uncontrolled; sequential repeated trial with other agent work possible.",
+  "wall_seconds_through_manifest_verification": 95.44357789999958,
+  "trial_manifest_sha256": "448b73ba2c5a1cc7c0d5d4a9acd079c3dab05922eeca2c760a1009ccb20f957d",
+  "timing_wrapper_sha256": "1b1c9c25811d162beb0175819a7af2df73a40fe04ddb70454252b1220ebad736"
+}

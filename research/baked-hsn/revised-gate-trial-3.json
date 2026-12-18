@@ -1,0 +1,210 @@
+{
+  "scope": "One development trial: procedural HSN CPU proxy, fresh fixed-FAST and white CPU controls, and fresh HSN and fixed-FAST SSR captures against frozen renderer-bound reference. No new baked candidate, held-out data, Phase 2, equivalence or full Tier A claim.",
+  "timing_scope": "Sequential wall time starts before output creation and input verification, includes child process startup, repeated checks, writes and fresh SSR capture; ends before final manifest serialization. Cache and concurrency unspecified.",
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "reference_manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+  "input_inventory_before": {
+    "manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+    "reference_file_sha256": {
+      "white_4096_s1.json": "7aa74a4a6886409d187f446e8994cc2dcb3bbe18a53151e8e430b87ff2ed3d7c",
+      "white_4096_s1_mean.f32": "f7104b081fad38b812d0b8bb0a5f73148c50f8aba1a67267d51797dc8cd58c80",
+      "white_4096_s1_last.f32": "f0cbfdc6bf0c645c2cd380e39c356309e807c52e7025059c86a66c35336ff948",
+      "white_4096_s2.json": "b2daa6a8a6ff37e8bc92b04aa3169461cf6f522cfe64553fb3b638323b371ece",
+      "white_4096_s2_mean.f32": "f41cd6976d62059546c89f0575aac6f37e07f743f9dfc25506e3d53176dff81c",
+      "white_4096_s2_last.f32": "cc5d056478df9cebdb53f6ef6bfd78e39c3121db4404faca85c8683566bd473b",
+      "white_4096_s3.json": "30b37e75a9beea74cbaa70a43b692ab938016ff50c851c2be77e79cddac97f35",
+      "white_4096_s3_mean.f32": "52d92f61ccc8761096f6a4754eb80039de1b219ae093bac764d729ed95084b91",
+      "white_4096_s3_last.f32": "33ec79318cdfbe27d40a502ed16948ba19a1c93c163b1142c064c6c57a00f4f9",
+      "white_4096_s4.json": "7d3905442e5c0dcd8c7951c50417cd9aba80769996b243446588d3b2d2d81a2c",
+      "white_4096_s4_mean.f32": "ab4da8b8ca6d77d7c58f7452293df9a32b15f0baca50fac455ffd2c2267a7e9e",
+      "white_4096_s4_last.f32": "4158c2977446767a49f1552284e9252045a8a50c4a36caa1873c72b58db8585f"
+    },
+    "ssr_source_sha256": {
+      "examples/measure_ssr.html": "40b077ce8d93d37b6408c96c2f0a63072c9873e331fbcff7c9b1ed87b56a9f65",
+      "examples/measure_common.js": "70e1066bc1744f2843436fc16a4b2e888cedd5c9c57243d07bbb103feaffadfd",
+      "examples/measure_frame_clock.js": "41792eeba9c932472f23544778b8d35462cc5ff27be6db67c86a2df3cb0b65b3",
+      "examples/jsm/tsl/display/SSRNode.js": "b6c7c53c86b0ab496401629ff6f94f4b08907ed803afce4f954ce9cbcd3e3f94",
+      "examples/jsm/tsl/utils/MeasureVariants.js": "0ba44a42e49b9af0a416e80bf63fdeccf5ef4f70b9265c40c4e10e56cb7b7ed5",
+      "examples/jsm/tsl/utils/MeasureWhiteNoise.js": "8d8f14bd9a550a538455639c09935939b8e262557a5dc72dd2d747c01865315d"
+    },
+    "runner_asset_sha256": {
+      "fastAtlas": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+      "fastSampler": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88"
+    },
+    "hsn_source_normalized_sha256": {
+      "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+      "analysis/temporal/integrands.py": "b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348"
+    },
+    "fast_atlas_sha256": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+    "script_normalized_sha256": {
+      "revised_gate_trial.py": "4e74066b9f74ecd67547bdb65d1cc6f13ff6e850638a11e9c62b003f00c739fd",
+      "candidate_hsn_plugin.py": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+      "candidate_flatfield.py": "f0aec4c07df5b023157f54b7c68da9225fd50b1ae44424236669aa0395b77cda",
+      "candidate_spectra.py": "12736a97761839cb038834f2edb17537db51dc90ba6c8d6abfb585802db7ee2f",
+      "candidate_filter_grid.py": "7a607bb30241a3ec3702c5402c263433dde0692c6ad80dd9a4bd73457392dbb3",
+      "fresh_candidate_controls.py": "0cc131a3550f91c18db739f88110f2e235e3fc87d336ddecd61c27d1f218cf24",
+      "capture_ssr_candidate.py": "85cdbf642b5461b413fb5667a3b4b5cd8851a69e5271c99b15502a0b5d6c387a",
+      "run_ssr.mjs": "cbc9eea9406722554f6d3799df0bf8e7b7908b9f35264226b626137f3529e8aa",
+      "candidate_scalar_comparison.py": "a95e3325d31436d0e41545f568b406a025fb38c60e9c63a88b80e2f55e6e6235",
+      "candidate_grid_comparison.py": "0631b77d700954db71fbbcb44788b7d958134f9ce8b9edc593942a64713cc33e",
+      "candidate_fast_plugin.py": "82bda35babd53a750fedff5c4609c43a9f15fc8166e10a9267a1d2a33ca6fdcf",
+      "candidate_white_plugin.py": "476ee2845b9c02547bb77fac48242548b89ec17bd382229aa474613da2dac06f",
+      "candidate_baseline_equivalence.py": "999e89a3daccd6e8e8bf7b07058dbcc20e2178092b66c696aac21c59b7b34918",
+      "candidate_extra_baseline_checks.py": "96c14392265dec10722b392c77eeffc9bce97c84e7baeb9895a99df2aa74270f"
+    },
+    "baseline_normalized_sha256": {
+      "one-value-quantized.json": "93b2c037e6e08128f33dfcc34af165e806963d299659aa08251382bfc829f9fe",
+      "two-value-quantized.json": "511d28637b3d69aef475ae83b29498a6f74c8d141abb28f8f380c67004bf4a87",
+      "two-value-filter-grid.json": "15b9f5c2e587a2dbdf26f35ceb3c3b7a2cdbaabd1797cf36184396b5aa0e72f3",
+      "white-baseline.json": "3fa1c24458cd650a1611687a68ca9b3e0dd4435bf64cbc3340c700b96b5fde2e",
+      "scalar-spectrum.json": "36467a2652b37fcc5900d58a9a7b20c0af4646f4319a2dbfcf78102be58208d0",
+      "development-spectra.json": "38217fe1b368a054d0604aa7b7646ee49041100cc22e7d6bcd2a62b3cec1d0ae"
+    }
+  },
+  "input_inventory_after": {
+    "manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+    "reference_file_sha256": {
+      "white_4096_s1.json": "7aa74a4a6886409d187f446e8994cc2dcb3bbe18a53151e8e430b87ff2ed3d7c",
+      "white_4096_s1_mean.f32": "f7104b081fad38b812d0b8bb0a5f73148c50f8aba1a67267d51797dc8cd58c80",
+      "white_4096_s1_last.f32": "f0cbfdc6bf0c645c2cd380e39c356309e807c52e7025059c86a66c35336ff948",
+      "white_4096_s2.json": "b2daa6a8a6ff37e8bc92b04aa3169461cf6f522cfe64553fb3b638323b371ece",
+      "white_4096_s2_mean.f32": "f41cd6976d62059546c89f0575aac6f37e07f743f9dfc25506e3d53176dff81c",
+      "white_4096_s2_last.f32": "cc5d056478df9cebdb53f6ef6bfd78e39c3121db4404faca85c8683566bd473b",
+      "white_4096_s3.json": "30b37e75a9beea74cbaa70a43b692ab938016ff50c851c2be77e79cddac97f35",
+      "white_4096_s3_mean.f32": "52d92f61ccc8761096f6a4754eb80039de1b219ae093bac764d729ed95084b91",
+      "white_4096_s3_last.f32": "33ec79318cdfbe27d40a502ed16948ba19a1c93c163b1142c064c6c57a00f4f9",
+      "white_4096_s4.json": "7d3905442e5c0dcd8c7951c50417cd9aba80769996b243446588d3b2d2d81a2c",
+      "white_4096_s4_mean.f32": "ab4da8b8ca6d77d7c58f7452293df9a32b15f0baca50fac455ffd2c2267a7e9e",
+      "white_4096_s4_last.f32": "4158c2977446767a49f1552284e9252045a8a50c4a36caa1873c72b58db8585f"
+    },
+    "ssr_source_sha256": {
+      "examples/measure_ssr.html": "40b077ce8d93d37b6408c96c2f0a63072c9873e331fbcff7c9b1ed87b56a9f65",
+      "examples/measure_common.js": "70e1066bc1744f2843436fc16a4b2e888cedd5c9c57243d07bbb103feaffadfd",
+      "examples/measure_frame_clock.js": "41792eeba9c932472f23544778b8d35462cc5ff27be6db67c86a2df3cb0b65b3",
+      "examples/jsm/tsl/display/SSRNode.js": "b6c7c53c86b0ab496401629ff6f94f4b08907ed803afce4f954ce9cbcd3e3f94",
+      "examples/jsm/tsl/utils/MeasureVariants.js": "0ba44a42e49b9af0a416e80bf63fdeccf5ef4f70b9265c40c4e10e56cb7b7ed5",
+      "examples/jsm/tsl/utils/MeasureWhiteNoise.js": "8d8f14bd9a550a538455639c09935939b8e262557a5dc72dd2d747c01865315d"
+    },
+    "runner_asset_sha256": {
+      "fastAtlas": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+      "fastSampler": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88"
+    },
+    "hsn_source_normalized_sha256": {
+      "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+      "analysis/temporal/integrands.py": "b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348"
+    },
+    "fast_atlas_sha256": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+    "script_normalized_sha256": {
+      "revised_gate_trial.py": "4e74066b9f74ecd67547bdb65d1cc6f13ff6e850638a11e9c62b003f00c739fd",
+      "candidate_hsn_plugin.py": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+      "candidate_flatfield.py": "f0aec4c07df5b023157f54b7c68da9225fd50b1ae44424236669aa0395b77cda",
+      "candidate_spectra.py": "12736a97761839cb038834f2edb17537db51dc90ba6c8d6abfb585802db7ee2f",
+      "candidate_filter_grid.py": "7a607bb30241a3ec3702c5402c263433dde0692c6ad80dd9a4bd73457392dbb3",
+      "fresh_candidate_controls.py": "0cc131a3550f91c18db739f88110f2e235e3fc87d336ddecd61c27d1f218cf24",
+      "capture_ssr_candidate.py": "85cdbf642b5461b413fb5667a3b4b5cd8851a69e5271c99b15502a0b5d6c387a",
+      "run_ssr.mjs": "cbc9eea9406722554f6d3799df0bf8e7b7908b9f35264226b626137f3529e8aa",
+      "candidate_scalar_comparison.py": "a95e3325d31436d0e41545f568b406a025fb38c60e9c63a88b80e2f55e6e6235",
+      "candidate_grid_comparison.py": "0631b77d700954db71fbbcb44788b7d958134f9ce8b9edc593942a64713cc33e",
+      "candidate_fast_plugin.py": "82bda35babd53a750fedff5c4609c43a9f15fc8166e10a9267a1d2a33ca6fdcf",
+      "candidate_white_plugin.py": "476ee2845b9c02547bb77fac48242548b89ec17bd382229aa474613da2dac06f",
+      "candidate_baseline_equivalence.py": "999e89a3daccd6e8e8bf7b07058dbcc20e2178092b66c696aac21c59b7b34918",
+      "candidate_extra_baseline_checks.py": "96c14392265dec10722b392c77eeffc9bce97c84e7baeb9895a99df2aa74270f"
+    },
+    "baseline_normalized_sha256": {
+      "one-value-quantized.json": "93b2c037e6e08128f33dfcc34af165e806963d299659aa08251382bfc829f9fe",
+      "two-value-quantized.json": "511d28637b3d69aef475ae83b29498a6f74c8d141abb28f8f380c67004bf4a87",
+      "two-value-filter-grid.json": "15b9f5c2e587a2dbdf26f35ceb3c3b7a2cdbaabd1797cf36184396b5aa0e72f3",
+      "white-baseline.json": "3fa1c24458cd650a1611687a68ca9b3e0dd4435bf64cbc3340c700b96b5fde2e",
+      "scalar-spectrum.json": "36467a2652b37fcc5900d58a9a7b20c0af4646f4319a2dbfcf78102be58208d0",
+      "development-spectra.json": "38217fe1b368a054d0604aa7b7646ee49041100cc22e7d6bcd2a62b3cec1d0ae"
+    }
+  },
+  "ssr_rmse": {
+    "hsn": 0.003036726602304114,
+    "fast": 0.003030428008911684
+  },
+  "ssr_flicker_rms": {
+    "hsn": 0.002472679995763558,
+    "fast": 0.002463392114405485
+  },
+  "ssr_adapters": {
+    "hsn": {
+      "vendor": "nvidia",
+      "architecture": "pascal",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false,
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "binding": "renderer-device-requested-from-adapter-v1"
+    },
+    "fast": {
+      "vendor": "nvidia",
+      "architecture": "pascal",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false,
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+      "binding": "renderer-device-requested-from-adapter-v1"
+    }
+  },
+  "stages": [
+    {
+      "name": "hsn-flatfield",
+      "wall_seconds": 14.662822199999937,
+      "output": "hsn-flatfield.json",
+      "normalized_sha256": "8bccfc583ad5844695011ef5eadf5e14a85f002b439225592c18eb4e7bbedf1d"
+    },
+    {
+      "name": "hsn-spectra",
+      "wall_seconds": 0.6483325000008335,
+      "output": "hsn-spectra.json",
+      "normalized_sha256": "d3f58152d61700b95bd882cf91c9c522e08590b99f86fd2cff77cdf94962f2ec"
+    },
+    {
+      "name": "hsn-grid",
+      "wall_seconds": 1.839549199999965,
+      "output": "hsn-grid.json",
+      "normalized_sha256": "bcd23a71b547accade737b9969ec9064c703265e898f2594aa06974a26493f9b"
+    },
+    {
+      "name": "fast-white-controls",
+      "wall_seconds": 47.3699201999998,
+      "output": "controls/manifest.json",
+      "normalized_sha256": "1e5e3acbb5e46f3e08eacf5b09e198771f55f84dd0d192a3780dd820b3b0abf4"
+    },
+    {
+      "name": "spectrum-alignment",
+      "wall_seconds": 0.0010464999995747348,
+      "output": "spectrum-alignment.json",
+      "normalized_sha256": "ee180c4573f5f89176bb7a770c27d096726f4c12794be0addcbaca9bdfd79586"
+    },
+    {
+      "name": "scalar-fast-comparison",
+      "wall_seconds": 0.6402270000007775,
+      "output": "scalar-fast-comparison.json",
+      "normalized_sha256": "aa3214489c116d29d5087ed92f12af38019c2019305224c6bf62184817b21e2a"
+    },
+    {
+      "name": "grid-fast-comparison",
+      "wall_seconds": 0.6354591999997865,
+      "output": "grid-fast-comparison.json",
+      "normalized_sha256": "679080e1bbd2127187e7f137490e8b33a281e1175525cb02c03bffac80a10f39"
+    },
+    {
+      "name": "fresh-hsn-ssr",
+      "wall_seconds": 14.280512700000145,
+      "output": "ssr-hsn/candidate-report.json",
+      "normalized_sha256": "f69f4bc2af0a15295c9cbee54e057070bfff985483b28870cea3101a3d3b07b4"
+    },
+    {
+      "name": "fresh-fast-ssr",
+      "wall_seconds": 14.610770100000082,
+      "output": "ssr-fast/candidate-report.json",
+      "normalized_sha256": "3f1a4d51d3a1ed0e9a5d67c4923027cd5473200b728dd52585700a0fd9308863"
+    }
+  ],
+  "overall_wall_seconds_before_manifest": 94.87090709999939,
+  "phase_1_gate_passed": false,
+  "complete_tier_a": false
+}

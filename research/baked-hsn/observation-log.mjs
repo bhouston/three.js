@@ -32,6 +32,7 @@ for ( const [ field, ages ] of [ [ 'prefix_results', quantized.prefixes ], [ 're
 	for ( const r of quantized[ field ] ) for ( const [ index, value ] of r.pooled_rmse.entries() ) add( 'two-value-quantized.json', `${field}; root seed=${r.root_seed ?? 'none'}; pair=${r.effective_seed_pair ?? 'fixed atlas'}; start=${r.start ?? 0}; frames=${ages[ index ]}`, r.sampler, 'pooled_rmse', value, 'Descriptive development observation; one fixed FAST atlas.' );
 
 }
+for ( const r of read( 'two-value-filter-grid.json' ).results ) add( 'two-value-filter-grid.json', `root seed=${r.root_seed ?? 'fixed atlas'}; start=${r.start}; history=${r.frames}; filter=${r.filter}`, r.sampler, 'pooled_rmse', r.pooled_rmse, 'Descriptive development observation; one fixed FAST atlas.' );
 for ( const r of read( 'spectral-shape.json' ).results ) {
 	for ( const metric of [ 'peak_fraction', 'anisotropy_db' ] ) add( 'spectral-shape.json', `seed=${r.seed}; start=${r.start}; frame=${r.frame}; individual periodogram`, r.sampler, metric, r[ metric ], 'Correlated frames; not the historical ensemble protocol.' );
 

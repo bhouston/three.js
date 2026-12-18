@@ -292,3 +292,7 @@ A same-quantization development probe measures disk x, x² and a disk-cap indica
 ## Experiment 019: 14 two-value integrands with matched quantization
 
 The historical two-value integrands are also evaluated with both samplers at 8-bit bin centers. Pooled reset-history RMSE at 1, 2, 4 and 8 frames is 0.09491, 0.06409, 0.03808 and 0.02640 for HSN versus 0.06071, 0.04170, 0.02818 and 0.01899 for FAST. The 256-frame unfiltered prefix RMSE is 0.00524 versus 0.00996. [The experiment notes](two-value-quantized.md) specify aggregation, the continuous integral reference, all seed mappings and uncertainty limits. FAST is a single atlas and windows are correlated, so these development results do not establish parity.
+
+## Experiment 020: two-value threshold grid across filters
+
+The 16-box threshold grid now covers σ=1 and σ=2 Gaussians and a 3×3 binomial filter at each reset age. FAST's pooled mean error is lower at all tested ages under the two additional filters. The σ=1 values independently match all 1,280 corresponding existing per-threshold measurements. [The experiment notes](two-value-filter-grid.md) record exact definitions, ranges and the fixed-atlas limitation; the results do not establish parity.

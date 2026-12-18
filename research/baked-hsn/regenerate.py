@@ -25,6 +25,7 @@ cases = [
     ('spatial_over_time_reproduction.py', [str(hsn)], 'spatial-over-time-reproduction.json'),
     ('two_value_convergence_reproduction.py', [str(hsn)], 'two-value-convergence-reproduction.json'),
     ('two_value_quantized.py', [str(hsn)], 'two-value-quantized.json'),
+    ('two_value_filter_grid.py', [str(hsn)], 'two-value-filter-grid.json'),
 ]
 if len(sys.argv) > 2:
     cases.append(('analyze_ssr.py', [str(pathlib.Path(sys.argv[2]).resolve())], 'ssr-results.json'))

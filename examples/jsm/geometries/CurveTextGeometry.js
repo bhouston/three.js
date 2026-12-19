@@ -14,7 +14,7 @@ import { createTextLayout } from '../text/CurveFont.js';
  * This module can only be used with {@link WebGPURenderer}.
  *
  * ```js
- * const font = await new CurveFontLoader().loadAsync( 'fonts/ttf/Roboto-Regular.ttf' );
+ * const font = await new CurveFontLoader().loadAsync( 'fonts/ttf/kenpixel.ttf' );
  * const geometry = new CurveTextGeometry( 'Hello three.js!', { font, size: 0.5 } );
  * const mesh = new THREE.Mesh( geometry, new CurveTextNodeMaterial( { color: 0xffffff } ) );
  *

@@ -8,7 +8,7 @@ import { TTFLoader } from './TTFLoader.js';
  *
  * ```js
  * const loader = new CurveFontLoader();
- * const font = await loader.loadAsync( 'fonts/ttf/Roboto-Regular.ttf' );
+ * const font = await loader.loadAsync( 'fonts/ttf/kenpixel.ttf' );
  * const geometry = new CurveTextGeometry( 'Hello three.js!', { font } );
  * ```
  *

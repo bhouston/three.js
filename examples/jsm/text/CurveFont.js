@@ -162,7 +162,7 @@ function parseTypefaceOutline( outline ) {
  * Fonts loaded with {@link FontLoader} are supported as well but have no kerning.
  *
  * ```js
- * const font = await new CurveFontLoader().loadAsync( 'fonts/ttf/Roboto-Regular.ttf' );
+ * const font = await new CurveFontLoader().loadAsync( 'fonts/ttf/kenpixel.ttf' );
  * const font = new CurveFont( await new FontLoader().loadAsync( 'fonts/helvetiker_regular.typeface.json' ) );
  * ```
  *

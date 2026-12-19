@@ -13,7 +13,9 @@ export function instrumentFastSingleBudget( source ) {
  source = replaceOne( source, "import { captureBudgets } from './budget-checkpoints.mjs';", `import { captureBudgets } from './budget-checkpoints.mjs';
 import { runSingleBudget } from './single-budget-control.mjs';
 import { makeFastBudgetOpen } from './fast-single-budget-bridge.mjs';
+import { optimizerSeedForRoot } from './fast-optimizer-seeds.mjs';
 let registerSingleDevice;` );
+ source = replaceOne( source, 'const adapter = await navigator.gpu.requestAdapter();', 'seed = optimizerSeedForRoot( rootSeed );\nconst adapter = await navigator.gpu.requestAdapter();' );
  source = replaceOne( source, 'queueDevice = device;', 'queueDevice = device;\nif ( registerSingleDevice ) registerSingleDevice( device );' );
  source = replaceOne( source, 'window.__ready = true;', `window.runFASTSingleBudget = async budgetMs => {
  // This page is intentionally locked pending the reviewed Phase 2 freeze.
@@ -34,7 +36,7 @@ let registerSingleDevice;` );
   cleanup: cleanupDevice
  } );
  const result = await runSingleBudget( { budgetMs, open } );
- return { ...result, adapter: generator.adapter };
+ return { ...result, optimizerSeed: optimizerSeedForRoot( Number( q.get( 'seed' ) ) ), adapter: generator.adapter };
 };
 window.__ready = true;` );
  return source;

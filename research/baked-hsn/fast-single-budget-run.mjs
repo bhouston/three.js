@@ -57,7 +57,7 @@ try {
  }, budget );
  const transferred = performance.now();
  if ( errors.length ) throw new Error( `Browser errors: ${ errors.join( '; ' ) }` );
- const checked = checkResult( data, budget );
+ const checked = checkResult( data, budget, seed );
  if ( checked.bytes ) await writeFile( resolve( out, 'volume.f32le' ), checked.bytes, { flag: 'wx' } );
  record = { initializer, seed, budget, browser: await browser.version(), adapter: data.adapter, sources: PINNED_SOURCES, runnerHashes, instrumentedPageSha256: hash( pageSource ), acceptance: checked.metadata, volumeSha256: checked.sha256 ?? null, externalInvocationThroughTransferMs: transferred - invoked };
 } catch ( error ) { failure = String( error.stack || error ); }

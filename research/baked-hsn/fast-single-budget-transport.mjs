@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
+import { optimizerSeedForRoot } from './fast-optimizer-seeds.mjs';
 
 export const SINGLE_BUDGET_APPROVED = false;
 export const PINNED_SOURCES = Object.freeze( {
@@ -11,7 +12,8 @@ export const PINNED_SOURCES = Object.freeze( {
  'steps.js': '5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29',
  'single-budget-control.mjs': 'ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67',
  'fast-single-budget-bridge.mjs': 'b7dfe716d3ecef9aa02ad99f5cc44636ac2aacaf8afa7351e2f185e00ff2159f',
- 'fast-single-budget-instrument.mjs': '6d49158c957422fa1579819fc44e41cfa4f1ebdcac076821e3cb2a1a5d7e0bd0'
+ 'fast-single-budget-instrument.mjs': 'c7f33d51f9e16a72738dce69e13429f6da933e502f21e0e4fb5b04e789d2ede2',
+ 'fast-optimizer-seeds.mjs': '591e5e81aa0570b78f5145870621efd0cabf08adb891831468a41d75b898c851'
 } );
 export const hash = bytes => createHash( 'sha256' ).update( bytes ).digest( 'hex' );
 export function checkSource( name, text ) {
@@ -22,7 +24,8 @@ export function checkSource( name, text ) {
 export function checkRequest( initializer, seed, budget ) {
  if ( ! [ 'stratified', 'white', 'hsn' ].includes( initializer ) || ! [ 1, 2, 3, 4 ].includes( seed ) || ! [ 10, 30, 100, 1000 ].includes( budget ) ) throw new Error( 'Invalid development request.' );
 }
-export function checkResult( data, budget ) {
+export function checkResult( data, budget, seed ) {
+ if ( data?.optimizerSeed !== optimizerSeedForRoot( seed ) ) throw new Error( 'Optimizer seed mismatch.' );
  const adapter = data?.adapter;
  if ( ! adapter || adapter.isFallbackAdapter !== false || typeof adapter.vendor !== 'string' || ! /^(nvidia|amd|intel|apple)$/i.test( adapter.vendor ) || typeof adapter.architecture !== 'string' || /swiftshader|llvmpipe|lavapipe/i.test( `${ adapter.vendor } ${ adapter.architecture }` ) ) throw new Error( 'Physical adapter metadata required.' );
  const run = data;

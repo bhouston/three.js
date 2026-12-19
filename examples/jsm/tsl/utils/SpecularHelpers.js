@@ -1,4 +1,4 @@
-import { Fn, If, clamp, cos, dot, float, log, max, normalize, orthonormalBasis, reflect, sin, sqrt, vec3 } from 'three/tsl';
+import { Fn, If, clamp, cos, dot, exp2, float, log, max, normalize, orthonormalBasis, reflect, sin, sqrt, vec3 } from 'three/tsl';
 
 /**
  * Specular / microfacet BRDF helpers: VNDF sampling, GTR distribution, Smith geometry,
@@ -79,6 +79,16 @@ export const getSpecularDominantFactor = Fn( ( [ NoV, roughness ] ) => {
 	return clamp( f );
 
 }, { NoV: 'float', roughness: 'float', return: 'float' } );
+
+/**
+ * Roughness response of the specular filters, zero for a mirror and close to `roughness ** power` otherwise.
+ * From REBLUR: A Hierarchical Recurrent Denoiser (NRD).
+ */
+export const getSpecularMagicCurve = Fn( ( [ roughness, power ] ) => {
+
+	return exp2( roughness.mul( roughness ).mul( - 200 ) ).oneMinus().mul( roughness.saturate().pow( power ) );
+
+}, { roughness: 'float', power: 'float', return: 'float' } );
 
 /**
  * Importance-samples the GGX/VNDF specular lobe for one pixel and returns the reflected

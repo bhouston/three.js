@@ -1,0 +1,17 @@
+# FAST checkpoint/readback fixed-work cost (prepared)
+
+This correctness-only measurement compares the same reseeded FAST optimizer for exactly 100 iterations, once with a final readback and once with step-zero plus per-iteration full-volume readbacks. Both paths use the same monitored device lifecycle and initializer, one-step submissions, swap-count readbacks, queue draining, final device verification and cleanup. They run sequentially in fresh browser processes, with alternating arm order across 3–16 repetitions. Exact output hashes, suppression and pending swap totals must match in every pair and across repetitions. Actual optimizer adaptation is part of the work, not a per-frame timing. The controller uses a synthetic clock only to request exactly 100 iterations; it is not an elapsed-time source.
+
+After coordinated access to a physical GPU, invoke with a new report path and a nonempty description of cache, warmup and concurrent-work conditions:
+
+```text
+node research/baked-hsn/fast-checkpoint-overhead.mjs CHROME PUPPETEER INITIALIZER SEED REPEATS REPORT.json "cache and concurrency conditions"
+```
+
+`INITIALIZER` is `stratified`, `white`, or `hsn`, and `SEED` is a development root 1–4. No GPU invocation of this program has been made. Both normal Phase 2 study guards stay false. A new physical preflight is needed after source changes; the existing successful fixed-work checks do not validate this derived page or its timing.
+
+Each real browser wall-clock interval begins immediately before the common fixed-work page lifecycle and ends after its queue drain, monitor validation and cleanup. It includes adapter/device setup, initializer, shader compilation, optimizer work, and each arm's chosen readbacks. It excludes page/browser startup, later Base64 transport, host verification, browser shutdown and report serialization. A separate host interval spans browser launch through shutdown, including transport and host verification, but excludes shared server/source setup and final report writing. Report both elapsed distributions and paired differences, retaining every failure. The difference includes controller scheduling, cloning, range validation, extra queue drains and monitoring overhead as well as readback; it is not an isolated GPU copy time. The two paths share a monitored backend, but CPU scheduling, contention, thermals, browser, shader and operating-system/driver caches can affect results. Fresh processes do not prove a cold GPU or cache. Record and report conditions; no warmup policy is implicitly claimed.
+
+The exact source modules are checked against the guarded transport's reviewed hashes. The report records those hashes, the derived page hash and observed support-file hashes; the latter are not independent attestations. The page rejects fallback and known software adapters, records explicit adapter information, and verifies that the generator uses the device returned by the intercepted adapter. Empty or nonunique identifiers do not prove all fresh devices are the same physical GPU. A successful hash/state match is correctness evidence for these two instrumented paths and this one fixed seed, device and endpoint; it does not prove original-generator equivalence, FAST quality, startup time or a sub-100 ms bake. This is not a rendering-throughput benchmark and it does not time individual frames.
+
+Run CPU checks with `node --test research/baked-hsn/fast-checkpoint-overhead.test.mjs`. No empirical timing or GPU quality result is asserted here.

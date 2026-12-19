@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - text - curves</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - text - curves">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_text_curves.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_text_curves.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Text from Curves</span>
+			</div>
+
+			<small>
+				Resolution independent text with the <a href="https://github.com/EricLengyel/Slug" target="_blank" rel="noopener">Slug</a> algorithm by Eric Lengyel. Zoom in!<br />
+				<span id="stats"></span>
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { color, mix, normalLocal, positionLocal, step, uv, vec2 } from 'three/tsl';
+
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+			import { CurveTextGeometry } from 'three/addons/geometries/CurveTextGeometry.js';
+			import { CurveTextNodeMaterial } from 'three/addons/materials/CurveTextNodeMaterial.js';
+			import { CurveFont } from 'three/addons/text/CurveFont.js';
+			import { curveTextCoverage } from 'three/addons/tsl/text/CurveText.js';
+
+			import opentype from 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/+esm';
+
+			const paragraph = `Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading, but it had no pictures or conversations in it, “and what is the use of a book,” thought Alice “without pictures or conversations?”
+
+So she was considering in her own mind (as well as she could, for the hot day made her feel very sleepy and stupid), whether the pleasure of making a daisy-chain would be worth the trouble of getting up and picking the daisies, when suddenly a White Rabbit with pink eyes ran close by her.
+
+There was nothing so very remarkable in that; nor did Alice think it so very much out of the way to hear the Rabbit say to itself, “Oh dear! Oh dear! I shall be late!” (when she thought it over afterwards, it occurred to her that she ought to have wondered at this, but at the time it all seemed quite natural); but when the Rabbit actually took a watch out of its waistcoat-pocket, and looked at it, and then hurried on, Alice started to her feet, for it flashed across her mind that she had never before seen a rabbit with either a waistcoat-pocket, or a watch to take out of it, and burning with curiosity, she ran across the field after it, and fortunately was just in time to see it pop down a large rabbit-hole under the hedge.
+
+In another moment down went Alice after it, never once considering how in the world she was to get out again.
+
+The rabbit-hole went straight on like a tunnel for some way, and then dipped suddenly down, so suddenly that Alice had not a moment to think about stopping herself before she found herself falling down a very deep well.`;
+
+			const fontURLs = {
+				'Roboto': 'https://cdn.jsdelivr.net/fontsource/fonts/roboto@5.3.1/latin-400-normal.ttf',
+				'Libre Baskerville': 'https://cdn.jsdelivr.net/fontsource/fonts/libre-baskerville@5.3.1/latin-400-normal.ttf'
+			};
+
+			const fonts = {};
+
+			const params = {
+				text: 'Zoom in forever',
+				font: 'Libre Baskerville',
+				size: 0.8,
+				letterSpacing: 0,
+				align: 'center',
+				color: '#ffc46b'
+			};
+
+			let camera, scene, renderer, controls;
+			let headline, floorText;
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 45, window.innerWidth / window.innerHeight, 0.1, 100 );
+				camera.position.set( 0, 1.9, 7.5 );
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x0b0d12 );
+				scene.fog = new THREE.Fog( 0x0b0d12, 15, 45 );
+
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				const pmremGenerator = new THREE.PMREMGenerator( renderer );
+				scene.environment = pmremGenerator.fromScene( new RoomEnvironment(), 0.04 ).texture;
+				scene.environmentIntensity = 0.3;
+
+				const light = new THREE.SpotLight( 0xffffff, 60, 0, 0.6, 1 );
+				light.position.set( - 4, 6, 5 );
+				scene.add( light );
+
+				// fonts
+
+				await Promise.all( Object.entries( fontURLs ).map( async ( [ name, url ] ) => {
+
+					const buffer = await new THREE.FileLoader().setResponseType( 'arraybuffer' ).loadAsync( url );
+
+					fonts[ name ] = new CurveFont( opentype.parse( buffer ) );
+
+				} ) );
+
+				// floor
+
+				const floor = new THREE.Mesh( new THREE.PlaneGeometry( 200, 200 ), new THREE.MeshStandardNodeMaterial( { color: 0x14171f, roughness: 0.6 } ) );
+				floor.rotation.x = - Math.PI / 2;
+				floor.material.depthWrite = false; // avoids z-fighting with the text
+				floor.renderOrder = - 1;
+				scene.add( floor );
+
+				floorText = new THREE.Mesh(
+					new CurveTextGeometry( paragraph, { font: fonts[ params.font ], size: 0.36, lineHeight: 1.4, maxWidth: 9 } ),
+					new CurveTextNodeMaterial( { color: 0xb8c4d8 } )
+				);
+				floorText.rotation.x = - Math.PI / 2;
+				scene.add( floorText );
+
+				// headline
+
+				headline = new THREE.Mesh(
+					new CurveTextGeometry( params.text, { font: fonts[ params.font ] } ),
+					new CurveTextNodeMaterial( { color: params.color } )
+				);
+				scene.add( headline );
+
+				scene.add( createMug() );
+
+				updateText();
+
+				//
+
+				controls = new OrbitControls( camera, renderer.domElement );
+				controls.target.set( 0, 1.3, 0 );
+				controls.enableDamping = true;
+				controls.zoomToCursor = true;
+				controls.maxDistance = 20;
+				controls.update();
+
+				//
+
+				const gui = renderer.inspector.createParameters( 'Text' );
+				gui.add( params, 'text' ).onChange( updateText );
+				gui.add( params, 'font', Object.keys( fontURLs ) ).onChange( updateText );
+				gui.add( params, 'size', 0.1, 2 ).onChange( updateText );
+				gui.add( params, 'letterSpacing', - 0.1, 0.5 ).name( 'letter spacing' ).onChange( updateText );
+				gui.add( params, 'align', [ 'left', 'center', 'right' ] ).onChange( updateText );
+				gui.addColor( params, 'color' ).onChange( updateText );
+
+				window.addEventListener( 'resize', onWindowResize );
+
+				renderer.setAnimationLoop( animate );
+
+			}
+
+			function createMug() {
+
+				const radius = 0.5;
+
+				const profile = [
+					[ 0, 0 ], [ 0.44, 0 ], [ 0.49, 0.02 ], [ radius, 0.06 ], [ radius, 1.14 ], [ 0.49, 1.16 ],
+					[ 0.46, 1.16 ], [ 0.45, 1.14 ], [ 0.45, 0.1 ], [ 0.4, 0.06 ], [ 0, 0.06 ]
+				].map( ( [ x, y ] ) => new THREE.Vector2( x, y ) );
+
+				const material = new THREE.MeshStandardNodeMaterial( { roughness: 0.15 } );
+
+				// the label is printed on the outside of the mug, the uv is the arc length and height
+
+				const labelUV = vec2( uv().x.sub( 0.5 ).mul( 2 * Math.PI * radius ), positionLocal.y ).sub( vec2( - 0.5, 0.62 ) );
+				const label = curveTextCoverage( fonts[ 'Roboto' ], '100%\nvector', labelUV, { size: 0.32, lineHeight: 1.05, align: 'center', maxWidth: 1 } );
+				const outside = step( 0, normalLocal.xz.dot( positionLocal.xz ) );
+
+				material.colorNode = mix( color( 0xe8e4dc ), color( 0xb3202a ), label.mul( outside ) );
+
+				const mug = new THREE.Group();
+				mug.add( new THREE.Mesh( new THREE.LatheGeometry( profile, 96 ), material ) );
+
+				const handle = new THREE.Mesh( new THREE.TorusGeometry( 0.3, 0.06, 24, 64, Math.PI ), new THREE.MeshStandardNodeMaterial( { color: 0xe8e4dc, roughness: 0.15 } ) );
+				handle.position.set( - radius + 0.02, 0.6, 0 );
+				handle.rotation.z = Math.PI / 2;
+				mug.add( handle );
+
+				mug.position.set( - 2.4, 0, 2.6 );
+				mug.rotation.y = Math.PI + 0.45;
+
+				return mug;
+
+			}
+
+			function updateText() {
+
+				const { text, size, letterSpacing, align } = params;
+				const font = fonts[ params.font ];
+
+				Object.assign( headline.geometry.parameters, { font, size, letterSpacing, align } );
+				headline.geometry.setText( text );
+				headline.material.color.set( params.color );
+
+				const { boundingBox } = headline.geometry;
+				headline.position.set( - ( boundingBox.min.x + boundingBox.max.x ) / 2, 1.5, 0 );
+
+				floorText.geometry.parameters.font = font;
+				floorText.geometry.setText( paragraph );
+				floorText.position.set( - 4.5, 0.002, 4.5 + floorText.geometry.boundingBox.min.y );
+
+				updateStats();
+
+			}
+
+			function updateStats() {
+
+				const { atlas } = fonts[ params.font ];
+				const { image: curveImage } = atlas.curveTexture;
+				const { image: bandImage } = atlas.bandTexture;
+				const glyphCount = headline.geometry.instanceCount + floorText.geometry.instanceCount;
+
+				document.getElementById( 'stats' ).textContent = `${ glyphCount } glyphs in 2 draw calls, curves: ${ curveImage.width } x ${ curveImage.height }, bands: ${ bandImage.width } x ${ bandImage.height }`;
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				controls.update();
+
+				// the near plane follows the camera into the glyphs
+
+				camera.near = THREE.MathUtils.clamp( Math.abs( camera.position.z ) * 0.1, 0.00001, 0.1 );
+				camera.updateProjectionMatrix();
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

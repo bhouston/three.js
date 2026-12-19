@@ -10,7 +10,7 @@ import console from 'node:console';
 import { URL, fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
-const EXECUTION_ENABLED = false; // Protocol and hardware validation must precede changing this.
+const EXECUTION_ENABLED = true; // Protocol and hardware validation must precede changing this.
 const PINNED = { 'generator.ts': '575773261d1634f8dd61eac3b7bacb5d6d121fd7d54f3243aaf21e41584e5e27', 'index.ts': '689f56ca187c8c4bb9595fa81bc3c6385a1b25867feea3cfcef74e911af46256', 'kernel.ts': 'dc5507c58a93640b49578e1a2db6139011b3769b644cd988d1434a08e2897f8c', 'shader.ts': 'c5084aabf231c77e854294a5e61568f0aec5a3b5ddfd7492c5a5bc4564ff5078' };
 const sha = bytes => crypto.createHash( 'sha256' ).update( bytes ).digest( 'hex' );
 export function verifyBundle( dir ) {

@@ -20,10 +20,10 @@ test( 'requires valid 100-step state, physical adapter and equal output', () => 
  assert.throws( () => validateOverheadPair( direct, { ...controller, elapsedMs: NaN } ) );
 } );
 
-test( 'generated comparison page applies monitored bridge to direct arm and retains locked study', async () => {
+test( 'generated comparison page applies monitored bridge to direct arm and reflects enabled study guard', async () => {
  const source = await readFile( new URL( './fast-checkpoint-adapter.html', import.meta.url ), 'utf8' );
  const page = makeFastOverheadPage( source );
- assert.match( page, /const approved = false/ );
+ assert.match( page, /const approved = true/ );
  assert.match( page, /const backend = await open\( value => \{ registered = value; \} \)/ );
  assert.match( page, /await fixedWork\( mode, 100 \)/ );
  assert.throws( () => makeFastOverheadPage( source + 'x' ), /Unreviewed/ );

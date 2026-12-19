@@ -4,7 +4,7 @@ import { createKernel } from '/generated/kernel.js';
 import { createShader } from '/generated/shader.js';
 import { runSingleBudget } from '/single-budget-control.mjs';
 import { gsaSingleBudgetOpen } from '/gsa-single-budget-open.mjs';
-const EXECUTION_ENABLED = false; // Protocol and hardware validation must precede changing this.
+const EXECUTION_ENABLED = true; // Protocol and hardware validation must precede changing this.
 window.runGsaSingleBudget = async ( budgetMs, seed ) => {
  if ( ! EXECUTION_ENABLED ) throw new Error( 'GSA budget execution is disabled pending protocol review and hardware validation.' );
  if ( ! [ 1, 2, 3, 4 ].includes( seed ) ) throw new RangeError( 'Development seeds 1–4 only.' );

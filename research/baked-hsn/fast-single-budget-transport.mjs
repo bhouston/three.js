@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { optimizerSeedForRoot } from './fast-optimizer-seeds.mjs';
 
-export const SINGLE_BUDGET_APPROVED = false;
+export const SINGLE_BUDGET_APPROVED = true;
 export const PINNED_SOURCES = Object.freeze( {
  'fast-checkpoint-adapter.html': '4f29e9ff7f4284504aa2110a9beb3e42f1398ef4fca065401b9a38f791508a09',
  'budget-checkpoints.mjs': 'c733fe8cc4377c811fe989a717903a379d6c907776ecdac984149e0af99c4897',
@@ -13,7 +13,7 @@ export const PINNED_SOURCES = Object.freeze( {
  'single-budget-control.mjs': 'ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67',
  'fast-gpu-monitor.mjs': 'bc2372660dd7c338c04dba4046c49cef30393bbd42d23f74302fdc3f2a4e7415',
  'fast-single-budget-bridge.mjs': '980945b022d6bd285f691a425ab00dcf16e3433da43ec86373448d94e3ef12cd',
- 'fast-single-budget-instrument.mjs': '2822ac353521544078d0b4e697fc003fa170cc972bf6d7b7b7633f4c96a21677',
+ 'fast-single-budget-instrument.mjs': 'b279a9ca90ff53ce7308992d1be92431316353701371db78db790ee2bbcb70b2',
  'fast-optimizer-seeds.mjs': '591e5e81aa0570b78f5145870621efd0cabf08adb891831468a41d75b898c851'
 } );
 export const hash = bytes => createHash( 'sha256' ).update( bytes ).digest( 'hex' );

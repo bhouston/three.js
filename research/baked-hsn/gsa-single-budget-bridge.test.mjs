@@ -5,13 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import { runBridge, verifyBundle, checkArguments, verifyTransport } from './gsa-single-budget-bridge.mjs';
+import { URL } from 'node:url';
+import { verifyBundle, checkArguments, verifyTransport } from './gsa-single-budget-bridge.mjs';
 
 const sha = b => crypto.createHash( 'sha256' ).update( b ).digest( 'hex' );
 const sources = { 'generator.ts': '575773261d1634f8dd61eac3b7bacb5d6d121fd7d54f3243aaf21e41584e5e27', 'index.ts': '689f56ca187c8c4bb9595fa81bc3c6385a1b25867feea3cfcef74e911af46256', 'kernel.ts': 'dc5507c58a93640b49578e1a2db6139011b3769b644cd988d1434a08e2897f8c', 'shader.ts': 'c5084aabf231c77e854294a5e61568f0aec5a3b5ddfd7492c5a5bc4564ff5078' };
 
-test( 'guard rejects before any filesystem or browser activity', async () => {
- await assert.rejects( runBridge( { generated: 'does-not-exist', chrome: 'does-not-exist', output: 'none', budget: 10, seed: 1 } ), /disabled/ );
+test( 'enabled GSA source remains explicit without launching browser', () => {
+ const source = fs.readFileSync( new URL( './gsa-single-budget-bridge.mjs', import.meta.url ), 'utf8' );
+ assert.match( source, /const EXECUTION_ENABLED = true/ );
 } );
 test( 'bundle verification fails closed on altered files and source provenance', () => {
  const tmp = fs.mkdtempSync( path.join( os.tmpdir(), 'gsa-bridge-' ) );

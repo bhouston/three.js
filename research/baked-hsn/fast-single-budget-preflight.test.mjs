@@ -11,10 +11,10 @@ import { runSingleBudget } from './single-budget-control.mjs';
 import { referenceFastInitialVolume } from './fast-preflight-reference.mjs';
 import { makeInitialVolumeU32, volumeToFloat24, VOLUME_SIZE, VOLUME_DEPTH } from './volume-initializers.js';
 
-test( 'preflight derives pinned page and leaves study guard locked', async () => {
+test( 'preflight derives pinned page and reflects enabled study guard', async () => {
  const source = await readFile( new URL( './fast-checkpoint-adapter.html', import.meta.url ), 'utf8' );
  const page = makeFastCorrectnessPage( source );
- assert.match( page, /const approved = false/ );
+ assert.match( page, /const approved = true/ );
  assert.match( page, /const now = \( function makeSyntheticClock/ );
  assert.match( page, /controllerState = \{ step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps \}/ );
  assert.match( page, /generator\.device !== actualDevice/ );

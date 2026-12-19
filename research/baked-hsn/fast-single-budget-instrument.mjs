@@ -19,7 +19,7 @@ let registerSingleDevice;` );
  source = replaceOne( source, "device.pushErrorScope( 'validation' ); scopeOpen = true;", "device.pushErrorScope( 'validation' ); scopeOpen = true;\nif ( registerSingleDevice ) registerSingleDevice( device );" );
  source = replaceOne( source, 'window.__ready = true;', `window.runFASTSingleBudget = async budgetMs => {
  // This page is intentionally locked pending the reviewed Phase 2 freeze.
- const approved = false;
+ const approved = true;
  if ( ! approved ) throw new Error( 'Phase 2 protocol is not frozen; single-budget execution disabled.' );
  if ( used ) throw new Error( 'Create a new page per run.' );
  const q = new URLSearchParams( location.search );

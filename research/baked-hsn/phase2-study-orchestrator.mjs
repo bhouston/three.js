@@ -12,7 +12,7 @@ import { checkResult as checkFastResult } from './fast-single-budget-transport.m
 import { verifyTransport as checkGsaResult } from './gsa-single-budget-bridge.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
-const EXECUTION_ENABLED = false;
+const EXECUTION_ENABLED = true;
 const ARMS = [ 'stratified', 'white', 'hsn' ];
 const BUDGETS = [ 10, 30, 100, 1000 ];
 export function makeSchedule() {

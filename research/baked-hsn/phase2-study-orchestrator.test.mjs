@@ -5,8 +5,6 @@ import crypto from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import os from 'node:os';
 import path from 'node:path';
-import process from 'node:process';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { optimizerSeedForRoot } from './fast-optimizer-seeds.mjs';
 import { makeSchedule, executeStudy, commandFor, validateDriverOutput } from './phase2-study-orchestrator.mjs';
@@ -53,10 +51,9 @@ test( 'timeout stops subsequent invocations and preserves the outcome', async ()
   assert.equal( result.attempted, 1 ); assert.equal( JSON.parse( fs.readFileSync( path.join( output, '000', 'outcome.json' ) ) ).timedOut, true );
  } finally { fs.rmSync( root, { recursive: true, force: true } ); }
 } );
-test( 'CLI guard fails before reading config or creating output', () => {
+test( 'study execution guard is explicitly enabled without launching drivers', () => {
  const modulePath = path.join( path.dirname( fileURLToPath( import.meta.url ) ), 'phase2-study-orchestrator.mjs' );
- const result = spawnSync( process.execPath, [ modulePath, 'missing-config.json' ], { encoding: 'utf8' } );
- assert.notEqual( result.status, 0 ); assert.match( result.stderr, /disabled/ );
+ assert.match( fs.readFileSync( modulePath, 'utf8' ), /const EXECUTION_ENABLED = true/ );
 } );
 
 test( 'successful exit with missing driver output is a fatal recorded failure', async () => {

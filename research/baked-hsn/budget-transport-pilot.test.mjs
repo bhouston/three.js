@@ -13,13 +13,13 @@ const setGlobals = values => {
  return () => { for ( const [ key, descriptor ] of old ) { if ( descriptor ) Object.defineProperty( globalThis, key, descriptor ); else delete globalThis[ key ]; } };
 };
 
-test( 'in-memory pages allow only fixed synthetic pilot without changing source guards', async () => {
+test( 'in-memory pages allow only fixed synthetic pilot with explicitly enabled source guards', async () => {
  const fast = await readFile( new URL( './fast-checkpoint-adapter.html', import.meta.url ), 'utf8' );
  const gsa = await readFile( new URL( './gsa-single-budget-bridge.html', import.meta.url ), 'utf8' );
  const pages = makePilotPages( fast, gsa );
  assert.match( pages.fast, /Pilot accepts only HSN seed 1/ ); assert.match( pages.gsa, /Pilot accepts only GSA seed 1/ );
  for ( const page of [ pages.fast, pages.gsa ] ) assert.match( page, /ticks = \[ 0, 0, 4, 8, 9 \]/ );
- assert.match( gsa, /const EXECUTION_ENABLED = false/ );
+ assert.match( gsa, /const EXECUTION_ENABLED = true/ );
  assert.throws( () => makePilotPages( fast + 'x', gsa ) );
  assert.throws( () => normalizedPinned( 'gsa-single-budget-bridge.html', gsa + 'x' ) );
 } );

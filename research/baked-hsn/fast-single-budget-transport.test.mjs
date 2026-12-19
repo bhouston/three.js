@@ -12,7 +12,7 @@ test( 'all immutable source pins match and fail on modification', async () => {
   assert.throws( () => checkSource( name, text + 'x' ), /Unreviewed/ );
  }
  assert.throws( () => checkSource( 'unexpected', '' ), /Unreviewed/ );
- assert.equal( SINGLE_BUDGET_APPROVED, false );
+ assert.equal( SINGLE_BUDGET_APPROVED, true );
 } );
 
 test( 'development split and budget are strictly constrained', () => {

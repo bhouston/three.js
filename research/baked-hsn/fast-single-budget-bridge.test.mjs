@@ -31,10 +31,10 @@ test( 'registered setup and validation failures cannot skip cleanup', async () =
  }
 } );
 
-test( 'source instrumentation rejects mutations and locks execution', async () => {
+test( 'source instrumentation rejects mutations and reflects enabled study guard', async () => {
  const source = await readFile( new URL( './fast-checkpoint-adapter.html', import.meta.url ), 'utf8' );
  const page = instrumentFastSingleBudget( source );
- assert.match( page, /const approved = false/ );
+ assert.match( page, /const approved = true/ );
  assert.match( page, /registerSingleDevice\( device \)/ );
  assert.match( page, /await runSingleBudget\( \{ budgetMs, open \} \)/ );
  assert.throws( () => instrumentFastSingleBudget( source + 'x' ), /Unreviewed/ );

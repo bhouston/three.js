@@ -1,0 +1,227 @@
+{
+  "scope": "Fixed-iteration original versus checkpoint GSA, byte equality only; no bake-time, quality or Phase 2 result.",
+  "manifestSha256": "f6ea3b45db465a122dfc3851bc8da0794ff748e74fcc05d0bdd7ccfca80a1cf2",
+  "compilerVersion": "6.0.3",
+  "inputSha256": {
+    "/": "b5a73e8adac09eb31d3035aa6597f2a5c78e41279933c2c1bacacf5d941f226e",
+    "/gsa-checkpoint-adapter.mjs": "991e10ba152e3322e77bbf5fb3363e1d326122a9cee15747a6fa1cddca6ba05f",
+    "/generated/generator.js": "efb59648cfb8794ff5b16f6f38982f074c0e4f1aaa1a7d85b927f6f16647c451",
+    "/generated/index.js": "a492515efe915cacd9195fbb80da443572a62c75ce760a7f7b974a42667aad9a",
+    "/generated/kernel.js": "ecc5576118643c445f45f498a3275d7f7d52b9bb3faf70677e25e04fc9103f98",
+    "/generated/shader.js": "9ea7e167974a74f1a9817fa16e050b489937fac4307a897e74ea7e551af4f1ca"
+  },
+  "chromeExecutableSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+  "chromeVersion": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 1,
+      "iterations": 0,
+      "differentBytes": 0,
+      "originalSha256": "5321636f37d0e9f32bd36a5c2dd593bab4b17ffd7cab025dee52fee8cf7d9960",
+      "candidateSha256": "5321636f37d0e9f32bd36a5c2dd593bab4b17ffd7cab025dee52fee8cf7d9960",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 0,
+        "suppression": 8,
+        "swapsInPeriod": 0
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 1,
+      "iterations": 1,
+      "differentBytes": 0,
+      "originalSha256": "74322a15ff3b6be074bc49db59ae4364622974c528fc1dd3c021a4e82c253d31",
+      "candidateSha256": "74322a15ff3b6be074bc49db59ae4364622974c528fc1dd3c021a4e82c253d31",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 1,
+        "suppression": 8,
+        "swapsInPeriod": 16773
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 1,
+      "iterations": 7,
+      "differentBytes": 0,
+      "originalSha256": "a5fd008058d4cf96eaf958e962bd54f0d34a47225e99de37ce166ae81132c764",
+      "candidateSha256": "a5fd008058d4cf96eaf958e962bd54f0d34a47225e99de37ce166ae81132c764",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 7,
+        "suppression": 8,
+        "swapsInPeriod": 100594
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 1,
+      "iterations": 100,
+      "differentBytes": 0,
+      "originalSha256": "f7583e32cffe4a02b465c95f237773b8dd8ab38dd51ea98e60018a888f7fa406",
+      "candidateSha256": "f7583e32cffe4a02b465c95f237773b8dd8ab38dd51ea98e60018a888f7fa406",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 100,
+        "suppression": 4,
+        "swapsInPeriod": 0
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 1,
+      "iterations": 107,
+      "differentBytes": 0,
+      "originalSha256": "db1ffe6f3e625368130442a798f0d7904244116792bb6d55c7424e03be451ce5",
+      "candidateSha256": "db1ffe6f3e625368130442a798f0d7904244116792bb6d55c7424e03be451ce5",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 107,
+        "suppression": 4,
+        "swapsInPeriod": 49637
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 2,
+      "iterations": 0,
+      "differentBytes": 0,
+      "originalSha256": "520d7e3b146698ff751f8d49c090473a03a66d3fec35aca8da87554a252f2b56",
+      "candidateSha256": "520d7e3b146698ff751f8d49c090473a03a66d3fec35aca8da87554a252f2b56",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 0,
+        "suppression": 8,
+        "swapsInPeriod": 0
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 2,
+      "iterations": 1,
+      "differentBytes": 0,
+      "originalSha256": "d2df30f939335a999c0b783d824bc9863a523db8adbf169bdc110b6acda4da0e",
+      "candidateSha256": "d2df30f939335a999c0b783d824bc9863a523db8adbf169bdc110b6acda4da0e",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 1,
+        "suppression": 8,
+        "swapsInPeriod": 16794
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 2,
+      "iterations": 7,
+      "differentBytes": 0,
+      "originalSha256": "73fd163adecc3e35e134e4ed8724f197c979ef35655e72dd404920d80ea36dfa",
+      "candidateSha256": "73fd163adecc3e35e134e4ed8724f197c979ef35655e72dd404920d80ea36dfa",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 7,
+        "suppression": 8,
+        "swapsInPeriod": 100191
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 2,
+      "iterations": 100,
+      "differentBytes": 0,
+      "originalSha256": "1d0744d041fba5304705f1f2cd2133405c95d7ce9f8d2db5233c2496508a4994",
+      "candidateSha256": "1d0744d041fba5304705f1f2cd2133405c95d7ce9f8d2db5233c2496508a4994",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 100,
+        "suppression": 4,
+        "swapsInPeriod": 0
+      }
+    },
+    {
+      "size": 128,
+      "depth": 32,
+      "seed": 2,
+      "iterations": 107,
+      "differentBytes": 0,
+      "originalSha256": "fe8d6cc40baa6cfb9bdba09db4ac59be35ba9b135eefa285ddf2fc37bcb60d49",
+      "candidateSha256": "fe8d6cc40baa6cfb9bdba09db4ac59be35ba9b135eefa285ddf2fc37bcb60d49",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "snapshotState": {
+        "iteration": 107,
+        "suppression": 4,
+        "swapsInPeriod": 50139
+      }
+    }
+  ]
+}

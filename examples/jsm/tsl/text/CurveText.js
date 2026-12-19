@@ -279,7 +279,7 @@ export const curveTextCoverage = ( font, text, uvNode, options ) => {
 		const pixelSize = fwidth( coord ).toVar();
 		const coverage = float( 0 ).toVar();
 
-		// ponytail: tests every glyph, use a grid of glyph lists for long texts
+		// long texts would need a grid of glyph lists
 
 		Loop( glyphs.length, ( { i } ) => {
 

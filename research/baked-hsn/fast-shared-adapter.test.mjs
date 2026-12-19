@@ -48,3 +48,22 @@ test( 'scope error still destroys owned resources and releases exclusivity', asy
  const session = await openSharedFast( options ); await assert.rejects( session.close(), /cleanup failed/ );
  assert.equal( count, 1 ); assert.equal( pops, 3 ); const again = await openSharedFast( options ); await again.close();
 } );
+test( 'concurrent operations reject, both close calls wait for the active operation and cleanup', async () => {
+ const { device, events } = mockDevice(); let releaseWork, releaseDrain, destroyed = false;
+ const work = new Promise( resolve => { releaseWork = resolve; } ), drain = new Promise( resolve => { releaseDrain = resolve; } );
+ device.queue.onSubmittedWorkDone = async () => { events.push( 'drain' ); await drain; };
+ const factory = async ( { track } ) => { track( { destroy: () => { destroyed = true; } } ); return { device, advance: () => work, snapshot: async () => 2 }; };
+ const options = { device, adapter, initializer: 'hsn', root: 1, factory }, session = await openSharedFast( options ), pending = session.advance();
+ await assert.rejects( session.snapshot(), /already running/ );
+ const first = session.close(), second = session.close(); assert.strictEqual( first, second );
+ await assert.rejects( session.advance(), /closed/ ); await assert.rejects( openSharedFast( options ), /already in use/ );
+ assert.equal( destroyed, false ); releaseWork( 3 ); assert.equal( await pending, 3 ); await Promise.resolve(); assert.equal( destroyed, false );
+ releaseDrain(); await Promise.all( [ first, second ] ); assert.equal( destroyed, true ); assert.ok( ! events.includes( 'DEVICE DESTROYED' ) );
+} );
+test( 'repeated close observes the same cleanup failure', async () => {
+ const { device } = mockDevice(); device.popErrorScope = async () => ( { message: 'bad scope' } );
+ const factory = async () => ( { device, advance: async () => {}, snapshot: async () => {} } );
+ const session = await openSharedFast( { device, adapter, initializer: 'hsn', root: 1, factory } );
+ const a = session.close(), b = session.close(); assert.strictEqual( a, b );
+ await assert.rejects( a, /cleanup failed/ ); await assert.rejects( b, /cleanup failed/ ); await assert.rejects( session.close(), /cleanup failed/ );
+} );

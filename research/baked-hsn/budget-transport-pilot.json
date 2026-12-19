@@ -1,0 +1,126 @@
+{
+  "status": "complete",
+  "scope": "Fixed two-step synthetic-clock correctness pilot; no elapsed time, quality or Phase 2 result",
+  "browserVersion": "Chrome/159.0.8154.110",
+  "pageHashes": {
+    "fast": "2c845c8c55c6a54ad28d2fc0e933a1e47bb4661464a6a7c1eaf2d2ea6079217d",
+    "gsa": "8c1101c99aefc4ade090deb8159833b344d75e9d5eee4da34659934ecdfa97ff"
+  },
+  "fastPins": {
+    "fast-checkpoint-adapter.html": "4f29e9ff7f4284504aa2110a9beb3e42f1398ef4fca065401b9a38f791508a09",
+    "budget-checkpoints.mjs": "c733fe8cc4377c811fe989a717903a379d6c907776ecdac984149e0af99c4897",
+    "fast-batch-schedule.mjs": "7b8a4ca218a2ce3a1aec9c5330cd8ed3d05c20da90cc970d9a4d32488dc51c36",
+    "volume-initializers.js": "649047b0189bdc9522a726fe179f5eb9080a86c046c9b84e83a6fbedf8552508",
+    "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+    "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+    "single-budget-control.mjs": "ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67",
+    "fast-gpu-monitor.mjs": "bc2372660dd7c338c04dba4046c49cef30393bbd42d23f74302fdc3f2a4e7415",
+    "fast-single-budget-bridge.mjs": "980945b022d6bd285f691a425ab00dcf16e3433da43ec86373448d94e3ef12cd",
+    "fast-single-budget-instrument.mjs": "2822ac353521544078d0b4e697fc003fa170cc972bf6d7b7b7633f4c96a21677",
+    "fast-optimizer-seeds.mjs": "591e5e81aa0570b78f5145870621efd0cabf08adb891831468a41d75b898c851"
+  },
+  "gsaPins": {
+    "gsa-single-budget-bridge.html": "0604d4142f59f347a1fc34e28fbc0351c9727e66c64722523c2ed201e82fc38b",
+    "gsa-single-budget-open.mjs": "a746eecb543eb45d79d0e9e4a971222e758c8918050f8c9b37c192bdf9ed34da",
+    "gsa-checkpoint-adapter.mjs": "68ca4807e5be88173129b3d8b8faba8eb38caf4b8162ae2dcdbbd7a2082a99a2",
+    "single-budget-control.mjs": "ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67"
+  },
+  "bundle": {
+    "manifestSha256": "f6ea3b45db465a122dfc3851bc8da0794ff748e74fcc05d0bdd7ccfca80a1cf2",
+    "files": {
+      "generator.js": "efb59648cfb8794ff5b16f6f38982f074c0e4f1aaa1a7d85b927f6f16647c451",
+      "index.js": "a492515efe915cacd9195fbb80da443572a62c75ce760a7f7b974a42667aad9a",
+      "kernel.js": "ecc5576118643c445f45f498a3275d7f7d52b9bb3faf70677e25e04fc9103f98",
+      "shader.js": "9ea7e167974a74f1a9817fa16e050b489937fac4307a897e74ea7e551af4f1ca"
+    },
+    "compilerVersion": "6.0.3",
+    "compilerSha256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39"
+  },
+  "supportHashes": {
+    "budget-transport-pilot.mjs": "1102848e55fca381180a03d5e0661c67fd6b8aad64b73364eafd935fe32bd7c0",
+    "budget-transport-pilot-page.mjs": "179f6f04521ff843ab6d13cc20e9d0930f4658edaaf5875ef7f13c802f698119",
+    "budget-transport-pilot-witness.mjs": "7551628338b80c2934e80f6f419fa5dd88aa1eeb562c9ccb41fda0bef375426d",
+    "fast-single-budget-browser.mjs": "5b8dfbb67e082ad8a8c581daf57ebd88c27a2898cbe75b1bdff6c12b97eb305e",
+    "fast-single-budget-run.mjs": "bdcf905f8a172b683a79e05689b6fa9e8b37198c3328fdb5acc489b1d3f0e9cd",
+    "fast-single-budget-transport.mjs": "2d51d908fb056fb275cb155334976104d92af75cdeac54b90a00f30b1686295d",
+    "gsa-single-budget-bridge.mjs": "1d2f5fd50d2d0a9f6d66de85773727026cd7c8aca5c3e1b8b1f62452b19dbcb3",
+    "fast-preflight-hsn-1.json": "a80491dba38e986cfa6713ccc33077f5d997a46bf9986c4775c12abfa4f670d5",
+    "gsa-single-budget-preflight.json": "e3e9f30d16ef05fcc8cd39b1fdd2522ce141aa33368794e94cf95e31440f5e7d"
+  },
+  "results": [
+    {
+      "method": "fast",
+      "syntheticClock": true,
+      "step": 2,
+      "sha256": "ed833a9880e3789debdce8d6d642430f362ffac4849c6ad12db36cef4a5489ee",
+      "witness": {
+        "adapters": 1,
+        "devices": 1,
+        "destroyed": 1,
+        "injected": false,
+        "info": {
+          "vendor": "nvidia",
+          "architecture": "pascal",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        }
+      }
+    },
+    {
+      "method": "fast",
+      "injectedFailureRejected": true,
+      "witness": {
+        "adapters": 1,
+        "devices": 1,
+        "destroyed": 1,
+        "injected": true,
+        "info": {
+          "vendor": "nvidia",
+          "architecture": "pascal",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        }
+      },
+      "error": "AggregateError: Run and cleanup both failed.\nrunSingleBudget (http://127.0.0.1:50201/fast/single-budget-control.mjs:48:37)\nasync window.runFASTSingleBudget (http://127.0.0.1:50201/fast/fast-checkpoint-adapter.html?size=128&depth=32&batch=1&initializer=hsn&seed=1:327:17)\n    at #evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:402:19)\n    at async ExecutionContext.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:288:16)\n    at async IsolatedWorld.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/cdp/IsolatedWorld.js:104:16)\n    at async CdpFrame.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:364:20)\n    at async CdpPage.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:832:20)\n    at async file:///C:/Users/neura/agent-swarm/213/three.js/research/baked-hsn/budget-transport-pilot.mjs:58:37\n    at runSingleBudget (http://127.0.0.1:50201/fast/single-budget-control.mjs:47:36)"
+    },
+    {
+      "method": "gsa",
+      "syntheticClock": true,
+      "step": 2,
+      "sha256": "3c709b515823540c148efbb0269ffdde2f9afb592225ba7d9c22008f704512d3",
+      "witness": {
+        "adapters": 1,
+        "devices": 1,
+        "destroyed": 1,
+        "injected": false,
+        "info": {
+          "vendor": "nvidia",
+          "architecture": "pascal",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        }
+      }
+    },
+    {
+      "method": "gsa",
+      "injectedFailureRejected": true,
+      "witness": {
+        "adapters": 1,
+        "devices": 1,
+        "destroyed": 1,
+        "injected": true,
+        "info": {
+          "vendor": "nvidia",
+          "architecture": "pascal",
+          "device": "",
+          "description": "",
+          "isFallbackAdapter": false
+        }
+      },
+      "error": "AggregateError: Run and cleanup both failed.\nrunSingleBudget (http://127.0.0.1:50201/single-budget-control.mjs:48:37)\n    at #evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:402:19)\n    at async ExecutionContext.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/cdp/ExecutionContext.js:288:16)\n    at async IsolatedWorld.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/cdp/IsolatedWorld.js:104:16)\n    at async CdpFrame.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/api/Frame.js:364:20)\n    at async CdpPage.evaluate (file:///C:/Users/neura/agent-swarm/213/three.js/node_modules/puppeteer-core/lib/puppeteer/api/Page.js:832:20)\n    at async file:///C:/Users/neura/agent-swarm/213/three.js/research/baked-hsn/budget-transport-pilot.mjs:58:99\n    at runSingleBudget (http://127.0.0.1:50201/single-budget-control.mjs:47:36)"
+    }
+  ]
+}

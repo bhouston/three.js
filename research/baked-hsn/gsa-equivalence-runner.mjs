@@ -1,0 +1,36 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import puppeteer from 'puppeteer';
+import { fileURLToPath } from 'node:url';
+const here = path.dirname( fileURLToPath( import.meta.url ) );
+const [ generatedArg, chromeArg, outputArg ] = process.argv.slice( 2 );
+if ( process.argv.length !== 5 ) throw new Error( 'Usage: node gsa-equivalence-runner.mjs GENERATED_DIR CHROME_EXECUTABLE NEW_OUTPUT_JSON' );
+const generated = fs.realpathSync( generatedArg ), chrome = fs.realpathSync( chromeArg ), output = path.resolve( outputArg );
+if ( fs.existsSync( output ) ) throw new Error( 'Output already exists' );
+const sha = bytes => crypto.createHash( 'sha256' ).update( bytes ).digest( 'hex' );
+const manifestBytes = fs.readFileSync( path.join( generated, 'transpile-manifest.json' ) );
+const manifest = JSON.parse( manifestBytes );
+const names = [ 'generator.js', 'index.js', 'kernel.js', 'shader.js' ];
+if ( manifest.originalCommit !== '37cfff66b5ed62111ee1518ca8871534a5fa696b' || names.some( name => sha( fs.readFileSync( path.join( generated, name ) ) ) !== manifest.outputSha256?.[ name ] ) ) throw new Error( 'Generated files do not match manifest' );
+const files = new Map( [ [ '/', path.join( here, 'gsa-equivalence.html' ) ], [ '/gsa-checkpoint-adapter.mjs', path.join( here, 'gsa-checkpoint-adapter.mjs' ) ], ...names.map( n => [ `/generated/${n}`, path.join( generated, n ) ] ) ] );
+const hashes = () => Object.fromEntries( [ ...files ].map( ( [ route, file ] ) => [ route, sha( fs.readFileSync( file ) ) ] ) );
+const before = hashes();
+const server = http.createServer( ( req, res ) => { const file = files.get( new URL( req.url, 'http://localhost' ).pathname ); if ( ! file ) { res.writeHead( 404 ).end(); return; } res.setHeader( 'Content-Type', file.endsWith( '.html' ) ? 'text/html' : 'text/javascript' ); fs.createReadStream( file ).on( 'error', () => res.destroy() ).pipe( res ); } );
+server.listen( 0, '127.0.0.1' );
+await new Promise( resolve => server.once( 'listening', resolve ) );
+let browser;
+try {
+ browser = await puppeteer.launch( { executablePath: chrome, headless: true, protocolTimeout: 0, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync' ] } );
+ const page = await browser.newPage(); const errors = [];
+ page.on( 'pageerror', e => errors.push( e.message ) );
+ await page.goto( `http://127.0.0.1:${server.address().port}/` ); await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
+ const results = [];
+ for ( const seed of [ 1, 2 ] ) for ( const iterations of [ 0, 1, 7, 100, 107 ] ) results.push( await page.evaluate( args => window.runGsaEquivalence( ...args ), [ 128, 32, seed, iterations ] ) );
+ if ( errors.length ) throw new Error( `Page errors: ${errors.join( '; ' )}` );
+ const after = hashes(); if ( JSON.stringify( before ) !== JSON.stringify( after ) || sha( fs.readFileSync( path.join( generated, 'transpile-manifest.json' ) ) ) !== sha( manifestBytes ) ) throw new Error( 'Input changed during trial' );
+ const report = { scope: 'Fixed-iteration original versus checkpoint GSA, byte equality only; no bake-time, quality or Phase 2 result.', manifestSha256: sha( manifestBytes ), compilerVersion: manifest.compilerVersion, inputSha256: before, chromeExecutableSha256: sha( fs.readFileSync( chrome ) ), chromeVersion: await browser.version(), results };
+ fs.writeFileSync( output, JSON.stringify( report, null, 2 ) + '\n', { flag: 'wx' } );
+ console.log( JSON.stringify( report, null, 2 ) );
+} finally { if ( browser ) await browser.close(); await new Promise( resolve => server.close( resolve ) ); }

@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>GSA fixed-iteration equivalence</title>
+<script type="module">
+import { generateGSA } from '/generated/generator.js';
+import { createKernel } from '/generated/kernel.js';
+import { createShader } from '/generated/shader.js';
+import { createGsaCheckpointAdapter } from '/gsa-checkpoint-adapter.mjs';
+const hash = async bytes => Array.from( new Uint8Array( await crypto.subtle.digest( 'SHA-256', bytes ) ), x => x.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+window.runGsaEquivalence = async ( size, depth, seed, iterations ) => {
+ if ( ! navigator.gpu ) throw new Error( 'WebGPU unavailable' );
+ const adapter = await navigator.gpu.requestAdapter( { powerPreference: 'high-performance' } );
+ if ( ! adapter ) throw new Error( 'No adapter' );
+ const info = adapter.info; const label = [ info.vendor, info.architecture, info.device, info.description ].join( ' ' );
+ if ( info.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( label ) ) throw new Error( 'Physical GPU adapter is required' );
+ const device = await adapter.requestDevice();
+ const deviceLost = device.lost.then( info => { throw new Error( `Device lost: ${info.message}` ); } );
+ const task = ( async () => {
+  const original = await generateGSA( { device, size, depth, seed, steps: iterations } );
+  await device.queue.onSubmittedWorkDone();
+  const candidate = createGsaCheckpointAdapter( { device, createKernel, createShader, size, depth, seed, maxBatch: 1 } );
+  let snapshot;
+  try {
+   await candidate.initialize();
+   for ( let i = 0; i < iterations; i ++ ) await candidate.advance();
+   snapshot = await candidate.snapshot();
+  } finally { await candidate.destroy(); }
+  await device.queue.onSubmittedWorkDone();
+  const a = new Uint8Array( original.values.buffer ), b = new Uint8Array( snapshot.values.buffer );
+  let differentBytes = 0; for ( let i = 0; i < a.length; i ++ ) if ( a[ i ] !== b[ i ] ) differentBytes ++;
+  if ( snapshot.iteration !== iterations || differentBytes ) throw new Error( `Mismatch: ${differentBytes} bytes at ${snapshot.iteration} steps` );
+  return { size, depth, seed, iterations, differentBytes, originalSha256: await hash( a ), candidateSha256: await hash( b ), adapter: { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description, isFallbackAdapter: info.isFallbackAdapter }, snapshotState: { iteration: snapshot.iteration, suppression: snapshot.suppression, swapsInPeriod: snapshot.swapsInPeriod } };
+ } )();
+ try { return await Promise.race( [ task, deviceLost ] ); } finally { device.destroy(); }
+};
+window.__ready = true;
+</script>

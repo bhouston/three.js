@@ -18,3 +18,16 @@ test( 'shader models unsigned playback with tiled coordinates and 24-bit extract
  assert.match( PLAYBACK_WGSL, /id\.x % params\.size/ ); assert.match( PLAYBACK_WGSL, /value \+ params\.frame \* params\.step\) >> 8u/ );
  await assert.rejects( () => samplePlayback( {}, {}, 64, -1, 1 ), /Invalid/ );
 } );
+import { cleanupPlaybackDevice } from './phase3-live-playback-browser.mjs';
+test( 'cleanup preserves all failures while attempting disposal, drain, scopes, listener and device destruction', async () => {
+ const calls = [], real = { queue: { async onSubmittedWorkDone() { calls.push( 'drain' ); throw Error( 'drain' ); } }, async popErrorScope() { calls.push( 'pop' ); if ( calls.filter( x => x === 'pop' ).length === 1 ) throw Error( 'pop' ); return { message: 'scope' }; }, removeEventListener() { calls.push( 'remove' ); throw Error( 'remove' ); }, destroy() { calls.push( 'destroy' ); throw Error( 'destroy' ); } };
+ const failures = await cleanupPlaybackDevice( real, { dispose() { calls.push( 'dispose' ); throw Error( 'dispose' ); } }, [ 'internal', 'validation' ], true, () => {}, () => calls.push( 'beforeDestroy' ) );
+ assert.deepEqual( calls, [ 'dispose', 'drain', 'pop', 'pop', 'remove', 'beforeDestroy', 'destroy' ] );
+ assert.equal( failures.length, 6 ); assert.ok( failures.some( x => x.message.includes( 'scope' ) ) );
+} );
+test( 'playback readback preserves primary and cleanup failures and destroys all buffers', async () => {
+ globalThis.GPUBufferUsage = { STORAGE: 1, COPY_SRC: 2, COPY_DST: 4, MAP_READ: 8, UNIFORM: 16 }; globalThis.GPUMapMode = { READ: 1 };
+ const buffers = [], device = { createShaderModule() { return { async getCompilationInfo() { return { messages: [] }; } }; }, async createComputePipelineAsync() { return { getBindGroupLayout() { return {}; } }; }, createBuffer() { const b = { destroy() { b.destroyed = true; if ( buffers.indexOf( b ) === 0 ) throw Error( 'destroy failure' ); } }; buffers.push( b ); return b; }, createBindGroup() { throw Error( 'primary failure' ); }, queue: { writeBuffer() {}, async onSubmittedWorkDone() { throw Error( 'drain failure' ); } } };
+ await assert.rejects( () => samplePlayback( device, { createView: () => ( {} ) }, 64, 0, 1 ), error => error instanceof AggregateError && error.errors.some( e => e.message === 'primary failure' ) && error.errors.some( e => e.message === 'drain failure' ) && error.errors.some( e => e.message === 'destroy failure' ) );
+ assert.equal( buffers.length, 3 ); assert.ok( buffers.every( b => b.destroyed ) );
+} );

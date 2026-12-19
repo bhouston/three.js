@@ -15,7 +15,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 `;
 export async function samplePlayback( device, texture, size, frame, step ) {
  if ( ! [ 64, 128 ].includes( size ) || ! Number.isSafeInteger( frame ) || frame < 0 || ! Number.isInteger( step ) || step < 0 || step > 0xffffffff ) throw new RangeError( 'Invalid playback case.' );
- const outputSize = size * 2, bytes = outputSize * outputSize * 4, buffers = []; let mapped = false;
+ const outputSize = size * 2, bytes = outputSize * outputSize * 4, buffers = [], failures = []; let mapped = false, result;
  try {
   const create = desc => { const buffer = device.createBuffer( desc ); buffers.push( buffer ); return buffer; };
   const module = device.createShaderModule( { code: PLAYBACK_WGSL } ), info = await module.getCompilationInfo();
@@ -30,6 +30,13 @@ export async function samplePlayback( device, texture, size, frame, step ) {
   encoder.copyBufferToBuffer( output, 0, readback, 0, bytes ); device.queue.submit( [ encoder.finish() ] );
   await readback.mapAsync( GPUMapMode.READ ); mapped = true; const copy = readback.getMappedRange().slice( 0 );
   if ( copy.byteLength !== bytes ) throw new Error( 'Playback readback size mismatch.' );
-  readback.unmap(); mapped = false; await device.queue.onSubmittedWorkDone(); return Array.from( new Uint32Array( copy ) );
- } finally { try { if ( mapped ) buffers[ 1 ].unmap(); await device.queue.onSubmittedWorkDone(); } finally { for ( const buffer of buffers ) buffer.destroy(); } }
+  readback.unmap(); mapped = false; await device.queue.onSubmittedWorkDone(); result = Array.from( new Uint32Array( copy ) );
+ } catch ( error ) { failures.push( error ); }
+ finally {
+  if ( mapped ) try { buffers[ 1 ].unmap(); } catch ( error ) { failures.push( error ); }
+  try { await device.queue.onSubmittedWorkDone(); } catch ( error ) { failures.push( error ); }
+  for ( const buffer of buffers ) try { buffer.destroy(); } catch ( error ) { failures.push( error ); }
+ }
+ if ( failures.length ) throw new AggregateError( failures, 'Playback readback failed.' );
+ return result;
 }

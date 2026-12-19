@@ -9,7 +9,7 @@ export function validateDevelopmentResult( data, identity ) {
  const finalPhases = Uint32Array.from( data.finalPhases );
  const replay = replayFullSchedule( { config, trace: data.trace, finalPhases }, EXPECTED_DESIGN.deltaTolerance );
  const before = createPhaseMask( identity.size, identity.seed ), after = createPhaseMask( identity.size, identity.seed ); after.phases.set( finalPhases );
- for ( const frame of [ 0, 1, 4000000000, 0xffffffff, 0x100000000 ] ) {
+ for ( const frame of [ 0, 1, 3, 4000000000, 0xffffffff, 0x100000000 ] ) {
   const initial = materializePhaseMask( before, frame, identity.step ), final = materializePhaseMask( after, frame, identity.step );
   const a = initial.slice().sort(), b = final.slice().sort();
   if ( ! a.every( ( n, i ) => n === b[ i ] ) ) throw new Error( 'Whole-mask histogram changed.' );
@@ -20,5 +20,5 @@ export function validateDevelopmentResult( data, identity ) {
    for ( let i = 0; i < words.length; i ++ ) if ( ( ( words[ ( i + 1 ) % words.length ] - words[ i ] ) >>> 0 ) !== 0x100000000 / ( width * width ) ) throw new Error( 'Circular spacing changed.' );
   }
  }
- return { replayPassed: true, accepted: replay.accepted, framesChecked: [ 0, 1, 4000000000, 0xffffffff, 0x100000000 ] };
+ return { replayPassed: true, accepted: replay.accepted, framesChecked: [ 0, 1, 3, 4000000000, 0xffffffff, 0x100000000 ] };
 }

@@ -25,10 +25,10 @@
     ],
     "adapterVendor": "nvidia",
     "adapterArchitecture": "pascal",
-    "epsilon": 0.000009999999747378752,
+    "epsilon": 0.0000019999999949504854,
     "step": 2654435769,
     "deltaTolerance": 0.000002,
-    "timeoutMs": 240000
+    "timeoutMs": 570000
   },
   "sources": {
     "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
@@ -46,8 +46,8 @@
     "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf"
   },
   "controlSources": {
-    "phase3-development-contract.mjs": "cee08f3887028e83e287cc7f2761d12d43d46399b511e958e9b802bc59427974",
-    "phase3-development-validation.mjs": "3ec305f8db15b605946fc43bea773af835800e739e8016a31f40771eb2c7d908",
+    "phase3-development-contract.mjs": "3e14bfc700a6690a1c3ae542593711b3b95e2e6684c6e00ba833b9af2df0c8b7",
+    "phase3-development-validation.mjs": "c5ed673b571f621004e51a5a875cef459ef549cf945448e6b9c4a977ad300597",
     "phase3-development-worker.mjs": "e99162619d576949844e49573ae2a641c561fb3821e3f990cfa4c30ef58a256a",
     "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
     "phase3-development-supervisor.mjs": "7df238b3c0be35550da24fd3a6163148d8cc607eb81a8c4faa47372b5f120a3f"

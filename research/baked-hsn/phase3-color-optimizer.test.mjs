@@ -7,8 +7,9 @@ import { localPhaseSwapDelta } from './phase3-phase-energy.mjs';
 
 test( 'shader uses immutable snapshot, indexed trace and separate destination', () => {
  const code = makeColorOptimizerShader();
- assert.match( code, /var<storage, read> phases/ ); assert.match( code, /destination\[move.tile_a\] = phases\[move.tile_b\]/ ); assert.match( code, /let trace_index = params.offset \+ id.x/ );
- assert.doesNotMatch( code, /phases\[move.tile_a\] =/ );
+ assert.match( code, /var<storage, read> phases/ ); assert.match( code, /destination\[candidate.tile_a\] = phases\[candidate.tile_b\]/ ); assert.match( code, /let trace_index = params.offset \+ id.x/ );
+ assert.doesNotMatch( code, /\bmove\b/ );
+ assert.doesNotMatch( code, /phases\[candidate.tile_a\] =/ );
 } );
 test( 'mock encoder copies before each separate color pass and packs matching slots', () => {
  const plan = colorPlan( 64, 1, 2e-6, 4 ), { stride, bytes } = packColorUniforms( plan, 256 ), view = new DataView( bytes ), calls = [];

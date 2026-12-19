@@ -15,9 +15,9 @@ struct Move { tile_a: u32, tile_b: u32 }
  source = replaceOne( source, ' if (any(id != vec3u(0u)) || params.trace_index >= arrayLength(&result)) { return; }', ` if (id.y != 0u || id.z != 0u || id.x >= params.count) { return; }
  let trace_index = params.offset + id.x;
  if (trace_index < params.offset || trace_index >= arrayLength(&moves) || trace_index >= arrayLength(&result)) { return; }
- let move = moves[trace_index];` );
- source = source.replaceAll( 'params.trace_index', 'trace_index' ).replaceAll( 'params.tile_a', 'move.tile_a' ).replaceAll( 'params.tile_b', 'move.tile_b' );
+ let candidate = moves[trace_index];` );
+ source = source.replaceAll( 'params.trace_index', 'trace_index' ).replaceAll( 'params.tile_a', 'candidate.tile_a' ).replaceAll( 'params.tile_b', 'candidate.tile_b' );
  source = replaceOne( source, 'arrayLength(&phases) != side * side', 'arrayLength(&phases) != side * side || arrayLength(&destination) != side * side' );
- source = replaceOne( source, '  phases[move.tile_a] = phases[move.tile_b];\n  phases[move.tile_b] = temp;', '  destination[move.tile_a] = phases[move.tile_b];\n  destination[move.tile_b] = temp;' );
+ source = replaceOne( source, '  phases[candidate.tile_a] = phases[candidate.tile_b];\n  phases[candidate.tile_b] = temp;', '  destination[candidate.tile_a] = phases[candidate.tile_b];\n  destination[candidate.tile_b] = temp;' );
  return source;
 }

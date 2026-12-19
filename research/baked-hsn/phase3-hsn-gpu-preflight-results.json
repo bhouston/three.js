@@ -1,0 +1,794 @@
+[
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 1,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "d9426bd905e3bfd3ba6b9602213275428600125967454969e842b17379cd65ba",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 1,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "0931599a653f3ae8575c6e9c10da05ad36f5d1afaa605cc5aa9c1def828a9a9a",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 1,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "f7dde4dc7743a193b5220c8f584925b4f9ad353249a49a2bb5b636800bdfa703",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 1,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "40abf9d3b4c22c2a6f529c0307863c1bba1aeacb7d65b2a86b59012da167bdc2",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 1,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "d9426bd905e3bfd3ba6b9602213275428600125967454969e842b17379cd65ba",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 1,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "0931599a653f3ae8575c6e9c10da05ad36f5d1afaa605cc5aa9c1def828a9a9a",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 4,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "c4e9bed6d38406065c9f0705b3ea60b28273cefc8200b42677f6a31de0ecc9a9",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 4,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "7ce956f9a02c577defe787b4d7220479366eb823db27043996097a2e8f831f14",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 4,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "37566142d816c794ff79bfa76c940c475549b8266de70099584b035992db6c40",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 4,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "7c0925850c1760122c19950d9b8d4cf13b1c656e8adcdada47f397bfaade8492",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 4,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "c4e9bed6d38406065c9f0705b3ea60b28273cefc8200b42677f6a31de0ecc9a9",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 128,
+        "seed": 4,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 16384,
+      "gpuBytesSha256": "7ce956f9a02c577defe787b4d7220479366eb823db27043996097a2e8f831f14",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 1,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "180431dc83243af47f8bc0c6af51430671956928fe8b9757db609cf2e9ea529d",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 1,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "af635712c128e470467a2a3ce68c3c99db6b3c1def0dc8df6ccb4a87b4ab503b",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 1,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "157a2cefa0cd381dc631a5d6c127965abfdb2e6bea01e951788a0f175cad91c8",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 1,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "efa0199007eb99b01f8bc7d851a4d2157804e4265b697b6ff490c821e7acdbbf",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 1,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "180431dc83243af47f8bc0c6af51430671956928fe8b9757db609cf2e9ea529d",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 1,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "af635712c128e470467a2a3ce68c3c99db6b3c1def0dc8df6ccb4a87b4ab503b",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 4,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "6bb5e697207702b21663f3b7372dee8a2f33d9980d585464d8c1fdd770a1f912",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 4,
+        "frame": 0,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "79c8fa86445c4c60ee5b611a4362b8d4a1748475d9f68a36d51ba77756edd156",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 4,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "164eedcf3a0af091e49f6f185d553813e4acd522781fe7f660cf6ab837a62bc3",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 4,
+        "frame": 4000000000,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "303590b5497254823d2e389fa191e3c4e9ee24b82b64be14d4fcd11f5d7ad908",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 4,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "none"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "6bb5e697207702b21663f3b7372dee8a2f33d9980d585464d8c1fdd770a1f912",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  },
+  {
+    "status": "complete",
+    "scope": "HSN rank/phase shader fixed-work correctness only; no timing or quality",
+    "result": {
+      "case": {
+        "size": 64,
+        "seed": 4,
+        "frame": 4294967296,
+        "step": 2654435769,
+        "swaps": "selected"
+      },
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "wordsCompared": 4096,
+      "gpuBytesSha256": "79c8fa86445c4c60ee5b611a4362b8d4a1748475d9f68a36d51ba77756edd156",
+      "browser": "Chrome/159.0.8154.110",
+      "sourcePins": {
+        "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+        "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+        "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+        "phase3-hsn-gpu-shader.mjs": "0836332eaca9b347d4abff94115076dd387006dc2f66cb1f784ba3e2f4772af9",
+        "phase3-hsn-gpu-browser.mjs": "44d096cade1f976e6fb98b0f77f5aa7cb47aef588ae53b6b199144a53925c814",
+        "phase3-hsn-gpu-contract.mjs": "6ddbeea4ac4fe6ea76679905e447a07ead67a233684d96df43301f4b79d42cfa"
+      },
+      "pageSha256": "d1f4019d03e0bb282d0eec800d00f74854647aeb97dc3687d34a685f63228815",
+      "runnerSha256": "47098f094694558463f5d69a6368e9892982e7cec6c80175e00e9ca1ec8e0040"
+    }
+  }
+]

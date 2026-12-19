@@ -1,6 +1,6 @@
 # Integrated phase/texture correctness preflight
 
-This is a development-only correctness preflight, not a production baker or a quality or timing experiment. It has not yet been executed on hardware. Run only after coordinating GPU access:
+This is a development-only correctness preflight, not a production baker or a quality or timing experiment. The run recorded in `phase3-integrated-results.json` passed on browser-reported non-fallback NVIDIA Pascal adapters. It checked all pixels in four playback frames and all texture channels for the specified case. Run only after coordinating GPU access:
 
 ```text
 node research/baked-hsn/phase3-integrated-preflight.mjs CHROME PUPPETEER NEW_REPORT.json

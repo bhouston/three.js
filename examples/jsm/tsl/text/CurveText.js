@@ -13,7 +13,10 @@ import { createTextLayout } from '../../text/CurveFont.js';
 const LOG_TEXTURE_WIDTH = 12;
 
 /**
- * Computes how far a corner of a glyph quad has to move so its edges are half a pixel further out on screen.
+ * Computes how far a corner of a glyph quad has to move so the quad contains all partially covered pixels.
+ *
+ * The reference moves the corner by half a pixel along its diagonal, which clips the edges of text
+ * that is rotated or seen at an angle. This version covers half the pixel footprint along each axis.
  *
  * @tsl
  * @function
@@ -26,16 +29,25 @@ const LOG_TEXTURE_WIDTH = 12;
 export const slugDilate = /*@__PURE__*/ Fn( ( [ position, normal, modelViewProjectionMatrix, viewport ] ) => {
 
 	const clip = modelViewProjectionMatrix.mul( vec4( position, 0, 1 ) ).toVar();
-	const direction = modelViewProjectionMatrix.mul( vec4( normal.normalize(), 0, 0 ) ).toVar();
+	const axisX = modelViewProjectionMatrix.mul( vec4( 1, 0, 0, 0 ) ).toVar();
+	const axisY = modelViewProjectionMatrix.mul( vec4( 0, 1, 0, 0 ) ).toVar();
 
-	const speed = clip.w.mul( direction.xy ).sub( direction.w.mul( clip.xy ) ).mul( viewport ).length().toVar();
+	// the derivatives of the pixel position along the axes, scaled by w^2
 
-	// the root of the reference, w^2 * ( w * t + speed ) / ( speed^2 - ( w * t )^2 ), without the common factor
+	const dx = clip.w.mul( axisX.xy ).sub( axisX.w.mul( clip.xy ) ).mul( viewport ).mul( 0.5 ).toVar();
+	const dy = clip.w.mul( axisY.xy ).sub( axisY.w.mul( clip.xy ) ).mul( viewport ).mul( 0.5 ).toVar();
 
-	const w = clip.w.max( 0 );
-	const distance = w.mul( w ).div( speed.sub( w.mul( direction.w ) ).max( speed.mul( 0.1 ) ) );
+	// half the pixel footprint from the inverse of the derivatives, zero behind the camera
 
-	return normal.mul( distance );
+	const w = clip.w.max( 0 ).toVar();
+	const footprint = vec2( abs( dy.x ).add( abs( dy.y ) ), abs( dx.x ).add( abs( dx.y ) ) ).mul( 0.5 ).div( abs( dx.x.mul( dy.y ).sub( dx.y.mul( dy.x ) ) ) );
+	const offset = normal.mul( footprint ).mul( w ).toVar();
+
+	// the footprint grows with the distance to the camera, limited for corners within half a pixel of the horizon
+
+	const perspective = offset.dot( vec2( axisX.w, axisY.w ) ).oneMinus().max( 0.1 );
+
+	return offset.mul( w ).div( perspective );
 
 } );
 

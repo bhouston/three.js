@@ -1,6 +1,8 @@
+import { DataUtils, Mesh, Raycaster, Vector3 } from 'three';
+
 import { CurveTextGeometry } from '../../../../examples/jsm/geometries/CurveTextGeometry.js';
-import { CurveFont, createTextLayout, cubicToQuadratics } from '../../../../examples/jsm/text/CurveFont.js';
-import { GlyphCurveAtlas, createBands } from '../../../../examples/jsm/text/GlyphCurveAtlas.js';
+import { CurveFont, createTextLayout } from '../../../../examples/jsm/text/CurveFont.js';
+import { GlyphCurveAtlas } from '../../../../examples/jsm/text/GlyphCurveAtlas.js';
 
 // every glyph is a square of half an em, the pair 'AV' is kerned
 
@@ -12,15 +14,43 @@ const square = [
 	{ type: 'Z' }
 ];
 
-function createFont() {
+function createFont( outline = square ) {
 
 	return new CurveFont( {
 		unitsPerEm: 1000,
-		ascender: 800,
-		descender: - 200,
-		charToGlyph: ( char ) => ( { char, advanceWidth: 600, path: { commands: char === ' ' ? [] : square } } ),
+		charToGlyph: ( char ) => ( { char, advanceWidth: 600, path: { commands: char === ' ' ? [] : outline } } ),
 		getKerningValue: ( left, right ) => left.char === 'A' && right.char === 'V' ? - 100 : 0
 	} );
+
+}
+
+// returns the curves of each band, the horizontal bands first
+
+function readBands( atlas, record ) {
+
+	const { data: curveData } = atlas.curveTexture.image;
+	const { data: bandData, width } = atlas.bandTexture.image;
+
+	const start = record.bandY * width + record.bandX;
+	const bands = [];
+
+	for ( let i = start; i < start + record.horizontalBandCount + record.verticalBandCount; i ++ ) {
+
+		const list = start + bandData[ i * 2 + 1 ];
+		const band = [];
+
+		for ( let j = list; j < list + bandData[ i * 2 ]; j ++ ) {
+
+			const offset = ( bandData[ j * 2 + 1 ] * width + bandData[ j * 2 ] ) * 4;
+			band.push( Array.from( curveData.slice( offset, offset + 6 ), DataUtils.fromHalfFloat ) );
+
+		}
+
+		bands.push( band );
+
+	}
+
+	return bands;
 
 }
 
@@ -36,51 +66,33 @@ export default QUnit.module( 'Addons', () => {
 
 		QUnit.module( 'CurveText', () => {
 
-			QUnit.test( 'cubicToQuadratics', ( assert ) => {
+			QUnit.test( 'cubic curves', ( assert ) => {
 
-				const cubic = [ 0, 0, 0.1, 0.9, 0.8, - 0.5, 1, 1 ];
-				const tolerance = 1 / 4096;
-				const quadratics = cubicToQuadratics( cubic, tolerance );
+				const font = createFont( [
+					{ type: 'M', x: 0, y: 0 },
+					{ type: 'C', x1: 0, y1: 1000, x2: 1000, y2: 1000, x: 1000, y: 0 }
+				] );
+
+				const { record } = font.getGlyph( 'a' );
+				const curves = readBands( font.atlas, record ).flat().filter( curve => curve[ 3 ] > 0 );
 
 				let error = 0;
 
-				quadratics.forEach( ( [ x0, y0, x1, y1, x2, y2 ], index ) => {
+				for ( const [ x0, y0, x1, y1, x2, y2 ] of curves ) {
 
-					for ( let i = 0; i <= 16; i ++ ) {
+					const x = ( x0 + 2 * x1 + x2 ) / 4;
+					const y = ( y0 + 2 * y1 + y2 ) / 4;
 
-						const t = i / 16, s = 1 - t;
-						const u = ( index + t ) / quadratics.length, v = 1 - u;
+					// the cubic is symmetric, x = 3t^2 - 2t^3 and y = 3t - 3t^2
 
-						const x = s * s * x0 + 2 * s * t * x1 + t * t * x2;
-						const y = s * s * y0 + 2 * s * t * y1 + t * t * y2;
-						const cubicX = v * v * v * cubic[ 0 ] + 3 * v * v * u * cubic[ 2 ] + 3 * v * u * u * cubic[ 4 ] + u * u * u * cubic[ 6 ];
-						const cubicY = v * v * v * cubic[ 1 ] + 3 * v * v * u * cubic[ 3 ] + 3 * v * u * u * cubic[ 5 ] + u * u * u * cubic[ 7 ];
+					const t = 0.5 - Math.sin( Math.asin( 1 - 2 * x ) / 3 );
 
-						error = Math.max( error, Math.hypot( x - cubicX, y - cubicY ) );
+					error = Math.max( error, Math.abs( y - 3 * t * ( 1 - t ) ) );
 
-					}
+				}
 
-					if ( index > 0 ) assert.deepEqual( [ x0, y0 ], quadratics[ index - 1 ].slice( 4 ), 'The curves are connected.' );
-
-				} );
-
-				assert.ok( error <= tolerance, 'The error is within the tolerance.' );
-				assert.strictEqual( cubicToQuadratics( [ 0, 0, 1 / 3, 1 / 3, 2 / 3, 2 / 3, 1, 1 ], tolerance ).length, 1, 'A straight cubic needs a single curve.' );
-
-			} );
-
-			QUnit.test( 'createBands', ( assert ) => {
-
-				const curves = [
-					[ 0, 0, 1, 0, 1, 0 ], // horizontal line
-					[ 1, 0, 1, 1, 1, 1 ], // vertical line
-					[ 1, 1, 0.5, 0.8, 0, 0.6 ],
-					[ 0, 0.6, 0, 0, 0, 0 ] // vertical line
-				];
-
-				assert.deepEqual( createBands( curves, 1, 0, 1, 2 ), [[ 1, 3 ], [ 1, 2, 3 ]], 'Horizontal bands skip horizontal lines and are sorted by the maximum x.' );
-				assert.deepEqual( createBands( curves, 0, 0, 1, 2 ), [[ 2, 0 ], [ 2, 0 ]], 'Vertical bands skip vertical lines and are sorted by the maximum y.' );
-				assert.deepEqual( createBands( [[ 0, 0, 1, 0.5, 1, 0.5 ]], 1, 0, 1, 2 ), [[ 0 ], [ 0 ]], 'Adjacent bands overlap.' );
+				assert.ok( curves.length > 2, 'The cubic is subdivided.' );
+				assert.ok( error < 1 / 1024, 'The quadratics follow the cubic.' );
 
 			} );
 
@@ -91,20 +103,24 @@ export default QUnit.module( 'Addons', () => {
 
 				assert.strictEqual( atlas.add( [] ), null, 'Glyphs without an outline have no record.' );
 
-				const first = atlas.add( [ contour ] );
-				const length = atlas._bandOffset * 2;
-				const data = atlas.bandTexture.image.data.slice( 0, length );
+				const record = atlas.add( [ contour ] );
+				const bands = readBands( atlas, record );
 
-				for ( let i = 0; i < 2000; i ++ ) atlas.add( [ contour ] );
+				assert.deepEqual( [ record.minX, record.minY, record.maxX, record.maxY ], [ 0, 0, 1, 1 ], 'The bounds are correct.' );
 
-				assert.deepEqual( [ first.minX, first.minY, first.maxX, first.maxY ], [ 0, 0, 1, 1 ], 'The bounds are correct.' );
+				const horizontal = bands.slice( 0, record.horizontalBandCount );
+				const vertical = bands.slice( record.horizontalBandCount );
+
+				for ( const band of horizontal ) assert.deepEqual( band, [ contour[ 1 ], contour[ 2 ] ], 'Horizontal bands skip horizontal lines.' );
+				for ( const band of vertical ) assert.deepEqual( band, [ contour[ 2 ], contour[ 0 ] ], 'Vertical bands skip vertical lines and are sorted by the maximum y.' );
+
+				let last;
+
+				for ( let i = 0; i < 2000; i ++ ) last = atlas.add( [ contour ] );
+
 				assert.strictEqual( atlas.curveTexture.image.height, 2, 'The curve texture grows.' );
-				assert.deepEqual( atlas.bandTexture.image.data.slice( 0, length ), data, 'Existing glyphs are preserved.' );
-
-				// no curve starts in the last column
-
-				const { data: bands } = atlas.bandTexture.image;
-				assert.notOk( bands.some( ( value, index ) => index % 2 === 0 && value === 4095 ), 'Both texels of a curve are in the same row.' );
+				assert.deepEqual( readBands( atlas, record ), bands, 'Existing glyphs are preserved.' );
+				assert.deepEqual( readBands( atlas, last ), bands, 'Glyphs in other rows are correct.' );
 
 			} );
 
@@ -141,6 +157,10 @@ export default QUnit.module( 'Addons', () => {
 
 				assert.strictEqual( geometry.instanceCount, 26, 'The text can grow.' );
 				assert.strictEqual( geometry.clone().instanceCount, 26, 'The geometry can be cloned.' );
+
+				const raycaster = new Raycaster( new Vector3( 10, 0.2, 1 ), new Vector3( 0, 0, - 1 ) );
+
+				assert.strictEqual( raycaster.intersectObject( new Mesh( geometry ) ).length, 1, 'The text can be picked.' );
 
 				geometry.setText( '' );
 

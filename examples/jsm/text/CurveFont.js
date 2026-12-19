@@ -201,22 +201,6 @@ class CurveFont {
 		 */
 		this.unitsPerEm = source.isFont ? source.data.resolution : source.unitsPerEm;
 
-		const { ascender, descender } = source.isFont ? source.data : source;
-
-		/**
-		 * The distance from the baseline to the top of a line in em.
-		 *
-		 * @type {number}
-		 */
-		this.ascender = ascender / this.unitsPerEm;
-
-		/**
-		 * The distance from the baseline to the bottom of a line in em. It is usually negative.
-		 *
-		 * @type {number}
-		 */
-		this.descender = descender / this.unitsPerEm;
-
 		this._glyphs = new Map();
 
 	}
@@ -432,4 +416,4 @@ function createTextLayout( font, text, { size = 1, lineHeight = 1.2, letterSpaci
  * @property {number} [maxWidth=Infinity] - The width in text units at which lines wrap at spaces.
  **/
 
-export { CurveFont, createTextLayout, cubicToQuadratics };
+export { CurveFont, createTextLayout };

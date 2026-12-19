@@ -1,16 +1,36 @@
 import { Vector4 } from 'three/webgpu';
-import { Break, Fn, If, Loop, abs, bool, clamp, float, fwidth, int, ivec2, max, min, saturate, select, sqrt, texture, uint, uniformArray, uvec4, vec2, vec4 } from 'three/tsl';
+import { Break, Fn, If, Loop, abs, clamp, float, fwidth, int, ivec2, max, min, saturate, select, sqrt, texture, uint, uniformArray, uvec4, vec2, vec4 } from 'three/tsl';
 
 import { createTextLayout } from '../../text/CurveFont.js';
 
-// Port of the Slug reference shaders, https://github.com/EricLengyel/Slug
-// SPDX-License-Identifier: MIT
-// Copyright 2017, by Eric Lengyel.
-//
-// Reference: "GPU-Centered Font Rendering Directly from Glyph Outlines"
-// https://jcgt.org/published/0006/02/02/
-
-const LOG_TEXTURE_WIDTH = 12;
+/*
+ * Port of the Slug reference shaders, https://github.com/EricLengyel/Slug
+ *
+ * Reference: "GPU-Centered Font Rendering Directly from Glyph Outlines"
+ * https://jcgt.org/published/0006/02/02/
+ *
+ * MIT License
+ *
+ * Copyright (c) 2017 Eric Lengyel
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
 
 /**
  * Computes how far a corner of a glyph quad has to move so the quad contains all partially covered pixels.
@@ -50,32 +70,6 @@ export const slugDilate = /*@__PURE__*/ Fn( ( [ position, normal, modelViewProje
 	return offset.mul( w ).div( perspective );
 
 } );
-
-/**
- * Returns the headers of the bands at the given position as
- * `( horizontal curve count, horizontal list offset, vertical curve count, vertical list offset )`.
- *
- * @tsl
- * @function
- * @param {TextureNode} bandTexture - The band texture of the atlas.
- * @param {Node<vec2>} coord - The position in em space.
- * @param {Node<uvec4>} glyph - The column and row of the glyph in the band texture, the horizontal and the vertical band count.
- * @param {Node<vec4>} bandTransform - The scale and offset from em space to band indices.
- * @return {Node<uvec4>} The headers.
- */
-export const slugBands = ( bandTexture, coord, glyph, bandTransform ) => {
-
-	const bandIndex = ivec2( clamp( coord.mul( bandTransform.xy ).add( bandTransform.zw ), vec2( 0 ), vec2( glyph.wz ).sub( 1 ) ) ).toVar();
-
-	const x = int( glyph.x );
-	const y = int( glyph.y );
-
-	return uvec4(
-		bandTexture.load( ivec2( x.add( bandIndex.y ), y ) ).xy,
-		bandTexture.load( ivec2( x.add( int( glyph.z ) ).add( bandIndex.x ), y ) ).xy
-	);
-
-};
 
 // returns which roots of a curve contribute, the first in bit 0 and the second in bit 8
 
@@ -136,9 +130,13 @@ const rayCoverage = ( curveTexture, bandTexture, coord, pixelsPerEm, glyph, head
 	const coverage = float( 0 ).toVar();
 	const weight = float( 0 ).toVar();
 
+	// the width of the atlas is a power of two
+
+	const { width } = bandTexture.value.image;
+
 	const offset = int( glyph.x.add( header.y ) ).toVar();
-	const listX = offset.bitAnd( ( 1 << LOG_TEXTURE_WIDTH ) - 1 ).toVar();
-	const listY = int( glyph.y ).add( offset.shiftRight( LOG_TEXTURE_WIDTH ) ).toVar();
+	const listX = offset.bitAnd( width - 1 ).toVar();
+	const listY = int( glyph.y ).add( offset.shiftRight( Math.log2( width ) ) ).toVar();
 
 	Loop( { start: int( 0 ), end: int( header.x ), type: 'int', condition: '<' }, ( { i } ) => {
 
@@ -201,10 +199,16 @@ const rayCoverage = ( curveTexture, bandTexture, coord, pixelsPerEm, glyph, head
 export const slugCoverage = ( curveTexture, bandTexture, coord, emsPerPixel, glyph, bandTransform ) => Fn( () => {
 
 	const pixelsPerEm = vec2( 1 ).div( emsPerPixel ).toVar();
-	const headers = slugBands( bandTexture, coord, glyph, bandTransform ).toVar();
 
-	const horizontal = rayCoverage( curveTexture, bandTexture, coord, pixelsPerEm.x, glyph, headers.xy, false );
-	const vertical = rayCoverage( curveTexture, bandTexture, coord, pixelsPerEm.y, glyph, headers.zw, true );
+	const bandIndex = ivec2( clamp( coord.mul( bandTransform.xy ).add( bandTransform.zw ), vec2( 0 ), vec2( glyph.wz ).sub( 1 ) ) ).toVar();
+	const headerX = int( glyph.x );
+	const headerY = int( glyph.y );
+
+	const horizontalHeader = bandTexture.load( ivec2( headerX.add( bandIndex.y ), headerY ) ).toVar();
+	const verticalHeader = bandTexture.load( ivec2( headerX.add( int( glyph.z ) ).add( bandIndex.x ), headerY ) ).toVar();
+
+	const horizontal = rayCoverage( curveTexture, bandTexture, coord, pixelsPerEm.x, glyph, horizontalHeader, false );
+	const vertical = rayCoverage( curveTexture, bandTexture, coord, pixelsPerEm.y, glyph, verticalHeader, true );
 
 	// swapping the axes mirrors the curve, so the winding of the vertical ray is negated
 
@@ -289,7 +293,7 @@ export const curveTextCoverage = ( font, text, uvNode, options ) => {
 			const glyphCoord = coord.sub( placement.xy ).div( placement.z ).toVar();
 			const emsPerPixel = pixelSize.div( placement.z ).toVar();
 
-			const inside = bool( glyphCoord.greaterThan( glyphBounds.xy.sub( emsPerPixel ) ).all() )
+			const inside = glyphCoord.greaterThan( glyphBounds.xy.sub( emsPerPixel ) ).all()
 				.and( glyphCoord.lessThan( glyphBounds.zw.add( emsPerPixel ) ).all() );
 
 			If( inside, () => {

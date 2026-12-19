@@ -1,9 +1,7 @@
 import {
 	BufferAttribute,
-	Box3,
 	InstancedBufferAttribute,
-	InstancedBufferGeometry,
-	Sphere
+	InstancedBufferGeometry
 } from 'three';
 
 import { createTextLayout } from '../text/CurveFont.js';
@@ -45,11 +43,12 @@ class CurveTextGeometry extends InstancedBufferGeometry {
 		 */
 		this.parameters = { text, ...options };
 
-		this.boundingBox = new Box3();
-		this.boundingSphere = new Sphere();
-
 		this.setIndex( [ 0, 1, 2, 2, 1, 3 ] );
-		this.setAttribute( 'position', new BufferAttribute( new Float32Array( [ 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0 ] ), 3 ) );
+		this.setAttribute( 'uv', new BufferAttribute( new Float32Array( [ 0, 0, 1, 0, 0, 1, 1, 1 ] ), 2 ) );
+
+		// the bounds of the text for raycasting and culling, the material places the glyphs
+
+		this.setAttribute( 'position', new BufferAttribute( new Float32Array( 12 ), 3 ) );
 
 		if ( options.font !== undefined ) this.setText( text );
 
@@ -120,17 +119,20 @@ class CurveTextGeometry extends InstancedBufferGeometry {
 
 		this.instanceCount = glyphs.length;
 
-		this.boundingBox.min.set( bounds.minX, bounds.minY, 0 );
-		this.boundingBox.max.set( bounds.maxX, bounds.maxY, 0 );
-		this.boundingBox.getBoundingSphere( this.boundingSphere );
+		const { position } = this.attributes;
+
+		position.setXY( 0, bounds.minX, bounds.minY );
+		position.setXY( 1, bounds.maxX, bounds.minY );
+		position.setXY( 2, bounds.minX, bounds.maxY );
+		position.setXY( 3, bounds.maxX, bounds.maxY );
+		position.needsUpdate = true;
+
+		this.computeBoundingBox();
+		this.computeBoundingSphere();
 
 		return this;
 
 	}
-
-	computeBoundingBox() {} // defined by the layout
-
-	computeBoundingSphere() {} // defined by the layout
 
 }
 

@@ -1,7 +1,43 @@
-import { DataTexture, HalfFloatType, InterpolationSamplingMode, InterpolationSamplingType, MeshBasicNodeMaterial, RGBAFormat, RGIntegerFormat, UnsignedIntType } from 'three/webgpu';
-import { attribute, cameraProjectionMatrix, diffuseColor, fwidth, mix, modelViewMatrix, positionGeometry, positionLocal, texture, varying, vec2, vec3, viewportSize } from 'three/tsl';
+import { InterpolationSamplingMode, InterpolationSamplingType, MeshBasicNodeMaterial } from 'three/webgpu';
+import { Fn, attribute, cameraProjectionMatrix, diffuseColor, fwidth, mix, modelViewMatrix, positionLocal, positionPrevious, texture, uv, varying, varyingProperty, vec3, viewportSize } from 'three/tsl';
 
 import { slugBandTransform, slugCoverage, slugDilate } from '../tsl/text/CurveText.js';
+
+const glyphCoord = /*@__PURE__*/ varyingProperty( 'vec2', 'vGlyphCoord' );
+
+const glyphPosition = /*@__PURE__*/ Fn( () => {
+
+	const placement = attribute( 'glyphPlacement', 'vec3' );
+	const bounds = attribute( 'glyphBounds', 'vec4' );
+
+	const corner = uv();
+	const coord = mix( bounds.xy, bounds.zw, corner ).toVar();
+	const position = coord.mul( placement.z ).add( placement.xy ).toVar();
+	const offset = slugDilate( position, corner.mul( 2 ).sub( 1 ), cameraProjectionMatrix.mul( modelViewMatrix ), viewportSize ).toVar();
+
+	// the glyph keeps its size since the em space position moves as well
+
+	glyphCoord.assign( coord.add( offset.div( placement.z ) ) );
+
+	return vec3( position.add( offset ), 0 );
+
+} );
+
+const glyphCoverage = /*@__PURE__*/ Fn( ( { geometry } ) => {
+
+	const { atlas } = geometry.font;
+
+	// the material can be shared by texts with different fonts
+
+	const curveTexture = texture( atlas.curveTexture ).onObjectUpdate( ( { object } ) => object.geometry.font.atlas.curveTexture );
+	const bandTexture = texture( atlas.bandTexture ).onObjectUpdate( ( { object } ) => object.geometry.font.atlas.bandTexture );
+
+	const record = attribute( 'glyphRecord', 'uvec4' );
+	const bandTransform = varying( slugBandTransform( attribute( 'glyphBounds', 'vec4' ), record ) ).setInterpolation( InterpolationSamplingType.FLAT, InterpolationSamplingMode.EITHER );
+
+	return slugCoverage( curveTexture, bandTexture, glyphCoord, fwidth( glyphCoord ), varying( record ), bandTransform );
+
+} );
 
 /**
  * A material that computes the antialiased coverage of glyphs from their curves.
@@ -36,43 +72,10 @@ class CurveTextNodeMaterial extends MeshBasicNodeMaterial {
 		this.premultipliedAlpha = true;
 		this.depthWrite = false;
 
-		const bounds = attribute( 'glyphBounds', 'vec4' );
-		const record = attribute( 'glyphRecord', 'uvec4' );
+		// node properties so shadow and override passes use them as well
 
-		/**
-		 * The position in em space. It is assigned in the vertex stage.
-		 *
-		 * @type {VaryingNode<vec2>}
-		 */
-		this.glyphCoordNode = varying( vec2() );
-
-		/**
-		 * The location of the glyph in the band texture and its band counts.
-		 *
-		 * @type {VaryingNode<uvec4>}
-		 */
-		this.glyphRecordNode = varying( record );
-
-		/**
-		 * The scale and offset from em space to band indices.
-		 *
-		 * @type {VaryingNode<vec4>}
-		 */
-		this.bandTransformNode = varying( slugBandTransform( bounds, record ) ).setInterpolation( InterpolationSamplingType.FLAT, InterpolationSamplingMode.EITHER );
-
-		/**
-		 * The curve texture of the geometry's font.
-		 *
-		 * @type {TextureNode}
-		 */
-		this.curveTextureNode = texture( new DataTexture( null, 1, 1, RGBAFormat, HalfFloatType ) ).onObjectUpdate( ( { object } ) => object.geometry.font.atlas.curveTexture );
-
-		/**
-		 * The band texture of the geometry's font.
-		 *
-		 * @type {TextureNode}
-		 */
-		this.bandTextureNode = texture( new DataTexture( null, 1, 1, RGIntegerFormat, UnsignedIntType ) ).onObjectUpdate( ( { object } ) => object.geometry.font.atlas.bandTexture );
+		this.positionNode = glyphPosition();
+		this.maskShadowNode = glyphCoverage().greaterThan( 0.5 );
 
 		this.setValues( parameters );
 
@@ -80,20 +83,15 @@ class CurveTextNodeMaterial extends MeshBasicNodeMaterial {
 
 	setupPosition( builder ) {
 
-		const placement = attribute( 'glyphPlacement', 'vec3' );
-		const bounds = attribute( 'glyphBounds', 'vec4' );
+		super.setupPosition( builder );
 
-		const corner = positionGeometry.xy;
-		const coord = mix( bounds.xy, bounds.zw, corner ).toVar();
-		const position = coord.mul( placement.z ).add( placement.xy ).toVar();
-		const offset = slugDilate( position, corner.mul( 2 ).sub( 1 ), cameraProjectionMatrix.mul( modelViewMatrix ), viewportSize ).toVar();
+		if ( builder.needsPreviousData() ) {
 
-		// the glyph keeps its size since the em space position moves as well
+			positionPrevious.assign( positionLocal );
 
-		this.glyphCoordNode.assign( coord.add( offset.div( placement.z ) ) );
-		positionLocal.assign( vec3( position.add( offset ), 0 ) );
+		}
 
-		return super.setupPosition( builder );
+		return positionLocal;
 
 	}
 
@@ -101,9 +99,7 @@ class CurveTextNodeMaterial extends MeshBasicNodeMaterial {
 
 		super.setupDiffuseColor( builder );
 
-		const coord = this.glyphCoordNode;
-
-		diffuseColor.a.mulAssign( slugCoverage( this.curveTextureNode, this.bandTextureNode, coord, fwidth( coord ), this.glyphRecordNode, this.bandTransformNode ) );
+		diffuseColor.a.mulAssign( glyphCoverage() );
 
 	}
 

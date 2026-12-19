@@ -7,7 +7,7 @@ import {
 	UnsignedIntType
 } from 'three';
 
-// the shader wraps offsets at this width
+// has to be a power of two
 
 const TEXTURE_WIDTH = 4096;
 
@@ -114,13 +114,6 @@ class GlyphCurveAtlas {
 		 */
 		this.bandTexture = new DataTexture( new Uint32Array( TEXTURE_WIDTH * 2 ), TEXTURE_WIDTH, 1, RGIntegerFormat, UnsignedIntType );
 		this.bandTexture.needsUpdate = true;
-
-		/**
-		 * The number of glyphs in the atlas.
-		 *
-		 * @type {number}
-		 */
-		this.glyphCount = 0;
 
 		this._curveOffset = 0;
 		this._bandOffset = 0;
@@ -229,8 +222,6 @@ class GlyphCurveAtlas {
 		this.curveTexture.needsUpdate = true;
 		this.bandTexture.needsUpdate = true;
 
-		this.glyphCount ++;
-
 		return {
 			bandX: start % TEXTURE_WIDTH,
 			bandY: Math.floor( start / TEXTURE_WIDTH ),
@@ -321,4 +312,4 @@ function grow( texture, offset ) {
  * @property {number} maxY - The upper bound in em.
  **/
 
-export { GlyphCurveAtlas, createBands };
+export { GlyphCurveAtlas };

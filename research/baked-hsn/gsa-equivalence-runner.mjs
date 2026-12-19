@@ -1,3 +1,7 @@
+/* global window */
+import process from 'node:process';
+import console from 'node:console';
+import { URL } from 'node:url';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

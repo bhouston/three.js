@@ -1,3 +1,4 @@
+/* global GPUBufferUsage, GPUShaderStage, GPUMapMode */
 // Derived from bhouston/three-gsa 37cfff66, MIT; EA FAST-derived portions BSD-3-Clause.
 // See FAST-LICENSE.txt, FAST-NOTICES.md and gsa-checkpoint-adapter.md.
 

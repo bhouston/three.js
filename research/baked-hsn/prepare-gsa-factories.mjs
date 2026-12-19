@@ -1,3 +1,5 @@
+import process from 'node:process';
+import console from 'node:console';
 // Transpile hash-pinned original three-gsa TypeScript into a new external directory.
 import fs from 'node:fs';
 import path from 'node:path';

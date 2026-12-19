@@ -1,0 +1,12 @@
+# Compact traversal physical correctness preflight
+
+This harness is prepared against the status-preserving decoder but has **not** run on a GPU. Coordinate access and run separate experiments for both sizes, for example:
+
+```text
+node research/baked-hsn/phase3-compact-preflight-supervisor.mjs CHROME PUPPETEER 64 1 NEW_DIRECTORY
+node research/baked-hsn/phase3-compact-preflight-supervisor.mjs CHROME PUPPETEER 128 1 ANOTHER_NEW_DIRECTORY
+```
+
+Each experiment is externally bounded to nine minutes including startup and CPU replay; after timeout verify GPU and descendant processes are stopped. A single physical device runs the serial, snapshot-color and compact implementations sequentially from the same CPU-generated initial state, with one pass and `Math.fround(2e-6)` epsilon. Their wrappers drain queues, preserve detailed shader/validation errors, use WebGPU error scopes and clean buffers; a shared facade defers device destruction until all three runs finish. The worker checks the entire decoded trace including status, f32 delta bits, affected count and strict acceptance, along with every final phase word. The existing independent CPU oracle replays serial versus color and serial versus compact. It records complete raw traces, physical adapter information, source/Chrome hashes, and counts of accepted moves, overlapping and toroidally wrapped footprints, accepted overlapping/wrapped moves, and deltas near epsilon. A zero count means that case is not covered by that execution; it is not a failure of trace equality or evidence about the missing case. Sizes and roots not executed remain unverified.
+
+The compact lists are host-generated, sorted, deduplicated and validated by CPU tests; the WGSL shader checks buffer ranges and each pixel's bounds but trusts list order and uniqueness. CPU tests compare all scheduled development-root pairs at both sizes with the original full-scan predicate and exercise three-way status, trace and phase corruption. Source-level equal summation order does not guarantee equal GPU f32 results; exact GPU trace comparison is the decisive test. This preflight does not measure speed or quality and does not establish correctness on other hardware, seeds, or threshold-boundary scenarios.

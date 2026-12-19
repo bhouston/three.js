@@ -62,7 +62,7 @@ def white_reference(path, hsn):
 
 
 def evaluate(raw, root, white):
-    if isinstance(root, bool) or root not in SEEDS:
+    if isinstance(root, bool) or not isinstance(root, int) or root not in SEEDS:
         raise ValueError('Development root must be 1–4')
     volume = quantize(decode_volume(raw))
     if set(white) != set(AVAILABLE_THRESHOLD_FRAMES) or any(not math.isfinite(v) or v <= 0 for v in white.values()):

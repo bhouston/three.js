@@ -225,7 +225,8 @@
 					camera,
 					stochastic: true,
 					roughnessNode: prePassMetalRough.g,
-					binaryRefine: params.binaryRefine
+					binaryRefine: params.binaryRefine,
+					rayReuse: true
 				} ).toInspector( 'SSR' );
 
 				const ssrTexture = ssrNode.getTextureNode();

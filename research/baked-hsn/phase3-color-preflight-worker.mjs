@@ -19,7 +19,7 @@ try {
   const text = ( await readFile( resolve( HERE, name ), 'utf8' ) ).replace( /\r\n/g, '\n' );
   if ( sha( text ) !== expected ) throw new Error( `Unreviewed source ${name}.` ); files.set( `/${name}`, text );
  }
- const html = '<!doctype html><meta charset="utf-8"><script type="module">import { runColorComparison } from "./phase3-color-preflight-browser.mjs"; window.runCase=runColorComparison; window.__ready=true;</script>';
+ const html = '<!doctype html><meta charset="utf-8"><script type="module">import { runColorComparisonSafe } from "./phase3-color-preflight-browser.mjs"; window.runCase=runColorComparisonSafe; window.__ready=true;</script>';
  files.set( '/', html );
  server = createServer( ( req, res ) => { const route = new URL( req.url, 'http://localhost' ).pathname; if ( route === '/favicon.ico' ) { res.writeHead( 204 ).end(); return; } if ( ! files.has( route ) ) { res.writeHead( 404 ).end(); return; } res.setHeader( 'Content-Type', route === '/' ? 'text/html' : 'text/javascript' ); res.end( files.get( route ) ); } );
  await new Promise( ( ok, reject ) => { server.once( 'error', reject ); server.listen( 0, '127.0.0.1', ok ); } );
@@ -27,7 +27,9 @@ try {
  browser = await puppeteer.launch( { executablePath: chrome, headless: true, protocolTimeout: 480000, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist' ] } );
  const page = await browser.newPage(), errors = []; page.on( 'pageerror', error => errors.push( error.message ) ); page.on( 'console', message => { if ( message.type() === 'error' ) errors.push( message.text() ); } );
  await page.goto( `http://127.0.0.1:${server.address().port}/` ); await page.waitForFunction( 'window.__ready === true', { timeout: 30000 } );
- const data = await page.evaluate( ( s, r ) => window.runCase( s, r ), size, seed );
+ const response = await page.evaluate( ( s, r ) => window.runCase( s, r ), size, seed );
+ if ( ! response?.ok ) throw new Error( `Browser GPU failure: ${JSON.stringify( response?.error ?? response )}` );
+ const data = response.value;
  if ( errors.length || data.requests !== 2 || data.destroys !== 2 ) throw new Error( `Browser/device lifecycle error: ${errors.join( '; ' )}` );
  const checks = checkSerialColor( size, seed, data.serial, data.color );
  result = { size, seed, adapter: data.adapter, checks, serial: data.serial, color: data.color, sourcePins: pins, pageSha256: sha( html ), chromeSha256: sha( await readFile( chrome ) ), workerSha256: sha( await readFile( fileURLToPath( import.meta.url ) ) ), pinManifestSha256: sha( await readFile( resolve( HERE, 'phase3-color-preflight-pins.mjs' ) ) ), basePinManifestSha256: sha( await readFile( resolve( HERE, 'phase3-full-preflight-pins.mjs' ) ) ), browser: await browser.version() };

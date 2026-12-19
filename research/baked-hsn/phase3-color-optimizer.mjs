@@ -32,7 +32,8 @@ export async function runColorScheduleOptimizer( { acquire, verifyDevice, size, 
   if ( plan.moves ) {
    const module = device.createShaderModule( { code: makeColorOptimizerShader() } );
    const compilation = await module.getCompilationInfo();
-   if ( compilation.messages.some( message => message.type === 'error' ) ) throw new Error( 'Optimizer WGSL compilation failed.' );
+   const shaderErrors = compilation.messages.filter( message => message.type === 'error' );
+   if ( shaderErrors.length ) throw new Error( `Optimizer WGSL compilation failed: ${ shaderErrors.map( message => `${ message.lineNum }:${ message.linePos } ${ message.message }` ).join( '; ' ) }` );
    const layout = device.createBindGroupLayout( { entries: [
     { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
     { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },

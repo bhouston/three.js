@@ -1,6 +1,7 @@
 /* global navigator */
 import { runFullScheduleOptimizer } from './phase3-full-schedule-optimizer.mjs';
 import { runColorScheduleOptimizer } from './phase3-color-optimizer.mjs';
+import { serializeGpuError } from './phase3-gpu-error-serialization.mjs';
 import { GOLDEN_STEP } from './steps.js';
 
 /** Both optimizer wrappers share one physical GPUDevice; intercepted destroy defers teardown. */
@@ -22,4 +23,9 @@ export async function runColorComparison( size, seed ) {
   if ( requests !== 2 || destroys !== 2 ) throw new Error( 'Optimizer device lifecycle mismatch.' );
  } finally { try { await real.queue.onSubmittedWorkDone(); } finally { real.removeEventListener( 'uncapturederror', uncaptured ); active = false; real.destroy(); } }
  return { adapter: info, requests, destroys, serial: { config: serial.config, trace: serial.trace, finalPhases: Array.from( serial.finalPhases ) }, color: { config: color.config, trace: color.trace, finalPhases: Array.from( color.finalPhases ) } };
+}
+
+export async function runColorComparisonSafe( size, seed ) {
+ try { return { ok: true, value: await runColorComparison( size, seed ) }; }
+ catch ( error ) { return { ok: false, error: serializeGpuError( error ) }; }
 }

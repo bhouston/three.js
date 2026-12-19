@@ -247,7 +247,7 @@ const toTextureNode = ( value ) => {
  * @property {boolean} [normalizedRadius=false] - Derives the radius, in pixels, from the hit distance relative to the frustum.
  * @property {boolean} [noKernelFeedback=false] - Does not adapt the kernel to the weights of the previous taps.
  * @property {boolean} [antiLag=false] - Does not clip the history at rest, but shortens it where it departs from the fast history.
- * @property {boolean} [noStretchGuard=false] - Replaces the stretch confidence by the footprint quality.
+ * @property {boolean} [virtualMotion=false] - Tracks the reflected point in the dominant direction of the lobe, also where the ray lengths vary.
  */
 
 /**

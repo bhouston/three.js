@@ -1,7 +1,7 @@
 import { EPSILON, Fn, If, abs, convertToTexture, dFdx, dFdy, dot, exp, float, floor, fwidth, getViewPosition, ivec2, luminance, max, min, mix, nodeObject, normalize, outputStruct, passTexture, screenCoordinate, select, smoothstep, sqrt, struct, texture, textureLoad, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4, velocity, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, isBackgroundDepth, clampHalfFloat } from 'three/tsl';
 import { HalfFloatType, Matrix4, RGBAFormat, RedFormat, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Node, Vector2 } from 'three/webgpu';
 import { Reprojection } from '../../utils/Reprojection.js';
-import { ENV_RAY_LENGTH, ENV_RAY_LENGTH_THRESHOLD, getSpecularMagicCurve } from '../utils/SpecularHelpers.js';
+import { ENV_RAY_LENGTH, ENV_RAY_LENGTH_THRESHOLD, getSpecularDominantFactor, getSpecularMagicCurve } from '../utils/SpecularHelpers.js';
 
 // Reprojection helpers
 
@@ -103,7 +103,6 @@ const neighborhoodStruct = struct( {
 	mean: 'vec4',
 	stdColor: 'vec4',
 	rayLength: 'float',
-	minRayLength: 'float',
 	envProbability: 'float',
 	stdDevRayLength: 'float'
 } );
@@ -140,7 +139,6 @@ const collectNeighborhood = Fn( ( [ beautyTexture, beautyTexel, inputColor, flic
 	const rayLengthCount = float( 0 ).toVar();
 	const meanRayLength = float( 0 ).toVar();
 	const m2RayLength = float( 0 ).toVar();
-	const minRayLength = float( ENV_RAY_LENGTH ).toVar();
 
 	const accumulateRayLength = ( x, y ) => {
 
@@ -152,7 +150,6 @@ const collectNeighborhood = Fn( ( [ beautyTexture, beautyTexel, inputColor, flic
 
 			rayLengthSum.addAssign( rayLength );
 			rayLengthCount.addAssign( 1 );
-			minRayLength.assign( min( minRayLength, rayLength ) );
 
 			const delta = rayLength.sub( meanRayLength ).toVar();
 			meanRayLength.addAssign( delta.div( rayLengthCount ) );
@@ -186,7 +183,7 @@ const collectNeighborhood = Fn( ( [ beautyTexture, beautyTexel, inputColor, flic
 	const rayLength = rayLengthCount.lessThan( 0.5 ).select( float( ENV_RAY_LENGTH ), rayLengthSum.div( max( rayLengthCount, float( 1e-4 ) ) ) );
 	const stdDevRayLength = sqrt( m2RayLength.div( max( rayLengthCount, float( 1.0 ) ) ) ).max( 1e-3 );
 
-	return neighborhoodStruct( mean, stdColor, rayLength, minRayLength, envProbability, stdDevRayLength );
+	return neighborhoodStruct( mean, stdColor, rayLength, envProbability, stdDevRayLength );
 
 } );
 
@@ -218,7 +215,7 @@ const applyVarianceClipping = Fn( ( [ historyColor, mean, stdColor, gamma, flick
 
 const bilinearTapStruct = struct( { color: 'vec4', data: 'vec4', weight: 'float', confidence: 'float' } );
 const resolveStruct = struct( { color: 'vec4', data: 'vec4' } );
-const historyResultStruct = struct( { color: 'vec4', data: 'vec4', tapConfidence: 'float', minConfidence: 'float', footprint: 'float' } );
+const historyResultStruct = struct( { color: 'vec4', data: 'vec4', tapConfidence: 'float', minConfidence: 'float' } );
 
 /**
  * Single bilinear history tap with plane-distance and normal confidence.
@@ -347,8 +344,7 @@ const createSampleHistory4Tap = ( normalDecode ) => Fn( ( [
 		select( valid, colorSum.div( weightSum ), inputColor ),
 		select( valid, dataSum.div( weightSum ), inputData ),
 		maxConf,
-		minConf,
-		weightSum
+		minConf
 	);
 
 } );
@@ -389,19 +385,6 @@ const reprojectionStretchConfidence = Fn( ( [ historyUV, resolution ] ) => {
 	return sigMin.saturate();
 
 }, { historyUV: 'vec2', resolution: 'vec2', return: 'float' } );
-
-/**
- * Footprint quality of the surface reprojection from REBLUR (NRD): the share of valid bilinear taps and
- * the change in foreshortening, which stretches the history when the surface was seen at a lower angle.
- */
-const footprintQuality = ( footprint, worldPosition, worldNormal, reprojection ) => {
-
-	const getNoV = ( cameraWorldMatrix ) => abs( dot( worldNormal, normalize( cameraWorldMatrix.element( 3 ).xyz.sub( worldPosition ) ) ) ).add( 1e-3 );
-	const size = getNoV( reprojection.previousCameraWorldMatrix ).div( getNoV( reprojection.cameraWorldMatrix ) ).pow2().saturate();
-
-	return footprint.saturate().sqrt().mul( mix( 0.1, 1, size ) );
-
-};
 
 // Specular reprojection
 
@@ -773,7 +756,7 @@ class TemporalReprojectNode extends Node {
 
 	_buildResolve() {
 
-		const { noStretchGuard, clipAgainstFastHistory, antiLag, stableTrackingHitDist, roughnessFrameCap } = this.flags;
+		const { clipAgainstFastHistory, antiLag, virtualMotion, roughnessFrameCap } = this.flags;
 
 		const isSpecular = this.mode === 'specular';
 		const reprojection = this._reprojection;
@@ -836,9 +819,18 @@ class TemporalReprojectNode extends Node {
 				const surfValid = historyUV.x.greaterThanEqual( 0 ).and( historyUV.x.lessThanEqual( 1 ) )
 					.and( historyUV.y.greaterThanEqual( 0 ) ).and( historyUV.y.lessThanEqual( 1 ) );
 
+				const rayLength = neighborhood.get( 'rayLength' ).toVar();
+
+				if ( virtualMotion ) {
+
+					const viewDirection = normalize( reprojection.cameraWorldMatrix.element( 3 ).xyz.sub( worldPosition ) );
+					rayLength.mulAssign( getSpecularDominantFactor( abs( dot( worldNormal, viewDirection ) ), float( this.roughnessNode ) ) );
+
+				}
+
 				const historyUV_hit = reprojectHitPoint(
 					worldPosition,
-					neighborhood.get( stableTrackingHitDist ? 'minRayLength' : 'rayLength' ),
+					rayLength,
 					reprojection.cameraWorldMatrix.element( 3 ).xyz,
 					reprojection.previousCameraViewMatrix,
 					reprojection.previousCameraProjectionMatrix
@@ -865,7 +857,7 @@ class TemporalReprojectNode extends Node {
 				const envProbability = neighborhood.get( 'envProbability' );
 
 				const wHitRaw = minConfHit
-					.mul( reflectionEdgeFactor )
+					.mul( virtualMotion ? 1 : reflectionEdgeFactor )
 					.mul( curvatureFactor.oneMinus() )
 					.mul( confHit ).toConst();
 
@@ -904,8 +896,8 @@ class TemporalReprojectNode extends Node {
 			const a = historyData.x.max( EPSILON );
 
 			// Universal stretch guard: reduce confidence where a "small area" is projected over a "large area".
-			const stretchConfidence = noStretchGuard ? float( 1 ) : reprojectionStretchConfidence( historyUV, this._resolution );
-			totalConfidence.mulAssign( noStretchGuard ? footprintQuality( surf.get( 'footprint' ), worldPosition, worldNormal, reprojection ) : stretchConfidence.pow( 2 ) );
+			const stretchConfidence = reprojectionStretchConfidence( historyUV, this._resolution );
+			totalConfidence.mulAssign( stretchConfidence.pow( 2 ) );
 
 			if ( ! clipAgainstFastHistory ) {
 

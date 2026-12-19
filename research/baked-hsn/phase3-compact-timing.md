@@ -1,0 +1,13 @@
+# Snapshot-color versus compact fixed-work timing pilot
+
+This proposed pilot is correctness-gated and has not been executed on a GPU. Coordinate device access first. Run one size/root per externally supervised nine-minute experiment, with its corresponding passing three-way status-preserving physical correctness report:
+
+```text
+node research/baked-hsn/phase3-compact-timing-supervisor.mjs CHROME PUPPETEER SIZE SEED THREE_WAY_WORKER_JSON NEW_DIRECTORY
+```
+
+The worker checks source pins, exact Chrome executable hash, identity, explicit physical adapter metadata and both three-way comparison results. It independently replays the supplied full status-bearing traces and phases before timing. It then acquires a single physical device and requires adapter metadata to match the preflight. Identical devices can share metadata; this does not uniquely identify the same physical GPU across processes. Each call starts from the same CPU-generated ranks and phases, one deterministic pass and `Math.fround(2e-6)` epsilon. Each algorithm performs all its normal setup, uploads, readback, validation and cleanup; the compact arm also constructs, sorts and uploads its footprint lists. No quality metrics are computed.
+
+After an untimed color warmup and compact warmup, the measured order is **color, compact, compact, color**. Before each call the queue is drained; `performance.now()` starts after that drain, stops only after the whole call and another queue drain, and records four individual wall intervals. The duration includes CPU work, memory allocation, potentially cached shader/pipeline creation, uploads, GPU work, readback, validation and cleanup. It excludes browser/device startup and the preceding drain. This is a fixed-work wall measurement, not a GPU timestamp or a rendering per-frame benchmark. Cache warming makes it unsuitable for cold-start, end-to-end, or sub-100 ms bake claims. Two samples per arm are descriptive; they are not independent trials or a statistical interval, and say nothing about quality or FAST parity.
+
+The worker records all samples, evidence and executable hashes, source pins and adapter metadata. Supervisor limits include startup, correctness replay, warmups, measured work and reporting. After timeout or failed termination, verify GPU and descendant processes are idle before another experiment. A size/root not run remains unmeasured. Dynamic runtime, driver and thermal states cannot be fully pinned. CPU/mock tests verify arm order, drain/timer boundaries and the fail-closed evidence gate; actual GPU timing and adapter lifetime remain unverified until the coordinated run.

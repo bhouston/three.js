@@ -1,0 +1,20 @@
+{
+  "status": "complete",
+  "timingScope": "From the main entry point after Node module loading through pre/post full-repository inventory, inner Python wrapper startup, trial, timing-report serialization/readback and verification. Excludes Node startup, command setup before script entry, final outer report serialization/write, and filesystem durability.",
+  "wallSecondsThroughInventoryVerification": 103.48848980000001,
+  "cacheAndConcurrencyConditions": "Fresh process; browser and filesystem caches uncontrolled; other agent work possible.",
+  "repositoryStateSha256": "8de44547b4f54ff429f0aec8fc12c79d8fc51fade7c70290ff2fa9ecc86fe17e",
+  "data": {
+    "inner": {
+      "scope": "One subprocess trial; no Phase 1 gate or FAST parity claim.",
+      "timing_scope": "Wall clock from immediately before child interpreter startup through trial stdout capture, manifest readback and verification. Wrapper interpreter startup and final timing-report serialization are excluded.",
+      "cache_and_concurrent_work_conditions": "Fresh process; browser and filesystem caches uncontrolled; other agent work possible.",
+      "wall_seconds_through_manifest_verification": 89.57242319999932,
+      "trial_manifest_sha256": "449087cf312d2b8ea0c0a1855373e99efd3c197f770a2ea91164b2f0d756a772",
+      "timing_wrapper_sha256": "1b1c9c25811d162beb0175819a7af2df73a40fe04ddb70454252b1220ebad736"
+    },
+    "trialManifestSha256": "449087cf312d2b8ea0c0a1855373e99efd3c197f770a2ea91164b2f0d756a772"
+  },
+  "failure": null,
+  "verifyError": null
+}

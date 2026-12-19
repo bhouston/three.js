@@ -70,12 +70,17 @@
 				noInverseLumaTaps: false,
 				noKarisTemporalBlend: false,
 				noLumaEdgeStop: false,
-				clipAgainstFastHistory: false,
 				roughnessFrameCap: false,
 				stableTrackingHitDist: false,
 				normalizedRadius: false,
 				noKernelFeedback: false,
 				noStretchGuard: false
+			};
+
+			// not part of "All on" and "All off"
+
+			const experiments = {
+				clipAgainstFastHistory: false
 			};
 
 			const params = {
@@ -85,7 +90,7 @@
 				referenceRays: 64,
 				all: () => setAllFlags( true ),
 				none: () => setAllFlags( false ),
-				measure: () => startMeasurement( [ {}, { ...flags } ] )
+				measure: () => startMeasurement( [ {}, { ...flags, ...experiments } ] )
 			};
 
 			const scenes = { 'Floor': createFloor, 'Staircase': createStaircase, 'Motion': createMotion, 'Edges': createEdges };
@@ -130,6 +135,9 @@
 				flagsGui.add( params, 'all' ).name( 'All on' );
 				flagsGui.add( params, 'none' ).name( 'All off' );
 				for ( const name in flags ) flagsGui.add( flags, name ).name( name ).listen().onChange( () => build() );
+
+				const experimentsGui = renderer.inspector.createParameters( 'Experiments' );
+				for ( const name in experiments ) experimentsGui.add( experiments, name ).name( name ).onChange( () => build() );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -566,7 +574,7 @@
 
 			// Builds the scene and its pipeline from scratch, with one denoiser per set of flags
 
-			function build( configurations = [ flags ] ) {
+			function build( configurations = [ { ...flags, ...experiments } ] ) {
 
 				if ( bench !== null ) bench.dispose();
 

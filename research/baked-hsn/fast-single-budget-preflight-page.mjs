@@ -1,11 +1,13 @@
 import { instrumentFastSingleBudget } from './fast-single-budget-instrument.mjs';
+import { makeSyntheticClock } from './fast-preflight-clock.mjs';
 
 /** Add an isolated fixed-work-only API; normal study entry remains locked. */
 export function makeFastCorrectnessPage( source ) {
  const page = instrumentFastSingleBudget( source );
  const marker = 'window.__ready = true;';
  if ( page.split( marker ).length !== 2 ) throw new Error( 'Unexpected preflight insertion point.' );
- return page.replace( marker, `window.runFASTCorrectness = async mode => {
+ return page.replace( marker, `window.runFASTCorrectness = async ( mode, steps ) => {
+ if ( ! [ 2, 100, 107 ].includes( steps ) ) throw new Error( 'Invalid correctness step count.' );
  if ( used || ! [ 'initial', 'direct', 'controller' ].includes( mode ) ) throw new Error( 'Invalid correctness invocation.' );
  used = true;
  const q = new URLSearchParams( location.search );
@@ -25,22 +27,27 @@ export function makeFastCorrectnessPage( source ) {
  const init = async acquired => { registerSingleDevice = acquired; try { generator = await initialize(); return generator; } finally { registerSingleDevice = undefined; } };
  const cleanup = async () => { await cleanupDevice(); closed = true; };
  try {
-  let output;
+  let output, controllerState;
   if ( mode === 'controller' ) {
-   const ticks = [ 0, 0, 4, 8, 9 ]; let i = 0;
-   const open = makeFastBudgetOpen( { initialize: init, verify: verifyDevice, cleanup } );
-   output = await runSingleBudget( { budgetMs: 10, open, now: () => { if ( i >= ticks.length ) throw new Error( 'Synthetic clock exhausted.' ); return ticks[ i ++ ]; } } );
+   const baseOpen = makeFastBudgetOpen( { initialize: init, verify: verifyDevice, cleanup } );
+   const open = async register => {
+    const backend = await baseOpen( register ), snapshot = backend.snapshot;
+    backend.snapshot = async () => { const state = await snapshot(); controllerState = { step: state.step, suppression: state.suppression, intervalSwaps: state.intervalSwaps }; return state; };
+    return backend;
+   };
+   const now = ( ${ makeSyntheticClock.toString() } )( steps );
+   output = await runSingleBudget( { budgetMs: 10, open, now } );
   } else {
    try {
     generator = await init( () => {} );
     if ( generator.device !== actualDevice ) throw new Error( 'Direct device binding mismatch.' );
-    if ( mode === 'direct' ) { await generator.advance(); await generator.advance(); }
+    if ( mode === 'direct' ) for ( let i = 0; i < steps; i ++ ) await generator.advance();
     await actualDevice.queue.onSubmittedWorkDone(); output = await generator.snapshot();
     await actualDevice.queue.onSubmittedWorkDone(); await verifyDevice();
    } finally { await cleanup(); }
   }
   if ( ! closed || adapterCalls !== 1 || deviceCalls !== 1 || generator.device !== actualDevice ) throw new Error( 'Device lifecycle or binding mismatch.' );
-  return { output, adapter: info, optimizerSeed: optimizerSeedForRoot( Number( q.get( 'seed' ) ) ), closed, adapterCalls, deviceCalls };
+  return { output, controllerState, adapter: info, optimizerSeed: optimizerSeedForRoot( Number( q.get( 'seed' ) ) ), closed, adapterCalls, deviceCalls };
  } finally { if ( descriptor ) Object.defineProperty( gpu, 'requestAdapter', descriptor ); else delete gpu.requestAdapter; }
 };
 ${ marker }` );

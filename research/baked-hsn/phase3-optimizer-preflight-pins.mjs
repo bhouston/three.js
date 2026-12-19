@@ -6,7 +6,7 @@ export const SOURCE_PINS = Object.freeze( {
  'phase3-tile-schedule.mjs': '6bca0429abfc422b65f35bef2f1a8b55a4c367fd2c6cfea3719e23c0463568d9',
  'phase3-phase-delta-wgsl.mjs': '887ec6218b4edfbbbb1514ad45bec2e55c0f2bbdfbab5366236ee3956b5759b4',
  'phase3-serial-optimizer-shader.mjs': 'e33c41cabdfa8be7ea1a32d2f0a1de5f95d43709a354c040c98640daab0fd744',
- 'phase3-serial-optimizer-contract.mjs': 'f4fc2f9b7865711a60cf899d8b87d5dd609bdf187fa9e8df8207f9673a94bf21',
+ 'phase3-serial-optimizer-contract.mjs': 'f2269b6a1c7df89827fc3a75abebef1f5f039e83f64a7fc2811aaf131fed38e4',
  'phase3-serial-optimizer.mjs': '06dab8f771f734bd65233b0ec27568a99d5ba8678639a08c749872cfb7d5b228',
  'phase3-serial-optimizer-replay.mjs': '217a63b8518b2f18182064455644d270c995f1f5c355f7415d300955455df667',
  'phase3-optimizer-preflight-checks.mjs': 'a18aa73e48e39ee30b4181e4443ec8d0514462ae76f22b4e50b615aaa0112e97',

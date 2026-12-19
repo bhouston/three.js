@@ -3,13 +3,13 @@ import { createPhaseMask, materializePhaseMask } from './phase3-phase-reference.
 export const TEXTURE_WRITE_WGSL = /* wgsl */`
 struct Params { size: u32, pad0: u32, pad1: u32, pad2: u32 }
 @group(0) @binding(0) var<storage, read> values: array<u32>;
-@group(0) @binding(1) var target: texture_storage_2d<rgba32uint, write>;
+@group(0) @binding(1) var outputTexture: texture_storage_2d<rgba32uint, write>;
 @group(0) @binding(2) var<uniform> params: Params;
 @compute @workgroup_size(8, 8)
 fn main(@builtin(global_invocation_id) id: vec3u) {
  if (id.x >= params.size || id.y >= params.size) { return; }
  let value = values[id.y * params.size + id.x];
- textureStore(target, vec2i(id.xy), vec4u(value, 0u, 0u, 0u));
+ textureStore(outputTexture, vec2i(id.xy), vec4u(value, 0u, 0u, 0u));
 }
 `;
 export const TEXTURE_READ_WGSL = /* wgsl */`

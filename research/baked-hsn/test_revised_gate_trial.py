@@ -50,7 +50,7 @@ class RevisedGateTrialTests(unittest.TestCase):
                         'checked_runner_assets': {'atlas': {'path': 'atlas.png', 'sha256': file_sha(asset), 'normalizedLineEndings': False}}}
             manifest_path = root / 'manifest.json'
             write(manifest_path, manifest)
-            for name in ('revised_gate_trial.py', 'candidate_hsn_plugin.py', 'candidate_flatfield.py', 'candidate_spectra.py', 'candidate_filter_grid.py', 'fresh_candidate_controls.py', 'capture_ssr_candidate.py', 'run_ssr.mjs', 'candidate_scalar_comparison.py', 'candidate_grid_comparison.py', 'candidate_fast_plugin.py', 'candidate_white_plugin.py', 'candidate_baseline_equivalence.py', 'candidate_extra_baseline_checks.py'):
+            for name in ('revised_gate_trial.py', 'candidate_hsn_plugin.py', 'candidate_flatfield.py', 'candidate_spectra.py', 'candidate_filter_grid.py', 'fresh_candidate_controls.py', 'capture_ssr_candidate.py', 'run_ssr.mjs', 'candidate_scalar_comparison.py', 'candidate_grid_comparison.py', 'candidate_fast_plugin.py', 'candidate_white_plugin.py', 'candidate_baseline_equivalence.py', 'candidate_extra_baseline_checks.py', 'ssr_reference_selection.py', 'bound_ssr_manifest.py', 'verify_ssr_reference_manifest.py', 'ssr-device-binding.mjs', 'ssr-provenance.mjs', 'ssr-candidate-jobs.mjs'):
                 (scripts / name).write_text(name, encoding='utf-8')
             for name in ('one-value-quantized.json', 'two-value-quantized.json', 'two-value-filter-grid.json', 'white-baseline.json', 'scalar-spectrum.json', 'development-spectra.json'):
                 (scripts / name).write_text(name, encoding='utf-8')
@@ -78,6 +78,16 @@ class RevisedGateTrialTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Reference file differs'):
                     inventory_inputs(hsn, tree, manifest_path, dirs, manifest_path, scripts)
 
+    def test_nonfinite_nested_fields_are_rejected(self):
+        from revised_gate_trial import parse_output
+        for value in ('NaN', 'Infinity', '-Infinity'):
+            with self.assertRaisesRegex(ValueError, 'Nonfinite'):
+                parse_output('{"rows":[{"metric":' + value + '}]}')
+        obj = json.loads((HERE / 'candidate-hsn-equivalence.json').read_text(encoding='utf-8-sig'))
+        obj['results'][0]['unexpected_metric'] = float('nan')
+        with self.assertRaisesRegex(ValueError, 'Nonfinite'):
+            check_hsn('flatfield', obj)
+
     def test_hsn_conditions_and_heldout_rejection(self):
         files = {'flatfield': 'candidate-hsn-equivalence.json', 'spectra': 'candidate-hsn-spectra.json', 'grid': 'candidate-hsn-filter-grid.json'}
         for stage, name in files.items():
@@ -98,6 +108,27 @@ class RevisedGateTrialTests(unittest.TestCase):
             check_controls(output)
             (output / 'fast-grid.json').write_text('changed', encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'hash'):
+                check_controls(output)
+
+    def test_controls_reject_missing_output_and_nonfinite_even_with_updated_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp) / 'controls'
+            shutil.copytree(HERE / 'fresh-controls-example-final', output)
+            manifest_path = output / 'manifest.json'
+            manifest = json.loads(manifest_path.read_text(encoding='utf8'))
+            row = manifest['stages'][0]
+            name = row.pop('output')
+            write(manifest_path, manifest)
+            with self.assertRaisesRegex(ValueError, 'inventory'):
+                check_controls(output)
+            row['output'] = name
+            path = output / name
+            data = json.loads(path.read_text(encoding='utf8'))
+            data['unexpected_numeric'] = float('nan')
+            write(path, data)
+            row['normalized_sha256'] = normalized_hash(path)
+            write(manifest_path, manifest)
+            with self.assertRaisesRegex(ValueError, 'Nonfinite'):
                 check_controls(output)
 
     def test_bound_ssr_rejects_changed_bytes_and_unbound_reference(self):
@@ -133,7 +164,7 @@ class RevisedGateTrialTests(unittest.TestCase):
                 write(meta_path, meta)
                 report['candidate_metadata_sha256'] = file_sha(meta_path)
                 write(report_path, report)
-                with self.assertRaisesRegex(ValueError, 'flicker'):
+                with self.assertRaisesRegex(ValueError, 'flicker|Nonfinite'):
                     check_ssr(output, reference, 'fast', ['hash'] * 4)
         def load(name):
             return json.loads((HERE / name).read_text(encoding='utf-8-sig'))
@@ -149,7 +180,7 @@ class RevisedGateTrialTests(unittest.TestCase):
             check_spectrum_alignment(*data)
         data = [load(name) for name in names]
         data[1]['threshold_results'][0]['low_power_db_to_white'] = float('nan')
-        with self.assertRaisesRegex(ValueError, 'invalid'):
+        with self.assertRaisesRegex(ValueError, 'invalid|Nonfinite'):
             check_spectrum_alignment(*data)
 
     def test_comparison_fails_closed(self):

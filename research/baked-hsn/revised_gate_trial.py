@@ -19,8 +19,22 @@ def file_sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def require_finite(value):
+    """Reject nonfinite numbers recursively, including otherwise unused result fields."""
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError('Nonfinite numeric value in result')
+    if isinstance(value, dict):
+        for child in value.values():
+            require_finite(child)
+    elif isinstance(value, list):
+        for child in value:
+            require_finite(child)
+
+
 def parse_output(raw):
-    return json.loads(raw)
+    result = json.loads(raw)
+    require_finite(result)
+    return result
 
 
 def write_json(path, obj):
@@ -28,6 +42,7 @@ def write_json(path, obj):
 
 
 def check_hsn(stage, obj):
+    require_finite(obj)
     if obj.get('hsn_reference_checked') is not True:
         raise ValueError(f'{stage}: HSN reference was not checked')
     if stage == 'flatfield':
@@ -58,15 +73,20 @@ def check_controls(output):
     manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig'))
     expected = {'fast-flatfield', 'fast-spectra', 'fast-grid', 'white-flatfield', 'white-spectra', 'white-grid',
                 'flatfield-baseline-checks', 'spectrum-grid-recompute-and-checks'}
+    require_finite(manifest)
     stages = manifest['stages']
     names = [r['name'] for r in stages]
     if len(names) != len(expected) or set(names) != expected:
         raise ValueError('FAST/white control stage coverage differs')
     for row in stages:
+        expected_output = row['name'] + '.json' if row['name'] in {'fast-flatfield', 'fast-spectra', 'fast-grid', 'white-flatfield', 'white-spectra', 'white-grid'} else ('spectrum-grid-baseline-checks.json' if row['name'] == 'spectrum-grid-recompute-and-checks' else None)
+        if row.get('output') != expected_output:
+            raise ValueError('FAST/white control output inventory differs')
         if 'output' in row:
             name = row['output']
             if pathlib.PurePath(name).name != name or normalized_hash(output / name) != row['normalized_sha256']:
                 raise ValueError('FAST/white control output hash differs')
+            require_finite(json.loads((output / name).read_text(encoding='utf-8-sig')))
         if row['name'] == 'flatfield-baseline-checks' and row.get('conditions') != {'fast': 40, 'white': 40}:
             raise ValueError('FAST/white baseline checks incomplete')
     return manifest
@@ -122,7 +142,9 @@ def inventory_inputs(hsn, tree, manifest_path, bound_dirs, pinned_manifest, scri
                'candidate_spectra.py', 'candidate_filter_grid.py', 'fresh_candidate_controls.py',
                'capture_ssr_candidate.py', 'run_ssr.mjs', 'candidate_scalar_comparison.py',
                'candidate_grid_comparison.py', 'candidate_fast_plugin.py', 'candidate_white_plugin.py',
-               'candidate_baseline_equivalence.py', 'candidate_extra_baseline_checks.py']
+               'candidate_baseline_equivalence.py', 'candidate_extra_baseline_checks.py',
+               'ssr_reference_selection.py', 'bound_ssr_manifest.py', 'verify_ssr_reference_manifest.py',
+               'ssr-device-binding.mjs', 'ssr-provenance.mjs', 'ssr-candidate-jobs.mjs']
     script_hashes = {name: normalized_hash(scripts_dir / name) for name in scripts}
     baseline_names = ['one-value-quantized.json', 'two-value-quantized.json', 'two-value-filter-grid.json',
                       'white-baseline.json', 'scalar-spectrum.json', 'development-spectra.json']
@@ -139,6 +161,7 @@ def inventory_inputs(hsn, tree, manifest_path, bound_dirs, pinned_manifest, scri
 
 def check_ssr(output, manifest_path, selector, expected_reference_hashes):
     report = json.loads((output / 'candidate-report.json').read_text(encoding='utf-8-sig'))
+    require_finite(report)
     if report.get('selector') != selector or report.get('reference_mode') != 'renderer-bound' or report.get('reference_post_capture_verified') is not True:
         raise ValueError(f'{selector} SSR reference mode or verification differs')
     if report.get('reference_manifest_sha256') != file_sha(manifest_path) or report.get('reference_verification', {}).get('status') != 'verified':
@@ -152,6 +175,7 @@ def check_ssr(output, manifest_path, selector, expected_reference_hashes):
     if report.get('candidate_metadata_sha256') != file_sha(meta_path) or report.get('candidate_mean_sha256') != file_sha(image_path):
         raise ValueError(f'{selector} SSR candidate bytes changed')
     meta = json.loads(meta_path.read_text(encoding='utf-8-sig'))
+    require_finite(meta)
     adapter = meta['adapter']
     if adapter.get('binding') != 'renderer-device-requested-from-adapter-v1' or adapter.get('isFallbackAdapter') is not False or adapter.get('vendor') != 'nvidia' or adapter.get('architecture') != 'pascal':
         raise ValueError(f'{selector} SSR renderer adapter is not the bound reference class')
@@ -166,6 +190,7 @@ def check_ssr(output, manifest_path, selector, expected_reference_hashes):
 def check_spectrum_alignment(hsn, fast, white):
     """Require every fresh condition and check against fresh white salt means."""
     inputs = {'hsn': hsn, 'fast': fast, 'white': white}
+    require_finite(inputs)
     scalar_keys = {(s, st, f) for s, st in zip(SEEDS, STARTS) for f in range(st, st + 8)}
     threshold_keys = {(s, f) for s in SEEDS for f in (0, 1, 7, 100)}
     for name, data in inputs.items():
@@ -202,6 +227,7 @@ def check_spectrum_alignment(hsn, fast, white):
 
 
 def check_comparison(data, candidate_path, kind):
+    require_finite(data)
     import candidate_scalar_comparison as scalar
     import candidate_grid_comparison as grid
     is_grid = kind == 'grid'

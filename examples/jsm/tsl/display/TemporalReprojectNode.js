@@ -1,5 +1,5 @@
-import { EPSILON, Fn, If, abs, convertToTexture, dFdx, dFdy, dot, exp, float, floor, fwidth, getViewPosition, ivec2, luminance, max, min, mix, nodeObject, normalize, outputStruct, passTexture, screenCoordinate, select, smoothstep, sqrt, struct, texture, textureLoad, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4, velocity, context, OnBeforeRenderPipeline, OnAfterRenderPipeline, isBackgroundDepth, clampHalfFloat } from 'three/tsl';
-import { HalfFloatType, Matrix4, RGFormat, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Node, Vector2 } from 'three/webgpu';
+import { EPSILON, Fn, If, abs, convertToTexture, dFdx, dFdy, dot, exp, float, floor, fwidth, getViewPosition, ivec2, luminance, max, min, mix, nodeObject, normalize, outputStruct, passTexture, screenCoordinate, select, smoothstep, sqrt, struct, texture, textureLoad, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4, context, isBackgroundDepth, clampHalfFloat } from 'three/tsl';
+import { HalfFloatType, RGFormat, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, Node, Vector2 } from 'three/webgpu';
 import { Reprojection } from '../../utils/Reprojection.js';
 import { ENV_RAY_LENGTH, ENV_RAY_LENGTH_THRESHOLD } from '../utils/SpecularHelpers.js';
 
@@ -550,12 +550,9 @@ class TemporalReprojectNode extends Node {
 		this._textureNode = passTexture( this, this._resolveRenderTarget.textures[ 0 ] );
 		this._frameWeightNode = passTexture( this, this._resolveRenderTarget.textures[ 1 ] );
 
-		this._originalProjectionMatrix = new Matrix4();
-
 		this._previousNormalTexture = normalNode.value.clone();
 		this._previousNormalNode = texture( this._previousNormalTexture );
 
-		this._needsPostProcessingSync = false;
 		this._externalHistoryRenderTarget = null;
 
 		this._syncHistoryTextureBinding();
@@ -590,19 +587,6 @@ class TemporalReprojectNode extends Node {
 
 	}
 
-	setViewOffset() {
-
-		this._originalProjectionMatrix.copy( this.camera.projectionMatrix );
-		velocity.setProjectionMatrix( this._originalProjectionMatrix );
-
-	}
-
-	clearViewOffset() {
-
-		velocity.setProjectionMatrix( null );
-
-	}
-
 	updateBefore( frame ) {
 
 		const { renderer } = frame;
@@ -610,13 +594,6 @@ class TemporalReprojectNode extends Node {
 		const drawingBufferSize = renderer.getDrawingBufferSize( _size );
 		const width = drawingBufferSize.width;
 		const height = drawingBufferSize.height;
-
-		if ( this._needsPostProcessingSync === true ) {
-
-			this.setViewOffset();
-			this._needsPostProcessingSync = false;
-
-		}
 
 		_rendererState = RendererUtils.resetRendererState( renderer, _rendererState );
 
@@ -684,26 +661,6 @@ class TemporalReprojectNode extends Node {
 		this.depthNode.build( builder );
 
 		const sharedContext = context( builder.getSharedContext() );
-
-		if ( builder.renderPipeline && ! builder.context.renderPipelineState.viewOffsetOwner ) {
-
-			builder.context.renderPipelineState.viewOffsetOwner = this;
-
-			this._needsPostProcessingSync = true;
-
-			OnBeforeRenderPipeline( () => {
-
-				this.setViewOffset();
-
-			} );
-
-			OnAfterRenderPipeline( () => {
-
-				this.clearViewOffset();
-
-			} );
-
-		}
 
 		this._resolveMaterial.contextNode = sharedContext;
 		this._resolveMaterial.fragmentNode = this._buildResolve();

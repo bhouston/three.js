@@ -74,7 +74,7 @@ def import_gsa(manifest, white):
         identity = load_verified(directory / 'identity.json', entry['identity_sha256'])
         outcome = load_verified(directory / 'outcome.json', entry['outcome_sha256'])
         fields = ('index', 'repetition', 'arm', 'seed', 'budget')
-        if not isinstance(outcome.get('identity'), dict) or any(identity.get(k) != outcome['identity'].get(k) for k in fields) or (identity.get('arm'), identity.get('seed'), identity.get('budget'), identity.get('repetition')) != key or any(type(identity.get(k)) is not int for k in ('index', 'seed', 'budget', 'repetition')) or identity['index'] < 0:
+        if not isinstance(outcome.get('identity'), dict) or any(type(identity.get(k)) is not type(outcome['identity'].get(k)) or identity.get(k) != outcome['identity'].get(k) for k in fields) or (identity.get('arm'), identity.get('seed'), identity.get('budget'), identity.get('repetition')) != key or any(type(identity.get(k)) is not int for k in ('index', 'seed', 'budget', 'repetition')) or identity['index'] < 0:
             raise ValueError('GSA orchestrator identity differs')
         for name in ('stdout', 'stderr'):
             if sha((directory / f'{name}.txt').read_bytes()) != outcome.get(name + 'Sha256'):
@@ -89,6 +89,8 @@ def import_gsa(manifest, white):
             raise ValueError('Malformed GSA orchestrator status')
         good = type(outcome.get('exitCode')) is int and outcome['exitCode'] == 0 and outcome.get('signal') is None and outcome.get('timedOut') is False and outcome.get('spawnError') is None and not outcome.get('validationError')
         if not good:
+            if not ((type(outcome['exitCode']) is int and outcome['exitCode'] != 0) or outcome['signal'] or outcome['timedOut'] or outcome['spawnError'] or outcome.get('validationError')):
+                raise ValueError('GSA invocation does not record a failure')
             partial = directory / 'driver-output.json'
             partial_sha = sha(partial.read_bytes()) if partial.exists() else None
             if 'driver_sha256' not in entry or entry['driver_sha256'] != partial_sha:

@@ -1,6 +1,6 @@
-# Phase 3 HSN initializer WebGPU preflight (prepared)
+# Phase 3 HSN initializer WebGPU preflight 
 
-This is a correctness-only physical-GPU preflight for the CPU phase reference. It has **not been run on a GPU**. One invocation uses one development case and writes a new JSON report, including failed runs:
+This is a correctness-only physical-GPU preflight for the CPU phase reference. The [recorded physical-GPU run](phase3-hsn-gpu-preflight-results.json) passed 24 exact word-by-word CPU comparisons: sizes 64/128, development seeds 1/4, frames 0, 4,000,000,000 and 2³², and none/selected swaps using the golden step. Chrome reported a non-fallback NVIDIA Pascal adapter with empty device and description fields. These fixed-work results do not establish quality or performance. One invocation uses one development case and writes a new JSON report, including failed runs:
 
 ```text
 node research/baked-hsn/phase3-hsn-gpu-preflight.mjs CHROME PUPPETEER 128 1 4000000000 golden selected NEW_REPORT.json

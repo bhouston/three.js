@@ -20,6 +20,7 @@ const MAX_STEPS = 64;
  * @property {boolean} [reflectNonMetals=false] - Only used when `stochastic=false`. When `false`, non-metallic surfaces are discarded for a noticeable performance gain; set `true` to also reflect dielectrics (e.g. marble, polished wood, plastic).
  * @property {boolean} [binaryRefine=false] - Sub-step binary-search refinement of detected hits. Compile-time constant (baked into the shader at construction).
  * @property {Camera} [camera=null] - Camera the scene is rendered with. Inferred from the color pass when omitted.
+ * @property {?Function} [sampleNoise=null] - Returns the random numbers of a ray as a `vec4` for the given uv and sample index. Only used when `stochastic=true`. Defaults to an analytic noise.
  */
 
 /**
@@ -58,7 +59,8 @@ class SSRNode extends Node {
 			metalnessNode = null,
 			roughnessNode = null,
 			reflectNonMetals = false,
-			binaryRefine = false
+			binaryRefine = false,
+			sampleNoise = null
 		} = options;
 
 		let camera = options.camera ?? null;
@@ -71,6 +73,14 @@ class SSRNode extends Node {
 		 * @type {boolean}
 		 */
 		this.stochastic = stochastic;
+
+		/**
+		 * Returns the random numbers of a ray for the given uv and sample index.
+		 *
+		 * @type {?Function}
+		 * @default null
+		 */
+		this.sampleNoise = sampleNoise;
 
 		/**
 		 * The node that represents the beauty pass.
@@ -696,7 +706,7 @@ class SSRNode extends Node {
 
 		const sampleDepth = ( uv ) => projectionDepth( this.depthNode.sample( uv ).r, this._cameraNear, this._cameraFar );
 
-		const sampleMarchNoise = this.stochastic === true ? bindAnalyticNoise( this._resolution, 47 ) : null;
+		const sampleMarchNoise = this.stochastic === true ? ( this.sampleNoise ?? bindAnalyticNoise( this._resolution, 47 ) ) : null;
 
 		const computeScreenBorderFactor = Fn( ( [ uvCoord, borderWidth ] ) => {
 

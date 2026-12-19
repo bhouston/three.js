@@ -1,6 +1,6 @@
-# Full-schedule HSN GPU correctness preflight (prepared)
+# Full-schedule HSN GPU correctness preflight
 
-This harness runs exactly one full 32-pair registered schedule at size 64, development root 1, using the new dynamic-uniform-buffer GPU path. It is a correctness preflight, not a timing or quality study. It has **not been run on a GPU**. Run only when physical GPU access is coordinated, with a fresh report path and an external process timeout:
+This harness runs exactly one full 32-pair registered schedule at size 64, development root 1, using the new dynamic-uniform-buffer GPU path. It is a correctness preflight, not a timing or quality study. The recorded run in `phase3-full-preflight-results.json` passed on a non-fallback NVIDIA Pascal adapter, accepting nine swaps; all CPU replay and invariant checks passed. The adapter did not expose a unique device identifier. Run only when physical GPU access is coordinated, with a fresh report path and an external process timeout:
 
 ```text
 node research/baked-hsn/phase3-full-preflight.mjs CHROME PUPPETEER NEW_REPORT.json

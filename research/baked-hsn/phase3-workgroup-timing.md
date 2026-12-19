@@ -1,0 +1,11 @@
+# Workgroup versus compact fixed-work timing pilot
+
+Prepared only; no GPU timing experiment has been run for this protocol. After coordinating GPU access, invoke one size/root per supervised nine-minute experiment with the corresponding passing workgroup correctness worker JSON:
+
+```text
+node research/baked-hsn/phase3-workgroup-timing-supervisor.mjs CHROME PUPPETEER SIZE SEED CORRECTNESS_REPORT NEW_DIRECTORY
+```
+
+The worker checks all source pins, exact Chrome executable hash, identity and physical adapter metadata, then independently replays both evidence traces against the per-color CPU oracle before timing. It subsequently acquires a single physical device and requires matching adapter metadata; identical adapters can share metadata and are not uniquely identified across processes. Each invocation runs one complete deterministic pass with identical initial data and includes its setup, CPU planning, compilation (potentially cached), uploads, GPU work, readback, validation against its own evidence trace and teardown. The device queue is drained before and after every call. One untimed compact and one untimed workgroup warmup precede measured order **compact, workgroup, workgroup, compact**. Each returned trace must match the evidence within the registered 2e-6 delta tolerance, with exactly matching decisions, affected counts and final phases. Any mismatch fails the run rather than being omitted.
+
+Times are whole fixed-work wall intervals; the preceding drain, browser startup and device creation are excluded. This is not a per-frame rendering benchmark or cold-bake timing, and cannot substantiate a sub-100 ms startup or FAST parity claim. Two measurements per arm are descriptive and lack independent-trial intervals. Source pins do not capture compiler, driver, thermal state or dynamic libraries. The nine-minute bound includes both expensive CPU correctness replays; timeout and partial failures retain supervisor logs, but timing samples are reported only after complete validation. After timeout or failed termination, confirm GPU work and descendants are stopped. CPU/mock tests cover order, queue/timer boundaries, evidence gate and result comparison, not hardware performance, device lifetime or GPU timing. No quality metrics are observed.

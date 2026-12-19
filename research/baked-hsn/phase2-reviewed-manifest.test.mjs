@@ -13,6 +13,7 @@ test( 'required manifest inputs exist and file hashing is deterministic', () => 
  const first = inventory( here, LOCAL_FILES );
  assert.deepEqual( first, inventory( here, LOCAL_FILES ) );
  assert.match( first[ 'phase2_scalar_volume.py' ], /^[0-9a-f]{64}$/ );
+ assert.match( first[ 'phase2-concrete-freeze-draft.md' ], /^[0-9a-f]{64}$/ );
 } );
 
 test( 'missing and modified files fail verification', () => {

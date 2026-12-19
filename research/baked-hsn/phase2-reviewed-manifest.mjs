@@ -12,7 +12,7 @@ import { makeSchedule } from './phase2-study-orchestrator.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const sha = data => crypto.createHash( 'sha256' ).update( data ).digest( 'hex' );
-export const LOCAL_FILES = Object.freeze( [ 'phase2-reviewed-manifest.mjs', 'phase2-study-orchestrator.mjs', 'phase2-freeze-proposal.md', 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs', 'gsa-single-budget-bridge.mjs', 'gsa-single-budget-bridge.html', 'gsa-single-budget-open.mjs', 'gsa-checkpoint-adapter.mjs', 'phase2_scalar_volume.py', 'phase2_import.py', 'phase2_gsa_import.py', 'phase2_aggregate.py', 'phase2_study_fast_request.py', 'candidate_flatfield.py', 'candidate_spectra.py', 'candidate_white_plugin.py', 'development-spectra.json' ] );
+export const LOCAL_FILES = Object.freeze( [ 'phase2-reviewed-manifest.mjs', 'phase2-study-orchestrator.mjs', 'phase2-freeze-proposal.md', 'phase2-concrete-freeze-draft.md', 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs', 'gsa-single-budget-bridge.mjs', 'gsa-single-budget-bridge.html', 'gsa-single-budget-open.mjs', 'gsa-checkpoint-adapter.mjs', 'phase2_scalar_volume.py', 'phase2_import.py', 'phase2_gsa_import.py', 'phase2_aggregate.py', 'phase2_study_fast_request.py', 'candidate_flatfield.py', 'candidate_spectra.py', 'candidate_white_plugin.py', 'development-spectra.json' ] );
 export function inventory( root, names ) {
  if ( ! Array.isArray( names ) || ! names.length || new Set( names ).size !== names.length ) throw new Error( 'Invalid inventory list.' );
  return Object.fromEntries( names.map( name => {

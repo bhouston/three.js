@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>GSA fixed-work lifecycle preflight</title>
+<script type="module">
+import { generateGSA } from '/generated/generator.js';
+import { createKernel } from '/generated/kernel.js';
+import { createShader } from '/generated/shader.js';
+import { runSingleBudget } from '/single-budget-control.mjs';
+import { gsaSingleBudgetOpen } from '/gsa-single-budget-open.mjs';
+const sha = async bytes => Array.from( new Uint8Array( await crypto.subtle.digest( 'SHA-256', bytes ) ), v => v.toString( 16 ).padStart( 2, '0' ) ).join( '' );
+async function physicalAdapter() {
+ if ( ! navigator.gpu ) throw new Error( 'WebGPU unavailable.' );
+ const adapter = await navigator.gpu.requestAdapter( { powerPreference: 'high-performance' } );
+ if ( ! adapter ) throw new Error( 'No WebGPU adapter.' );
+ const i = adapter.info, text = [ i.vendor, i.architecture, i.device, i.description ].join( ' ' );
+ if ( i.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( i.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( text ) ) throw new Error( 'Physical adapter required.' );
+ return { adapter, info: { vendor: i.vendor, architecture: i.architecture, device: i.device, description: i.description, isFallbackAdapter: i.isFallbackAdapter } };
+}
+const deadline = promise => Promise.race( [ promise, new Promise( ( _, reject ) => setTimeout( () => reject( new Error( 'Timed out awaiting destroyed device.' ) ), 5000 ) ) ] );
+window.runGsaPreflight = async seed => {
+ if ( ! [ 1, 2 ].includes( seed ) ) throw new RangeError( 'Preflight permits seeds 1 and 2 only.' );
+ const { adapter, info } = await physicalAdapter();
+ let originalDevice = await adapter.requestDevice(), original;
+ try { original = await generateGSA( { device: originalDevice, size: 128, depth: 32, seed, steps: 2 } ); await originalDevice.queue.onSubmittedWorkDone(); }
+ finally { originalDevice.destroy(); }
+ const originalLost = await deadline( originalDevice.lost );
+ if ( originalLost.reason !== 'destroyed' ) throw new Error( 'Original device did not close cleanly.' );
+ let owned, infoBound = false;
+ const acquire = async () => { const next = await physicalAdapter(); if ( JSON.stringify( next.info ) !== JSON.stringify( info ) ) throw new Error( 'Candidate adapter identity differs.' ); owned = await next.adapter.requestDevice(); return owned; };
+ const verifyDevice = async device => { if ( device !== owned ) throw new Error( 'Wrong device binding.' ); infoBound = true; };
+ const open = gsaSingleBudgetOpen( { acquire, verifyDevice, createKernel, createShader, seed } );
+ const ticks = [ 0, 1, 2, 8, 9 ]; let pos = 0;
+ const candidate = await runSingleBudget( { budgetMs: 10, open, now: () => { if ( pos >= ticks.length ) throw new Error( 'Unexpected timing call.' ); return ticks[ pos ++ ]; }, maxSteps: 3 } );
+ if ( ! candidate.result || candidate.result.step !== 2 || ! infoBound || candidate.late ) throw new Error( 'Unexpected fixed-work lifecycle result.' );
+ const candidateLost = await deadline( owned.lost );
+ if ( candidateLost.reason !== 'destroyed' ) throw new Error( 'Candidate device did not close cleanly.' );
+ const a = new Uint8Array( original.values.buffer ), b = new Uint8Array( candidate.result.values.buffer );
+ let differences = 0; for ( let i = 0; i < a.length; i ++ ) if ( a[ i ] !== b[ i ] ) differences ++;
+ if ( differences ) throw new Error( `Original and candidate differ in ${differences} bytes.` );
+ // Exercise the registered-device cleanup path when verification fails.
+ let failureDevice, rejected = false;
+ const failureOpen = gsaSingleBudgetOpen( { acquire: async () => { const next = await physicalAdapter(); if ( JSON.stringify( next.info ) !== JSON.stringify( info ) ) throw new Error( 'Failure-test adapter identity differs.' ); return failureDevice = await next.adapter.requestDevice(); }, verifyDevice: async () => { throw new Error( 'intentional preflight failure' ); }, createKernel, createShader, seed } );
+ try { await runSingleBudget( { budgetMs: 10, open: failureOpen, now: () => 0, maxSteps: 1 } ); }
+ catch ( error ) { if ( ! String( error.message ).includes( 'intentional preflight failure' ) ) throw error; rejected = true; }
+ if ( ! rejected || ! failureDevice ) throw new Error( 'Expected verification failure did not occur.' );
+ const failureLost = await deadline( failureDevice.lost );
+ if ( failureLost.reason !== 'destroyed' ) throw new Error( 'Failed setup did not close device.' );
+ let binary = ''; for ( let i = 0; i < b.length; i += 8192 ) binary += String.fromCharCode( ...b.subarray( i, i + 8192 ) );
+ const bytes = btoa( binary );
+ return { seed, iterations: 2, bytes: a.length, differingBytes: differences, originalSha256: await sha( a ), candidateSha256: await sha( b ),
+  volumeBase64: bytes, adapter: info, checkpoints: candidate.checkpoints, acceptanceClockIsSynthetic: true,
+  originalDeviceDestroyed: true, candidateDeviceDestroyed: true, verificationFailureRejectedAndDeviceDestroyed: true };
+};
+window.__ready = true;
+</script>

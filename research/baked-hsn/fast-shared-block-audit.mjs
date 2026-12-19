@@ -1,3 +1,4 @@
+/* global structuredClone */
 import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';

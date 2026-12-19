@@ -1,4 +1,4 @@
-# Phase 3 serial optimizer GPU correctness preflight 
+# Phase 3 serial optimizer GPU correctness preflight
 
 This one-case preflight executes the serial GPU optimizer and independently replays its acceptance trace on the CPU. The [recorded physical-GPU runs](phase3-optimizer-preflight-results.json) passed CPU replay and the listed invariant checks for eight prefixes: sizes 64/128, development seeds 1/2, and one- and four-move prefixes. Chrome reported a non-fallback NVIDIA Pascal adapter with empty device and description fields. These fixed-prefix correctness results are not a quality or timing experiment. Each invocation uses a fresh physical device and an exclusive new report file:
 

@@ -20,6 +20,9 @@ export function inventory( root, names ) {
   return [ name, sha( fs.readFileSync( path.join( root, name ) ) ) ];
  } ) );
 }
+export function fastRunnerHashes( root ) {
+ return inventory( root, [ 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs', 'fast-single-budget-browser.mjs' ] );
+}
 export function verifyEqual( expected, actual ) {
  if ( JSON.stringify( expected ) !== JSON.stringify( actual ) ) throw new Error( 'Manifest mismatch; inputs or environment changed.' );
 }
@@ -31,7 +34,7 @@ export function buildManifest( config, root = HERE ) {
  const fastSources = {};
  for ( const name of Object.keys( PINNED_SOURCES ) ) { checkSource( name, fs.readFileSync( path.join( root, name ), 'utf8' ) ); fastSources[ name ] = PINNED_SOURCES[ name ]; }
  const page = instrumentFastSingleBudget( fs.readFileSync( path.join( root, 'fast-checkpoint-adapter.html' ), 'utf8' ) );
- const fastRunners = inventory( root, [ 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs' ] );
+ const fastRunners = fastRunnerHashes( root );
  const bundle = verifyBundle( config.gsaBundle );
  const sourceManifest = JSON.parse( fs.readFileSync( path.join( config.gsaBundle, 'transpile-manifest.json' ), 'utf8' ) );
  for ( const name of [ 'generator.ts', 'index.ts', 'kernel.ts', 'shader.ts' ] ) {

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildManifest, inventory, LOCAL_FILES, verifyEqual } from './phase2-reviewed-manifest.mjs';
+import { buildManifest, inventory, fastRunnerHashes, LOCAL_FILES, verifyEqual } from './phase2-reviewed-manifest.mjs';
 import { checkSource } from './fast-single-budget-transport.mjs';
 
 const here = path.dirname( fileURLToPath( import.meta.url ) );
@@ -34,4 +34,10 @@ test( 'FAST served source tampering and incomplete config fail closed', () => {
  assert.doesNotThrow( () => checkSource( 'fast-checkpoint-adapter.html', source ) );
  assert.throws( () => checkSource( 'fast-checkpoint-adapter.html', source + '\nmodified' ), /Unreviewed/ );
  assert.throws( () => buildManifest( {} ), /Missing python/ );
+} );
+
+test( 'FAST importer inventory includes the browser serializer recorded by the runner', () => {
+ const hashes = fastRunnerHashes( here );
+ assert.deepEqual( Object.keys( hashes ), [ 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs', 'fast-single-budget-browser.mjs' ] );
+ assert.equal( hashes[ 'fast-single-budget-browser.mjs' ], inventory( here, [ 'fast-single-budget-browser.mjs' ] )[ 'fast-single-budget-browser.mjs' ] );
 } );

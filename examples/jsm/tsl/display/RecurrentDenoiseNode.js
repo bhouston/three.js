@@ -246,6 +246,7 @@ const toTextureNode = ( value ) => {
  * @property {boolean} [stableTrackingHitDist=false] - Accumulates the hit distance and reprojects with the closest one.
  * @property {boolean} [normalizedRadius=false] - Derives the radius, in pixels, from the hit distance relative to the frustum.
  * @property {boolean} [noKernelFeedback=false] - Does not adapt the kernel to the weights of the previous taps.
+ * @property {boolean} [antiLag=false] - Does not clip the history at rest, but shortens it where it departs from the fast history.
  * @property {boolean} [noStretchGuard=false] - Replaces the stretch confidence by the footprint quality.
  */
 
@@ -376,7 +377,7 @@ class RecurrentDenoiseNode extends Node {
 		this._renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
 		this._renderTarget.textures[ 0 ].name = 'Recurrent Denoise / Output';
 		this._renderTarget.textures[ 1 ].name = 'Recurrent Denoise / Frame Weight';
-		this._renderTarget.textures[ 1 ].format = flags.stableTrackingHitDist || flags.clipAgainstFastHistory ? RGBAFormat : RedFormat;
+		this._renderTarget.textures[ 1 ].format = flags.stableTrackingHitDist || flags.clipAgainstFastHistory || flags.antiLag ? RGBAFormat : RedFormat;
 
 		this._material = new NodeMaterial();
 		this._material.name = 'RecurrentDenoise';
@@ -462,7 +463,7 @@ class RecurrentDenoiseNode extends Node {
 
 	setup( builder ) {
 
-		const { noInverseLumaTaps, noKarisTemporalBlend, noLumaEdgeStop, clipAgainstFastHistory, stableTrackingHitDist, normalizedRadius, noKernelFeedback } = this.flags;
+		const { noInverseLumaTaps, noKarisTemporalBlend, noLumaEdgeStop, clipAgainstFastHistory, antiLag, stableTrackingHitDist, normalizedRadius, noKernelFeedback } = this.flags;
 
 		const sampleAnalyticNoise = bindAnalyticNoise( this._resolution, NOISE_ROTATION_SEED );
 
@@ -549,9 +550,9 @@ class RecurrentDenoiseNode extends Node {
 
 		} );
 
-		// Clamps the luminance and coverage to the fast history around the pixel, less so for a short history
+		// Mean and standard deviation of the luminance and coverage of the fast history around the pixel
 
-		const clampToFastHistory = ( color, uvCoord, centerData ) => {
+		const getFastHistoryStats = ( uvCoord, centerData ) => {
 
 			const moment1 = vec2( 0 ).toVar();
 			const moment2 = vec2( 0 ).toVar();
@@ -572,13 +573,33 @@ class RecurrentDenoiseNode extends Node {
 
 			const count = ( 2 * FAST_HISTORY_CLAMP_RADIUS + 1 ) ** 2;
 			const mean = moment1.div( count ).toConst();
-			const sigma = moment2.div( count ).sub( mean.mul( mean ) ).max( 0 ).sqrt().mul( FAST_HISTORY_CLAMP_SIGMA ).toConst();
+			const stddev = moment2.div( count ).sub( mean.mul( mean ) ).max( 0 ).sqrt().toConst();
 
+			return { mean, stddev };
+
+		};
+
+		// Clamps the luminance and coverage to the fast history, less so for a short history
+
+		const clampToFastHistory = ( color, centerData, { mean, stddev } ) => {
+
+			const sigma = stddev.mul( FAST_HISTORY_CLAMP_SIGMA ).toConst();
 			const current = vec2( luminance( color.rgb ), color.a ).toConst();
 			const frames = float( 1 ).div( centerData.x ).sub( 1 );
 			const clamped = mix( current.clamp( mean.sub( sigma ), mean.add( sigma ) ), current, float( 1 ).div( frames.mul( 2 ).add( 1 ) ) ).toConst();
 
 			return vec4( color.rgb.mul( clamped.x.div( current.x.max( EPSILON ) ) ), clamped.y );
+
+		};
+
+		// Shortens the history where it departs from the fast history by more than the noise
+
+		const applyAntiLag = ( color, frames, { mean, stddev } ) => {
+
+			const current = luminance( color.rgb ).toConst();
+			const excess = current.sub( mean.x ).abs().sub( stddev.x ).max( 0 ).div( current.max( mean.x ).add( 0.01 ) );
+
+			return frames.div( excess.mul( frames ).add( 1 ) ).max( 1 );
 
 		};
 
@@ -866,9 +887,11 @@ class RecurrentDenoiseNode extends Node {
 
 					}
 
-					if ( clipAgainstFastHistory ) result.assign( clampToFastHistory( result, uvCoord, texelData ) );
+					const fastHistory = clipAgainstFastHistory || antiLag ? getFastHistoryStats( uvCoord, texelData ) : null;
 
-					resultData.assign( vec4( a, texelData.yzw ) );
+					if ( clipAgainstFastHistory ) result.assign( clampToFastHistory( result, texelData, fastHistory ) );
+
+					resultData.assign( vec4( antiLag ? float( 1 ).div( applyAntiLag( result, float( 1 ).div( a ), fastHistory ) ) : a, texelData.yzw ) );
 
 				} else {
 

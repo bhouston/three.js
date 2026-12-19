@@ -553,7 +553,7 @@ class TemporalReprojectNode extends Node {
 
 		// RGB is the signal premultiplied by its coverage in alpha, the second texture holds the frame weight (1 / frame count)
 
-		const dataFormat = flags.stableTrackingHitDist || flags.clipAgainstFastHistory ? RGBAFormat : RedFormat;
+		const dataFormat = flags.stableTrackingHitDist || flags.clipAgainstFastHistory || flags.antiLag ? RGBAFormat : RedFormat;
 
 		this._historyRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
 		this._historyRenderTarget.textures[ 0 ].name = 'Temporal Reproject / History';
@@ -773,7 +773,7 @@ class TemporalReprojectNode extends Node {
 
 	_buildResolve() {
 
-		const { noStretchGuard, clipAgainstFastHistory, stableTrackingHitDist, roughnessFrameCap } = this.flags;
+		const { noStretchGuard, clipAgainstFastHistory, antiLag, stableTrackingHitDist, roughnessFrameCap } = this.flags;
 
 		const isSpecular = this.mode === 'specular';
 		const reprojection = this._reprojection;
@@ -919,7 +919,7 @@ class TemporalReprojectNode extends Node {
 					this.flickerSuppression
 				).toVar();
 
-				const clampIntensity = this.clampIntensity.mul( max( motionFactor.mul( 10 ).min( 1 ), 0.25 ) ).mul(
+				const clampIntensity = this.clampIntensity.mul( max( motionFactor.mul( 10 ).min( 1 ), antiLag ? 0 : 0.25 ) ).mul(
 					float( 1 ).add( stretchConfidence.oneMinus().add( historyTrust.oneMinus() ).clamp() )
 				);
 				const originalHistoryColor = vec3( historyColor.rgb );

@@ -46,4 +46,3 @@ test( 'step-limit and cleanup failures release the device', async () => {
  await assert.rejects( runSingleBudget( { budgetMs: 10, open, now: () => 10, maxSteps: 1 } ), /Step limit|failed|close fail/i );
  assert.ok( events.includes( 'device-destroy' ) );
 } );
-

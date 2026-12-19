@@ -38,7 +38,7 @@
     "phase3-tile-schedule.mjs": "6bca0429abfc422b65f35bef2f1a8b55a4c367fd2c6cfea3719e23c0463568d9",
     "phase3-phase-delta-wgsl.mjs": "887ec6218b4edfbbbb1514ad45bec2e55c0f2bbdfbab5366236ee3956b5759b4",
     "phase3-serial-optimizer-shader.mjs": "e33c41cabdfa8be7ea1a32d2f0a1de5f95d43709a354c040c98640daab0fd744",
-    "phase3-serial-optimizer-contract.mjs": "f4fc2f9b7865711a60cf899d8b87d5dd609bdf187fa9e8df8207f9673a94bf21",
+    "phase3-serial-optimizer-contract.mjs": "f2269b6a1c7df89827fc3a75abebef1f5f039e83f64a7fc2811aaf131fed38e4",
     "phase3-full-schedule-contract.mjs": "084ee20011dbb460dbe1b0dee9d1773d780d84497c8baf28a798ce048570a48d",
     "phase3-full-schedule-optimizer.mjs": "9c57384c8e6d2d4c48db6427a821564a458005e79e494f14b520e775c8f77e73",
     "phase3-full-schedule-replay.mjs": "7ddd8d1a2c38a3bf7b5219acce28629e0a3776463c2f3ba08e9ebed61f307e9d",
@@ -46,11 +46,13 @@
     "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf"
   },
   "controlSources": {
-    "phase3-development-contract.mjs": "3e14bfc700a6690a1c3ae542593711b3b95e2e6684c6e00ba833b9af2df0c8b7",
-    "phase3-development-validation.mjs": "c5ed673b571f621004e51a5a875cef459ef549cf945448e6b9c4a977ad300597",
+    "phase3-development-contract.mjs": "9649685912d87f3a2266cb9f7f7fa97b4f485b9366acc815808ed7245f1a3f84",
+    "phase3-development-validation.mjs": "39bb4c5b66da3a4b424e93e0ddd56a059ae0c4e2dcaac63323a613bffef89d74",
+    "phase3-color-audit.mjs": "c4f5a7a4caeec310d95080aa879ae80c9e7cb4733252bc41741b859dd63d2b96",
+    "phase3-trace-replay.mjs": "eb3142dab0387cf7832477de2ee7e3d49c52bcc0e05a8488f2e280b6de965d77",
     "phase3-development-worker.mjs": "e99162619d576949844e49573ae2a641c561fb3821e3f990cfa4c30ef58a256a",
     "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
-    "phase3-development-supervisor.mjs": "7df238b3c0be35550da24fd3a6163148d8cc607eb81a8c4faa47372b5f120a3f"
+    "phase3-development-supervisor.mjs": "eab9de2e9d6d5fc1efc30c2ffa76babb1af40e4b4fa0a65d1c143b20c67bc741"
   },
   "freezeDecision": ""
 }

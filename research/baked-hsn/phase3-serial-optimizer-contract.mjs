@@ -22,7 +22,7 @@ export function decodeTrace( bytes, count, epsilon ) {
  for ( let i = 0; i < count; i ++ ) {
   const offset = i * 16, delta = view.getFloat32( offset, true ), affected = view.getUint32( offset + 4, true ), status = view.getUint32( offset + 8, true ), accepted = view.getUint32( offset + 12, true );
   if ( ! Number.isFinite( delta ) || status !== 0 || affected < 1 || accepted > 1 || Boolean( accepted ) !== ( delta < -epsilon ) ) throw new Error( `Invalid optimizer trace at ${ i }.` );
-  trace.push( { delta, affected, accepted: Boolean( accepted ) } );
+  trace.push( { delta, affected, status, accepted: Boolean( accepted ) } );
  }
  return trace;
 }

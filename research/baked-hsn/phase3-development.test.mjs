@@ -14,7 +14,8 @@ import { validateDevelopmentResult } from './phase3-development-validation.mjs';
 import { invokeBounded } from './phase3-development-bounded.mjs';
 import { SOURCE_PINS } from './phase3-full-preflight-pins.mjs';
 import { fullScheduleOptions } from './phase3-full-schedule-contract.mjs';
-import { createPhaseMask } from './phase3-phase-reference.mjs';
+import { createPhaseMask, swapTilePhases } from './phase3-phase-reference.mjs';
+import { localPhaseSwapDelta } from './phase3-phase-energy.mjs';
 
 test( 'draft remains disabled; only hash-bound exact frozen manifest passes', async () => {
  assert.equal( STUDY_ENABLED, false ); assert.equal( FROZEN_MANIFEST_SHA256, null );
@@ -39,10 +40,27 @@ test( 'zero-pass development artifact replays and rejects mutated phases and ide
  const identity = checkIdentity( 64, 1, 0, 1 );
  const config = fullScheduleOptions( identity.size, identity.seed, identity.epsilon, identity.passes, identity.step );
  const data = { config, trace: [], finalPhases: Array.from( createPhaseMask( 64, 1 ).phases ) };
- assert.equal( validateDevelopmentResult( data, identity ).replayPassed, true );
+ const validation = validateDevelopmentResult( data, identity );
+ assert.equal( validation.replayPassed, true ); assert.equal( validation.colorAuditPassed, true ); assert.equal( validation.colorAudit.proposals, 0 );
  const phases = [ ...data.finalPhases ]; phases[ 0 ] ^= 1;
  assert.throws( () => validateDevelopmentResult( { ...data, finalPhases: phases }, identity ) );
  assert.throws( () => validateDevelopmentResult( { ...data, config: { ...config, seed: 2 } }, identity ) );
+} );
+
+test( 'one-pass development validation requires intact GPU status and independent color audit', () => {
+ const identity = checkIdentity( 64, 1, 1, 1 );
+ const config = fullScheduleOptions( identity.size, identity.seed, identity.epsilon, identity.passes, identity.step ), mask = createPhaseMask( 64, 1 ), trace = [];
+ for ( const pair of config.pairs ) {
+  const local = localPhaseSwapDelta( mask, ...pair ), delta = Math.fround( local.delta ), accepted = delta < -config.epsilon;
+  trace.push( { delta, affected: local.affectedPixels, status: 0, accepted } );
+  if ( accepted ) swapTilePhases( mask, ...pair );
+ }
+ const data = { config, trace, finalPhases: Array.from( mask.phases ) }, result = validateDevelopmentResult( data, identity );
+ assert.equal( result.colorAuditPassed, true ); assert.equal( result.colorAudit.proposals, trace.length );
+ const damaged = trace.map( row => ( { ...row } ) ); damaged[ 0 ].status = 1;
+ assert.throws( () => validateDevelopmentResult( { ...data, trace: damaged }, identity ), /Invalid trace row/ );
+ delete damaged[ 0 ].status;
+ assert.throws( () => validateDevelopmentResult( { ...data, trace: damaged }, identity ), /Invalid trace row/ );
 } );
 
 test( 'bounded supervisor records success, timeout and unconfirmed termination', async () => {

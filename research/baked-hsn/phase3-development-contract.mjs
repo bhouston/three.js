@@ -8,7 +8,7 @@ import { SOURCE_PINS } from './phase3-full-preflight-pins.mjs';
 export const STUDY_ENABLED = false;
 export const FROZEN_MANIFEST_SHA256 = null;
 export const EXPECTED_DESIGN = Object.freeze( { sizes: [ 64, 128 ], seeds: [ 1, 2, 3, 4 ], passes: [ 0, 1, 4, 16 ], repetitions: [ 1, 2, 3 ], adapterVendor: 'nvidia', adapterArchitecture: 'pascal', epsilon: Math.fround( 2e-6 ), step: GOLDEN_STEP, deltaTolerance: 2e-6, timeoutMs: 570000 } );
-export const CONTROL_NAMES = Object.freeze( [ 'phase3-development-contract.mjs', 'phase3-development-validation.mjs', 'phase3-development-worker.mjs', 'phase3-development-bounded.mjs', 'phase3-development-supervisor.mjs' ] );
+export const CONTROL_NAMES = Object.freeze( [ 'phase3-development-contract.mjs', 'phase3-development-validation.mjs', 'phase3-color-audit.mjs', 'phase3-trace-replay.mjs', 'phase3-development-worker.mjs', 'phase3-development-bounded.mjs', 'phase3-development-supervisor.mjs' ] );
 export const hash = bytes => createHash( 'sha256' ).update( bytes ).digest( 'hex' );
 
 /** Canonicalize only the hash literal to avoid a self-referential digest. */

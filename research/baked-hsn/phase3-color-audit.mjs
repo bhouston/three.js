@@ -21,8 +21,8 @@ export function prepareColorAudit( result ) {
    for ( const pair of color ) {
     if ( JSON.stringify( expected.pairs[ index ] ) !== JSON.stringify( pair ) ) throw new Error( 'Unexpected deterministic pair order.' );
     const row = trace[ index ++ ];
-    if ( ! row || ! Number.isFinite( row.delta ) || ! Object.is( Math.fround( row.delta ), row.delta ) || ! Number.isSafeInteger( row.affected ) || row.affected < 1 || typeof row.accepted !== 'boolean' || row.accepted !== ( row.delta < -expected.epsilon ) ) throw new Error( 'Invalid trace row or strict acceptance.' );
-    pairs.push( [ ...pair ] ); rows.push( { pair: [ ...pair ], delta: row.delta, affectedPixels: row.affected, status: 0, accepted: row.accepted } );
+    if ( ! row || ! Number.isFinite( row.delta ) || ! Object.is( Math.fround( row.delta ), row.delta ) || row.status !== 0 || ! Number.isSafeInteger( row.affected ) || row.affected < 1 || typeof row.accepted !== 'boolean' || row.accepted !== ( row.delta < -expected.epsilon ) ) throw new Error( 'Invalid trace row or strict acceptance.' );
+    pairs.push( [ ...pair ] ); rows.push( { pair: [ ...pair ], delta: row.delta, affectedPixels: row.affected, status: row.status, accepted: row.accepted } );
    }
    passColors.push( pairs ); passTrace.push( rows );
   }

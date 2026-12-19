@@ -11,6 +11,8 @@ import { createTextLayout } from '../text/CurveFont.js';
 /**
  * A class for rendering text with one instanced quad per glyph. It has to be used with {@link CurveTextNodeMaterial}.
  *
+ * This module can only be used with {@link WebGPURenderer}.
+ *
  * ```js
  * const font = await new CurveFontLoader().loadAsync( 'fonts/ttf/Roboto-Regular.ttf' );
  * const geometry = new CurveTextGeometry( 'Hello three.js!', { font, size: 0.5 } );

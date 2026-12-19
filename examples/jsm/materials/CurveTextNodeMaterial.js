@@ -7,6 +7,8 @@ import { slugBandTransform, slugCoverage, slugDilate } from '../tsl/text/CurveTe
  * A material that computes the antialiased coverage of glyphs from their curves.
  * It has to be used with {@link CurveTextGeometry}.
  *
+ * This module can only be used with {@link WebGPURenderer}.
+ *
  * The edges are blended by default. Use `alphaToCoverage` without `transparent` and `premultipliedAlpha`
  * to write depth in scenes with MSAA.
  *

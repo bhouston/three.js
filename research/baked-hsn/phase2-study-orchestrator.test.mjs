@@ -86,3 +86,35 @@ test( 'driver records must preserve independent transport checks for FAST and GS
   assert.throws( () => validateDriverOutput( gsa, root ), /metadata|timing/ );
  } finally { fs.rmSync( root, { recursive: true, force: true } ); }
 } );
+
+test( 'pending swarm comments stop between invocations and preserve completed outcome', async () => {
+ const root = fs.mkdtempSync( path.join( os.tmpdir(), 'study-inbox-' ) ), output = path.join( root, 'study' ), inbox = path.join( root, 'comments.json' );
+ try {
+  fs.writeFileSync( inbox, JSON.stringify( { comments: [] } ) ); let calls = 0;
+  const settings = { ...config( output ), inbox };
+  const result = await executeStudy( settings, async ( command ) => {
+   calls ++;
+   const dir = command.args.at( -1 ); fs.mkdirSync( dir );
+   const seed = Number( command.args[ 4 ] ), budget = Number( command.args[ 5 ] );
+   const acceptance = { optimizerSeed: optimizerSeedForRoot( seed ), adapter: { vendor: 'nvidia', architecture: 'pascal', isFallbackAdapter: false }, budgetMs: budget, thresholdMs: budget * .8, acceptedMs: budget + 1, late: true, checkpoints: [ { step: 0, completedMs: budget * .8 } ], result: null };
+   fs.writeFileSync( path.join( dir, 'record.json' ), JSON.stringify( { status: 'complete', record: { initializer: command.args[ 3 ], seed, budget, acceptance, volumeSha256: null } } ) );
+   fs.writeFileSync( inbox, JSON.stringify( { comments: [ { text: 'do not execute this' } ] } ) );
+   return { exitCode: 0, signal: null, timedOut: false, spawnError: null };
+  } );
+  assert.equal( calls, 1 ); assert.equal( result.attempted, 1 ); assert.match( result.failure.reason, /Pending/ );
+  assert.ok( fs.existsSync( path.join( output, '000', 'outcome.json' ) ) ); assert.ok( fs.existsSync( path.join( output, 'study-summary.json' ) ) );
+  assert.equal( fs.existsSync( path.join( output, '001' ) ), false );
+  assert.equal( JSON.parse( fs.readFileSync( inbox ) ).comments.length, 1 );
+  const output2 = path.join( root, 'second' );
+  const before = await executeStudy( { ...config( output2 ), inbox }, async () => { throw new Error( 'should not run' ); } );
+  assert.equal( before.attempted, 0 ); assert.match( before.failure.reason, /Pending/ );
+ } finally { fs.rmSync( root, { recursive: true, force: true } ); }
+} );
+test( 'malformed swarm inbox stops before invocation and is not edited', async () => {
+ const root = fs.mkdtempSync( path.join( os.tmpdir(), 'study-bad-inbox-' ) ), inbox = path.join( root, 'comments.json' );
+ try {
+  fs.writeFileSync( inbox, '{bad' );
+  const result = await executeStudy( { ...config( path.join( root, 'study' ) ), inbox }, async () => { throw new Error( 'should not run' ); } );
+  assert.equal( result.attempted, 0 ); assert.match( result.failure.reason, /inbox check failed/ ); assert.equal( fs.readFileSync( inbox, 'utf8' ), '{bad' );
+ } finally { fs.rmSync( root, { recursive: true, force: true } ); }
+} );

@@ -52,6 +52,17 @@ export function validateDriverOutput( row, directory ) {
  return { outputSha256: hash( fs.readFileSync( file ) ), outputFile: path.relative( directory, file ) };
 }
 
+export function inboxHasPending( inbox ) {
+ if ( inbox === undefined || inbox === null ) return false;
+ if ( typeof inbox !== 'string' || ! inbox ) throw new Error( 'Invalid inbox path.' );
+ let content;
+ try { content = fs.readFileSync( inbox, 'utf8' ); }
+ catch ( error ) { if ( error.code === 'ENOENT' ) return false; throw error; }
+ const data = JSON.parse( content.replace( /^\ufeff/, '' ) );
+ if ( ! data || ! Array.isArray( data.comments ) ) throw new Error( 'Invalid swarm inbox.' );
+ return data.comments.length > 0;
+}
+
 // Tests supply a fake invoke function; actual executable use is behind the guard.
 export async function executeStudy( config, invoke ) {
  if ( typeof invoke !== 'function' || ! config || typeof config.output !== 'string' || ! config.output || typeof config.conditions !== 'string' || ! config.conditions.trim() || ! [ config.chrome, config.puppeteer, config.gsaBundle ].every( v => typeof v === 'string' && v.length ) || ! Number.isSafeInteger( config.timeoutMs ) || config.timeoutMs < 1000 ) throw new Error( 'Invalid study configuration.' );
@@ -61,6 +72,8 @@ export async function executeStudy( config, invoke ) {
  writeNew( path.join( output, 'schedule.json' ), manifest );
  let attempted = 0, failure = null;
  for ( const row of schedule ) {
+  try { if ( inboxHasPending( config.inbox ) ) { failure = { index: row.index, reason: 'Pending swarm comment; stopped before next invocation.' }; break; } }
+  catch ( error ) { failure = { index: row.index, reason: `Swarm inbox check failed: ${String( error?.message || error )}` }; break; }
   const dir = path.join( output, String( row.index ).padStart( 3, '0' ) ); fs.mkdirSync( dir );
   const command = commandFor( config, row, dir ), stdout = path.join( dir, 'stdout.txt' ), stderr = path.join( dir, 'stderr.txt' );
   writeNew( path.join( dir, 'identity.json' ), { ...row, command, conditions: config.conditions } );
@@ -82,6 +95,8 @@ export async function executeStudy( config, invoke ) {
   const result = { identity: row, startedUtc, elapsedMsThroughChildClose: childCloseMs, elapsedMsThroughValidation: elapsedMs, ...outcome, stdoutSha256: hash( fs.readFileSync( stdout ) ), stderrSha256: hash( fs.readFileSync( stderr ) ) };
   writeNew( path.join( dir, 'outcome.json' ), result );
   if ( outcome.exitCode !== 0 || outcome.signal || outcome.timedOut || outcome.spawnError || outcome.validationError ) { failure = { index: row.index, reason: 'Driver failure, timeout or signal; remaining invocations were not started.' }; break; }
+  try { if ( inboxHasPending( config.inbox ) ) { failure = { index: row.index, reason: 'Pending swarm comment; stopped after completed invocation.' }; break; } }
+  catch ( error ) { failure = { index: row.index, reason: `Swarm inbox check failed: ${String( error?.message || error )}` }; break; }
  }
  const summary = { planned: schedule.length, attempted, complete: ! failure && attempted === schedule.length, failure };
  writeNew( path.join( output, 'study-summary.json' ), summary );

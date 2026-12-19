@@ -1,0 +1,13 @@
+import process from 'node:process';
+import console from 'node:console';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { validateFullPreflight } from './phase3-expanded-preflight-checks.mjs';
+const [ file, ...extra ] = process.argv.slice( 2 );
+if ( ! file || extra.length ) throw new Error( 'Usage: node phase3-expanded-preflight-replay.mjs REPORT.json' );
+const report = JSON.parse( await readFile( file, 'utf8' ) ), r = report.result;
+if ( report.status !== 'complete' || ! r ) throw new Error( 'A complete report is required.' );
+const sha = value => createHash( 'sha256' ).update( JSON.stringify( value ) ).digest( 'hex' );
+if ( sha( r.trace ) !== r.traceSha256 || sha( r.finalPhases ) !== r.phaseSha256 ) throw new Error( 'Saved readback hash mismatch.' );
+const checks = validateFullPreflight( { config: r.config, trace: r.trace, finalPhases: r.finalPhases }, r.config.passes );
+console.log( JSON.stringify( checks ) );

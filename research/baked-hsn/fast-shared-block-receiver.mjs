@@ -16,7 +16,7 @@ export function createSharedReceiver( { blockId, persist } ) {
     if ( phase !== 'start' || JSON.stringify( event.block ) !== JSON.stringify( block ) || ! Number.isFinite( event.acquisitionMs ) || event.acquisitionMs < 0 || event.adapter?.isFallbackAdapter !== false || ! /^(nvidia|amd|intel|apple)$/i.test( event.adapter?.vendor || '' ) || /swiftshader|llvmpipe|lavapipe/i.test( [ event.adapter.vendor, event.adapter.architecture, event.adapter.device, event.adapter.description ].join( ' ' ) ) ) throw new Error( 'Invalid block start.' );
     next = 'between';
    } else if ( event?.type === 'arm-start' ) {
-    if ( phase !== 'between' || event.block !== blockId || event.position !== position || event.initializer !== block.arms[ position ] ) throw new Error( 'Invalid arm start.' ); next = 'arm';
+    if ( phase !== 'between' || position >= block.arms.length || event.block !== blockId || event.position !== position || event.initializer !== block.arms[ position ] ) throw new Error( 'Invalid arm start.' ); next = 'arm';
    } else if ( event?.type === 'arm-result' ) {
     if ( phase !== 'arm' || event.block !== blockId || event.outcome?.position !== position || event.outcome.initializer !== block.arms[ position ] ) throw new Error( 'Invalid arm outcome.' );
     const r = event.outcome.result;

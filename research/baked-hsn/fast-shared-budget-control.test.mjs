@@ -65,14 +65,14 @@ import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 test( 'durable sink preserves block events and accepted volume, rejects out of order', async () => {
- const root = await mkdtemp( join( tmpdir(), 'shared-budget-' ) ), sink = await createSharedBlockSink( { directory: join( root, 'block' ), sourceDirectory: dirname( fileURLToPath( import.meta.url ) ), conditions: 'test' } );
+ const root = await mkdtemp( join( tmpdir(), 'shared-budget-' ) ), sink = await createSharedBlockSink( { directory: join( root, 'block' ), sourceDirectory: dirname( fileURLToPath( import.meta.url ) ), recordType: 'fixed-work-synthetic-clock', conditions: 'test' } );
  const h = blockMocks(), result = await runBlockCore( { ...h, emit: sink, arm: async ( { budgetMs } ) => fakeResult( budgetMs, false ) } );
  assert.equal( result.complete, true ); const event = JSON.parse( await readFile( join( root, 'block', 'event-02.json' ), 'utf8' ) );
  assert.equal( event.outcome.result.result.volume.filename, 'volume-00.f32le' ); assert.equal( ( await readFile( join( root, 'block', 'volume-00.f32le' ) ) ).length, 128 * 128 * 32 * 4 );
  await assert.rejects( sink( { type: 'arm-start', block: h.block.block, position: 0 } ), /Unexpected/ );
 } );
 test( 'setup failure is durably recorded even before block start', async () => {
- const root = await mkdtemp( join( tmpdir(), 'shared-budget-' ) ), sink = await createSharedBlockSink( { directory: join( root, 'block' ), sourceDirectory: dirname( fileURLToPath( import.meta.url ) ), conditions: 'test' } );
+ const root = await mkdtemp( join( tmpdir(), 'shared-budget-' ) ), sink = await createSharedBlockSink( { directory: join( root, 'block' ), sourceDirectory: dirname( fileURLToPath( import.meta.url ) ), recordType: 'fixed-work-synthetic-clock', conditions: 'test' } );
  const h = blockMocks(), result = await runBlockCore( { ...h, emit: sink, acquire: async () => { throw new Error( 'no adapter' ); } } );
  assert.equal( result.complete, false ); assert.deepEqual( result.outcomes.map( x => x.status ), [ 'unattempted', 'unattempted', 'unattempted' ] );
  const event = JSON.parse( await readFile( join( root, 'block', 'event-00.json' ), 'utf8' ) ); assert.equal( event.type, 'block-end' ); assert.match( event.summary.failure, /no adapter/ );

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 // Reviewed LF-normalized inputs. Manifest itself is part of the reviewed code.
 export const BUDGET_SOURCE_PINS = Object.freeze( {
- "fast-shared-budget-sink.mjs": "7e77a4d43e9f3211edd0cea84fab3e87685be2263bac61ab2547f26a7e0b8ed8",
+ "fast-shared-budget-sink.mjs": "4456326e8fe558978f18d77dff9b65d987367fe4f4118b9fc070ce8d9e37d7aa",
  "fast-shared-budget-control.mjs": "754e2c3dfdceccaaaf3b3ee4b9a84b69720ce97f6f8df1d8b853412c5f38922c",
  "fast-shared-device-proposal.mjs": "711dc81e20a1baf1c0da7ad56e5c08ee7f7778797ecdd48a4fa050cd5ccb8b65",
  "single-budget-control.mjs": "ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67",

@@ -5,11 +5,12 @@ import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { verifyBudgetSources } from './fast-shared-budget-pins.mjs';
 /** Prepared local persistence sink; no browser or GPU is launched by this module. */
-export async function createSharedBlockSink( { directory, sourceDirectory, conditions } ) {
+export async function createSharedBlockSink( { directory, sourceDirectory, conditions, recordType } ) {
+ if ( recordType !== 'fixed-work-synthetic-clock' ) throw new Error( 'A supported explicit record type is required.' );
  if ( ! [ directory, sourceDirectory, conditions ].every( x => typeof x === 'string' && x.trim() ) ) throw new Error( 'Invalid block sink configuration.' );
  if ( new Uint8Array( new Uint32Array( [ 1 ] ).buffer )[ 0 ] !== 1 ) throw new Error( 'Little-endian host required.' );
  const pins = await verifyBudgetSources( sourceDirectory ), output = resolve( directory ); mkdirSync( output );
- writeFileSync( join( output, 'provenance.json' ), JSON.stringify( { conditions, sourcePins: pins }, null, 2 ) + '\n', { flag: 'wx' } );
+ writeFileSync( join( output, 'provenance.json' ), JSON.stringify( { schema: 'fast-shared-block-provenance-v1', recordType, syntheticClock: true, qualityEligible: false, conditions, sourcePins: pins }, null, 2 ) + '\n', { flag: 'wx' } );
  let next = 0, phase = 'start', position = 0, blockId, arms;
  return async event => {
   if ( ! event || ! [ 'block-start', 'arm-start', 'arm-result', 'arm-failure', 'block-end' ].includes( event.type ) ) throw new Error( 'Unknown block event.' );
@@ -19,7 +20,7 @@ export async function createSharedBlockSink( { directory, sourceDirectory, condi
    if ( ! Array.isArray( event.block.arms ) || event.block.arms.length !== 3 ) throw new Error( 'Invalid block arms.' );
    arms = [ ...event.block.arms ]; nextBlockId = event.block.block; nextPhase = 'between';
   } else if ( event.type === 'arm-start' ) {
-   if ( phase !== 'between' || event.block !== blockId || event.position !== position || event.initializer !== arms[ position ] ) throw new Error( 'Unexpected arm start.' );
+   if ( phase !== 'between' || position >= arms.length || event.block !== blockId || event.position !== position || event.initializer !== arms[ position ] ) throw new Error( 'Unexpected arm start.' );
    nextPhase = 'arm';
   } else if ( event.type === 'arm-result' || event.type === 'arm-failure' ) {
    if ( phase !== 'arm' || event.block !== blockId || event.outcome?.position !== position || event.outcome.initializer !== arms[ position ] ) throw new Error( 'Unexpected arm outcome.' );
@@ -30,6 +31,7 @@ export async function createSharedBlockSink( { directory, sourceDirectory, condi
    nextPhase = 'end';
   }
   const record = structuredClone( event );
+  record.provenance = { schema: 'fast-shared-block-provenance-v1', recordType, syntheticClock: true, qualityEligible: false };
   if ( event.type === 'arm-result' && record.outcome?.result?.result ) {
    const result = record.outcome.result.result, values = result.values;
    if ( ! ( values instanceof Float32Array ) || values.length !== 128 * 128 * 32 ) throw new Error( 'Invalid persisted snapshot.' );

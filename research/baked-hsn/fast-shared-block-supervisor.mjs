@@ -9,7 +9,7 @@ import { verifyTransportSources } from './fast-shared-block-pins.mjs';
 const [ configFile, ...extra ] = process.argv.slice( 2 );
 if ( process.platform !== 'win32' || ! configFile || extra.length ) throw new Error( 'Windows only: node fast-shared-block-supervisor.mjs CONFIG.json' );
 const config = JSON.parse( fs.readFileSync( configFile, 'utf8' ) ), here = path.dirname( fileURLToPath( import.meta.url ) );
-if ( ! [ config.chrome, config.puppeteer, config.output, config.conditions ].every( x => typeof x === 'string' && x.trim() ) || ! Number.isInteger( config.block ) || config.block < 0 || config.block > 47 || ! [ 0, 2, 100 ].includes( config.steps ) || ! Number.isSafeInteger( config.timeoutMs ) || config.timeoutMs < 1000 || config.timeoutMs > 900000 ) throw new Error( 'Invalid fixed-work supervisor configuration.' );
+if ( ! [ config.chrome, config.puppeteer, config.output, config.conditions ].every( x => typeof x === 'string' && x.trim() ) || ! Number.isInteger( config.block ) || config.block < 0 || config.block > 47 || ! [ 0, 2, 100 ].includes( config.steps ) || ! Number.isSafeInteger( config.timeoutMs ) || config.timeoutMs < 1000 || config.timeoutMs > 540000 ) throw new Error( 'Invalid fixed-work supervisor configuration.' );
 const dir = path.resolve( config.output ); fs.mkdirSync( dir );
 let precheckFailure;
 try { checkSources(); await verifyTransportSources( here ); if ( hasComments( config.inbox ) ) throw new Error( 'Pending swarm comment; no child started.' ); } catch ( error ) { precheckFailure = String( error.stack || error ); }

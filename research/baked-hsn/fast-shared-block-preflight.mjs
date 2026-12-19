@@ -28,7 +28,7 @@ try {
   const expected = reviewed.reference.outputs.find( row => row.mode === ( steps ? 'direct' : 'initial' ) ); if ( ! expected ) throw new Error( 'Missing original reference.' );
   references.set( initializer, { expected, digest: reviewed.digest, name } );
  }
- sink = await createSharedBlockSink( { directory: output, sourceDirectory: here, conditions: `FIXED-WORK SYNTHETIC-CLOCK ONLY: ${ conditions }` } );
+ sink = await createSharedBlockSink( { directory: output, sourceDirectory: here, recordType: 'fixed-work-synthetic-clock', conditions: `FIXED-WORK SYNTHETIC-CLOCK ONLY: ${ conditions }` } );
  const files = new Map();
  for ( const name of Object.keys( BUDGET_SOURCE_PINS ) ) files.set( name, ( await readFile( join( here, name ), 'utf8' ) ).replace( /\r\n/g, '\n' ) );
  for ( const name of [ 'fast-shared-block-wire.mjs', 'fast-shared-block-preflight-browser.mjs' ] ) files.set( name, ( await readFile( join( here, name ), 'utf8' ) ).replace( /\r\n/g, '\n' ) );

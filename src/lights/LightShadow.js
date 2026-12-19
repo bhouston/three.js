@@ -180,6 +180,15 @@ class LightShadow {
 		 */
 		this.needsUpdate = false;
 
+		/**
+		 * Whether a directional light's shadow map only draws the casters whose shadow can fall into the
+		 * camera's view. Requires {@link LightShadow#autoUpdate}. Only supported by `WebGPURenderer`.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.cullToCamera = false;
+
 		this._frustum = new Frustum();
 		this._frameExtents = new Vector2( 1, 1 );
 
@@ -350,6 +359,7 @@ class LightShadow {
 
 		this.autoUpdate = source.autoUpdate;
 		this.needsUpdate = source.needsUpdate;
+		this.cullToCamera = source.cullToCamera;
 		this.normalBias = source.normalBias;
 		this.blurSamples = source.blurSamples;
 
@@ -389,6 +399,7 @@ class LightShadow {
 		object.normalBias = this.normalBias;
 		object.radius = this.radius;
 		object.autoUpdate = this.autoUpdate;
+		object.cullToCamera = this.cullToCamera;
 		object.blurSamples = this.blurSamples;
 		object.mapSize = this.mapSize.toArray();
 		object.mapType = this.mapType;

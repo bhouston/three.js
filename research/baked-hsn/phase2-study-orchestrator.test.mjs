@@ -1,12 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { Buffer } from 'node:buffer';
 import os from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { makeSchedule, executeStudy, commandFor } from './phase2-study-orchestrator.mjs';
+import { optimizerSeedForRoot } from './fast-optimizer-seeds.mjs';
+import { makeSchedule, executeStudy, commandFor, validateDriverOutput } from './phase2-study-orchestrator.mjs';
 
 const config = output => ( { output, conditions: 'test only', timeoutMs: 1000, chrome: 'chrome', puppeteer: 'puppeteer', gsaBundle: 'bundle' } );
 test( 'schedule covers proposed FAST rotation and separate GSA control', () => {
@@ -26,7 +29,9 @@ test( 'sequential outcomes and diagnostics survive failures and no later run sta
    await Promise.resolve(); active --;
    if ( calls === 3 ) throw new Error( 'simulated spawn error' );
    const dir = command.args.at( -1 ); fs.mkdirSync( dir );
-   fs.writeFileSync( path.join( dir, 'record.json' ), JSON.stringify( { status: 'complete', record: { initializer: command.args[ 3 ], seed: Number( command.args[ 4 ] ), budget: Number( command.args[ 5 ] ) } } ) );
+   const seed = Number( command.args[ 4 ] ), budget = Number( command.args[ 5 ] );
+   const acceptance = { optimizerSeed: optimizerSeedForRoot( seed ), adapter: { vendor: 'nvidia', architecture: 'pascal', isFallbackAdapter: false }, budgetMs: budget, thresholdMs: budget * .8, acceptedMs: budget + 1, late: true, checkpoints: [ { step: 0, completedMs: budget * .8 } ], result: null };
+   fs.writeFileSync( path.join( dir, 'record.json' ), JSON.stringify( { status: 'complete', record: { initializer: command.args[ 3 ], seed, budget, acceptance, volumeSha256: null } } ) );
    return { exitCode: 0, signal: null, timedOut: false, spawnError: null };
   };
   const result = await executeStudy( config( output ), invoke );
@@ -36,6 +41,8 @@ test( 'sequential outcomes and diagnostics survive failures and no later run sta
   assert.match( fs.readFileSync( path.join( output, '002', 'stderr.txt' ), 'utf8' ), /simulated spawn error/ );
   assert.equal( JSON.parse( fs.readFileSync( path.join( output, '002', 'outcome.json' ) ) ).spawnError, 'simulated spawn error' );
   assert.equal( fs.existsSync( path.join( output, '003' ) ), false );
+  const first = JSON.parse( fs.readFileSync( path.join( output, '000', 'outcome.json' ) ) );
+  assert.ok( first.elapsedMsThroughValidation >= first.elapsedMsThroughChildClose );
   await assert.rejects( executeStudy( config( output ), invoke ) );
  } finally { fs.rmSync( root, { recursive: true, force: true } ); }
 } );
@@ -58,5 +65,24 @@ test( 'successful exit with missing driver output is a fatal recorded failure', 
   const result = await executeStudy( config( output ), async () => ( { exitCode: 0, signal: null, timedOut: false, spawnError: null } ) );
   assert.equal( result.attempted, 1 );
   assert.match( JSON.parse( fs.readFileSync( path.join( output, '000', 'outcome.json' ) ) ).validationError, /record.json/ );
+ } finally { fs.rmSync( root, { recursive: true, force: true } ); }
+} );
+
+
+test( 'driver records must preserve independent transport checks for FAST and GSA', () => {
+ const root = fs.mkdtempSync( path.join( os.tmpdir(), 'study-validate-' ) );
+ try {
+  const row = { arm: 'stratified', seed: 1, budget: 10 }, directory = path.join( root, 'driver-output' ); fs.mkdirSync( directory );
+  const acceptance = { optimizerSeed: optimizerSeedForRoot( 1 ), adapter: { vendor: 'nvidia', architecture: 'pascal', isFallbackAdapter: false }, budgetMs: 10, thresholdMs: 8, acceptedMs: 9, late: false, checkpoints: [ { step: 0, completedMs: 8 } ], result: { step: 0, completedMs: 8 } };
+  const bytes = Buffer.alloc( 128 * 128 * 32 * 4 ); const volume = path.join( directory, 'volume.f32le' ); fs.writeFileSync( volume, bytes );
+  const digest = crypto.createHash( 'sha256' ).update( bytes ).digest( 'hex' );
+  const record = { status: 'complete', record: { initializer: row.arm, seed: 1, budget: 10, acceptance, volumeSha256: digest } };
+  fs.writeFileSync( path.join( directory, 'record.json' ), JSON.stringify( record ) ); validateDriverOutput( row, root );
+  bytes.writeFloatLE( 1, 0 ); fs.writeFileSync( volume, bytes ); assert.throws( () => validateDriverOutput( row, root ), /snapshot value/ );
+  const gsa = { arm: 'gsa', seed: 1, budget: 10 };
+  const result = { budgetMs: 10, thresholdMs: 8, acceptedMs: 11, late: true, encoding: 'float32-le', adapter: { vendor: 'nvidia', isFallbackAdapter: false }, checkpoints: [ { step: 0, completedMs: 8 } ], result: null };
+  fs.writeFileSync( path.join( root, 'driver-output.json' ), JSON.stringify( { seed: 1, budget: 10, result, valuesBase64: null } ) ); validateDriverOutput( gsa, root );
+  result.acceptedMs = 1; fs.writeFileSync( path.join( root, 'driver-output.json' ), JSON.stringify( { seed: 1, budget: 10, result, valuesBase64: null } ) );
+  assert.throws( () => validateDriverOutput( gsa, root ), /metadata|timing/ );
  } finally { fs.rmSync( root, { recursive: true, force: true } ); }
 } );

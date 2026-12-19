@@ -1,0 +1,18 @@
+# Phase 2 control-path review before a correctness pilot
+
+**Not frozen and not authorized for quality runs.** The dedicated fixed-work correctness preflights are the appropriate pilot path; the 192-invocation study CLI remains hard-disabled and its proposed schedule must not be used as an ad hoc pilot. The pilot uses synthetic controller clocks and byte equality, not budget or quality conclusions. A reviewed pilot must choose and record the exact development seeds, fixed iterations, physical hardware and exclusive GPU window.
+
+Implementation changes in this review:
+
+- The orchestrator measures `elapsedMsThroughChildClose` immediately after the child exits; `elapsedMsThroughValidation` separately includes driver-record checks. Both exclude outcome/summary persistence. Previously the child-close label included validation.
+- A zero exit and matching record identity no longer suffice: FAST records are reconstructed with their on-disk volume and rechecked by the FAST transport validator, including hash, finite/range, adapter and timing checks; GSA records are independently reconstructed and checked by the GSA transport validator. A malformed record or corrupted/missing volume is a fatal recorded failure. Null/late outcomes are accepted only under their respective driver contracts.
+
+Implementation still requiring work or physical verification:
+
+1. Re-run the exact FAST instrumented controller preflight after lifecycle/source hash changes, including suppression-boundary cases, and the GSA preflight after its cleanup changes. Confirm per-device binding, physical adapter identity, error scopes, destruction, byte equality and recorded provenance on the actual GPU. CPU mocks cannot establish these properties.
+2. The drivers' and orchestrator's clocks have distinct scopes. Browser device acceptance includes in-page cleanup; driver reports differ in external timing and neither standalone report is a complete process-through-persistence duration. The orchestrator's child-close duration includes driver process startup and driver output persistence but excludes its own later outcome and summary writes. Record boundaries explicitly; do not call either browser startup time or a finished-download time.
+3. The orchestrator serializes children and stops on errors, but process-tree killing is best effort. A failed termination, power loss or disk failure may leave missing records or require external supervision. Add a reviewed recovery and external timeout policy before any longer study; never automatically restart while GPU work may survive.
+4. Independently attest the full source/compiler/dependency manifests and exact browser/device/driver identity. Record environment, cache state, run order and checkpoint overhead. Async device errors after observation cannot be ruled out.
+5. Connect and independently validate GSA study artifacts in the evaluator/import/aggregation path; FAST has a separate mock integration test. Account for unattempted rows separately from failed or late rows and preserve all missingness. Successful control transport alone establishes no quality result.
+
+Protocol decisions, not code fixes: approve or revise the Phase 1 gate disposition; freeze the FAST initializer/optimizer seed mapping, filter/integrand metrics, statistical unit and acceptance policy; decide whether and where the GSA secondary control appears in the run order and how many repetitions it receives; define cache policy, independent run order and behavior after a fatal environmental failure. A 0.8B stopping reserve and all-null outcomes remain possible and must not be backdated or silently discarded. No guards were changed and no GPU or Phase 2 run occurred in this review.

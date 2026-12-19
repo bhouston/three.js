@@ -8,6 +8,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { performance } from 'node:perf_hooks';
 import { setTimeout, clearTimeout } from 'node:timers';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkResult as checkFastResult } from './fast-single-budget-transport.mjs';
+import { verifyTransport as checkGsaResult } from './gsa-single-budget-bridge.mjs';
 
 const HERE = path.dirname( fileURLToPath( import.meta.url ) );
 const EXECUTION_ENABLED = false;
@@ -32,8 +34,21 @@ export function validateDriverOutput( row, directory ) {
  const file = row.arm === 'gsa' ? path.join( directory, 'driver-output.json' ) : path.join( directory, 'driver-output', 'record.json' );
  const data = JSON.parse( fs.readFileSync( file, 'utf8' ) );
  if ( row.arm === 'gsa' ) {
-  if ( data.seed !== row.seed || data.budget !== row.budget || data.result?.budgetMs !== row.budget || typeof data.result?.late !== 'boolean' || ( data.result.late ? data.valuesBase64 !== null : typeof data.valuesBase64 !== 'string' ) ) throw new Error( 'GSA driver output identity or status differs.' );
- } else if ( data.status !== 'complete' || data.record?.initializer !== row.arm || data.record?.seed !== row.seed || data.record?.budget !== row.budget ) throw new Error( 'FAST driver output identity or status differs.' );
+  if ( data.seed !== row.seed || data.budget !== row.budget || ! data.result ) throw new Error( 'GSA driver output identity differs.' );
+  const accepted = data.result.result;
+  if ( accepted === null && data.valuesBase64 !== null ) throw new Error( 'Unexpected GSA volume.' );
+  const reconstructed = { ...data.result, result: accepted ? { ...accepted, float32BytesBase64: data.valuesBase64 } : null };
+  const checked = checkGsaResult( reconstructed, row.budget );
+  if ( checked.bytes && checked.result.result.sha256 !== accepted.sha256 ) throw new Error( 'GSA volume hash differs.' );
+ } else {
+  if ( data.status !== 'complete' || data.record?.initializer !== row.arm || data.record?.seed !== row.seed || data.record?.budget !== row.budget || ! data.record.acceptance ) throw new Error( 'FAST driver output identity or status differs.' );
+  const acceptance = data.record.acceptance, volumePath = path.join( directory, 'driver-output', 'volume.f32le' );
+  const bytes = acceptance.result ? fs.readFileSync( volumePath ) : null;
+  if ( ! bytes && ( fs.existsSync( volumePath ) || data.record.volumeSha256 !== null ) ) throw new Error( 'Unexpected FAST volume.' );
+  const reconstructed = { ...acceptance, result: acceptance.result ? { ...acceptance.result, base64: bytes.toString( 'base64' ) } : null };
+  const checked = checkFastResult( reconstructed, row.budget, row.seed );
+  if ( bytes && checked.sha256 !== data.record.volumeSha256 ) throw new Error( 'FAST volume hash differs.' );
+ }
  return { outputSha256: hash( fs.readFileSync( file ) ), outputFile: path.relative( directory, file ) };
 }
 
@@ -52,18 +67,19 @@ export async function executeStudy( config, invoke ) {
   // Both files exist even if process creation fails.
   const outFd = fs.openSync( stdout, 'wx' ); let errFd;
   try { errFd = fs.openSync( stderr, 'wx' ); } catch ( error ) { fs.closeSync( outFd ); throw error; }
-  const start = performance.now(), startedUtc = new Date().toISOString(); let outcome;
+  const start = performance.now(), startedUtc = new Date().toISOString(); let outcome, childCloseMs;
   try {
    outcome = await invoke( command, { stdoutFd: outFd, stderrFd: errFd, timeoutMs: config.timeoutMs } );
+   childCloseMs = performance.now() - start;
    if ( outcome.exitCode === 0 && ! outcome.signal && ! outcome.timedOut && ! outcome.spawnError ) {
     try { outcome.validatedOutput = validateDriverOutput( row, dir ); }
     catch ( error ) { outcome.validationError = String( error?.message || error ); fs.writeSync( errFd, `Invalid driver output: ${outcome.validationError}\n` ); }
    }
   }
-  catch ( error ) { fs.writeSync( errFd, `Invocation failure: ${String( error?.stack || error )}\n` ); outcome = { exitCode: null, signal: null, timedOut: false, spawnError: String( error?.message || error ) }; }
+  catch ( error ) { childCloseMs ??= performance.now() - start; fs.writeSync( errFd, `Invocation failure: ${String( error?.stack || error )}\n` ); outcome = { exitCode: null, signal: null, timedOut: false, spawnError: String( error?.message || error ) }; }
   finally { fs.closeSync( outFd ); fs.closeSync( errFd ); }
   const elapsedMs = performance.now() - start; attempted ++;
-  const result = { identity: row, startedUtc, elapsedMsThroughChildClose: elapsedMs, ...outcome, stdoutSha256: hash( fs.readFileSync( stdout ) ), stderrSha256: hash( fs.readFileSync( stderr ) ) };
+  const result = { identity: row, startedUtc, elapsedMsThroughChildClose: childCloseMs, elapsedMsThroughValidation: elapsedMs, ...outcome, stdoutSha256: hash( fs.readFileSync( stdout ) ), stderrSha256: hash( fs.readFileSync( stderr ) ) };
   writeNew( path.join( dir, 'outcome.json' ), result );
   if ( outcome.exitCode !== 0 || outcome.signal || outcome.timedOut || outcome.spawnError || outcome.validationError ) { failure = { index: row.index, reason: 'Driver failure, timeout or signal; remaining invocations were not started.' }; break; }
  }

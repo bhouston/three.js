@@ -84,10 +84,16 @@ export function createGsaCheckpointAdapter( { device, createKernel, createShader
   },
   async destroy() {
    if ( destroyed ) return; destroyed = true;
-   await device.queue.onSubmittedWorkDone();
-   let error = null; if ( scopeOpen ) { scopeOpen = false; error = await device.popErrorScope(); }
-   for ( const resource of resources ) resource.destroy();
-   if ( error ) throw new Error( `WebGPU validation failed: ${error.message}` );
+   const errors = [];
+   try { await device.queue.onSubmittedWorkDone(); } catch ( error ) { errors.push( error ); }
+   if ( scopeOpen ) {
+    scopeOpen = false;
+    try { const error = await device.popErrorScope(); if ( error ) errors.push( new Error( `WebGPU validation failed: ${error.message}` ) ); }
+    catch ( error ) { errors.push( error ); }
+   }
+   for ( const resource of resources ) { try { resource.destroy(); } catch ( error ) { errors.push( error ); } }
+   if ( errors.length === 1 ) throw errors[ 0 ];
+   if ( errors.length ) throw new AggregateError( errors, 'GSA adapter cleanup failed.' );
   }
  };
 }

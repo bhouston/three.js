@@ -57,3 +57,19 @@ test( 'adapter performs bounded dispatches, independent snapshots and cleanup wi
  first.values[ 0 ] = - 1; assert.notEqual( second.values[ 0 ], - 1 ); await adapter.destroy();
  assert.ok( buffers.every( b => b.destroyed ) ); await assert.rejects( adapter.advance(), /not initialized/ );
 } );
+
+test( 'failed drain and validation scope still release every allocated buffer', async () => {
+ globalThis.GPUBufferUsage = { STORAGE: 1, COPY_SRC: 2, COPY_DST: 4, UNIFORM: 8, MAP_READ: 16 };
+ const buffers = []; let popped = false;
+ const device = { limits: { maxStorageBufferBindingSize: 1e9, maxBufferSize: 1e9 },
+  queue: { writeBuffer() {}, async onSubmittedWorkDone() { throw new Error( 'drain failed' ); } },
+  pushErrorScope() {}, async popErrorScope() { popped = true; return { message: 'validation failed' }; },
+  createShaderModule() { return { async getCompilationInfo() { return { messages: [] }; } }; },
+  createBuffer() { const b = { destroyed: false, destroy() { this.destroyed = true; } }; buffers.push( b ); return b; },
+  createBindGroupLayout() { throw new Error( 'setup failed' ); }
+ };
+ const adapter = createGsaCheckpointAdapter( { device, size: 8, depth: 4, seed: 1, createKernel: () => ( { fs: 1, weights: new Float32Array( 1 ), taps: new Float32Array( 4 ) } ), createShader: () => '' } );
+ await assert.rejects( adapter.initialize(), /setup failed/ );
+ await assert.rejects( adapter.destroy(), error => error instanceof AggregateError && error.errors.length === 2 );
+ assert.ok( popped ); assert.ok( buffers.length > 0 ); assert.ok( buffers.every( b => b.destroyed ) );
+} );

@@ -88,6 +88,7 @@
 				scene: 'Floor',
 				output: 'Beauty',
 				animate: true,
+				rayReuse: false,
 				referenceRays: 64,
 				all: () => setAllFlags( true ),
 				none: () => setAllFlags( false ),
@@ -128,6 +129,7 @@
 				const gui = renderer.inspector.createParameters( 'Denoiser' );
 				gui.add( params, 'scene', Object.keys( scenes ) ).name( 'Scene' ).onChange( () => build() );
 				gui.add( params, 'output', [ 'Beauty', 'SSR', 'Denoised', 'Reference', 'Error' ] ).name( 'Output' ).onChange( () => updateOutput() );
+				gui.add( params, 'rayReuse' ).name( 'Ray reuse' ).onChange( () => build() );
 				gui.add( params, 'referenceRays', [ 16, 64, 256 ] ).name( 'Reference rays' );
 				gui.add( params, 'animate' ).name( 'Animate' );
 				gui.add( params, 'measure' ).name( 'Measure loop' );
@@ -381,7 +383,7 @@
 					const pixel = int( screenCoordinate.x ).add( int( screenCoordinate.y ).mul( 8192 ) ).mul( 3 );
 					const offset = vec3( hash( pixel ), hash( pixel.add( 1 ) ), hash( pixel.add( 2 ) ) );
 
-					this.ssrNode = createSSR( () => vec4( this.point.add( offset ).fract(), 0 ) );
+					this.ssrNode = createSSR( { sampleNoise: () => vec4( this.point.add( offset ).fract(), 0 ) } );
 					this.weight = uniform( 1 );
 
 					const options = { depthBuffer: false, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter };
@@ -629,9 +631,9 @@
 				const tracedTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType } );
 				const traced = reprojectedBeauty( { getTexture: () => tracedTarget.texture }, prePass );
 
-				const createSSR = ( sampleNoise = null ) => {
+				const createSSR = ( options ) => {
 
-					const node = ssr( traced, prePassDepth, sceneNormal, { camera, stochastic: true, roughnessNode: prePassMetalRough.g, sampleNoise } );
+					const node = ssr( traced, prePassDepth, sceneNormal, { camera, stochastic: true, roughnessNode: prePassMetalRough.g, ...options } );
 					node.maxDistance.value = 20;
 					node.thickness.value = 0.12;
 
@@ -639,7 +641,7 @@
 
 				};
 
-				const ssrNode = createSSR();
+				const ssrNode = createSSR( { rayReuse: params.rayReuse } );
 				const hitDistance = ssrNode.getHitDistanceNode();
 				const referenceNode = new SSRReferenceNode( createSSR );
 

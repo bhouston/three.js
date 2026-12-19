@@ -160,14 +160,14 @@
 
 			}
 
-			function addBackdrop( scene, z, count = 12 ) {
+			function addBackdrop( scene, z, count = 12, y = 0, height = 3.5, depth = 0.3, shift = 0 ) {
 
-				const geometry = new THREE.BoxGeometry( 1, 3.5, 0.3 );
+				const geometry = new THREE.BoxGeometry( 1, height, depth );
 				const colors = [ 0xd8402c, 0xe8e0d0, 0x2c6cd8, 0x202428, 0x38b070, 0xf0b428 ];
 
 				for ( let i = 0; i < count; i ++ ) {
 
-					addMesh( scene, geometry, createMaterial( { color: colors[ i % colors.length ], metalness: 0, roughness: 0.9 } ), i - ( count - 1 ) / 2, 1.75, z );
+					addMesh( scene, geometry, createMaterial( { color: colors[ ( i + shift ) % colors.length ], metalness: 0, roughness: 0.9 } ), i - ( count - 1 ) / 2, y + height / 2, z );
 
 				}
 
@@ -266,28 +266,42 @@
 
 			function createStaircase( scene, camera ) {
 
-				const stepMaterial = createMaterial( { color: 0xc8c0b8, roughness: 0.25 } );
+				// three deep steps from glossy to rough, each reflects the striped riser behind it and the objects that stand on it
 
-				for ( let i = 0; i < 8; i ++ ) {
+				const roughness = [ 0.1, 0.25, 0.45 ];
 
-					const height = 0.3 * ( i + 1 );
-					addMesh( scene, new THREE.BoxGeometry( 6, height, 0.6 ), stepMaterial, 0, height / 2, 1 - 0.6 * i );
+				for ( let i = 0; i < 3; i ++ ) {
+
+					const front = 1.8 - 1.7 * i, depth = front + 4;
+					addMesh( scene, new THREE.BoxGeometry( 8, 0.5, depth ), createMaterial( { color: 0xc8c0b8, roughness: roughness[ i ] } ), 0, 0.5 * i + 0.25, front - depth / 2 );
+					addBackdrop( scene, front, 8, 0.5 * i, 0.46, 0.06, 2 * i + 1 );
 
 				}
 
 				addMesh( scene, new THREE.PlaneGeometry( 12, 8 ).rotateX( - Math.PI / 2 ), createMaterial( { color: 0x8890a0, roughness: 0.15 } ), 0, 0, 3 );
 
-				const pole = new THREE.CylinderGeometry( 0.03, 0.03, 2, 16 );
-				addMesh( scene, pole, createMaterial( { color: 0xff3020, metalness: 0, roughness: 0.5 } ), - 0.8, 1.9, - 0.2 );
-				addMesh( scene, pole, createMaterial( { color: 0x000000, emissive: 0x40ff80, emissiveIntensity: 3 } ), 1, 1, 2 );
+				const pole = new THREE.CylinderGeometry( 0.03, 0.03, 1.2, 16 );
+				const sphere = new THREE.SphereGeometry( 0.25, 32, 16 );
+				const red = createMaterial( { color: 0xff3020, metalness: 0, roughness: 0.5 } );
+				const green = createMaterial( { color: 0x000000, emissive: 0x40ff80, emissiveIntensity: 3 } );
+				const orange = createMaterial( { color: 0x000000, emissive: 0xff8030, emissiveIntensity: 4 } );
+
+				for ( let i = 0; i < 3; i ++ ) {
+
+					const y = 0.5 * ( i + 1 ), z = 1 - 1.7 * i;
+					addMesh( scene, pole, red, - 2 + 0.3 * i, y + 0.6, z );
+					addMesh( scene, pole, green, 0.2 + 0.3 * i, y + 0.6, z );
+					addMesh( scene, sphere, orange, 1.8 + 0.3 * i, y + 0.25, z );
+
+				}
 
 				addBackdrop( scene, - 4 );
 
 				return ( t ) => {
 
 					const angle = t * Math.PI * 2;
-					camera.position.set( 1.2 * Math.sin( angle ), 2.8 + 0.3 * Math.cos( angle ), 6 );
-					camera.lookAt( 0, 0.9, 0 );
+					camera.position.set( 1.2 * Math.sin( angle ), 3 + 0.3 * Math.cos( angle ), 5.5 );
+					camera.lookAt( 0, 0.7, 0 );
 
 				};
 

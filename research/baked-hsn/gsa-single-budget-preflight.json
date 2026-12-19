@@ -1,0 +1,96 @@
+{
+  "scope": "Fixed two-iteration GSA lifecycle, device teardown, error path and full-volume transport equivalence. Synthetic controller clock; no timing, quality or Phase 2 claim.",
+  "bundle": {
+    "manifestSha256": "f6ea3b45db465a122dfc3851bc8da0794ff748e74fcc05d0bdd7ccfca80a1cf2",
+    "files": {
+      "generator.js": "efb59648cfb8794ff5b16f6f38982f074c0e4f1aaa1a7d85b927f6f16647c451",
+      "index.js": "a492515efe915cacd9195fbb80da443572a62c75ce760a7f7b974a42667aad9a",
+      "kernel.js": "ecc5576118643c445f45f498a3275d7f7d52b9bb3faf70677e25e04fc9103f98",
+      "shader.js": "9ea7e167974a74f1a9817fa16e050b489937fac4307a897e74ea7e551af4f1ca"
+    },
+    "compilerVersion": "6.0.3",
+    "compilerSha256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39"
+  },
+  "inputSha256": {
+    "/gsa-single-budget-preflight.html": "d788f626b1c0fef9852cb63d375217c89774d6ebe37b8759fde75c9ec5557ac5",
+    "/gsa-single-budget-open.mjs": "f4418a14ccefc1e11e2f58035aa67212a77b703c73a3f51ca43b83273dfbb2bd",
+    "/gsa-checkpoint-adapter.mjs": "d1974aa0f386f0674c781702cd07b1e15c1d22e647d5c3785870612c2fdf3588",
+    "/single-budget-control.mjs": "7589086d568429a50875a1921b09ad9c8c4bd9702e518680955bb9fdf727a136",
+    "/generated/generator.js": "efb59648cfb8794ff5b16f6f38982f074c0e4f1aaa1a7d85b927f6f16647c451",
+    "/generated/index.js": "a492515efe915cacd9195fbb80da443572a62c75ce760a7f7b974a42667aad9a",
+    "/generated/kernel.js": "ecc5576118643c445f45f498a3275d7f7d52b9bb3faf70677e25e04fc9103f98",
+    "/generated/shader.js": "9ea7e167974a74f1a9817fa16e050b489937fac4307a897e74ea7e551af4f1ca"
+  },
+  "chromeSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+  "browserVersion": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "seed": 1,
+      "iterations": 2,
+      "bytes": 2097152,
+      "differingBytes": 0,
+      "originalSha256": "3c709b515823540c148efbb0269ffdde2f9afb592225ba7d9c22008f704512d3",
+      "candidateSha256": "3c709b515823540c148efbb0269ffdde2f9afb592225ba7d9c22008f704512d3",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "checkpoints": [
+        {
+          "step": 0,
+          "completedMs": 1
+        },
+        {
+          "step": 1,
+          "completedMs": 2
+        },
+        {
+          "step": 2,
+          "completedMs": 8
+        }
+      ],
+      "acceptanceClockIsSynthetic": true,
+      "originalDeviceDestroyed": true,
+      "candidateDeviceDestroyed": true,
+      "verificationFailureRejectedAndDeviceDestroyed": true,
+      "transportedVolumeSha256": "3c709b515823540c148efbb0269ffdde2f9afb592225ba7d9c22008f704512d3"
+    },
+    {
+      "seed": 2,
+      "iterations": 2,
+      "bytes": 2097152,
+      "differingBytes": 0,
+      "originalSha256": "d60e73d18b0ced1561e63eb983eaa7a2933b05df9795898269e768b80e610bf8",
+      "candidateSha256": "d60e73d18b0ced1561e63eb983eaa7a2933b05df9795898269e768b80e610bf8",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      },
+      "checkpoints": [
+        {
+          "step": 0,
+          "completedMs": 1
+        },
+        {
+          "step": 1,
+          "completedMs": 2
+        },
+        {
+          "step": 2,
+          "completedMs": 8
+        }
+      ],
+      "acceptanceClockIsSynthetic": true,
+      "originalDeviceDestroyed": true,
+      "candidateDeviceDestroyed": true,
+      "verificationFailureRejectedAndDeviceDestroyed": true,
+      "transportedVolumeSha256": "d60e73d18b0ced1561e63eb983eaa7a2933b05df9795898269e768b80e610bf8"
+    }
+  ]
+}

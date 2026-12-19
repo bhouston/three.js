@@ -1,5 +1,4 @@
 /** Guarded single-run driver: no GPU access before protocol review and preflight. */
-/* global window */
 import process from 'node:process';
 import { performance } from 'node:perf_hooks';
 import { createServer } from 'node:http';
@@ -8,6 +7,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, URL, URLSearchParams } from 'node:url';
 import { instrumentFastSingleBudget } from './fast-single-budget-instrument.mjs';
+import { captureFastSingleBudgetTransport } from './fast-single-budget-browser.mjs';
 import { SINGLE_BUDGET_APPROVED, PINNED_SOURCES, checkRequest, checkSource, checkResult, hash } from './fast-single-budget-transport.mjs';
 
 const [ chrome, puppeteerPath, initializer, seedText, budgetText, out, ...extra ] = process.argv.slice( 2 );
@@ -21,7 +21,7 @@ await mkdir( out );
 let server, browser, failure, record;
 try {
  const runnerHashes = {};
- for ( const name of [ 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs' ] ) runnerHashes[ name ] = hash( await readFile( resolve( directory, name ) ) );
+ for ( const name of [ 'fast-single-budget-run.mjs', 'fast-single-budget-transport.mjs', 'fast-single-budget-browser.mjs' ] ) runnerHashes[ name ] = hash( await readFile( resolve( directory, name ) ) );
  const files = new Map();
  for ( const name of Object.keys( PINNED_SOURCES ) ) files.set( name, checkSource( name, await readFile( resolve( directory, name ), 'utf8' ) ) );
  const pageSource = instrumentFastSingleBudget( files.get( 'fast-checkpoint-adapter.html' ) );
@@ -43,18 +43,7 @@ try {
  await page.goto( `http://127.0.0.1:${ server.address().port }/fast-checkpoint-adapter.html?${ params }` );
  await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
  const invoked = performance.now();
- const data = await page.evaluate( async budgetMs => {
-  const result = await window.runFASTSingleBudget( budgetMs );
-  if ( result.result ) {
-   if ( new Uint8Array( new Uint32Array( [ 1 ] ).buffer )[ 0 ] !== 1 ) throw new Error( 'Little-endian snapshot platform required.' );
-   const state = result.result;
-   const bytes = new Uint8Array( state.values.buffer, state.values.byteOffset, state.values.byteLength );
-   let encoded = '';
-   for ( let i = 0; i < bytes.length; i += 24576 ) encoded += window.btoa( String.fromCharCode( ...bytes.subarray( i, i + 24576 ) ) );
-   delete state.values; state.base64 = encoded;
-  }
-  return result;
- }, budget );
+ const data = await page.evaluate( captureFastSingleBudgetTransport, budget );
  const transferred = performance.now();
  if ( errors.length ) throw new Error( `Browser errors: ${ errors.join( '; ' ) }` );
  const checked = checkResult( data, budget, seed );

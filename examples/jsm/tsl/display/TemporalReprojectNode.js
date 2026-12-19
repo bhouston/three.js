@@ -746,17 +746,17 @@ class TemporalReprojectNode extends Node {
 		const seed = Fn( () => {
 
 			const screenTexel = ivec2( floor( screenCoordinate.xy.sub( 0.5 ) ) );
-			const beautySize = this.beautyNode.size();
-			const beautyTexel = beautyTexelFromScreen( screenTexel, beautySize, this._resolution );
-
+			const beautyTexel = beautyTexelFromScreen( screenTexel, this.beautyNode.size(), this._resolution );
 			const color = clampHalfFloat( textureLoad( this.beautyNode, beautyTexel ) ).toConst();
 
 			return resolveStruct( color, this._getInputData( color, beautyTexel ) );
 
 		} )();
 
+		const hasExtendedData = this._historyRenderTarget.textures[ 1 ].format === RGBAFormat;
+
 		this._seedMaterial.contextNode = sharedContext;
-		this._seedMaterial.fragmentNode = outputStruct( seed.get( 'color' ), seed.get( 'data' ) );
+		this._seedMaterial.fragmentNode = outputStruct( seed.get( 'color' ), hasExtendedData ? seed.get( 'data' ) : float( 1 ) );
 		this._seedMaterial.needsUpdate = true;
 
 	}

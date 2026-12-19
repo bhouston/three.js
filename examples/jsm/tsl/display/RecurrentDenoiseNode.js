@@ -463,6 +463,10 @@ class RecurrentDenoiseNode extends Node {
 
 	setup( builder ) {
 
+		// Ensures the input is built before updateBefore() renders it.
+
+		this.textureNode.build( builder );
+
 		const { noInverseLumaTaps, noKarisTemporalBlend, noLumaEdgeStop, clipAgainstFastHistory, antiLag, stableTrackingHitDist, normalizedRadius, noKernelFeedback } = this.flags;
 
 		const sampleAnalyticNoise = bindAnalyticNoise( this._resolution, NOISE_ROTATION_SEED );

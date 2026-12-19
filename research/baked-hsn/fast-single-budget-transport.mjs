@@ -11,8 +11,9 @@ export const PINNED_SOURCES = Object.freeze( {
  'hsn.js': 'c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1',
  'steps.js': '5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29',
  'single-budget-control.mjs': 'ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67',
- 'fast-single-budget-bridge.mjs': 'b7dfe716d3ecef9aa02ad99f5cc44636ac2aacaf8afa7351e2f185e00ff2159f',
- 'fast-single-budget-instrument.mjs': 'c7f33d51f9e16a72738dce69e13429f6da933e502f21e0e4fb5b04e789d2ede2',
+ 'fast-gpu-monitor.mjs': 'bc2372660dd7c338c04dba4046c49cef30393bbd42d23f74302fdc3f2a4e7415',
+ 'fast-single-budget-bridge.mjs': '980945b022d6bd285f691a425ab00dcf16e3433da43ec86373448d94e3ef12cd',
+ 'fast-single-budget-instrument.mjs': '2822ac353521544078d0b4e697fc003fa170cc972bf6d7b7b7633f4c96a21677',
  'fast-optimizer-seeds.mjs': '591e5e81aa0570b78f5145870621efd0cabf08adb891831468a41d75b898c851'
 } );
 export const hash = bytes => createHash( 'sha256' ).update( bytes ).digest( 'hex' );

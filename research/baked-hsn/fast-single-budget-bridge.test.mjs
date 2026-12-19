@@ -9,7 +9,7 @@ import { runSingleBudget } from './single-budget-control.mjs';
 function mock( fail = '' ) {
  let time = 0, step = 0, closed = 0, verified = 0;
  const values = new Float32Array( 128 * 128 * 32 );
- const device = { queue: { onSubmittedWorkDone: async () => {} } };
+ const device = { queue: { onSubmittedWorkDone: async () => {} }, pushErrorScope() {}, async popErrorScope() { return null; }, addEventListener() {}, removeEventListener() {}, lost: new Promise( () => {} ) };
  const options = { initialize: async acquire => { acquire( device ); if ( fail === 'setup' ) throw new Error( 'setup' ); return { device, advance: async () => { step ++; time += 4; }, snapshot: async () => ( { values, step } ) }; },
   verify: async () => { verified ++; time += 1; if ( fail === 'verify' ) throw new Error( 'verify' ); },
   cleanup: async () => { closed ++; if ( fail === 'cleanup' ) throw new Error( 'cleanup' ); } };

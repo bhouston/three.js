@@ -16,7 +16,7 @@ import { makeFastBudgetOpen } from './fast-single-budget-bridge.mjs';
 import { optimizerSeedForRoot } from './fast-optimizer-seeds.mjs';
 let registerSingleDevice;` );
  source = replaceOne( source, 'const adapter = await navigator.gpu.requestAdapter();', 'seed = optimizerSeedForRoot( rootSeed );\nconst adapter = await navigator.gpu.requestAdapter();' );
- source = replaceOne( source, 'queueDevice = device;', 'queueDevice = device;\nif ( registerSingleDevice ) registerSingleDevice( device );' );
+ source = replaceOne( source, "device.pushErrorScope( 'validation' ); scopeOpen = true;", "device.pushErrorScope( 'validation' ); scopeOpen = true;\nif ( registerSingleDevice ) registerSingleDevice( device );" );
  source = replaceOne( source, 'window.__ready = true;', `window.runFASTSingleBudget = async budgetMs => {
  // This page is intentionally locked pending the reviewed Phase 2 freeze.
  const approved = false;

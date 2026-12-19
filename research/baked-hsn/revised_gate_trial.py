@@ -41,11 +41,47 @@ def write_json(path, obj):
     path.write_text(json.dumps(obj, indent=2, allow_nan=False) + '\n', encoding='utf-8')
 
 
-def check_hsn(stage, obj):
+SCALAR_INTEGRANDS = {'u', 'u^2', '0.5+0.5cos(2 pi u)', *{f'u<{x:.4f}' for x in (.1, .25, .3183, .5, .7071, .75, .9)}}
+PAIR_INTEGRANDS = {'u*v', '0.5+0.5cos(2pi(u-v))', '0.5+0.5cos(2pi(u+v))', 'gaussian bump s=0.2', 'disc r=0.4', 'quarter disc', 'u+v<1 (anti-diagonal)', 'u<v (diagonal)', 'u+v<0.7', 'box u<0.3,v<0.6', 'oblique 0.37u+0.81v<0.5', 'AO cosine hemisphere', 'GGX lobe, (h.l)^8', 'GGX lobe, light hit h.l>0.97'}
+PREFIX_LENGTHS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+GRID_THRESHOLDS = [[u, v] for u in (.2, .4, .6, .8) for v in (.2, .4, .6, .8)]
+
+
+def nonnegative_vector(values, length):
+    if not isinstance(values, list) or len(values) != length or any(isinstance(x, bool) or not isinstance(x, (float, int)) or not math.isfinite(x) or x < 0 for x in values):
+        raise ValueError('Missing or invalid numeric cells')
+
+
+def check_flatfield_cells(obj):
+    if obj['prefix_lengths'] != PREFIX_LENGTHS:
+        raise ValueError('Prefix lengths differ')
+    for key, length in (('results', len(AGES)), ('prefix_results', len(PREFIX_LENGTHS))):
+        for row in obj[key]:
+            expected = SCALAR_INTEGRANDS if row['dimensions'] == 1 else PAIR_INTEGRANDS if row['dimensions'] == 2 else set()
+            cells = row['mse_by_integrand']
+            if not expected or set(cells) != expected:
+                raise ValueError('Missing or unexpected integrand cells')
+            for vector in cells.values():
+                nonnegative_vector(vector, length)
+            nonnegative_vector(row['pooled_rmse'], length)
+
+
+def check_grid_cells(obj):
+    if obj['thresholds'] != GRID_THRESHOLDS:
+        raise ValueError('Grid threshold inventory differs')
+    for row in obj['results']:
+        nonnegative_vector(row['mse_by_threshold'], len(GRID_THRESHOLDS))
+        pooled = row['pooled_rmse']
+        if isinstance(pooled, bool) or not isinstance(pooled, (int, float)) or not math.isfinite(pooled) or pooled < 0 or not math.isclose(pooled, math.sqrt(sum(row['mse_by_threshold']) / len(GRID_THRESHOLDS)), rel_tol=1e-12, abs_tol=1e-15):
+            raise ValueError('Invalid pooled grid RMSE')
+
+
+def check_hsn(stage, obj, require_hsn=True):
     require_finite(obj)
-    if obj.get('hsn_reference_checked') is not True:
+    if require_hsn and obj.get('hsn_reference_checked') is not True:
         raise ValueError(f'{stage}: HSN reference was not checked')
     if stage == 'flatfield':
+        check_flatfield_cells(obj)
         prefixes = [(r['dimensions'], r['root_seed']) for r in obj['prefix_results']]
         resets = [(r['dimensions'], r['root_seed'], r['start']) for r in obj['results']]
         expected_prefixes = {(d, s) for d in (1, 2) for s in SEEDS}
@@ -60,6 +96,7 @@ def check_hsn(stage, obj):
         if len(scalar) != len(expected_scalar) or set(scalar) != expected_scalar or len(threshold) != len(expected_threshold) or set(threshold) != expected_threshold:
             raise ValueError('HSN spectrum condition coverage differs')
     elif stage == 'grid':
+        check_grid_cells(obj)
         rows = [(r['root_seed'], r['start'], r['frames'], r['filter']) for r in obj['results']]
         expected = {(seed, start, age, fl) for seed in SEEDS for start in STARTS for age in AGES for fl in FILTERS}
         if len(rows) != len(expected) or set(rows) != expected:
@@ -86,7 +123,12 @@ def check_controls(output):
             name = row['output']
             if pathlib.PurePath(name).name != name or normalized_hash(output / name) != row['normalized_sha256']:
                 raise ValueError('FAST/white control output hash differs')
-            require_finite(json.loads((output / name).read_text(encoding='utf-8-sig')))
+            data = json.loads((output / name).read_text(encoding='utf-8-sig'))
+            require_finite(data)
+            if row['name'] in ('fast-flatfield', 'white-flatfield'):
+                check_hsn('flatfield', data, require_hsn=False)
+            elif row['name'] in ('fast-grid', 'white-grid'):
+                check_hsn('grid', data, require_hsn=False)
         if row['name'] == 'flatfield-baseline-checks' and row.get('conditions') != {'fast': 40, 'white': 40}:
             raise ValueError('FAST/white baseline checks incomplete')
     return manifest

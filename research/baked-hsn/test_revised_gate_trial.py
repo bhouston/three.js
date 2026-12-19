@@ -101,6 +101,24 @@ class RevisedGateTrialTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check_hsn('grid', obj)
 
+    def test_missing_individual_cells_rejected(self):
+        flat = json.loads((HERE / 'candidate-hsn-equivalence.json').read_text(encoding='utf-8-sig'))
+        flat['results'][0]['mse_by_integrand'].pop('u<0.1000')
+        with self.assertRaisesRegex(ValueError, 'integrand'):
+            check_hsn('flatfield', flat)
+        flat = json.loads((HERE / 'candidate-hsn-equivalence.json').read_text(encoding='utf-8-sig'))
+        flat['results'][0]['mse_by_integrand']['u<0.1000'].pop()
+        with self.assertRaisesRegex(ValueError, 'cells'):
+            check_hsn('flatfield', flat)
+        grid = json.loads((HERE / 'candidate-hsn-filter-grid.json').read_text(encoding='utf-8-sig'))
+        grid['results'][0]['mse_by_threshold'].pop()
+        with self.assertRaisesRegex(ValueError, 'cells'):
+            check_hsn('grid', grid)
+        grid = json.loads((HERE / 'candidate-hsn-filter-grid.json').read_text(encoding='utf-8-sig'))
+        grid['thresholds'][0] = grid['thresholds'][1]
+        with self.assertRaisesRegex(ValueError, 'threshold inventory'):
+            check_hsn('grid', grid)
+
     def test_existing_controls_and_mutated_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = pathlib.Path(tmp) / 'controls'
@@ -129,6 +147,22 @@ class RevisedGateTrialTests(unittest.TestCase):
             row['normalized_sha256'] = normalized_hash(path)
             write(manifest_path, manifest)
             with self.assertRaisesRegex(ValueError, 'Nonfinite'):
+                check_controls(output)
+
+    def test_control_missing_threshold_cell_rejected_even_if_hash_updated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = pathlib.Path(tmp) / 'controls'
+            shutil.copytree(HERE / 'fresh-controls-example-final', output)
+            manifest_path = output / 'manifest.json'
+            manifest = json.loads(manifest_path.read_text(encoding='utf8'))
+            row = next(r for r in manifest['stages'] if r['name'] == 'fast-grid')
+            path = output / row['output']
+            data = json.loads(path.read_text(encoding='utf8'))
+            data['results'][0]['mse_by_threshold'].pop()
+            write(path, data)
+            row['normalized_sha256'] = normalized_hash(path)
+            write(manifest_path, manifest)
+            with self.assertRaisesRegex(ValueError, 'cells'):
                 check_controls(output)
 
     def test_bound_ssr_rejects_changed_bytes_and_unbound_reference(self):

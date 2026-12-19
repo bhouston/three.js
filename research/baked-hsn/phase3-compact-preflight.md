@@ -1,6 +1,6 @@
 # Compact traversal physical correctness preflight
 
-This harness is prepared against the status-preserving decoder but has **not** run on a GPU. Coordinate access and run separate experiments for both sizes, for example:
+This harness uses the status-preserving decoder; the physical GPU cases are recorded below. Coordinate access and run separate experiments for both sizes, for example:
 
 ```text
 node research/baked-hsn/phase3-compact-preflight-supervisor.mjs CHROME PUPPETEER 64 1 NEW_DIRECTORY

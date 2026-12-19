@@ -1,6 +1,6 @@
 # Preregistered serial versus per-color fixed-work timing pilot
 
-This is a proposed correctness-gated pilot. It has not been run on a GPU and requires coordinated GPU access. Each invocation is one experiment (one size and one development seed), bounded to nine minutes including startup, compilation, warmups, timing, and reporting. Run 64² and 128² as separate experiments only after each has its own passing physical serial/color correctness report; if a pilot times out, report the failure and confirm the GPU and descendant processes are idle before any later run.
+This is a correctness-gated pilot; the two physical runs are recorded below. Further runs require coordinated GPU access. Each invocation is one experiment (one size and one development seed), bounded to nine minutes including startup, compilation, warmups, timing, and reporting. Run 64² and 128² as separate experiments only after each has its own passing physical serial/color correctness report; if a pilot times out, report the failure and confirm the GPU and descendant processes are idle before any later run.
 
 ```text
 node research/baked-hsn/phase3-color-timing-supervisor.mjs CHROME PUPPETEER SIZE SEED CORRECTNESS_WORKER_JSON NEW_DIRECTORY

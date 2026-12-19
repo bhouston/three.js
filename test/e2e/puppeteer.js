@@ -54,7 +54,6 @@ const exceptionList = [
 	'webgpu_meshlets_impostors',
 	'webgpu_meshlets_materials',
 	'webgpu_postprocessing_ssr_animation',
-	'webgpu_postprocessing_ssr_denoiser',
 	'webgpu_postprocessing_ssr_mirror',
 	'webgpu_postprocessing_ssr_stochastic',
 	'webgpu_renderer_pathtracer',

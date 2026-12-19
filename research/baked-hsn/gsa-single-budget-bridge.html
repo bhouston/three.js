@@ -22,11 +22,12 @@ window.runGsaSingleBudget = async ( budgetMs, seed ) => {
  const verifyDevice = async device => { if ( device !== boundDevice || ! adapterInfo ) throw new Error( 'Adapter/device binding differs.' ); };
  const open = gsaSingleBudgetOpen( { acquire, verifyDevice, createKernel, createShader, seed } );
  const result = await runSingleBudget( { budgetMs, open } );
- const bytes = result.result ? new Uint8Array( result.result.values.buffer ) : null;
+ const bytes = result.result ? new Uint8Array( result.result.values.length * 4 ) : null;
+ if ( bytes ) { const view = new DataView( bytes.buffer ); result.result.values.forEach( ( value, i ) => view.setFloat32( i * 4, value, true ) ); }
  let base64 = null;
  if ( bytes ) { let chunks = ''; for ( let i = 0; i < bytes.length; i += 8192 ) chunks += String.fromCharCode( ...bytes.subarray( i, i + 8192 ) ); base64 = btoa( chunks ); }
  return { budgetMs: result.budgetMs, thresholdMs: result.thresholdMs, acceptedMs: result.acceptedMs, late: result.late,
-  checkpoints: result.checkpoints, result: result.result ? { step: result.result.step, completedMs: result.result.completedMs, float32BytesBase64: base64 } : null, adapter: adapterInfo };
+  encoding: 'float32-le', checkpoints: result.checkpoints, result: result.result ? { step: result.result.step, completedMs: result.result.completedMs, float32BytesBase64: base64 } : null, adapter: adapterInfo };
 };
 window.__ready = true;
 </script>

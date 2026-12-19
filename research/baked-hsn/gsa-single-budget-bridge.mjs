@@ -24,6 +24,27 @@ export function verifyBundle( dir ) {
 export function checkArguments( budget, seed ) {
  if ( ! [ 10, 30, 100, 1000 ].includes( budget ) || ! [ 1, 2, 3, 4 ].includes( seed ) ) throw new RangeError( 'Unsupported development budget or seed.' );
 }
+export function verifyTransport( data, expectedBudget ) {
+ if ( ! [ 10, 30, 100, 1000 ].includes( expectedBudget ) || data?.budgetMs !== expectedBudget || data.thresholdMs !== expectedBudget * 0.8 || data.encoding !== 'float32-le' || typeof data.late !== 'boolean' || ! Number.isFinite( data.acceptedMs ) || data.acceptedMs < 0 || data.late !== ( data.acceptedMs > expectedBudget ) ) throw new Error( 'Invalid budget acceptance metadata.' );
+ if ( data.adapter?.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( data.adapter?.vendor || '' ) || /swiftshader|llvmpipe|lavapipe/i.test( JSON.stringify( data.adapter ) ) ) throw new Error( 'Invalid physical adapter metadata.' );
+ if ( ! Array.isArray( data.checkpoints ) || ! data.checkpoints.length ) throw new Error( 'Missing checkpoints.' );
+ for ( let i = 0; i < data.checkpoints.length; i ++ ) {
+  const row = data.checkpoints[ i ], previous = data.checkpoints[ i - 1 ];
+  if ( row.step !== i || ! Number.isFinite( row.completedMs ) || row.completedMs < 0 || ( previous && ( row.completedMs < previous.completedMs || previous.completedMs >= data.thresholdMs ) ) ) throw new Error( 'Invalid checkpoint sequence.' );
+ }
+ const last = data.checkpoints[ data.checkpoints.length - 1 ];
+ if ( last.completedMs < data.thresholdMs || data.acceptedMs < last.completedMs ) throw new Error( 'Invalid checkpoint timing.' );
+ if ( data.late ) { if ( data.result !== null ) throw new Error( 'Late result must be null.' ); return { bytes: null, result: data }; }
+ const candidate = data.result;
+ if ( ! candidate || candidate.step !== last.step || candidate.completedMs !== last.completedMs || typeof candidate.float32BytesBase64 !== 'string' ) throw new Error( 'Invalid accepted result metadata.' );
+ const raw = candidate.float32BytesBase64;
+ if ( ! /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test( raw ) ) throw new Error( 'Noncanonical base64.' );
+ const bytes = Buffer.from( raw, 'base64' );
+ if ( bytes.length !== 128 * 128 * 32 * 4 || bytes.toString( 'base64' ) !== raw ) throw new Error( 'Invalid volume encoding or length.' );
+ for ( let offset = 0; offset < bytes.length; offset += 4 ) { const value = bytes.readFloatLE( offset ); if ( ! Number.isFinite( value ) || value < 0 || value >= 1 ) throw new Error( 'Invalid transported float32 value.' ); }
+ const result = { ...data, result: { ...candidate, sha256: sha( bytes ) } }; delete result.result.float32BytesBase64;
+ return { bytes, result };
+}
 export async function runBridge( { generated, chrome, output, budget, seed } ) {
  if ( ! EXECUTION_ENABLED ) throw new Error( 'GSA budget execution is disabled pending protocol review and hardware validation.' );
  checkArguments( budget, seed );
@@ -45,13 +66,14 @@ export async function runBridge( { generated, chrome, output, budget, seed } ) {
   const result = await page.evaluate( ( b, s ) => window.runGsaSingleBudget( b, s ), budget, seed );
   if ( errors.length ) throw new Error( `Page errors: ${errors.join( '; ' )}` );
   if ( JSON.stringify( hashes() ) !== JSON.stringify( before ) || JSON.stringify( verifyBundle( generated ) ) !== JSON.stringify( bundle ) ) throw new Error( 'GSA inputs changed during run.' );
-  const bytes = result.result ? Buffer.from( result.result.float32BytesBase64, 'base64' ) : null;
-  if ( bytes && bytes.length !== 128 * 128 * 32 * 4 ) throw new Error( 'Invalid volume length.' );
-  if ( bytes ) { result.result.sha256 = sha( bytes ); delete result.result.float32BytesBase64; }
-  const report = { scope: 'Prepared GSA single-budget bridge; no Phase 2 parity claim.', seed, budget, bundle, sourceSha256: before, chromeSha256: sha( fs.readFileSync( chrome ) ), browserVersion: await browser.version(), wallMsBeforePersistence: performance.now() - started, result, valuesBase64: bytes?.toString( 'base64' ) ?? null };
+  const verified = verifyTransport( result, budget );
+  const browserVersion = await browser.version();
+  await browser.close(); browser = null;
+  await new Promise( ( resolve, reject ) => server.close( error => error ? reject( error ) : resolve() ) );
+  const report = { scope: 'Prepared GSA single-budget bridge; no Phase 2 parity claim.', seed, budget, bundle, sourceSha256: before, chromeSha256: sha( fs.readFileSync( chrome ) ), browserVersion, wallMsBeforePersistence: performance.now() - started, result: verified.result, valuesBase64: verified.bytes?.toString( 'base64' ) ?? null };
   fs.writeFileSync( output, JSON.stringify( report ) + '\n', { flag: 'wx' } );
-  return { status: result.late ? 'late' : 'accepted', output };
- } finally { if ( browser ) await browser.close(); await new Promise( resolve => server.close( resolve ) ); }
+  return { status: verified.result.late ? 'late' : 'accepted', output };
+ } finally { try { if ( browser ) await browser.close(); } finally { if ( server.listening ) await new Promise( ( resolve, reject ) => server.close( error => error ? reject( error ) : resolve() ) ); } }
 }
 if ( process.argv[ 1 ] && import.meta.url === pathToFileURL( path.resolve( process.argv[ 1 ] ) ).href ) {
  if ( process.argv.length !== 7 ) throw new Error( 'Usage: node gsa-single-budget-bridge.mjs GENERATED CHROME NEW_OUTPUT BUDGET_MS SEED' );

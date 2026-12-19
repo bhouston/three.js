@@ -11,7 +11,7 @@ import sys
 from candidate_flatfield import AGES, SEEDS, STARTS
 from phase2_scalar_volume import THRESHOLDS
 
-ARMS = ('stratified', 'white', 'hsn')
+ARMS = ('stratified', 'white', 'hsn', 'gsa')
 BUDGETS = (10, 30, 100, 1000)
 REPS = (0, 1, 2)
 
@@ -88,11 +88,15 @@ def aggregate(data):
                 raise ValueError('Late status inconsistent with deadline')
             per_age = None
         runs.append({**row, 'mean_rmse_over_starts': per_age})
-    expected = {(arm, root, budget, rep) for arm in ARMS for root in SEEDS for budget in BUDGETS for rep in REPS}
+    include_gsa = data.get('include_gsa', False)
+    if type(include_gsa) is not bool or (not include_gsa and any(r['arm'] == 'gsa' for r in runs)):
+        raise ValueError('GSA inclusion must be explicit')
+    arms = ARMS if include_gsa else ARMS[:-1]
+    expected = {(arm, root, budget, rep) for arm in arms for root in SEEDS for budget in BUDGETS for rep in REPS}
     missing = [{'arm': a, 'root': r, 'budget_ms': b, 'repetition': p} for a, r, b, p in sorted(expected - seen)]
     comparisons = []
     for budget in BUDGETS:
-        for other in ('stratified', 'white'):
+        for other in (('stratified', 'white', 'gsa') if include_gsa else ('stratified', 'white')):
             for root in SEEDS:
                 for age in AGES:
                     def observations(arm):
@@ -106,7 +110,7 @@ def aggregate(data):
     counts = {status: sum(r['status'] == status for r in runs) for status in ('accepted', 'late', 'null', 'failed')}
     return {'schema': 'phase2-scalar-aggregate-v1', 'runs': runs, 'status_counts': counts, 'missing_runs': missing,
             'root_comparisons': comparisons,
-            'interpretation': 'Per-root descriptive means over accepted repetitions; missing/late/failure counts are explicit. Repetitions are timing observations, not independent noise roots. Differences with incomplete repetitions are conditional on acceptance; no parity or causal inference.'}
+            'interpretation': 'GSA is a separate complete-method control, not an initializer ablation. Per-root descriptive means over accepted repetitions; missing/late/failure counts are explicit. Repetitions are timing observations, not independent noise roots. Differences with incomplete repetitions are conditional on acceptance; no parity or causal inference.'}
 
 
 def main():

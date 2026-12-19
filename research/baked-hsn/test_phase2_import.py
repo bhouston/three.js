@@ -64,6 +64,59 @@ class ImportTests(unittest.TestCase):
             envelope = import_runs(self.manifest, {})
         self.assertEqual(aggregate(envelope)['status_counts']['accepted'], 1)
 
+    def test_end_to_end_real_evaluator_and_aggregator_on_synthetic_volume(self):
+        import numpy as np
+        from phase2_aggregate import aggregate
+        self.volume = np.zeros((32, 128, 128), dtype='<f4').tobytes()
+        (self.out / 'volume.f32le').write_bytes(self.volume)
+        self.request['volume_sha256'] = digest(self.volume)
+        self.record['record']['volumeSha256'] = digest(self.volume)
+        self.save()
+        envelope = import_runs(self.manifest, {0: 1.0, 1: 1.0, 7: 1.0, 24: 1.0})
+        result = aggregate(envelope)
+        self.assertEqual(result['status_counts']['accepted'], 1)
+        self.assertEqual(len(result['missing_runs']), 143)
+        row = result['runs'][0]
+        self.assertEqual(row['evaluation']['volume_sha256'], digest(self.volume))
+        self.assertEqual(len(row['evaluation']['threshold_rows']), 112)
+        self.assertAlmostEqual(row['mean_rmse_over_starts']['1'], row['evaluation']['pooled'][0]['rmse'])
+        self.assertTrue(all(item['hsn_minus_control'] is None for item in result['root_comparisons']))
+
+    def test_mocked_orchestrator_to_real_evaluator_and_aggregator(self):
+        import numpy as np
+        from phase2_aggregate import aggregate
+        from phase2_study_fast_request import request_from_outcome
+        self.volume = np.zeros((32, 128, 128), dtype='<f4').tobytes()
+        (self.out / 'volume.f32le').write_bytes(self.volume)
+        self.request['volume_sha256'] = digest(self.volume)
+        self.record['record']['volumeSha256'] = digest(self.volume)
+        self.save()
+        stage = self.root / '000'
+        stage.mkdir()
+        self.out.rename(stage / 'driver-output')
+        identity = {'index': 0, 'repetition': 0, 'arm': 'hsn', 'seed': 1, 'budget': 100}
+        (stage / 'identity.json').write_text(json.dumps({**identity, 'command': {}, 'conditions': 'mock'}), encoding='utf8')
+        for name in ('stdout.txt', 'stderr.txt'):
+            (stage / name).write_bytes(b'mock')
+        outcome = {'identity': identity, 'elapsedMsThroughChildClose': 130, 'exitCode': 0, 'signal': None, 'timedOut': False, 'spawnError': None,
+                   'validatedOutput': {'outputFile': 'driver-output/record.json', 'outputSha256': self.request['record_sha256']},
+                   'stdoutSha256': digest(b'mock'), 'stderrSha256': digest(b'mock')}
+        (stage / 'outcome.json').write_text(json.dumps(outcome), encoding='utf8')
+        self.manifest['runs'] = [request_from_outcome(stage)]
+        envelope = import_runs(self.manifest, {0: 1.0, 1: 1.0, 7: 1.0, 24: 1.0})
+        result = aggregate(envelope)
+        self.assertEqual(result['status_counts']['accepted'], 1)
+        self.assertEqual(len(result['missing_runs']), 143)
+        outcome['identity']['seed'] = 2
+        (stage / 'outcome.json').write_text(json.dumps(outcome), encoding='utf8')
+        with self.assertRaisesRegex(ValueError, 'identity'):
+            request_from_outcome(stage)
+        outcome['identity']['seed'] = 1
+        outcome['exitCode'] = 1
+        (stage / 'outcome.json').write_text(json.dumps(outcome), encoding='utf8')
+        with self.assertRaisesRegex(ValueError, 'successful'):
+            request_from_outcome(stage)
+
     def test_identity_source_and_checkpoint_mismatch(self):
         self.record['record']['seed'] = 2
         self.save()

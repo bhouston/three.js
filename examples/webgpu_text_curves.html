@@ -39,19 +39,16 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { color, float, fwidth, mix, normalLocal, positionLocal, screenUV, smoothstep, step, uniform, uv, vec2, vec4 } from 'three/tsl';
+			import { color, mix, normalLocal, positionLocal, step, uv, vec2 } from 'three/tsl';
 
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 			import { CurveTextGeometry } from 'three/addons/geometries/CurveTextGeometry.js';
-			import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
-			import { Font } from 'three/addons/loaders/FontLoader.js';
-			import { TTFLoader } from 'three/addons/loaders/TTFLoader.js';
 			import { CurveTextNodeMaterial } from 'three/addons/materials/CurveTextNodeMaterial.js';
 			import { CurveFont } from 'three/addons/text/CurveFont.js';
-			import { curveTextCoverage, slugBands } from 'three/addons/tsl/text/CurveText.js';
+			import { curveTextCoverage } from 'three/addons/tsl/text/CurveText.js';
 
 			import opentype from 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/+esm';
 
@@ -78,16 +75,11 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 				size: 0.8,
 				letterSpacing: 0,
 				align: 'center',
-				color: '#ffc46b',
-				debug: 'None',
-				compare: 'None',
-				dive: startDive
+				color: '#ffc46b'
 			};
 
-			const split = uniform( 1 ); // screen position of the comparison
-
 			let camera, scene, renderer, controls;
-			let headline, floorText, comparison, dive = null;
+			let headline, floorText;
 
 			init();
 
@@ -123,12 +115,7 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 
 					const buffer = await new THREE.FileLoader().setResponseType( 'arraybuffer' ).loadAsync( url );
 
-					fonts[ name ] = {
-						curveFont: new CurveFont( opentype.parse( buffer ) ),
-						typefaceFont: new Font( new TTFLoader().parse( buffer ) )
-					};
-
-					document.fonts.add( await new FontFace( name, buffer ).load() );
+					fonts[ name ] = new CurveFont( opentype.parse( buffer ) );
 
 				} ) );
 
@@ -141,7 +128,7 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 				scene.add( floor );
 
 				floorText = new THREE.Mesh(
-					new CurveTextGeometry( paragraph, { font: fonts[ params.font ].curveFont, size: 0.36, lineHeight: 1.4, maxWidth: 9 } ),
+					new CurveTextGeometry( paragraph, { font: fonts[ params.font ], size: 0.36, lineHeight: 1.4, maxWidth: 9 } ),
 					new CurveTextNodeMaterial( { color: 0xb8c4d8 } )
 				);
 				floorText.rotation.x = - Math.PI / 2;
@@ -150,15 +137,10 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 				// headline
 
 				headline = new THREE.Mesh(
-					new CurveTextGeometry( params.text, { font: fonts[ params.font ].curveFont } ),
+					new CurveTextGeometry( params.text, { font: fonts[ params.font ] } ),
 					new CurveTextNodeMaterial( { color: params.color } )
 				);
-				headline.material.maskNode = screenUV.x.lessThan( split );
 				scene.add( headline );
-
-				comparison = new THREE.Mesh();
-				comparison.visible = false;
-				headline.add( comparison );
 
 				scene.add( createMug() );
 
@@ -182,9 +164,6 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 				gui.add( params, 'letterSpacing', - 0.1, 0.5 ).name( 'letter spacing' ).onChange( updateText );
 				gui.add( params, 'align', [ 'left', 'center', 'right' ] ).onChange( updateText );
 				gui.addColor( params, 'color' ).onChange( updateText );
-				gui.add( params, 'debug', [ 'None', 'Bands', 'Curve count', 'Quads' ] ).onChange( updateDebug );
-				gui.add( params, 'compare', [ 'None', 'TextGeometry', 'Canvas texture' ] ).name( 'compare with' ).onChange( updateComparison );
-				gui.add( params, 'dive' ).name( 'dive into a curve' );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -206,7 +185,7 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 				// the label is printed on the outside of the mug, the uv is the arc length and height
 
 				const labelUV = vec2( uv().x.sub( 0.5 ).mul( 2 * Math.PI * radius ), positionLocal.y ).sub( vec2( - 0.5, 0.62 ) );
-				const label = curveTextCoverage( fonts[ 'Roboto' ].curveFont, '100%\nvector', labelUV, { size: 0.32, lineHeight: 1.05, align: 'center', maxWidth: 1 } );
+				const label = curveTextCoverage( fonts[ 'Roboto' ], '100%\nvector', labelUV, { size: 0.32, lineHeight: 1.05, align: 'center', maxWidth: 1 } );
 				const outside = step( 0, normalLocal.xz.dot( positionLocal.xz ) );
 
 				material.colorNode = mix( color( 0xe8e4dc ), color( 0xb3202a ), label.mul( outside ) );
@@ -229,201 +208,31 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 			function updateText() {
 
 				const { text, size, letterSpacing, align } = params;
-				const { curveFont } = fonts[ params.font ];
+				const font = fonts[ params.font ];
 
-				Object.assign( headline.geometry.parameters, { font: curveFont, size, letterSpacing, align } );
+				Object.assign( headline.geometry.parameters, { font, size, letterSpacing, align } );
 				headline.geometry.setText( text );
 				headline.material.color.set( params.color );
 
 				const { boundingBox } = headline.geometry;
 				headline.position.set( - ( boundingBox.min.x + boundingBox.max.x ) / 2, 1.5, 0 );
 
-				floorText.geometry.parameters.font = curveFont;
+				floorText.geometry.parameters.font = font;
 				floorText.geometry.setText( paragraph );
 				floorText.position.set( - 4.5, 0.002, 4.5 + floorText.geometry.boundingBox.min.y );
 
-				updateComparison();
 				updateStats();
 
 			}
 
 			function updateStats() {
 
-				const { atlas } = fonts[ params.font ].curveFont;
+				const { atlas } = fonts[ params.font ];
 				const { image: curveImage } = atlas.curveTexture;
 				const { image: bandImage } = atlas.bandTexture;
 				const glyphCount = headline.geometry.instanceCount + floorText.geometry.instanceCount;
 
-				document.getElementById( 'stats' ).textContent = `${ glyphCount } glyphs in 2 draw calls, ${ atlas.glyphCount } unique, curves: ${ curveImage.width } x ${ curveImage.height }, bands: ${ bandImage.width } x ${ bandImage.height }`;
-
-			}
-
-			function updateDebug() {
-
-				for ( const { material } of [ headline, floorText ] ) {
-
-					const { glyphCoordNode, glyphRecordNode, bandTransformNode, bandTextureNode } = material;
-
-					const band = glyphCoordNode.mul( bandTransformNode.xy ).add( bandTransformNode.zw );
-					const bandCount = vec2( glyphRecordNode.wz );
-
-					if ( params.debug === 'Bands' ) {
-
-						const distance = band.sub( band.round() ).abs().div( fwidth( band ) );
-						const line = smoothstep( 0.5, 1.5, distance.x.min( distance.y ) ).oneMinus();
-
-						material.outputNode = mix( vec4( material.color, 1 ).mul( 0.2 ), vec4( 0.2, 0.8, 1, 1 ), line );
-
-					} else if ( params.debug === 'Curve count' ) {
-
-						const bands = slugBands( bandTextureNode, glyphCoordNode, glyphRecordNode, bandTransformNode );
-						const heat = float( bands.x.add( bands.z ) ).div( 24 ).saturate();
-
-						material.outputNode = vec4( mix( mix( color( 0x0b1e5b ), color( 0x21c06b ), heat.mul( 2 ).saturate() ), color( 0xff3b1f ), heat.mul( 2 ).sub( 1 ).saturate() ), 1 );
-
-					} else if ( params.debug === 'Quads' ) {
-
-						const outside = band.lessThan( 0 ).any().or( band.greaterThan( bandCount ).any() );
-
-						material.outputNode = mix( vec4( 0.05, 0.15, 0.3, 0.3 ), vec4( 1, 0.2, 0.6, 1 ), float( outside ) );
-
-					} else {
-
-						material.outputNode = null;
-
-					}
-
-					material.needsUpdate = true;
-
-				}
-
-			}
-
-			function updateComparison() {
-
-				split.value = params.compare === 'None' ? 1 : 0.5;
-
-				comparison.visible = params.compare !== 'None';
-				comparison.geometry.dispose();
-				comparison.material.map?.dispose();
-				comparison.material.dispose();
-
-				if ( comparison.visible === false ) return;
-
-				const { text, size, letterSpacing } = params;
-				const { boundingBox } = headline.geometry;
-
-				comparison.material = new THREE.MeshBasicNodeMaterial( { color: params.color } );
-				comparison.material.maskNode = screenUV.x.greaterThanEqual( split );
-				comparison.position.set( 0, 0, 0 );
-
-				if ( params.compare === 'TextGeometry' ) {
-
-					// TTFLoader scales an em to 100000 / 72 units
-
-					comparison.geometry = new TextGeometry( text, { font: fonts[ params.font ].typefaceFont, size: size * 0.72, depth: 0 } );
-
-				} else {
-
-					const margin = 0.1 * size;
-					const width = boundingBox.max.x - boundingBox.min.x + 2 * margin;
-					const height = boundingBox.max.y - boundingBox.min.y + 2 * margin;
-
-					const canvas = document.createElement( 'canvas' );
-					canvas.width = 1024;
-					canvas.height = Math.ceil( 1024 * height / width );
-
-					const scale = canvas.width / width;
-
-					const context = canvas.getContext( '2d' );
-					context.font = `${ size * scale }px "${ params.font }"`;
-					context.letterSpacing = `${ letterSpacing * size * scale }px`;
-					context.fillStyle = '#ffffff';
-					context.fillText( text, ( margin - boundingBox.min.x ) * scale, ( boundingBox.max.y + margin ) * scale );
-
-					comparison.geometry = new THREE.PlaneGeometry( width, height );
-					comparison.position.set( ( boundingBox.min.x + boundingBox.max.x ) / 2, ( boundingBox.min.y + boundingBox.max.y ) / 2, 0 );
-
-					comparison.material.map = new THREE.CanvasTexture( canvas );
-					comparison.material.map.colorSpace = THREE.SRGBColorSpace;
-					comparison.material.map.anisotropy = renderer.getMaxAnisotropy();
-					comparison.material.transparent = true;
-
-				}
-
-			}
-
-			// flies to the middle of the longest curve of the headline
-
-			function startDive() {
-
-				if ( dive !== null ) return;
-
-				const { curveFont } = fonts[ params.font ];
-				const { glyphPlacement } = headline.geometry.attributes;
-				const index = Math.floor( headline.geometry.instanceCount / 2 );
-				const char = Array.from( params.text.replaceAll( ' ', '' ) )[ index ];
-
-				if ( char === undefined ) return;
-
-				const point = new THREE.Vector3();
-
-				let x = 0, y = 0, longest = 0;
-
-				for ( const command of curveFont.getGlyph( char ).source.path.commands ) {
-
-					const length = Math.hypot( command.x - x, command.y - y );
-
-					if ( command.type === 'Q' && length > longest ) {
-
-						longest = length;
-						point.set( ( x + 2 * command.x1 + command.x ) / 4, ( y + 2 * command.y1 + command.y ) / 4, 0 );
-
-					}
-
-					x = command.x;
-					y = command.y;
-
-				}
-
-				point.multiplyScalar( glyphPlacement.getZ( index ) / curveFont.unitsPerEm );
-				point.x += glyphPlacement.getX( index );
-				point.y += glyphPlacement.getY( index );
-
-				dive = {
-					time: 0,
-					point: headline.localToWorld( point ),
-					target: controls.target.clone(),
-					offset: camera.position.clone().sub( controls.target )
-				};
-
-				controls.enabled = false;
-
-			}
-
-			function updateDive( delta ) {
-
-				dive.time += delta;
-
-				// 6 seconds in, 2 seconds hold, 6 seconds out
-
-				const progress = THREE.MathUtils.smootherstep( Math.min( dive.time, 14 - dive.time ), 0, 6 );
-				const distance = dive.offset.length();
-
-				// the zoom is exponential and the target is reached before the distance gets small
-
-				const target = new THREE.Vector3().lerpVectors( dive.target, dive.point, Math.min( 1, progress * 3 ) );
-				const direction = dive.offset.clone().normalize().lerp( new THREE.Vector3( 0, 0, 1 ), progress ).normalize();
-
-				camera.position.copy( target ).addScaledVector( direction, distance * Math.pow( 0.0005 / distance, progress ) );
-				camera.lookAt( target );
-
-				if ( dive.time >= 14 ) {
-
-					dive = null;
-					controls.enabled = true;
-
-				}
+				document.getElementById( 'stats' ).textContent = `${ glyphCount } glyphs in 2 draw calls, curves: ${ curveImage.width } x ${ curveImage.height }, bands: ${ bandImage.width } x ${ bandImage.height }`;
 
 			}
 
@@ -436,21 +245,9 @@ The rabbit-hole went straight on like a tunnel for some way, and then dipped sud
 
 			}
 
-			const timer = new THREE.Timer();
+			function animate() {
 
-			function animate( time ) {
-
-				timer.update( time );
-
-				if ( dive !== null ) {
-
-					updateDive( timer.getDelta() );
-
-				} else {
-
-					controls.update();
-
-				}
+				controls.update();
 
 				// the near plane follows the camera into the glyphs
 

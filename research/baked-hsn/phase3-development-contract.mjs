@@ -40,7 +40,7 @@ export function checkIdentity( size, seed, passes, repetition ) {
 /** Verify one closed worker report and bind its exact bytes for the supervisor record. */
 export function bindWorkerArtifact( bytes, identity, manifestHash ) {
  const worker = JSON.parse( bytes.toString( 'utf8' ) );
- if ( worker.status !== 'complete' || JSON.stringify( worker.identity ) !== JSON.stringify( identity ) || ! worker.raw ) throw new Error( 'Missing or inconsistent worker output.' );
+ if ( worker.status !== 'complete' || Object.hasOwn( worker, 'failure' ) || worker.scope !== 'Phase 3 development artifact; CPU replay and invariants, not FAST parity or production bake timing' || ! Number.isFinite( worker.workerWallMsBeforeReport ) || worker.workerWallMsBeforeReport < 0 || JSON.stringify( worker.identity ) !== JSON.stringify( identity ) || ! worker.raw ) throw new Error( 'Missing or inconsistent worker output.' );
  const adapter = worker.raw.adapter;
  if ( worker.validation?.replayPassed !== true || worker.validation?.colorAuditPassed !== true || worker.details?.manifestSha256 !== manifestHash || worker.raw.requestCount !== 1 || worker.raw.destroyCount !== 1 || adapter?.isFallbackAdapter !== false || adapter.vendor !== EXPECTED_DESIGN.adapterVendor || adapter.architecture !== EXPECTED_DESIGN.adapterArchitecture || /swiftshader|llvmpipe|lavapipe/i.test( [ adapter.vendor, adapter.architecture, adapter.device, adapter.description ].join( ' ' ) ) ) throw new Error( 'Missing replay, provenance, hardware, or teardown evidence.' );
  return hash( bytes );

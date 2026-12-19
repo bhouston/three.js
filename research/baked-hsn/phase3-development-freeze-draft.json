@@ -46,14 +46,14 @@
     "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf"
   },
   "controlSources": {
-    "phase3-development-contract.mjs": "9581f94d2d1bf10e14f8efa11f239809a691f59281ff993a028c5aad3ef00cfa",
+    "phase3-development-contract.mjs": "a8afa26fe2f80b9babd1cfd066c4a4bd193d85c03bda60bfb659421a9b36878f",
     "phase3-development-validation.mjs": "39bb4c5b66da3a4b424e93e0ddd56a059ae0c4e2dcaac63323a613bffef89d74",
     "phase3-color-audit.mjs": "c4f5a7a4caeec310d95080aa879ae80c9e7cb4733252bc41741b859dd63d2b96",
     "phase3-trace-replay.mjs": "eb3142dab0387cf7832477de2ee7e3d49c52bcc0e05a8488f2e280b6de965d77",
     "phase3-development-worker.mjs": "e99162619d576949844e49573ae2a641c561fb3821e3f990cfa4c30ef58a256a",
     "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
     "phase3-development-supervisor.mjs": "3e091dbaec565f782a520f4a7476a4f8bcd8756672432beb4c1f34231d841fa2",
-    "phase3-artifact-import.mjs": "598f91b0fef90a2d49fc3a3ff3d9f774933214334ffbb3966fb27e5f1b3decd4"
+    "phase3-artifact-import.mjs": "866d57327589959391288ced06c671e7063f8574eea211312a2471db9feab9ff"
   },
   "freezeDecision": ""
 }

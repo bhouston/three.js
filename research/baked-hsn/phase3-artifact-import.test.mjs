@@ -19,8 +19,8 @@ async function fixture() {
  const adapter = { vendor: 'nvidia', architecture: 'pascal', device: '', description: '', isFallbackAdapter: false };
  const limits = { maxBufferSize: 10485760, maxStorageBufferBindingSize: 10485760, maxUniformBufferBindingSize: 65536, maxDynamicUniformBuffersPerPipelineLayout: 8, minUniformBufferOffsetAlignment: 256 };
  const raw = { limits, config: fullScheduleOptions( identity.size, identity.seed, identity.epsilon, identity.passes, identity.step ), trace: [], finalPhases: Array.from( createPhaseMask( 64, 1 ).phases ), adapter, requestCount: 1, destroyCount: 1 };
- const worker = { status: 'complete', identity, raw, details: { adapter, limits, sourcePins: doc.sources, manifestSha256: hash( manifestBytes ), runnerSha256: hash( await readFile( new URL( './phase3-development-worker.mjs', import.meta.url ) ) ), pageSha256: hash( '<!doctype html><meta charset="utf-8"><script type="module">import { runFullSchedulePreflight } from "./phase3-full-preflight-browser.mjs"; window.runCase=runFullSchedulePreflight; window.__ready=true;</script>' ), browser: 'Synthetic browser' }, validation: validateDevelopmentResult( raw, identity ) };
- const supervisor = { identity, timeoutMs: doc.design.timeoutMs, outcome: { exitCode: 0, signal: null, timedOut: false, spawnError: null, killError: null, closeUnconfirmed: false } };
+ const worker = { status: 'complete', scope: 'Phase 3 development artifact; CPU replay and invariants, not FAST parity or production bake timing', workerWallMsBeforeReport: 1, identity, raw, details: { adapter, limits, sourcePins: doc.sources, manifestSha256: hash( manifestBytes ), runnerSha256: hash( await readFile( new URL( './phase3-development-worker.mjs', import.meta.url ) ) ), pageSha256: hash( '<!doctype html><meta charset="utf-8"><script type="module">import { runFullSchedulePreflight } from "./phase3-full-preflight-browser.mjs"; window.runCase=runFullSchedulePreflight; window.__ready=true;</script>' ), browser: 'Synthetic browser' }, validation: validateDevelopmentResult( raw, identity ) };
+ const supervisor = { caution: 'After timeout or termination failure, verify all descendant processes and GPU work are stopped before any later run.', identity, timeoutMs: doc.design.timeoutMs, outcome: { exitCode: 0, signal: null, timedOut: false, spawnError: null, killError: null, closeUnconfirmed: false } };
  return { manifestBytes, expectedManifestHash: hash( manifestBytes ), sourceDirectory: directory, worker, supervisor };
 }
 const call = f => { const workerBytes = bytes( f.worker ); return importPhase3Artifact( { ...f, workerBytes, supervisorBytes: bytes( { ...f.supervisor, workerSha256: f.supervisor.workerSha256 ?? hash( workerBytes ) } ) } ); };
@@ -37,6 +37,11 @@ test( 'reject untrusted digest, corrupted phase, mismatched identity, failed pro
  f = await fixture(); f.supervisor.workerSha256 = '0'.repeat( 64 ); await assert.rejects( call( f ), /bind/ );
  f = await fixture(); f.worker.raw.finalPhases[ 0 ] ^= 1; await assert.rejects( call( f ) );
  f = await fixture(); f.supervisor.identity.seed = 2; await assert.rejects( call( f ), /identity/ );
+ f = await fixture(); f.worker.failure = null; await assert.rejects( call( f ), /cleanly/ );
+ f = await fixture(); f.supervisor.outcome.validationError = null; await assert.rejects( call( f ), /cleanly/ );
+ f = await fixture(); delete f.worker.scope; await assert.rejects( call( f ), /cleanly/ );
+ f = await fixture(); f.worker.workerWallMsBeforeReport = -1; await assert.rejects( call( f ), /cleanly/ );
+ f = await fixture(); delete f.supervisor.caution; await assert.rejects( call( f ), /cleanly/ );
  f = await fixture(); f.supervisor.outcome.timedOut = true; await assert.rejects( call( f ), /cleanly/ );
  f = await fixture(); f.worker.raw.adapter.isFallbackAdapter = true; await assert.rejects( call( f ), /adapter/ );
  f = await fixture(); delete f.worker.details.runnerSha256; await assert.rejects( call( f ), /provenance/ );

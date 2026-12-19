@@ -38,4 +38,3 @@ export function validateMarks( marks ) {
  if ( ! marks || Object.keys( marks ).length !== names.length || names.some( ( name, i ) => ! Number.isFinite( marks[ name ] ) || ( i && marks[ name ] < marks[ names[ i - 1 ] ] ) ) ) throw new Error( 'Invalid startup marks.' );
  return Object.fromEntries( names.slice( 1 ).map( ( name, i ) => [ `${ names[ i ] }To${ name }Ms`, marks[ name ] - marks[ names[ i ] ] ] ) );
 }
-

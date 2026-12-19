@@ -1,0 +1,18 @@
+{
+  "scope": "Pinned source transpilation only; output and compiler hashes are not a semantic equivalence proof.",
+  "originalCommit": "37cfff66b5ed62111ee1518ca8871534a5fa696b",
+  "compilerVersion": "6.0.3",
+  "compilerSha256": "569177652966bd528c319171c7dd22860dbf72bde116cbc4f644f1d02bb12e39",
+  "sourceNormalizedSha256": {
+    "generator.ts": "575773261d1634f8dd61eac3b7bacb5d6d121fd7d54f3243aaf21e41584e5e27",
+    "index.ts": "689f56ca187c8c4bb9595fa81bc3c6385a1b25867feea3cfcef74e911af46256",
+    "kernel.ts": "dc5507c58a93640b49578e1a2db6139011b3769b644cd988d1434a08e2897f8c",
+    "shader.ts": "c5084aabf231c77e854294a5e61568f0aec5a3b5ddfd7492c5a5bc4564ff5078"
+  },
+  "outputSha256": {
+    "generator.js": "efb59648cfb8794ff5b16f6f38982f074c0e4f1aaa1a7d85b927f6f16647c451",
+    "index.js": "a492515efe915cacd9195fbb80da443572a62c75ce760a7f7b974a42667aad9a",
+    "kernel.js": "ecc5576118643c445f45f498a3275d7f7d52b9bb3faf70677e25e04fc9103f98",
+    "shader.js": "9ea7e167974a74f1a9817fa16e050b489937fac4307a897e74ea7e551af4f1ca"
+  }
+}

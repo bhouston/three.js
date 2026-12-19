@@ -1,0 +1,87 @@
+{
+  "scope": "Physical GPU integer texture write/load correctness only; no optimization, performance or quality result.",
+  "sourceSha256": {
+    "/phase3-texture-preflight.html": "e419bc5d4be1c9101bc745332a4e3f5771983d7708e284395a2811bff646ecf2",
+    "/phase3-texture-preflight-page.mjs": "b11c4e19126c94a722e5ed2ff90bbeedc074b6e70e2bec6496f1bc313040cd49",
+    "/phase3-texture-errors.mjs": "a7bc1278002533f5ed0500ab19a134355514c8748fc44dcdb9241392b6db23a7",
+    "/phase3-texture-io.mjs": "aa52ff6e59ed883da82f70ca8989cc8919ddb29644b8c4b2d54e427d92086f23",
+    "/phase3-phase-reference.mjs": "f637eb6bb65585918b64cca83b3a78abe4a94d9e73aadb2086f9e97d6f6579b7",
+    "/hsn.js": "509b19a1022d8090c9c7eba7cf6c974b72949907933f99117fbd1e45827c9111",
+    "/steps.js": "96afde8796452c5dff085350752abd160bf874acd9097ff9e2c88ff6a2cc4499"
+  },
+  "normalizedReferencePins": {
+    "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+    "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+    "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29"
+  },
+  "writeShaderSha256": "3d07c7e23e20c43b76f3fe7d1a5c768d65a1c426944acb5eaf211f4a4d1fbe1d",
+  "readShaderSha256": "84c89a0b404e7f325aaa7339b46727a8db5f1b6828df1ffdb76f712706973336",
+  "runnerSha256": "25ae55208f2d6db78de782d3da6cf555f09aaac1e15b2b29295a31224c9a817a",
+  "chromeSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+  "browserVersion": "Chrome/159.0.8154.110",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false
+  },
+  "rows": [
+    {
+      "size": 64,
+      "seed": 1,
+      "frame": 0,
+      "pixels": 4096,
+      "rgbaSha256": "60caaa632207fa619ed67cece12e63c8d05b2ac0a4985f12e3f3123a7fcc71ef"
+    },
+    {
+      "size": 64,
+      "seed": 1,
+      "frame": 4000000000,
+      "pixels": 4096,
+      "rgbaSha256": "9c7fecf2a47a0e24070c0ad4a3fa71bf73ff6de244ac3cbb2710bd646e62a411"
+    },
+    {
+      "size": 64,
+      "seed": 2,
+      "frame": 0,
+      "pixels": 4096,
+      "rgbaSha256": "5ef3c8b7a7b8e3dd33c6d7b35f3e95dd465487e97c47e6874a509ff7ac6626bd"
+    },
+    {
+      "size": 64,
+      "seed": 2,
+      "frame": 4000000000,
+      "pixels": 4096,
+      "rgbaSha256": "066a2d323b41e17e182e34e1c084bdb8cfd1398044108fc2777045453f9f30a8"
+    },
+    {
+      "size": 128,
+      "seed": 1,
+      "frame": 0,
+      "pixels": 16384,
+      "rgbaSha256": "16ca4374409144f99bc0be76652a7ba7f55b9b611a76d09ab7371c3bdcaf27fd"
+    },
+    {
+      "size": 128,
+      "seed": 1,
+      "frame": 4000000000,
+      "pixels": 16384,
+      "rgbaSha256": "8f243be402629af8462d97a2c8f7645f90bb681de45d3dedf49862ecf3f9d19b"
+    },
+    {
+      "size": 128,
+      "seed": 2,
+      "frame": 0,
+      "pixels": 16384,
+      "rgbaSha256": "bca4fdee0e7494dc6d6e1229f2ccb9b9ef1aa44b4dce3d93583b3153f3e80386"
+    },
+    {
+      "size": 128,
+      "seed": 2,
+      "frame": 4000000000,
+      "pixels": 16384,
+      "rgbaSha256": "c04cca5b5454acd7eb8e4c6369161f1abcf0d2e9310edd2b037cce6e09a7dc6e"
+    }
+  ]
+}

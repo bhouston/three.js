@@ -1,0 +1,251 @@
+{
+  "sampler": "white",
+  "plugin_normalized_sha256": "476ee2845b9c02547bb77fac48242548b89ec17bd382229aa474613da2dac06f",
+  "reference_json_normalized_sha256": {
+    "white-baseline.json": "3fa1c24458cd650a1611687a68ca9b3e0dd4435bf64cbc3340c700b96b5fde2e"
+  },
+  "protocol": "Common development candidate evaluator: 1/2 dimensions, 8-bit bin centers, 64\u00b2 prefixes at 1\u20131024, 128\u00b2 Gaussian \u03c31 EMA reset ages 1/2/4/8 and starts 0/8/16/24. White seed labels are PCG salts; FAST ignores them and always uses one fixed atlas. Repeated FAST labels are not independent realizations.",
+  "checked_conditions": 40,
+  "checks": [
+    {
+      "dimensions": 1,
+      "seed_label": 1,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 2,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 3,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 4,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 1,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 1,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 1,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 2,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 2,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 3,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 3,
+      "kind": "reset",
+      "start": 24
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 4,
+      "kind": "prefix",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 0
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 8
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 16
+    },
+    {
+      "dimensions": 2,
+      "seed_label": 4,
+      "kind": "reset",
+      "start": 24
+    }
+  ]
+}

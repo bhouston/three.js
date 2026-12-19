@@ -1,0 +1,74 @@
+{
+  "status": "complete",
+  "scope": "Preregistered warm snapshot-color versus compact fixed-work wall timing pilot; no quality evaluation",
+  "result": {
+    "size": 128,
+    "seed": 2,
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "pascal",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false
+    },
+    "samples": [
+      {
+        "arm": "color",
+        "elapsedMs": 1568.0999999996275
+      },
+      {
+        "arm": "compact",
+        "elapsedMs": 1482.800000000745
+      },
+      {
+        "arm": "compact",
+        "elapsedMs": 1481.3999999985099
+      },
+      {
+        "arm": "color",
+        "elapsedMs": 1563.199999999255
+      }
+    ],
+    "evidenceSha256": "f995795f14f20bae04a8187f43a8313ec129ae853ecf549d8dd31893c0514255",
+    "sourcePins": {
+      "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+      "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+      "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+      "phase3-phase-energy.mjs": "612e660faa5fcd3d6cf0253b36ceda7d00d274896ea9fdaadcc73fa5b0008128",
+      "phase3-tile-schedule.mjs": "6bca0429abfc422b65f35bef2f1a8b55a4c367fd2c6cfea3719e23c0463568d9",
+      "phase3-phase-delta-wgsl.mjs": "887ec6218b4edfbbbb1514ad45bec2e55c0f2bbdfbab5366236ee3956b5759b4",
+      "phase3-serial-optimizer-shader.mjs": "e33c41cabdfa8be7ea1a32d2f0a1de5f95d43709a354c040c98640daab0fd744",
+      "phase3-serial-optimizer-contract.mjs": "f2269b6a1c7df89827fc3a75abebef1f5f039e83f64a7fc2811aaf131fed38e4",
+      "phase3-full-schedule-contract.mjs": "084ee20011dbb460dbe1b0dee9d1773d780d84497c8baf28a798ce048570a48d",
+      "phase3-full-schedule-optimizer.mjs": "9c57384c8e6d2d4c48db6427a821564a458005e79e494f14b520e775c8f77e73",
+      "phase3-full-schedule-replay.mjs": "7ddd8d1a2c38a3bf7b5219acce28629e0a3776463c2f3ba08e9ebed61f307e9d",
+      "phase3-full-preflight-checks.mjs": "f9a4429321e0d91e6e25546d47b72c8e78661d8a884087d50ff895f44d612f2e",
+      "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf",
+      "phase3-color-optimizer.mjs": "42dd899d7ebe64c01fab097cb28221b5fdf6acfd9139eb377b32ea76a5a8af69",
+      "phase3-color-optimizer-contract.mjs": "5e39109e05334d04792d5bb3718b2e8a44e7260eff516d9adac96d120195329c",
+      "phase3-color-optimizer-shader.mjs": "a3b107093624cbc3b339bbd593197815c71f1afc643b64dc8a135f91a92edf68",
+      "phase3-color-preflight-checks.mjs": "77f483901285b1d23ca138a989667832cf45b47ac8172670a95764a988a4f4c7",
+      "phase3-color-preflight-browser.mjs": "1f2c227a25fa91b543eaf54e847412391692f73722b9314b25ad543c97bfbb67",
+      "phase3-color-preflight-worker.mjs": "bf34c5d76214df94d4a8ca0e68e2c4db07125708bff4b740857bc018defebf8d",
+      "phase3-color-preflight-supervisor.mjs": "ff0ecd0e806f6b979e4c185ccc452f96557894e095cc4a6824d132907162503a",
+      "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
+      "phase3-gpu-error-serialization.mjs": "c328a047d1d5d2c86406cd86e3c442f471b47a2a1574ef64440598361b26debc",
+      "phase3-compact-contract.mjs": "63a54d69c0b844cb569c38ad31585cbe939f552e6d69d44017e2967edcbc4264",
+      "phase3-compact-shader.mjs": "5b2f28a4cd8d8523b9822873e590ccb205a104df349bbb860275051b68dd05c1",
+      "phase3-compact-optimizer.mjs": "82725b5b4d4ed1c8f09f8c7b7cf44449c58ea50439bea42d4b8559f818662098",
+      "phase3-compact-preflight-browser.mjs": "41824d73df933dc14665ec6b294ffc6ca1fd220878d5b768c83c3c1b99492883",
+      "phase3-compact-preflight-checks.mjs": "d6fdfbc90c09fb6f250e25c4f50190d1ae787c6b1eb5b9f44246b8ffb38de149",
+      "phase3-compact-preflight-worker.mjs": "52455ec1032a438ce9fa3b549b133c36a0356578ab74a08824551e5a3efd952a",
+      "phase3-compact-preflight-supervisor.mjs": "f98f6939aa4254f408163b9e9b6c8e33619ee6d880f9e645a56ba42893a1f0b8",
+      "phase3-compact-timing-contract.mjs": "99c85cb9469b7811349461e431079c21a33afadb5ae21bebcab8cdc187821162",
+      "phase3-compact-timing-browser.mjs": "4f80241d7a7c5a778dea08c2c5cdfe1dbff516b50a131085350af5f9a6dcc748",
+      "phase3-compact-timing-worker.mjs": "33077e994cfc0e2e465bf109337cb6e91e6e13c31db3fca8cf975d7b4a9240e3",
+      "phase3-compact-timing-supervisor.mjs": "1107b3e5ef2c2f13401531b70806a80f9d5a7e1cdde74a51b699a3cee9506242"
+    },
+    "pageSha256": "b15c1ed0157b2493e06e83a500603dc15211e401c5baadae8c9693cdadca6770",
+    "chromeSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+    "workerSha256": "e0d3153cafd315763bd100139100b506c595b7ff1b6b0d0fa24dec6d8f1c5a4c",
+    "timingPinManifestSha256": "eed29e09406df55b1a3b39e27cf31d5cac7aa2232dd081ad72f2682433b4a97e",
+    "browser": "Chrome/159.0.8154.110"
+  }
+}

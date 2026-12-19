@@ -1,0 +1,71 @@
+{
+  "reference": "four 1024-frame white means on head",
+  "reference_mean_sha256": {
+    "white_head_s1": "a21229783fe1166c8f1931bfa52fc54a9b3ebc585511f4e5de4dacc6d2941e85",
+    "white_head_s2": "9aa363f9a1eb42da0ca6dd122911baf5735b1a8bc86076ac696231a710f2dc7a",
+    "white_head_s3": "78690e746eeb97f8a04edb43e3612ad027f7704f02e6716c26cef4e306c39cbd",
+    "white_head_s4": "d3890c89bcd8a2b2c4cbd2425c92b27fe8ccd5003642f29f97167838a0801be0"
+  },
+  "runs": [
+    {
+      "name": "hsn_r0",
+      "sampler": "hsn",
+      "bias": 0.0007297093000066472,
+      "rmse": 0.003044042256608418,
+      "flicker": 0.002472679995763558,
+      "mean_sha256": "984de8daa0a9d6c06871fb9abab49e08d872e0ca55d7cb9f31d7ea9655d3ec40"
+    },
+    {
+      "name": "hsn_r1",
+      "sampler": "hsn",
+      "bias": 0.0007362767725594754,
+      "rmse": 0.003051785241416957,
+      "flicker": 0.002479163832237217,
+      "mean_sha256": "abbdee8226da1f56f6499be85425a4a244d3d832b8d902e8cc04875904de4a5f"
+    },
+    {
+      "name": "hsn_r2",
+      "sampler": "hsn",
+      "bias": 0.0007353177982221679,
+      "rmse": 0.0030495080857616125,
+      "flicker": 0.0024811948786754396,
+      "mean_sha256": "89dc7c811867dd2fcd3671864b11990660a29fc4ae1576c6c399712baa692d8b"
+    },
+    {
+      "name": "h_r0",
+      "sampler": "fast",
+      "bias": 0.0008308968340371381,
+      "rmse": 0.003040007682073165,
+      "flicker": 0.002463392114405485,
+      "mean_sha256": "066d9a7c87f85ba9ae470cd00157e53405579fbb5c1de6b6d4ddb0e3bbd95aee"
+    },
+    {
+      "name": "h_r1",
+      "sampler": "fast",
+      "bias": 0.0008246723489690642,
+      "rmse": 0.003039009103171116,
+      "flicker": 0.0024692205137871797,
+      "mean_sha256": "4db473b1f3be10bf998bea9df3dacf46bd30ae42931f4ff5d603904bd95cae6c"
+    },
+    {
+      "name": "h_r2",
+      "sampler": "fast",
+      "bias": 0.0008341731774813255,
+      "rmse": 0.003043893461201804,
+      "flicker": 0.002463449395548079,
+      "mean_sha256": "19ceb4dcec58715fe0a16b51a47fe6d428d5cac4618e299c3547852312d24f0d"
+    }
+  ],
+  "summary": {
+    "hsn": {
+      "mean_rmse": 0.0030484451945956624,
+      "min_rmse": 0.003044042256608418,
+      "max_rmse": 0.003051785241416957
+    },
+    "fast": {
+      "mean_rmse": 0.003040970082148695,
+      "min_rmse": 0.003039009103171116,
+      "max_rmse": 0.003043893461201804
+    }
+  }
+}

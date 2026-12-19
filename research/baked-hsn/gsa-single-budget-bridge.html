@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>Prepared GSA single-budget bridge</title>
+<script type="module">
+import { createKernel } from '/generated/kernel.js';
+import { createShader } from '/generated/shader.js';
+import { runSingleBudget } from '/single-budget-control.mjs';
+import { gsaSingleBudgetOpen } from '/gsa-single-budget-open.mjs';
+const EXECUTION_ENABLED = true; // Protocol and hardware validation must precede changing this.
+window.runGsaSingleBudget = async ( budgetMs, seed ) => {
+ if ( ! EXECUTION_ENABLED ) throw new Error( 'GSA budget execution is disabled pending protocol review and hardware validation.' );
+ if ( ! [ 1, 2, 3, 4 ].includes( seed ) ) throw new RangeError( 'Development seeds 1–4 only.' );
+ let boundDevice, adapterInfo;
+ const acquire = async () => {
+  if ( ! navigator.gpu ) throw new Error( 'WebGPU unavailable.' );
+  const adapter = await navigator.gpu.requestAdapter( { powerPreference: 'high-performance' } );
+  if ( ! adapter ) throw new Error( 'No WebGPU adapter.' );
+  const info = adapter.info, descriptor = [ info.vendor, info.architecture, info.device, info.description ].join( ' ' );
+  if ( info.isFallbackAdapter !== false || ! /nvidia|amd|intel|apple/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( descriptor ) ) throw new Error( 'Physical adapter required.' );
+  adapterInfo = { vendor: info.vendor, architecture: info.architecture, device: info.device, description: info.description, isFallbackAdapter: info.isFallbackAdapter };
+  boundDevice = await adapter.requestDevice();
+  return boundDevice;
+ };
+ const verifyDevice = async device => { if ( device !== boundDevice || ! adapterInfo ) throw new Error( 'Adapter/device binding differs.' ); };
+ const open = gsaSingleBudgetOpen( { acquire, verifyDevice, createKernel, createShader, seed } );
+ const result = await runSingleBudget( { budgetMs, open } );
+ const bytes = result.result ? new Uint8Array( result.result.values.length * 4 ) : null;
+ if ( bytes ) { const view = new DataView( bytes.buffer ); result.result.values.forEach( ( value, i ) => view.setFloat32( i * 4, value, true ) ); }
+ let base64 = null;
+ if ( bytes ) { let chunks = ''; for ( let i = 0; i < bytes.length; i += 8192 ) chunks += String.fromCharCode( ...bytes.subarray( i, i + 8192 ) ); base64 = btoa( chunks ); }
+ return { budgetMs: result.budgetMs, thresholdMs: result.thresholdMs, acceptedMs: result.acceptedMs, late: result.late,
+  encoding: 'float32-le', checkpoints: result.checkpoints, result: result.result ? { step: result.result.step, completedMs: result.result.completedMs, float32BytesBase64: base64 } : null, adapter: adapterInfo };
+};
+window.__ready = true;
+</script>

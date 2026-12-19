@@ -1,0 +1,15 @@
+# Development probe: two-dimensional sample dependence
+
+Run `python research/baked-hsn/pair_dependence.py HSN_CHECKOUT > pair-dependence.json`. Pinned HSN sampler and FAST atlas hashes are checked. The output values are quantized to 8-bit bin centers. For each sample pair, map each value to one of eight equal bins and calculate the joint 8×8 histogram. Report Pearson correlation and chi-square against a jointly uniform histogram divided by 63, the degrees of freedom for a fixed uniform null. The latter is a measure of deviation from joint uniformity, which combines marginal nonuniformity and dependence; it is **not** a test of independence conditional on observed margins. Pearson r captures linear association only. Both miss many spatial and higher-order correlations.
+
+Spatial fields use 128² samples per frame at frames 0, 8, 16 and 24. Temporal fields use 256 consecutive frames at each pixel of a 32² patch; their displayed numbers are means over pixels. Four HSN root seeds and four white-PCG salt seeds are sampled; the namespaces are different and do not imply pairing. FAST uses a single fixed spatiotemporal atlas, so its four frames and 1,024 temporal positions are correlated views of one asset. The 256-frame temporal fields use only frames 0–255 and do not examine later starts. There are four expected observations in each temporal joint bin under iid uniform sampling, so the values are descriptive diagnostics, not calibrated p-values. Under iid uniform draws, chi-square/dof has expectation approximately one; structured sequences are deliberately non-iid, and a value below one is not a significance result.
+
+| Sampler | Spatial joint chi²/63 mean [range] | Spatial Pearson r mean [range] | Temporal mean joint chi²/63 [seed range] | Temporal mean absolute r [seed range] |
+| --- | ---: | ---: | ---: | ---: |
+| HSN | .803 [.464, 1.273] | −.00027 [−.00950, .01960] | .176 [.175, .178] | .0264 [.0262, .0266] |
+| FAST | 0 [0, 0] | −.000057 [−.000167, .000024] | .704 (one atlas) | .0150 (one atlas) |
+| White | 1.049 [.764, 1.330] | .00111 [−.01191, .01373] | 1.002 [1.001, 1.005] | .0496 [.0482, .0506] |
+
+The FAST spatial 8×8 joint histogram is exactly uniform in these four full-tile frames; this does not establish uniformity within smaller blocks or over arbitrary thresholds. HSN's per-pixel temporal joint occupancy is more even on this coarse grid than the fixed FAST atlas, while FAST's mean absolute Pearson correlation is lower. These are different criteria, and neither result establishes better integration error. Ranges are descriptive, not confidence intervals. The more-than-twofold temporal occupancy contrast is an exploratory observation, not an effect-size claim; a preregistered held-out integrand check remains required, and no held-out root seed or scene was inspected.
+
+`python -m unittest discover -s research/baked-hsn -p test_pair_dependence.py` verifies an exactly uniform Cartesian grid, perfectly correlated input, and a degenerate failure. The raw per-frame and per-seed results are included in the JSON. Independent replay of this deterministic computation matched the committed JSON exactly.

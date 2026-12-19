@@ -1,0 +1,238 @@
+{
+  "scope": "Physical GPU serial phase-delta correctness only; no optimization, performance or quality result.",
+  "shaderSha256": "aa3cce4a7ddd72955833e21d438619f2153caaa3888653ae627a53e1b5a9e4a8",
+  "sourceSha256": {
+    "/phase3-phase-delta-preflight.html": "d68ec6839a9f8616be50fb2e8996c0e6c9a1287ac9da3f306cae73ed7981a97a",
+    "/phase3-phase-delta-preflight-page.mjs": "c60f36a34c165bf6c87c6ac4fda5e76a58f3f6b1552b5a49f15e90826d0c4ff3",
+    "/phase3-phase-delta-wgsl.mjs": "6505ab37ff8b401fc8225f591831b0d96047a32d1fa08bd014fb37b780483b84",
+    "/phase3-phase-energy.mjs": "067fa308fed96eadbd11a254299f9289ef4efaa9c1a5800e49a39519e3a3aa0c",
+    "/phase3-phase-reference.mjs": "f637eb6bb65585918b64cca83b3a78abe4a94d9e73aadb2086f9e97d6f6579b7",
+    "/hsn.js": "509b19a1022d8090c9c7eba7cf6c974b72949907933f99117fbd1e45827c9111",
+    "/steps.js": "96afde8796452c5dff085350752abd160bf874acd9097ff9e2c88ff6a2cc4499"
+  },
+  "runnerSha256": "882098ebb2559873d71f2af94a73792ae89d0902333d51aad34d4259e365ffad",
+  "chromeSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+  "browserVersion": "Chrome/159.0.8154.110",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false
+  },
+  "tolerance": 0.000002,
+  "rows": [
+    {
+      "size": 64,
+      "seed": 1,
+      "label": "disjoint",
+      "a": 0,
+      "b": 4,
+      "delta": 0.000023970811525941826,
+      "affected": 512,
+      "status": 0,
+      "cpuDelta": 0.000023970730940809272,
+      "absoluteDifference": 8.058513255429283e-11
+    },
+    {
+      "size": 64,
+      "seed": 1,
+      "label": "adjacent",
+      "a": 0,
+      "b": 1,
+      "delta": 0.000023730048269499093,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.00002373004871794564,
+      "absoluteDifference": 4.484465472305143e-13
+    },
+    {
+      "size": 64,
+      "seed": 1,
+      "label": "wrap-edge",
+      "a": 0,
+      "b": 7,
+      "delta": 0.00004938544225296937,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.00004938540467983313,
+      "absoluteDifference": 3.7573136239137973e-11
+    },
+    {
+      "size": 64,
+      "seed": 1,
+      "label": "wrap-corner",
+      "a": 0,
+      "b": 63,
+      "delta": 0.000027320676963427104,
+      "affected": 448,
+      "status": 0,
+      "cpuDelta": 0.000027320802756447473,
+      "absoluteDifference": 1.2579302036868148e-10
+    },
+    {
+      "size": 64,
+      "seed": 2,
+      "label": "disjoint",
+      "a": 0,
+      "b": 4,
+      "delta": 0.000016458598111057654,
+      "affected": 512,
+      "status": 0,
+      "cpuDelta": 0.000016458635311022073,
+      "absoluteDifference": 3.719996441895151e-11
+    },
+    {
+      "size": 64,
+      "seed": 2,
+      "label": "adjacent",
+      "a": 0,
+      "b": 1,
+      "delta": 0.00002182618663937319,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.00002182619464143574,
+      "absoluteDifference": 8.002062550858382e-12
+    },
+    {
+      "size": 64,
+      "seed": 2,
+      "label": "wrap-edge",
+      "a": 0,
+      "b": 7,
+      "delta": 0.000017716271031531505,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.000017716282861227477,
+      "absoluteDifference": 1.1829695971849472e-11
+    },
+    {
+      "size": 64,
+      "seed": 2,
+      "label": "wrap-corner",
+      "a": 0,
+      "b": 63,
+      "delta": 0.000007473396181012504,
+      "affected": 448,
+      "status": 0,
+      "cpuDelta": 0.00000747342073177061,
+      "absoluteDifference": 2.455075810582749e-11
+    },
+    {
+      "size": 128,
+      "seed": 1,
+      "label": "disjoint",
+      "a": 0,
+      "b": 8,
+      "delta": 0.0000012691475603787694,
+      "affected": 512,
+      "status": 0,
+      "cpuDelta": 0.0000012691436545820667,
+      "absoluteDifference": 3.905796702756485e-12
+    },
+    {
+      "size": 128,
+      "seed": 1,
+      "label": "adjacent",
+      "a": 0,
+      "b": 1,
+      "delta": 0.000005061153387941886,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.0000050611330065414245,
+      "absoluteDifference": 2.038140046121804e-11
+    },
+    {
+      "size": 128,
+      "seed": 1,
+      "label": "wrap-edge",
+      "a": 0,
+      "b": 15,
+      "delta": 0.0000019262311070633586,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.0000019262320078298547,
+      "absoluteDifference": 9.00766496084209e-13
+    },
+    {
+      "size": 128,
+      "seed": 1,
+      "label": "wrap-corner",
+      "a": 0,
+      "b": 255,
+      "delta": -0.0000010454085668243351,
+      "affected": 448,
+      "status": 0,
+      "cpuDelta": -0.0000010454119443009626,
+      "absoluteDifference": 3.377476627419192e-12
+    },
+    {
+      "size": 128,
+      "seed": 2,
+      "label": "disjoint",
+      "a": 0,
+      "b": 8,
+      "delta": -0.0000030576616154576186,
+      "affected": 512,
+      "status": 0,
+      "cpuDelta": -0.000003057667283254944,
+      "absoluteDifference": 5.6677973255763565e-12
+    },
+    {
+      "size": 128,
+      "seed": 2,
+      "label": "adjacent",
+      "a": 0,
+      "b": 1,
+      "delta": 0.0000025216513677150942,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.0000025216546040411925,
+      "absoluteDifference": 3.236326098247439e-12
+    },
+    {
+      "size": 128,
+      "seed": 2,
+      "label": "wrap-edge",
+      "a": 0,
+      "b": 15,
+      "delta": 0.0000017801052081267699,
+      "affected": 384,
+      "status": 0,
+      "cpuDelta": 0.0000017801022737381388,
+      "absoluteDifference": 2.9343886310533328e-12
+    },
+    {
+      "size": 128,
+      "seed": 2,
+      "label": "wrap-corner",
+      "a": 0,
+      "b": 255,
+      "delta": -0.0000021086195829411736,
+      "affected": 448,
+      "status": 0,
+      "cpuDelta": -0.0000021086130022413912,
+      "absoluteDifference": 6.580699782350591e-12
+    }
+  ],
+  "invalid": [
+    {
+      "mode": "self",
+      "delta": 0,
+      "affected": 0,
+      "status": 1
+    },
+    {
+      "mode": "short-ranks",
+      "delta": 0,
+      "affected": 0,
+      "status": 1
+    },
+    {
+      "mode": "bad-tile",
+      "delta": 0,
+      "affected": 0,
+      "status": 1
+    }
+  ]
+}

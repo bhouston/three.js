@@ -1,0 +1,23 @@
+{
+  "reference_json_normalized_sha256": {
+    "scalar-spectrum.json": "36467a2652b37fcc5900d58a9a7b20c0af4646f4319a2dbfcf78102be58208d0",
+    "development-spectra.json": "38217fe1b368a054d0604aa7b7646ee49041100cc22e7d6bcd2a62b3cec1d0ae",
+    "two-value-filter-grid.json": "15b9f5c2e587a2dbdf26f35ceb3c3b7a2cdbaabd1797cf36184396b5aa0e72f3"
+  },
+  "noise_source_normalized_sha256": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+  "protocol": "Development roots/salts 1\u20134 only. FAST ignores seed label and uses one fixed atlas. Scalar and threshold spectra use respective existing candidate protocols; FAST grid and both threshold spectra compare against pinned committed results. White grid and white scalar spectrum independently recompute from pinned white sampler with same filters, dimensions, quantization, seeds and windows; no previous white result claimed.",
+  "results": {
+    "fast": {
+      "plugin_normalized_sha256": "82bda35babd53a750fedff5c4609c43a9f15fc8166e10a9267a1d2a33ca6fdcf",
+      "scalar_spectrum_conditions": 32,
+      "threshold_spectrum_conditions": 16,
+      "filter_grid_conditions": 192
+    },
+    "white": {
+      "plugin_normalized_sha256": "476ee2845b9c02547bb77fac48242548b89ec17bd382229aa474613da2dac06f",
+      "scalar_spectrum_conditions": 32,
+      "threshold_spectrum_conditions": 16,
+      "filter_grid_conditions": 192
+    }
+  }
+}

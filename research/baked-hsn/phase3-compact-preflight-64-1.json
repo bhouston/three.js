@@ -1,0 +1,1314 @@
+{
+  "status": "complete",
+  "scope": "Physical GPU serial/color/compact correctness, no quality or timing",
+  "result": {
+    "size": 64,
+    "seed": 1,
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "pascal",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false
+    },
+    "checks": {
+      "color": {
+        "historicalStatusUnavailable": false,
+        "moves": 32,
+        "exactTrace": true,
+        "exactPhases": true,
+        "epsilon": 0.0000019999999949504854,
+        "boundaryWindow": 2e-7,
+        "nearBoundary": 1,
+        "nearestBoundary": 7.883159014454577e-8,
+        "replays": [
+          {
+            "initialEnergy": 0.004679158202683579,
+            "finalEnergy": 0.004510331243514646,
+            "accepted": 13,
+            "maxDeltaError": 1.9717306390718394e-10,
+            "numericalTolerance": 0.000026
+          },
+          {
+            "initialEnergy": 0.004679158202683579,
+            "finalEnergy": 0.004510331243514646,
+            "accepted": 13,
+            "maxDeltaError": 1.9717306390718394e-10,
+            "numericalTolerance": 0.000026
+          }
+        ]
+      },
+      "compact": {
+        "historicalStatusUnavailable": false,
+        "moves": 32,
+        "exactTrace": true,
+        "exactPhases": true,
+        "epsilon": 0.0000019999999949504854,
+        "boundaryWindow": 2e-7,
+        "nearBoundary": 1,
+        "nearestBoundary": 7.883159014454577e-8,
+        "replays": [
+          {
+            "initialEnergy": 0.004679158202683579,
+            "finalEnergy": 0.004510331243514646,
+            "accepted": 13,
+            "maxDeltaError": 1.9717306390718394e-10,
+            "numericalTolerance": 0.000026
+          },
+          {
+            "initialEnergy": 0.004679158202683579,
+            "finalEnergy": 0.004510331243514646,
+            "accepted": 13,
+            "maxDeltaError": 1.9717306390718394e-10,
+            "numericalTolerance": 0.000026
+          }
+        ]
+      },
+      "coverage": {
+        "accepted": 13,
+        "overlappingFootprints": 2,
+        "wrappedFootprints": 23,
+        "acceptedOverlapping": 1,
+        "acceptedWrapped": 10,
+        "nearBoundary": 1
+      }
+    },
+    "serial": {
+      "config": {
+        "size": 64,
+        "seed": 1,
+        "epsilon": 0.0000019999999949504854,
+        "passes": 1,
+        "step": 2654435769,
+        "pairsPerPass": 32,
+        "pairs": [
+          [
+            13,
+            14
+          ],
+          [
+            35,
+            18
+          ],
+          [
+            16,
+            59
+          ],
+          [
+            55,
+            45
+          ],
+          [
+            49,
+            29
+          ],
+          [
+            57,
+            9
+          ],
+          [
+            47,
+            7
+          ],
+          [
+            53,
+            20
+          ],
+          [
+            24,
+            42
+          ],
+          [
+            30,
+            26
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            23,
+            19
+          ],
+          [
+            48,
+            21
+          ],
+          [
+            52,
+            50
+          ],
+          [
+            3,
+            17
+          ],
+          [
+            61,
+            58
+          ],
+          [
+            37,
+            27
+          ],
+          [
+            43,
+            63
+          ],
+          [
+            22,
+            32
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            40,
+            51
+          ],
+          [
+            46,
+            11
+          ],
+          [
+            15,
+            34
+          ],
+          [
+            28,
+            62
+          ],
+          [
+            44,
+            0
+          ],
+          [
+            41,
+            60
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            56,
+            54
+          ],
+          [
+            33,
+            2
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            39,
+            25
+          ]
+        ]
+      },
+      "trace": [
+        {
+          "delta": 0.00000794417064753361,
+          "affected": 384,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000015526322385994717,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000028676809051830787,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000025581926820450462,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000002078831585095031,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.000018479317077435553,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000010811276297317818,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000014741974155185744,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000027008297820430016,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000004228191755828448,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000027765636332333088,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000004840263954974944,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.0000042646288420655765,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.000012268294085515663,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000006874383871036116,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000030314980904222466,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000384690283681266,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.00001194122523884289,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.00005167115887161344,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -8.574394882998604e-7,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.00002581173430371564,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000017933574554263032,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000008867005817592144,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000007466273018508218,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000021502732124645263,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.00001333658383373404,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000008015608727873769,
+          "affected": 448,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000010931639735645149,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000008035864084376954,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.0000031941451652528485,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000038621081330347806,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000006792326530558057,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        }
+      ],
+      "finalPhases": [
+        237304890,
+        2886785956,
+        816030464,
+        2884395373,
+        3216080362,
+        1869567509,
+        3616168359,
+        1039890690,
+        4197715625,
+        444293700,
+        2341529441,
+        514093857,
+        2847349570,
+        158931752,
+        100200456,
+        1603960038,
+        1593960118,
+        3940554344,
+        2917293850,
+        2977823701,
+        2292832491,
+        643406205,
+        3766396381,
+        3840257935,
+        2040030489,
+        2910258044,
+        229380893,
+        1103608140,
+        556873963,
+        3118543282,
+        636216326,
+        689553807,
+        1008048801,
+        1303020414,
+        977054627,
+        848356767,
+        1701243601,
+        3269040305,
+        361215760,
+        1815225697,
+        649713508,
+        1022149355,
+        3265128663,
+        1379017625,
+        4095057297,
+        459488734,
+        1700632898,
+        3362591285,
+        2986355212,
+        2724421403,
+        78296270,
+        4073310652,
+        787939516,
+        2040111008,
+        1959727741,
+        92879581,
+        904018149,
+        3554588519,
+        586882660,
+        3378937096,
+        1962277151,
+        3277188551,
+        3282782650,
+        1270959525
+      ]
+    },
+    "color": {
+      "config": {
+        "size": 64,
+        "seed": 1,
+        "epsilon": 0.0000019999999949504854,
+        "passes": 1,
+        "step": 2654435769,
+        "pairsPerPass": 32,
+        "pairs": [
+          [
+            13,
+            14
+          ],
+          [
+            35,
+            18
+          ],
+          [
+            16,
+            59
+          ],
+          [
+            55,
+            45
+          ],
+          [
+            49,
+            29
+          ],
+          [
+            57,
+            9
+          ],
+          [
+            47,
+            7
+          ],
+          [
+            53,
+            20
+          ],
+          [
+            24,
+            42
+          ],
+          [
+            30,
+            26
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            23,
+            19
+          ],
+          [
+            48,
+            21
+          ],
+          [
+            52,
+            50
+          ],
+          [
+            3,
+            17
+          ],
+          [
+            61,
+            58
+          ],
+          [
+            37,
+            27
+          ],
+          [
+            43,
+            63
+          ],
+          [
+            22,
+            32
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            40,
+            51
+          ],
+          [
+            46,
+            11
+          ],
+          [
+            15,
+            34
+          ],
+          [
+            28,
+            62
+          ],
+          [
+            44,
+            0
+          ],
+          [
+            41,
+            60
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            56,
+            54
+          ],
+          [
+            33,
+            2
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            39,
+            25
+          ]
+        ]
+      },
+      "trace": [
+        {
+          "delta": 0.00000794417064753361,
+          "affected": 384,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000015526322385994717,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000028676809051830787,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000025581926820450462,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000002078831585095031,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.000018479317077435553,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000010811276297317818,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000014741974155185744,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000027008297820430016,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000004228191755828448,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000027765636332333088,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000004840263954974944,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.0000042646288420655765,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.000012268294085515663,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000006874383871036116,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000030314980904222466,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000384690283681266,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.00001194122523884289,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.00005167115887161344,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -8.574394882998604e-7,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.00002581173430371564,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000017933574554263032,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000008867005817592144,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000007466273018508218,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000021502732124645263,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.00001333658383373404,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000008015608727873769,
+          "affected": 448,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000010931639735645149,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000008035864084376954,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.0000031941451652528485,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000038621081330347806,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000006792326530558057,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        }
+      ],
+      "finalPhases": [
+        237304890,
+        2886785956,
+        816030464,
+        2884395373,
+        3216080362,
+        1869567509,
+        3616168359,
+        1039890690,
+        4197715625,
+        444293700,
+        2341529441,
+        514093857,
+        2847349570,
+        158931752,
+        100200456,
+        1603960038,
+        1593960118,
+        3940554344,
+        2917293850,
+        2977823701,
+        2292832491,
+        643406205,
+        3766396381,
+        3840257935,
+        2040030489,
+        2910258044,
+        229380893,
+        1103608140,
+        556873963,
+        3118543282,
+        636216326,
+        689553807,
+        1008048801,
+        1303020414,
+        977054627,
+        848356767,
+        1701243601,
+        3269040305,
+        361215760,
+        1815225697,
+        649713508,
+        1022149355,
+        3265128663,
+        1379017625,
+        4095057297,
+        459488734,
+        1700632898,
+        3362591285,
+        2986355212,
+        2724421403,
+        78296270,
+        4073310652,
+        787939516,
+        2040111008,
+        1959727741,
+        92879581,
+        904018149,
+        3554588519,
+        586882660,
+        3378937096,
+        1962277151,
+        3277188551,
+        3282782650,
+        1270959525
+      ]
+    },
+    "compact": {
+      "config": {
+        "size": 64,
+        "seed": 1,
+        "epsilon": 0.0000019999999949504854,
+        "passes": 1,
+        "step": 2654435769,
+        "pairsPerPass": 32,
+        "pairs": [
+          [
+            13,
+            14
+          ],
+          [
+            35,
+            18
+          ],
+          [
+            16,
+            59
+          ],
+          [
+            55,
+            45
+          ],
+          [
+            49,
+            29
+          ],
+          [
+            57,
+            9
+          ],
+          [
+            47,
+            7
+          ],
+          [
+            53,
+            20
+          ],
+          [
+            24,
+            42
+          ],
+          [
+            30,
+            26
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            23,
+            19
+          ],
+          [
+            48,
+            21
+          ],
+          [
+            52,
+            50
+          ],
+          [
+            3,
+            17
+          ],
+          [
+            61,
+            58
+          ],
+          [
+            37,
+            27
+          ],
+          [
+            43,
+            63
+          ],
+          [
+            22,
+            32
+          ],
+          [
+            10,
+            12
+          ],
+          [
+            40,
+            51
+          ],
+          [
+            46,
+            11
+          ],
+          [
+            15,
+            34
+          ],
+          [
+            28,
+            62
+          ],
+          [
+            44,
+            0
+          ],
+          [
+            41,
+            60
+          ],
+          [
+            38,
+            31
+          ],
+          [
+            56,
+            54
+          ],
+          [
+            33,
+            2
+          ],
+          [
+            4,
+            8
+          ],
+          [
+            36,
+            6
+          ],
+          [
+            39,
+            25
+          ]
+        ]
+      },
+      "trace": [
+        {
+          "delta": 0.00000794417064753361,
+          "affected": 384,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000015526322385994717,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000028676809051830787,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000025581926820450462,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000002078831585095031,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.000018479317077435553,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000010811276297317818,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000014741974155185744,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000027008297820430016,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000004228191755828448,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000027765636332333088,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000004840263954974944,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.0000042646288420655765,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.000012268294085515663,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000006874383871036116,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000030314980904222466,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000384690283681266,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.00001194122523884289,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.00005167115887161344,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -8.574394882998604e-7,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.00002581173430371564,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.0000017933574554263032,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000008867005817592144,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000007466273018508218,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000021502732124645263,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.00001333658383373404,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000008015608727873769,
+          "affected": 448,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000010931639735645149,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": -0.000008035864084376954,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": -0.0000031941451652528485,
+          "affected": 512,
+          "status": 0,
+          "accepted": true
+        },
+        {
+          "delta": 0.000038621081330347806,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        },
+        {
+          "delta": 0.000006792326530558057,
+          "affected": 512,
+          "status": 0,
+          "accepted": false
+        }
+      ],
+      "finalPhases": [
+        237304890,
+        2886785956,
+        816030464,
+        2884395373,
+        3216080362,
+        1869567509,
+        3616168359,
+        1039890690,
+        4197715625,
+        444293700,
+        2341529441,
+        514093857,
+        2847349570,
+        158931752,
+        100200456,
+        1603960038,
+        1593960118,
+        3940554344,
+        2917293850,
+        2977823701,
+        2292832491,
+        643406205,
+        3766396381,
+        3840257935,
+        2040030489,
+        2910258044,
+        229380893,
+        1103608140,
+        556873963,
+        3118543282,
+        636216326,
+        689553807,
+        1008048801,
+        1303020414,
+        977054627,
+        848356767,
+        1701243601,
+        3269040305,
+        361215760,
+        1815225697,
+        649713508,
+        1022149355,
+        3265128663,
+        1379017625,
+        4095057297,
+        459488734,
+        1700632898,
+        3362591285,
+        2986355212,
+        2724421403,
+        78296270,
+        4073310652,
+        787939516,
+        2040111008,
+        1959727741,
+        92879581,
+        904018149,
+        3554588519,
+        586882660,
+        3378937096,
+        1962277151,
+        3277188551,
+        3282782650,
+        1270959525
+      ]
+    },
+    "sourcePins": {
+      "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+      "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+      "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+      "phase3-phase-energy.mjs": "612e660faa5fcd3d6cf0253b36ceda7d00d274896ea9fdaadcc73fa5b0008128",
+      "phase3-tile-schedule.mjs": "6bca0429abfc422b65f35bef2f1a8b55a4c367fd2c6cfea3719e23c0463568d9",
+      "phase3-phase-delta-wgsl.mjs": "887ec6218b4edfbbbb1514ad45bec2e55c0f2bbdfbab5366236ee3956b5759b4",
+      "phase3-serial-optimizer-shader.mjs": "e33c41cabdfa8be7ea1a32d2f0a1de5f95d43709a354c040c98640daab0fd744",
+      "phase3-serial-optimizer-contract.mjs": "f2269b6a1c7df89827fc3a75abebef1f5f039e83f64a7fc2811aaf131fed38e4",
+      "phase3-full-schedule-contract.mjs": "084ee20011dbb460dbe1b0dee9d1773d780d84497c8baf28a798ce048570a48d",
+      "phase3-full-schedule-optimizer.mjs": "9c57384c8e6d2d4c48db6427a821564a458005e79e494f14b520e775c8f77e73",
+      "phase3-full-schedule-replay.mjs": "7ddd8d1a2c38a3bf7b5219acce28629e0a3776463c2f3ba08e9ebed61f307e9d",
+      "phase3-full-preflight-checks.mjs": "f9a4429321e0d91e6e25546d47b72c8e78661d8a884087d50ff895f44d612f2e",
+      "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf",
+      "phase3-color-optimizer.mjs": "42dd899d7ebe64c01fab097cb28221b5fdf6acfd9139eb377b32ea76a5a8af69",
+      "phase3-color-optimizer-contract.mjs": "5e39109e05334d04792d5bb3718b2e8a44e7260eff516d9adac96d120195329c",
+      "phase3-color-optimizer-shader.mjs": "a3b107093624cbc3b339bbd593197815c71f1afc643b64dc8a135f91a92edf68",
+      "phase3-color-preflight-checks.mjs": "77f483901285b1d23ca138a989667832cf45b47ac8172670a95764a988a4f4c7",
+      "phase3-color-preflight-browser.mjs": "1f2c227a25fa91b543eaf54e847412391692f73722b9314b25ad543c97bfbb67",
+      "phase3-color-preflight-worker.mjs": "bf34c5d76214df94d4a8ca0e68e2c4db07125708bff4b740857bc018defebf8d",
+      "phase3-color-preflight-supervisor.mjs": "ff0ecd0e806f6b979e4c185ccc452f96557894e095cc4a6824d132907162503a",
+      "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
+      "phase3-gpu-error-serialization.mjs": "c328a047d1d5d2c86406cd86e3c442f471b47a2a1574ef64440598361b26debc",
+      "phase3-compact-contract.mjs": "63a54d69c0b844cb569c38ad31585cbe939f552e6d69d44017e2967edcbc4264",
+      "phase3-compact-shader.mjs": "5b2f28a4cd8d8523b9822873e590ccb205a104df349bbb860275051b68dd05c1",
+      "phase3-compact-optimizer.mjs": "82725b5b4d4ed1c8f09f8c7b7cf44449c58ea50439bea42d4b8559f818662098",
+      "phase3-compact-preflight-browser.mjs": "41824d73df933dc14665ec6b294ffc6ca1fd220878d5b768c83c3c1b99492883",
+      "phase3-compact-preflight-checks.mjs": "d6fdfbc90c09fb6f250e25c4f50190d1ae787c6b1eb5b9f44246b8ffb38de149",
+      "phase3-compact-preflight-worker.mjs": "52455ec1032a438ce9fa3b549b133c36a0356578ab74a08824551e5a3efd952a",
+      "phase3-compact-preflight-supervisor.mjs": "f98f6939aa4254f408163b9e9b6c8e33619ee6d880f9e645a56ba42893a1f0b8"
+    },
+    "pageSha256": "388b62921d167e193835b813744160c054f3ba5a7038ee85a09fdf7ae7426599",
+    "chromeSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+    "workerSha256": "e24578eecc9c6ab81783521e3961ba2a06b53268dc9f6d29c848f901e9ed85ba",
+    "pinManifestSha256": "0606eb0cbdfe1771621c0bde79830d21ed2747a74108e06b6a704bd6fd4c92c3",
+    "basePinManifestSha256": "8f0e9969cf2977886f28a0966d49a75cbd8e054419399486198d4c28d994a72f",
+    "browser": "Chrome/159.0.8154.110"
+  }
+}

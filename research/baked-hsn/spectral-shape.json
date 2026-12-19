@@ -1,0 +1,533 @@
+{
+  "size": 128,
+  "quantization": "8-bit bin centers",
+  "boundary": "periodic",
+  "rings": "rounded FFT radius 4 through 64; results use individual periodograms; ensemble uses their mean",
+  "ensemble_note": "32 correlated frames: four paired development seeds and starts, eight frames each; FAST uses one fixed atlas. Not independent replicates or the historical eight-realization protocol.",
+  "source_sha256": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+  "texture_sha256": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+  "ensemble": {
+    "hsn": {
+      "peak_fraction": 0.00017778790183376123,
+      "anisotropy_db": -13.215690266586822
+    },
+    "fast": {
+      "peak_fraction": 0.00014945942686915646,
+      "anisotropy_db": -14.150198590344848
+    }
+  },
+  "results": [
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 0,
+      "peak_fraction": 0.0006882759427587252,
+      "anisotropy_db": -0.23038566332684782
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 0,
+      "peak_fraction": 0.0008908078761829132,
+      "anisotropy_db": -0.4089495483648057
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 1,
+      "peak_fraction": 0.0006220678184727596,
+      "anisotropy_db": -0.16583088318108413
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 1,
+      "peak_fraction": 0.0006453891228360615,
+      "anisotropy_db": -0.3852492167482186
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 2,
+      "peak_fraction": 0.0005762492993477985,
+      "anisotropy_db": -0.37437935487260543
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 2,
+      "peak_fraction": 0.0006729477224904702,
+      "anisotropy_db": 0.03745345391856264
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 3,
+      "peak_fraction": 0.0008010440369786722,
+      "anisotropy_db": -0.3769006794839505
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 3,
+      "peak_fraction": 0.0007233513183506284,
+      "anisotropy_db": -0.02216744662873798
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 4,
+      "peak_fraction": 0.0006804383510458676,
+      "anisotropy_db": -0.035088164506120435
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 4,
+      "peak_fraction": 0.0006559603915955025,
+      "anisotropy_db": -0.1339910123878955
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 5,
+      "peak_fraction": 0.0007582206105589957,
+      "anisotropy_db": -0.3491923619613835
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 5,
+      "peak_fraction": 0.0006760331129601037,
+      "anisotropy_db": -0.1569307560446274
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 6,
+      "peak_fraction": 0.0006850666215287993,
+      "anisotropy_db": -0.3344367201764552
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 6,
+      "peak_fraction": 0.0007254144401647484,
+      "anisotropy_db": -0.3807907692167803
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "frame": 7,
+      "peak_fraction": 0.0007507823961890109,
+      "anisotropy_db": -0.2509799903595415
+    },
+    {
+      "sampler": "fast",
+      "seed": 1,
+      "start": 0,
+      "frame": 7,
+      "peak_fraction": 0.0005890243100976619,
+      "anisotropy_db": -0.22487030096357374
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 8,
+      "peak_fraction": 0.0006098418553843723,
+      "anisotropy_db": -0.3213389256444891
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 8,
+      "peak_fraction": 0.0007414118005026731,
+      "anisotropy_db": -0.2189626035337475
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 9,
+      "peak_fraction": 0.0005803870014717065,
+      "anisotropy_db": -0.27766665775986143
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 9,
+      "peak_fraction": 0.0007247677364655813,
+      "anisotropy_db": -0.1670945994796459
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 10,
+      "peak_fraction": 0.000646040615895079,
+      "anisotropy_db": -0.17683913669742896
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 10,
+      "peak_fraction": 0.0009389937592469516,
+      "anisotropy_db": -0.15539364933219482
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 11,
+      "peak_fraction": 0.0009353558503545353,
+      "anisotropy_db": -0.09755270179845668
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 11,
+      "peak_fraction": 0.0006915562401169622,
+      "anisotropy_db": -0.259770922333823
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 12,
+      "peak_fraction": 0.0006283755167104535,
+      "anisotropy_db": -0.23729048524938257
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 12,
+      "peak_fraction": 0.0006627873531886444,
+      "anisotropy_db": -0.06762623815197262
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 13,
+      "peak_fraction": 0.0006795960007563843,
+      "anisotropy_db": -0.24797242653117868
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 13,
+      "peak_fraction": 0.0006510932898679082,
+      "anisotropy_db": -0.022217731519676483
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 14,
+      "peak_fraction": 0.0006705265327768132,
+      "anisotropy_db": -0.15501111152729444
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 14,
+      "peak_fraction": 0.0007405352867421206,
+      "anisotropy_db": -0.41604509054012884
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "frame": 15,
+      "peak_fraction": 0.0007159135899574302,
+      "anisotropy_db": -0.4018351050216436
+    },
+    {
+      "sampler": "fast",
+      "seed": 2,
+      "start": 8,
+      "frame": 15,
+      "peak_fraction": 0.0009401038636460696,
+      "anisotropy_db": -0.0703381938791301
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 16,
+      "peak_fraction": 0.0006500676820714432,
+      "anisotropy_db": -0.21108073781134937
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 16,
+      "peak_fraction": 0.0008085834532244127,
+      "anisotropy_db": -0.2811233523639047
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 17,
+      "peak_fraction": 0.000778427312167914,
+      "anisotropy_db": -0.23871607533688244
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 17,
+      "peak_fraction": 0.0007538823250051346,
+      "anisotropy_db": -0.13454829965054593
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 18,
+      "peak_fraction": 0.000767076503856744,
+      "anisotropy_db": -0.09715242833582668
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 18,
+      "peak_fraction": 0.000808905957762045,
+      "anisotropy_db": -0.2615481726661324
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 19,
+      "peak_fraction": 0.0005628655559303357,
+      "anisotropy_db": -0.2608033173047446
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 19,
+      "peak_fraction": 0.0006676155501248416,
+      "anisotropy_db": -0.20907686304972614
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 20,
+      "peak_fraction": 0.0006173739406398073,
+      "anisotropy_db": -0.21352734225734382
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 20,
+      "peak_fraction": 0.0007270374236304483,
+      "anisotropy_db": -0.13390278313469342
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 21,
+      "peak_fraction": 0.0006450956936429086,
+      "anisotropy_db": -0.1684796074689972
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 21,
+      "peak_fraction": 0.0006774423874264423,
+      "anisotropy_db": -0.1933902880805509
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 22,
+      "peak_fraction": 0.0008034500036126491,
+      "anisotropy_db": -0.1626515955946602
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 22,
+      "peak_fraction": 0.0006192483374025522,
+      "anisotropy_db": 0.02485000808692566
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "frame": 23,
+      "peak_fraction": 0.0006048587829936776,
+      "anisotropy_db": -0.32294609239879285
+    },
+    {
+      "sampler": "fast",
+      "seed": 3,
+      "start": 16,
+      "frame": 23,
+      "peak_fraction": 0.0007755606017653148,
+      "anisotropy_db": -0.09653615053768137
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 24,
+      "peak_fraction": 0.0007925182277402474,
+      "anisotropy_db": -0.20225509004201875
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 24,
+      "peak_fraction": 0.0007530148947020684,
+      "anisotropy_db": -0.23874791378486235
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 25,
+      "peak_fraction": 0.0008132430366005345,
+      "anisotropy_db": -0.31151030959759246
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 25,
+      "peak_fraction": 0.0005989946359143511,
+      "anisotropy_db": -0.0053020223540923925
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 26,
+      "peak_fraction": 0.0006852083103177869,
+      "anisotropy_db": -0.1113466839863495
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 26,
+      "peak_fraction": 0.000996857579165172,
+      "anisotropy_db": -0.2524394369465274
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 27,
+      "peak_fraction": 0.0006545980515433896,
+      "anisotropy_db": -0.21779246133641533
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 27,
+      "peak_fraction": 0.0007892856456647066,
+      "anisotropy_db": -0.15351965657139904
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 28,
+      "peak_fraction": 0.0006276255871454602,
+      "anisotropy_db": -0.12134493285480272
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 28,
+      "peak_fraction": 0.0009280605971153695,
+      "anisotropy_db": -0.28791775155151317
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 29,
+      "peak_fraction": 0.0007011706154535443,
+      "anisotropy_db": -0.2023920918975423
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 29,
+      "peak_fraction": 0.0007636001711196434,
+      "anisotropy_db": -0.17410078363511866
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 30,
+      "peak_fraction": 0.0008688437085852672,
+      "anisotropy_db": -0.32038134082066916
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 30,
+      "peak_fraction": 0.0007492065905135095,
+      "anisotropy_db": -0.14712340642324895
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "frame": 31,
+      "peak_fraction": 0.0006906285509415664,
+      "anisotropy_db": -0.34999036326723665
+    },
+    {
+      "sampler": "fast",
+      "seed": 4,
+      "start": 24,
+      "frame": 31,
+      "peak_fraction": 0.0005558111653818626,
+      "anisotropy_db": -0.3100101099113819
+    }
+  ]
+}

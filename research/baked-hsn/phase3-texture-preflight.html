@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>HSN integer texture correctness preflight</title>
+<script type="module">
+import { runTextureIoPreflight } from './phase3-texture-preflight-page.mjs';
+import { describeTextureError } from './phase3-texture-errors.mjs';
+window.runTextureIoPreflight = async () => {
+ try { return { ok: true, value: await runTextureIoPreflight() }; }
+ catch ( error ) { return { ok: false, error: describeTextureError( error ) }; }
+};
+window.__ready = true;
+</script>

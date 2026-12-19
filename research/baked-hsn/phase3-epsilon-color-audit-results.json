@@ -1,0 +1,13 @@
+{
+  "status": "complete",
+  "scope": "Independent per-color correctness audit of previously checked decoded GPU trace; no quality output",
+  "proposals": 2048,
+  "acceptedCount": 40,
+  "nearZeroCount": 286,
+  "framesChecked": [
+    0,
+    1,
+    3,
+    4294967296
+  ]
+}

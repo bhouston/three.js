@@ -1,0 +1,7 @@
+# Phase 2 control protocol decision — 2026-12-18
+
+The scalar equal-budget controls will use `phase2-concrete-freeze-draft.md` as the registered protocol, including its initializer, seed, deadline, GSA ordering, spectra and missing-data policies. This decision freezes those scientific choices before any quality measurement; the filename remains unchanged to preserve the reviewed source. The revised Phase 1 development screen passed only under its stated timing amendment; the original gate remains unmet.
+
+The study may begin only after the prepared guard transition is reviewed, the resulting source/environment manifest is regenerated and verified, the synthetic integration checks pass on the executable revision, and the fixed-work FAST/GSA physical transport pilot passes again with that exact revision. The registered studies will stop and preserve a failure or pending swarm comment; a necessary scientific change requires a dated amendment before any further quality observations. The FAST/GSA fixed-work GPU comparisons, synthetic-clock transport pilot, three-pair checkpoint overhead observations, and remaining hardware and provenance limits are recorded in the accompanying documents. All-null or incomplete observations are an explicitly valid inconclusive outcome.
+
+This decision is not a claim of FAST parity, a completed bHSN implementation, a frozen held-out evaluation, or complete dependency and physical-device attestation.

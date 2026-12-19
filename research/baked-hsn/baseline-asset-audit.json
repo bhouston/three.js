@@ -1,0 +1,38 @@
+{
+  "hashes_sha256": {
+    "temporal_sampler": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+    "temporal_atlas": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+    "spatial_atlas": "43a02d620006aee446f0477a47695729fa0efccdf9f69bb4ca14d4a9f8a9ff3a",
+    "gpu_sampler": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88"
+  },
+  "atlas_shape_height_width_rgb": [
+    4096,
+    256,
+    3
+  ],
+  "dimensions": [
+    1,
+    2,
+    4
+  ],
+  "frames": [
+    0,
+    1,
+    31,
+    32,
+    33,
+    127,
+    128,
+    4095,
+    4096,
+    4294967295
+  ],
+  "pixels": 5,
+  "individual_channel_checks": 350,
+  "verified_32_cycle_shift": [
+    37,
+    71
+  ],
+  "verified_cycle_repeat_frames": 4096,
+  "scope": "CPU sampled values checked against atlas pixels and independent index formula; no GPU rendering or quality measurement"
+}

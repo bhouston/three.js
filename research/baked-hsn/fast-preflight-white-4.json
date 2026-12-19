@@ -1,0 +1,61 @@
+{
+  "scope": "Fixed-work correctness only; synthetic clock, not timing or quality",
+  "initializer": "white",
+  "seed": 4,
+  "optimizerSeed": 2027808484,
+  "browser": "Chrome/159.0.8154.110",
+  "sourceHashes": {
+    "fast-checkpoint-adapter.html": "4f29e9ff7f4284504aa2110a9beb3e42f1398ef4fca065401b9a38f791508a09",
+    "budget-checkpoints.mjs": "c733fe8cc4377c811fe989a717903a379d6c907776ecdac984149e0af99c4897",
+    "fast-batch-schedule.mjs": "7b8a4ca218a2ce3a1aec9c5330cd8ed3d05c20da90cc970d9a4d32488dc51c36",
+    "volume-initializers.js": "649047b0189bdc9522a726fe179f5eb9080a86c046c9b84e83a6fbedf8552508",
+    "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+    "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+    "single-budget-control.mjs": "ab1d6b520fab8693a4c524396976d367959a18c5dd101670a9fde2aeca645e67",
+    "fast-single-budget-bridge.mjs": "b7dfe716d3ecef9aa02ad99f5cc44636ac2aacaf8afa7351e2f185e00ff2159f",
+    "fast-single-budget-instrument.mjs": "c7f33d51f9e16a72738dce69e13429f6da933e502f21e0e4fb5b04e789d2ede2",
+    "fast-optimizer-seeds.mjs": "591e5e81aa0570b78f5145870621efd0cabf08adb891831468a41d75b898c851"
+  },
+  "supportHashes": {
+    "fast-single-budget-preflight.mjs": "d2743932eaf9a03c8fff4aacf3ec0e8483042124a618755c5f00dad16e5211c8",
+    "fast-single-budget-preflight-page.mjs": "5ecdad14bdfc34922f123dee768f4355e96f7b43736b1fefbecf7d518ef82d71",
+    "fast-preflight-reference.mjs": "21d5fadb67785fed055ae9da40c5a2008dfa92d70359ed339dbdf2fdb1f0b075",
+    "fast-single-budget-transport.mjs": "95fddba786ea424cca84353f152d6ab8c2d895ea2d4a3106ee37b2fe636d4527"
+  },
+  "pageHash": "68486f373d17151208a9043bbe424e6ff0d9eaeff6e6fece3d3dca29f6f02653",
+  "outputs": [
+    {
+      "mode": "initial",
+      "sha256": "26762386cb1dc6d748c2e815a200f735bc5d054d8a67dfaea4080afc9b4eb027",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      }
+    },
+    {
+      "mode": "direct",
+      "sha256": "d598efa60cd635e4d99dcd5dc3d994341330963d660169fbe9d6956348ab724e",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      }
+    },
+    {
+      "mode": "controller",
+      "sha256": "d598efa60cd635e4d99dcd5dc3d994341330963d660169fbe9d6956348ab724e",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": false
+      }
+    }
+  ]
+}

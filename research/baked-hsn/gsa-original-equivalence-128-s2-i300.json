@@ -1,0 +1,51 @@
+{
+  "scope": "Hardware fixed-work correctness only; no quality or timing result",
+  "originalCommit": "37cfff66b5ed62111ee1518ca8871534a5fa696b",
+  "originalHashes": {
+    "index.ts": "689f56ca187c8c4bb9595fa81bc3c6385a1b25867feea3cfcef74e911af46256",
+    "generator.ts": "575773261d1634f8dd61eac3b7bacb5d6d121fd7d54f3243aaf21e41584e5e27",
+    "kernel.ts": "dc5507c58a93640b49578e1a2db6139011b3769b644cd988d1434a08e2897f8c",
+    "shader.ts": "c5084aabf231c77e854294a5e61568f0aec5a3b5ddfd7492c5a5bc4564ff5078"
+  },
+  "backendHashes": {
+    "gsa-webgpu-backend.js": "f1d50d4208a0489077a748b2ca8fc0585cedea7a5b55bee50567f9efbd618209",
+    "gsa-kernel.js": "e4c0786260e5f7687e858b47671af14a042e6492769abfabdadb2570449a3c34",
+    "gsa-shader.js": "0cad22f55903e80deb3fc6f47879fa5f7e942e36607a5962ecccd4fd2f445c31",
+    "gsa-checkpoint-control.mjs": "c38c649e794ae66a368e19c4f24dbbf723514bd924907118486e39b0320683fb",
+    "budget-checkpoints.mjs": "c733fe8cc4377c811fe989a717903a379d6c907776ecdac984149e0af99c4897",
+    "fast-batch-schedule.mjs": "7b8a4ca218a2ce3a1aec9c5330cd8ed3d05c20da90cc970d9a4d32488dc51c36"
+  },
+  "contractHash": "17875ae4a3fe16778b42131d0dae11cf1b0581cdf42568207af69961ee5514e2",
+  "size": 128,
+  "depth": 32,
+  "browser": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "seed": 2,
+      "steps": 300,
+      "originalAdapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "isFallbackAdapter": false
+      },
+      "backendAdapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "device": "",
+        "isFallbackAdapter": false
+      },
+      "original": {
+        "length": 2097152,
+        "hash": "d63fd36290dd5e4b66d463ec44b3bc3a20681e8d83075336814a24dbd80a0d59"
+      },
+      "adapted": {
+        "length": 2097152,
+        "hash": "d63fd36290dd5e4b66d463ec44b3bc3a20681e8d83075336814a24dbd80a0d59",
+        "step": 300,
+        "intervalSwaps": 0
+      },
+      "suppression": 1
+    }
+  ]
+}

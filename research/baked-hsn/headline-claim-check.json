@@ -1,0 +1,56 @@
+{
+  "scope": "cached historical numerical subset only; no new reproduction, fresh candidate, complete gate, parity or Phase 2 result",
+  "inputs_sha256": {
+    "box-history-hsn.json": "ff7c4f0ef2fecf53bdae6950a6f7c470886565412d3e631bacde5164c0d1039e",
+    "box-history-fast.json": "24ab5e3888d2a76209534cee89c08d5bec4096f70878e66d094fb1a4bf378308",
+    "box-history-two-hsn.json": "d505197d840fddd28ac65577445c54aef835d6ca90ae29f62942183af1882014",
+    "box-history-two-fast.json": "be9665b260338e1b5b1404b66001295793ee4b823a36dc751b75055a6107f294",
+    "steady-ema-two-value-hsn.json": "2d4d49cb5a25b11e3323989b4bfe688e2d679548c17106011b8723513692e40d",
+    "steady-ema-two-value-fast.json": "d894c7d046fe671863f3140c0d25b4f607e5a34b1da4e4cbf3e2530096369d3a",
+    "spatial-reproduction.json": "16eac91ff33f3e80b714a4926c093e55bc1355d11fc7c66fcdbf22416b0aa401",
+    "two-value-convergence-reproduction.json": "6c1ac86868756b7d3fb68dbc86f74871b998a53b4ac712f87048bea7d2454e81"
+  },
+  "claims": {
+    "single_frame_scalar_percent": {
+      "value": 33.71992153258449,
+      "reference": 34.0,
+      "relative_difference": -0.008237601982808984
+    },
+    "single_frame_two_value_percent": {
+      "value": 55.75205527162932,
+      "reference": 56.0,
+      "relative_difference": -0.004427584435190757
+    },
+    "steady_ema_two_value_hsn_x1000": {
+      "value": 14.245907495013782,
+      "reference": 14.2,
+      "relative_difference": 0.0032329221840692313
+    },
+    "steady_ema_two_value_fast_x1000": {
+      "value": 11.449399510309506,
+      "reference": 11.4,
+      "relative_difference": 0.004333290378026877
+    },
+    "spatial_threshold_hsn_vs_white": {
+      "value": 0.618073037437125,
+      "reference": 0.62,
+      "relative_difference": -0.0031080041336692954
+    },
+    "spatial_threshold_fast_vs_white": {
+      "value": 0.378956348188314,
+      "reference": 0.38,
+      "relative_difference": -0.0027464521360158756
+    },
+    "two_value_256_fast_over_hsn": {
+      "value": 1.9237938824978054,
+      "reference": 1.9,
+      "relative_difference": 0.012523096051476612
+    }
+  },
+  "unresolved": [
+    "historical eight-seed spatial HSN/white rows are held out",
+    "historical GPU rows changed clock, reference and hardware",
+    "fresh complete readiness workflow and bound reference provenance",
+    "Phase 2 equal-budget protocol and adapters are not frozen or validated"
+  ]
+}

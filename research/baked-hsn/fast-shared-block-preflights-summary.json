@@ -1,0 +1,119 @@
+{
+  "artifact": "fast-shared-block-preflights.zip",
+  "cases": [
+    {
+      "case": "0-0",
+      "complete": true,
+      "root": 1,
+      "arms": [
+        "stratified",
+        "white",
+        "hsn"
+      ],
+      "steps": 0,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "157ddcbdb38ae09e5cc40266c12cce09f2cf2d6eb71c8435470290a6ea4728ab"
+    },
+    {
+      "case": "0-100",
+      "complete": true,
+      "root": 1,
+      "arms": [
+        "stratified",
+        "white",
+        "hsn"
+      ],
+      "steps": 100,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "09e1b0c8019735fab8ac36255e30cc2edab2db24467c4a59d785ead2df944584"
+    },
+    {
+      "case": "12-0",
+      "complete": true,
+      "root": 2,
+      "arms": [
+        "white",
+        "hsn",
+        "stratified"
+      ],
+      "steps": 0,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "f3a5954541e627fe2f65fbae4f9b8f90abdef8163ccd1f7a82d3614264b6fbf3"
+    },
+    {
+      "case": "12-100",
+      "complete": true,
+      "root": 2,
+      "arms": [
+        "white",
+        "hsn",
+        "stratified"
+      ],
+      "steps": 100,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "17c022f5b957f0d8554318d23459a62b68204e9a6c6eb9cd0de03e46b87d2bba"
+    },
+    {
+      "case": "24-0",
+      "complete": true,
+      "root": 3,
+      "arms": [
+        "hsn",
+        "stratified",
+        "white"
+      ],
+      "steps": 0,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "40706dda836e478659451ba4e4524335121fa50e6d486f79a33dfff7a0eb80b6"
+    },
+    {
+      "case": "24-2",
+      "complete": true,
+      "root": 3,
+      "arms": [
+        "hsn",
+        "stratified",
+        "white"
+      ],
+      "steps": 2,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "399dba99971fe3faa6805cf75f1849c9310122d140e4a8d01fb271b894e751b8"
+    },
+    {
+      "case": "36-0",
+      "complete": true,
+      "root": 4,
+      "arms": [
+        "stratified",
+        "white",
+        "hsn"
+      ],
+      "steps": 0,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "2f3b0ba563ac97c8cc10a594fb81b64e185cfb1e180dd82a7b1025938171cc09"
+    },
+    {
+      "case": "36-2",
+      "complete": true,
+      "root": 4,
+      "arms": [
+        "stratified",
+        "white",
+        "hsn"
+      ],
+      "steps": 2,
+      "syntheticClock": true,
+      "qualityEligible": false,
+      "outcomeSha256": "c236a1a5da192d5544f5afb59b5167131a2135a1c839d784ec32e307ac354836"
+    }
+  ],
+  "artifactSha256": "231ba005fc9bee4382caecd5fd22c1de7b9db82e6d0aa175f0cfda59bf0dc630",
+  "scope": "fixed-work synthetic-clock correctness only"
+}

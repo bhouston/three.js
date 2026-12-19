@@ -1,0 +1,23 @@
+{
+  "result": {
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "pascal",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false
+    },
+    "wallMs": 272.5,
+    "gpuMs": 0.018336,
+    "timestampNs": [
+      "1797625715640715360",
+      "1797625715640733696"
+    ],
+    "count": 65536,
+    "validatedValues": 65536,
+    "scope": "GPU timestamp covers compute pass; wall starts before adapter request and ends after queue completion, includes adapter/device, compilation, pipeline, allocations, dispatch, timestamp resolve and copies; excludes mapping/validation",
+    "timestampQuery": true
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "run": 1
+}

@@ -1,0 +1,4347 @@
+{
+  "hsn_commit": "2eaaf62332f1f8c8abe7c9c39ca74f821dfeaa45",
+  "sampler_sha256": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+  "fast_sha256": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+  "size": 128,
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "starts": [
+    0,
+    8,
+    16,
+    24
+  ],
+  "ema_alpha": 0.1,
+  "quantization": "8-bit bin centers",
+  "boundary": "periodic",
+  "filters": {
+    "gaussian2": "sigma=2, truncate=4 (radius=8)",
+    "binomial3": "outer([1,2,1], [1,2,1])/16"
+  },
+  "results": [
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024010867024548507
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12027206732330935
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015493021929494515
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.0699422226956949
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010747735438042852
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04366620004806382
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007441057784590431
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027548240821900792
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.01679778539622099
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10972756374142692
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008311259924054829
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.053097917635048654
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.005760424342771548
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03687469318125089
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002435286915390201
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.01483952263977952
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03743462763867301
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12041210619112522
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.027789326821729847
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08539871467654002
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.01899072955070846
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05464337060363414
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013347685400227013
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.040992801645102474
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.023644406892546155
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11967629004190161
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015576940599781302
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06941064233020736
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011023883470581218
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.044634504709445695
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007442963137998817
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027616849219408976
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.016619695560703217
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10839403848055944
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008678642758234307
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.053349938150122685
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.005907761310718285
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03700325238880629
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0023175112254533834
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014418873187230999
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.036895741862384875
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1206312930980669
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028436765344139286
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08693713302424091
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.018724346274171914
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05524962786326779
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013375904982850738
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.041463834981669494
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02420724642605572
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1188033134846073
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015576767685543804
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06956362078974433
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010829436078280848
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04372678840239709
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0073791731506093645
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027356304766313098
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.01663219471650902
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10557042625035498
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008566483114195266
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.053498938773028575
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.005972357706117782
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03660381307920845
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0023070692860925734
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014746313912781524
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03775286713590072
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12202734556313823
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028289843770048704
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08519839951329826
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.019288014720953508
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05434230080647064
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013251398247235733
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.041007582589865144
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.023751144648588903
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12004586932580187
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015395375239900764
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07045088000720044
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010844369873728416
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04353846278370157
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007331347531095369
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02754891346949826
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017198121185598932
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10637585534940887
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008319232989700595
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05321831913214508
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.0058666329701805384
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03666706238795247
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002311590212613937
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014735693852801476
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03806991395776896
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12153147637445973
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.02911926318779704
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08721576027427866
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.018973463626614968
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.054949730706917777
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013206901121958202
+    },
+    {
+      "sampler": "hsn",
+      "seed": 1,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04107426474834575
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02375686530184024
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1184004608454628
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.016264799190337447
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07081862913382907
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011319029236554127
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.043937005786648775
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007387677534211167
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027593951501154526
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017583193648237863
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10866863495461969
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008509013157017211
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05310656143805437
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006127796184062649
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.037385879212831756
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.00236506028693339
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014726765813344209
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03934389702747823
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1223133611634142
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.02810783020826518
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08488951531629492
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.018655554126337064
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05464002996020345
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013208604421824774
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.040918227064183
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024358709864734325
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11826869399072386
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015780090413047624
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07036469283279626
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.01104609026422939
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.043932489549791634
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007183714647855633
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02746886001428096
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017546629403623715
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10720414724725774
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008633973489008904
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05241227890963349
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006026325115585832
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03712919335832502
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002510136267129033
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.015008723478762634
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.037858595656690905
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1208127504554359
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028436192738136867
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08560777539953897
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.019020339675259887
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05460581381320323
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013689592101419956
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04127759255748011
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02441520648181649
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11747133595268172
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.016070135011011236
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07018082405640638
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010908895223348203
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.043943633289661534
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.00744677066662711
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027677473834870164
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017243338832542643
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10744406730991551
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008668114268486274
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.053719421193192
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006167224889306304
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03791038884998823
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0024033850657276526
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014890461528798455
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.04035373344411828
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12125517843927264
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028933445254043268
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08446877881399466
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.019461307464168284
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.055309342366025444
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.01326557909731653
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04096682297707455
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024083783562369662
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11794287795766856
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015465200393424184
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06964786539363392
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010866734922224315
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.044287160318880955
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007344838220546589
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027446930624363878
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017641040880023797
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10754387603307218
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008468951475984445
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.053014454316440494
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006074517196829818
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.037641889261636745
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002389149191158467
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014894512047620453
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03906046917383696
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12030585094756115
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.02782100752370616
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08543257462429753
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.018788161195441282
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05565421035903975
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013025849591448872
+    },
+    {
+      "sampler": "hsn",
+      "seed": 2,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04156591181321166
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024124128442576494
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11848339469873378
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015771688221425273
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07042584949008177
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010865739176213482
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.0436909795053604
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007581709330654385
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027792424238899435
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017231939616364895
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10789137456745412
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.00840794532068875
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05254731208531838
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006060975820950511
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03827814057864192
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0023992802957273547
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014877559963965767
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03923543439186551
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12109131801993357
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.029412343824167304
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.0854624157609345
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.0192308186241366
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.055677790751191114
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013611260814836537
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04147017428957792
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.023405876356867132
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11770531754582905
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.01634040517838785
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07097468087822181
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011140002490457379
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04435143385662427
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007279820154134506
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027472223929157394
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017020639942721388
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1077321513322001
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.00848797421315281
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05314205468409334
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006061604449187345
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03826877309512229
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0023813285667329035
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014965345011397246
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03851243106395247
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12145769087467218
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.02904418902922335
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.0860205424876537
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.019228410174810518
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.055893268568256424
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013881119345212386
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04163633496238646
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024590469524728594
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11760399619338748
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.016279349001281383
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.0707398178393692
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011341451805597208
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.044046681056388245
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0072257042638861485
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027388947772818566
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017144617986811567
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10968844595389822
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008522528581671986
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.052629320196571516
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006133188380727703
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03781199396967735
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002365369017613581
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014718905622890098
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.04007032306357488
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12234384354043361
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.029261969452943376
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08579210636384597
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.01948027315720857
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.055483267708639046
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.01313942762626317
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04077741347336172
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02483656501037029
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11940943675617008
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.016068919452353007
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07022499075026145
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011120001845853844
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.044673530478214034
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007434439722482198
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027296949581985117
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017437866751225536
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10872785671653734
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.00847650729995465
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.052502800852036804
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006016558997680583
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.037526694915837974
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0023682265591671776
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014640580441739019
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.039033641319921326
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.121630780575672
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028952179289423275
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08487133932212906
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.018714797391545978
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05487122909340031
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.01353107186124299
+    },
+    {
+      "sampler": "hsn",
+      "seed": 3,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04095578173929095
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024313930579883385
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1182965102234833
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015578532269055445
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07013351074643956
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010930203158428752
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.044410674383424664
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0075978729083793165
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027717641081118377
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017517792697913
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.10993595686496938
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008398586733969315
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05221589215656643
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.00634057457842027
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.038847117214718715
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002480162273361413
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.015044474300484301
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.039707117481032006
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1210871438470216
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.02881919723806794
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08476102090579371
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.019304634053788395
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05511324157710879
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0136060044241733
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.040891625974596904
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02429478182644689
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1196647347495317
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015768435823524187
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07104617827558282
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011116529504829614
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04452021093681014
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007246213373794421
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02775928717853061
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.017852346932741636
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11086027654451952
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008411687799680259
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05182840474549942
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.0062936696026759725
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.038682564148574426
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0024346933046269204
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.01498507974604429
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.039564117345695524
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12093464850482007
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.029336034866474757
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08507025955349015
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.019113487592964724
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05519796399057544
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.012846660256278019
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04062872194747712
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024721703714331498
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11997037521895053
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.01580936835966501
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07009517731096225
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010892695675528884
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04438239198802531
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007575431805957905
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02770718687215714
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.018197513980814033
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11249771115835709
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.00836581975809861
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05316505358082218
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.0061219446423653665
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03874555140022465
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002403384781373204
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014885329681085876
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03999995631882583
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12079822495021625
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028739273159469753
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08464326639326117
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.01896151315233284
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.055478281910474665
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013430704785514133
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04091530856977003
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.024999401069193766
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.12164002287904925
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.01556274925141566
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.07050140899978698
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011113581281705677
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04411817574914318
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007452261827047802
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02756994539407123
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.01755339773469549
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.11055015316473377
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.008274170959279804
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.052705286515082064
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.005932373031376403
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03697685911821387
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.002291840050217901
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.014668730450021204
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.03947227774812338
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.1208201704200183
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.028638794814542463
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.08439843686246085
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.018621561580192694
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.05483246714489616
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.013518410885949973
+    },
+    {
+      "sampler": "hsn",
+      "seed": 4,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.04073857907205556
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.014697991670843184
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09307947057110325
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009708706200967504
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.059100579694767674
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006766825980758072
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.034677359291769114
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.004435822396164044
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02104168836255092
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.013934918515709289
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.0974998747995991
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009710780509249213
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.061311468778268055
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006712523211183683
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03531755170057541
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0045458272096624095
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.021580523690339387
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02176671419551594
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09441880984004897
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.0153590663862055
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06369709989539467
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010827484134074099
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04160727027755617
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007814117465890833
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 0,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.027317271996275698
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.014223960391024346
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.0941238071725754
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009613630619654074
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.05951005986141726
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.0064280315423904865
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.035268361146396456
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.004482743702729121
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.021002478216154894
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.014124532756769788
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09941291133911112
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009493871742951465
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06056844698394192
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006809866491214903
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03573379814867419
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.004495213008449635
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.021213930931509126
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.022638784312125352
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.0959563097081309
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015610216399340586
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06473724846636872
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.01051311547622291
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04128153355021002
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.007673132749572666
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 8,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.026863084391048814
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.013761473453876986
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09478513813942234
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009517636707850418
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.059753074748953666
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006638781351386945
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.03537578883053566
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.004545659819133572
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.020929853823797064
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.014194688249202553
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09975766382438604
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.010113889760913312
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06130300150241128
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006430514606271029
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.0350022362367856
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.004568715837416764
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02119206562867023
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.021171207347254105
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.0947383530033384
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.014813543399569994
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06427619850638315
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.010822403184116012
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.041621525243616536
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.00797050575883216
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 16,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02700485014138718
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.014106260193846209
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09389809673033887
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009868183139217146
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.059829721027631996
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006437789086274039
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.034448572471331027
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.0046320610495861414
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.3",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.021166376334528673
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.01490553991017939
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09907177228884687
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.009979524944206085
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06104588396893586
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.006680427564348729
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.035327026008583576
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.004386816148337628
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "threshold_0.5",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.02096948665714141
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "gaussian2",
+      "rmse": 0.02147451804996857
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 1,
+      "filter": "binomial3",
+      "rmse": 0.09519026325345319
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "gaussian2",
+      "rmse": 0.015578375050319324
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 2,
+      "filter": "binomial3",
+      "rmse": 0.06457553211724767
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "gaussian2",
+      "rmse": 0.011044297097548214
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 4,
+      "filter": "binomial3",
+      "rmse": 0.04184618036362028
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "gaussian2",
+      "rmse": 0.00776458855544621
+    },
+    {
+      "sampler": "fast",
+      "seed": null,
+      "start": 24,
+      "integrand": "box_0.3_0.6",
+      "frames": 8,
+      "filter": "binomial3",
+      "rmse": 0.026903074216929876
+    }
+  ]
+}

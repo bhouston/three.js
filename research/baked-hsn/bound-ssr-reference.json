@@ -1,0 +1,74 @@
+{
+  "schema": "renderer-bound-ssr-reference-v1",
+  "files": {
+    "white_4096_s1.json": {
+      "bytes": 1434,
+      "sha256": "7aa74a4a6886409d187f446e8994cc2dcb3bbe18a53151e8e430b87ff2ed3d7c"
+    },
+    "white_4096_s1_mean.f32": {
+      "bytes": 8294400,
+      "sha256": "f7104b081fad38b812d0b8bb0a5f73148c50f8aba1a67267d51797dc8cd58c80"
+    },
+    "white_4096_s1_last.f32": {
+      "bytes": 8294400,
+      "sha256": "f0cbfdc6bf0c645c2cd380e39c356309e807c52e7025059c86a66c35336ff948"
+    },
+    "white_4096_s2.json": {
+      "bytes": 1434,
+      "sha256": "b2daa6a8a6ff37e8bc92b04aa3169461cf6f522cfe64553fb3b638323b371ece"
+    },
+    "white_4096_s2_mean.f32": {
+      "bytes": 8294400,
+      "sha256": "f41cd6976d62059546c89f0575aac6f37e07f743f9dfc25506e3d53176dff81c"
+    },
+    "white_4096_s2_last.f32": {
+      "bytes": 8294400,
+      "sha256": "cc5d056478df9cebdb53f6ef6bfd78e39c3121db4404faca85c8683566bd473b"
+    },
+    "white_4096_s3.json": {
+      "bytes": 1422,
+      "sha256": "30b37e75a9beea74cbaa70a43b692ab938016ff50c851c2be77e79cddac97f35"
+    },
+    "white_4096_s3_mean.f32": {
+      "bytes": 8294400,
+      "sha256": "52d92f61ccc8761096f6a4754eb80039de1b219ae093bac764d729ed95084b91"
+    },
+    "white_4096_s3_last.f32": {
+      "bytes": 8294400,
+      "sha256": "33ec79318cdfbe27d40a502ed16948ba19a1c93c163b1142c064c6c57a00f4f9"
+    },
+    "white_4096_s4.json": {
+      "bytes": 1434,
+      "sha256": "7d3905442e5c0dcd8c7951c50417cd9aba80769996b243446588d3b2d2d81a2c"
+    },
+    "white_4096_s4_mean.f32": {
+      "bytes": 8294400,
+      "sha256": "ab4da8b8ca6d77d7c58f7452293df9a32b15f0baca50fac455ffd2c2267a7e9e"
+    },
+    "white_4096_s4_last.f32": {
+      "bytes": 8294400,
+      "sha256": "4158c2977446767a49f1552284e9252045a8a50c4a36caa1873c72b58db8585f"
+    }
+  },
+  "checked_source_sha256": {
+    "examples/measure_ssr.html": "40b077ce8d93d37b6408c96c2f0a63072c9873e331fbcff7c9b1ed87b56a9f65",
+    "examples/measure_common.js": "70e1066bc1744f2843436fc16a4b2e888cedd5c9c57243d07bbb103feaffadfd",
+    "examples/measure_frame_clock.js": "41792eeba9c932472f23544778b8d35462cc5ff27be6db67c86a2df3cb0b65b3",
+    "examples/jsm/tsl/display/SSRNode.js": "b6c7c53c86b0ab496401629ff6f94f4b08907ed803afce4f954ce9cbcd3e3f94",
+    "examples/jsm/tsl/utils/MeasureVariants.js": "0ba44a42e49b9af0a416e80bf63fdeccf5ef4f70b9265c40c4e10e56cb7b7ed5",
+    "examples/jsm/tsl/utils/MeasureWhiteNoise.js": "8d8f14bd9a550a538455639c09935939b8e262557a5dc72dd2d747c01865315d"
+  },
+  "checked_runner_assets": {
+    "fastAtlas": {
+      "path": "examples/textures/noises/fast/gauss1-ema01-spatio-temporal.png",
+      "sha256": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+      "normalizedLineEndings": false
+    },
+    "fastSampler": {
+      "path": "examples/jsm/tsl/utils/FASTNoise.js",
+      "sha256": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88",
+      "normalizedLineEndings": true
+    }
+  },
+  "scope": "integrity and metadata consistency only; no capture-to-source binding, full dependency graph, hardware attestation, statistical independence or ground-truth claim"
+}

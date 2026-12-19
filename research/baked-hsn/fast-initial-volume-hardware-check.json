@@ -1,0 +1,56 @@
+{
+  "type": "initial-upload-readback-correctness-only",
+  "size": 128,
+  "depth": 32,
+  "chrome": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "initializer": "hsn",
+      "seed": 1,
+      "step": 0,
+      "values": 524288,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "sha256Float32LE": "4c84f2292296e015ea98670a599dc95b8d284f057ea0265e0692a6c54b9c2283"
+    },
+    {
+      "initializer": "hsn",
+      "seed": 2,
+      "step": 0,
+      "values": 524288,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "sha256Float32LE": "3906186ed160b68b96a8a48bb977894aec879346a755dddbc09ffb9ff2b658ff"
+    },
+    {
+      "initializer": "white",
+      "seed": 1,
+      "step": 0,
+      "values": 524288,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "sha256Float32LE": "6a310e9d262261b24cbf96286e8222d28fb819c91f91bce8835b097df89630cf"
+    },
+    {
+      "initializer": "white",
+      "seed": 2,
+      "step": 0,
+      "values": 524288,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false
+      },
+      "sha256Float32LE": "d89cd8f28202e58da0ee48a2a2f572e9963f9d474ea6905a8b623a83ea5e04f8"
+    }
+  ]
+}

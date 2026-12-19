@@ -1,0 +1,28 @@
+{
+  "status": "ok",
+  "stages": [
+    {
+      "name": "flatfield",
+      "wall_seconds": 14.827999999999975,
+      "result_sha256": "0ae24d410c82401080f54d0775178099a579b97b5b26e9789cb1df95314a1a88"
+    },
+    {
+      "name": "spectra",
+      "wall_seconds": 0.5779999999999745,
+      "result_sha256": "0223e2d5db63201b983e839614cca76c44b36855ee9479ddac33e0a7e93547db"
+    },
+    {
+      "name": "reference",
+      "wall_seconds": 0.26499999999987267,
+      "result_sha256": "0bfed7d059d24d61d0624a284bea6120f8fc1304e45d9305ecbccc01ca1cdae5"
+    },
+    {
+      "name": "ssr",
+      "wall_seconds": 13.672000000000025,
+      "result_sha256": "d86db6c99f8cec5ef4a7e61333b187d98ca6ab3e8f2a41f5c1966f1a53bff7a3"
+    }
+  ],
+  "scope": "development HSN proxy only; not a complete Tier A or bake-time evaluation",
+  "plugin_normalized_sha256": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+  "wall_seconds": 29.391000000000076
+}

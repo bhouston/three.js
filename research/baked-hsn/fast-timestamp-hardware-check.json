@@ -1,0 +1,81 @@
+{
+  "type": "timestamp-correctness-only",
+  "size": 8,
+  "depth": 2,
+  "iterations": 10,
+  "chrome": "Chrome/159.0.8154.110",
+  "results": [
+    {
+      "seed": 1,
+      "timing": false,
+      "gpuMs": null,
+      "elapsedMs": 474.89999997615814,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false,
+        "timestampRequested": false,
+        "timestampSupported": false
+      },
+      "batches": 2,
+      "step": 10,
+      "suppression": 8,
+      "intervalSwaps": 37,
+      "valuesHash": "127a5cc0a8add18d7c33ed27c615ea5885ecd3117a320fe785021e1ca019df9c"
+    },
+    {
+      "seed": 1,
+      "timing": true,
+      "gpuMs": 0.724992,
+      "elapsedMs": 337.60000002384186,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false,
+        "timestampRequested": true,
+        "timestampSupported": true
+      },
+      "batches": 2,
+      "step": 10,
+      "suppression": 8,
+      "intervalSwaps": 37,
+      "valuesHash": "127a5cc0a8add18d7c33ed27c615ea5885ecd3117a320fe785021e1ca019df9c"
+    },
+    {
+      "seed": 2,
+      "timing": false,
+      "gpuMs": null,
+      "elapsedMs": 244.10000002384186,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false,
+        "timestampRequested": false,
+        "timestampSupported": false
+      },
+      "batches": 2,
+      "step": 10,
+      "suppression": 8,
+      "intervalSwaps": 26,
+      "valuesHash": "28975524bc578378eab48eeca70b5d458499097e91ab460143adae12f3a35bfc"
+    },
+    {
+      "seed": 2,
+      "timing": true,
+      "gpuMs": 0.731136,
+      "elapsedMs": 250.40000009536743,
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "pascal",
+        "isFallbackAdapter": false,
+        "timestampRequested": true,
+        "timestampSupported": true
+      },
+      "batches": 2,
+      "step": 10,
+      "suppression": 8,
+      "intervalSwaps": 26,
+      "valuesHash": "28975524bc578378eab48eeca70b5d458499097e91ab460143adae12f3a35bfc"
+    }
+  ]
+}

@@ -1,0 +1,138 @@
+{
+  "scope": "One development trial: procedural HSN CPU proxy, fresh fixed-FAST and white CPU controls, and fresh HSN and fixed-FAST SSR captures against frozen renderer-bound reference. No new baked candidate, held-out data, Phase 2, equivalence or full Tier A claim.",
+  "timing_scope": "Sequential wall time starts before output creation and input verification, includes child process startup, repeated checks, writes and fresh SSR capture; ends before final manifest serialization. Cache and concurrency unspecified.",
+  "python": "3.12.16",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "reference_manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+  "input_inventory_before": {
+    "manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+    "reference_file_sha256": {
+      "white_4096_s1.json": "7aa74a4a6886409d187f446e8994cc2dcb3bbe18a53151e8e430b87ff2ed3d7c",
+      "white_4096_s1_mean.f32": "f7104b081fad38b812d0b8bb0a5f73148c50f8aba1a67267d51797dc8cd58c80",
+      "white_4096_s1_last.f32": "f0cbfdc6bf0c645c2cd380e39c356309e807c52e7025059c86a66c35336ff948",
+      "white_4096_s2.json": "b2daa6a8a6ff37e8bc92b04aa3169461cf6f522cfe64553fb3b638323b371ece",
+      "white_4096_s2_mean.f32": "f41cd6976d62059546c89f0575aac6f37e07f743f9dfc25506e3d53176dff81c",
+      "white_4096_s2_last.f32": "cc5d056478df9cebdb53f6ef6bfd78e39c3121db4404faca85c8683566bd473b",
+      "white_4096_s3.json": "30b37e75a9beea74cbaa70a43b692ab938016ff50c851c2be77e79cddac97f35",
+      "white_4096_s3_mean.f32": "52d92f61ccc8761096f6a4754eb80039de1b219ae093bac764d729ed95084b91",
+      "white_4096_s3_last.f32": "33ec79318cdfbe27d40a502ed16948ba19a1c93c163b1142c064c6c57a00f4f9",
+      "white_4096_s4.json": "7d3905442e5c0dcd8c7951c50417cd9aba80769996b243446588d3b2d2d81a2c",
+      "white_4096_s4_mean.f32": "ab4da8b8ca6d77d7c58f7452293df9a32b15f0baca50fac455ffd2c2267a7e9e",
+      "white_4096_s4_last.f32": "4158c2977446767a49f1552284e9252045a8a50c4a36caa1873c72b58db8585f"
+    },
+    "ssr_source_sha256": {
+      "examples/measure_ssr.html": "40b077ce8d93d37b6408c96c2f0a63072c9873e331fbcff7c9b1ed87b56a9f65",
+      "examples/measure_common.js": "70e1066bc1744f2843436fc16a4b2e888cedd5c9c57243d07bbb103feaffadfd",
+      "examples/measure_frame_clock.js": "41792eeba9c932472f23544778b8d35462cc5ff27be6db67c86a2df3cb0b65b3",
+      "examples/jsm/tsl/display/SSRNode.js": "b6c7c53c86b0ab496401629ff6f94f4b08907ed803afce4f954ce9cbcd3e3f94",
+      "examples/jsm/tsl/utils/MeasureVariants.js": "0ba44a42e49b9af0a416e80bf63fdeccf5ef4f70b9265c40c4e10e56cb7b7ed5",
+      "examples/jsm/tsl/utils/MeasureWhiteNoise.js": "8d8f14bd9a550a538455639c09935939b8e262557a5dc72dd2d747c01865315d"
+    },
+    "runner_asset_sha256": {
+      "fastAtlas": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+      "fastSampler": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88"
+    },
+    "hsn_source_normalized_sha256": {
+      "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+      "analysis/temporal/integrands.py": "b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348"
+    },
+    "script_normalized_sha256": {
+      "revised_gate_trial.py": "68b30d4f9b460bc644b8ac81691e58743bcc014ee68f4a0ef7be2be8451f2d27",
+      "candidate_hsn_plugin.py": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+      "candidate_flatfield.py": "f0aec4c07df5b023157f54b7c68da9225fd50b1ae44424236669aa0395b77cda",
+      "candidate_spectra.py": "12736a97761839cb038834f2edb17537db51dc90ba6c8d6abfb585802db7ee2f",
+      "candidate_filter_grid.py": "7a607bb30241a3ec3702c5402c263433dde0692c6ad80dd9a4bd73457392dbb3",
+      "fresh_candidate_controls.py": "0cc131a3550f91c18db739f88110f2e235e3fc87d336ddecd61c27d1f218cf24",
+      "capture_ssr_candidate.py": "85cdbf642b5461b413fb5667a3b4b5cd8851a69e5271c99b15502a0b5d6c387a",
+      "run_ssr.mjs": "cbc9eea9406722554f6d3799df0bf8e7b7908b9f35264226b626137f3529e8aa"
+    }
+  },
+  "input_inventory_after": {
+    "manifest_sha256": "a038c731060ee01d132e6b3b452e3e2de525cfe277c1e62a33bad2f5e383e761",
+    "reference_file_sha256": {
+      "white_4096_s1.json": "7aa74a4a6886409d187f446e8994cc2dcb3bbe18a53151e8e430b87ff2ed3d7c",
+      "white_4096_s1_mean.f32": "f7104b081fad38b812d0b8bb0a5f73148c50f8aba1a67267d51797dc8cd58c80",
+      "white_4096_s1_last.f32": "f0cbfdc6bf0c645c2cd380e39c356309e807c52e7025059c86a66c35336ff948",
+      "white_4096_s2.json": "b2daa6a8a6ff37e8bc92b04aa3169461cf6f522cfe64553fb3b638323b371ece",
+      "white_4096_s2_mean.f32": "f41cd6976d62059546c89f0575aac6f37e07f743f9dfc25506e3d53176dff81c",
+      "white_4096_s2_last.f32": "cc5d056478df9cebdb53f6ef6bfd78e39c3121db4404faca85c8683566bd473b",
+      "white_4096_s3.json": "30b37e75a9beea74cbaa70a43b692ab938016ff50c851c2be77e79cddac97f35",
+      "white_4096_s3_mean.f32": "52d92f61ccc8761096f6a4754eb80039de1b219ae093bac764d729ed95084b91",
+      "white_4096_s3_last.f32": "33ec79318cdfbe27d40a502ed16948ba19a1c93c163b1142c064c6c57a00f4f9",
+      "white_4096_s4.json": "7d3905442e5c0dcd8c7951c50417cd9aba80769996b243446588d3b2d2d81a2c",
+      "white_4096_s4_mean.f32": "ab4da8b8ca6d77d7c58f7452293df9a32b15f0baca50fac455ffd2c2267a7e9e",
+      "white_4096_s4_last.f32": "4158c2977446767a49f1552284e9252045a8a50c4a36caa1873c72b58db8585f"
+    },
+    "ssr_source_sha256": {
+      "examples/measure_ssr.html": "40b077ce8d93d37b6408c96c2f0a63072c9873e331fbcff7c9b1ed87b56a9f65",
+      "examples/measure_common.js": "70e1066bc1744f2843436fc16a4b2e888cedd5c9c57243d07bbb103feaffadfd",
+      "examples/measure_frame_clock.js": "41792eeba9c932472f23544778b8d35462cc5ff27be6db67c86a2df3cb0b65b3",
+      "examples/jsm/tsl/display/SSRNode.js": "b6c7c53c86b0ab496401629ff6f94f4b08907ed803afce4f954ce9cbcd3e3f94",
+      "examples/jsm/tsl/utils/MeasureVariants.js": "0ba44a42e49b9af0a416e80bf63fdeccf5ef4f70b9265c40c4e10e56cb7b7ed5",
+      "examples/jsm/tsl/utils/MeasureWhiteNoise.js": "8d8f14bd9a550a538455639c09935939b8e262557a5dc72dd2d747c01865315d"
+    },
+    "runner_asset_sha256": {
+      "fastAtlas": "2f720e87953d2f013a17e5ed13649aeddbee93ba913da90c4c87b4f2d7bdad11",
+      "fastSampler": "12515a4fe02061e03b64de4d6a1e232becb97300715724ccffe2a34e06816b88"
+    },
+    "hsn_source_normalized_sha256": {
+      "analysis/temporal/noises.py": "a55bda4bc77d9a729fb82ab32ea5c26de143b5fdedcaf9cbac07655d0479906d",
+      "analysis/temporal/integrands.py": "b319849fae89f32279f39a687e74819b82a06a79f02e08ba00219e44d2920348"
+    },
+    "script_normalized_sha256": {
+      "revised_gate_trial.py": "68b30d4f9b460bc644b8ac81691e58743bcc014ee68f4a0ef7be2be8451f2d27",
+      "candidate_hsn_plugin.py": "f266f70686430779e13b61247ca6d88eb4fd2af0488f9c052eb63d557fb45853",
+      "candidate_flatfield.py": "f0aec4c07df5b023157f54b7c68da9225fd50b1ae44424236669aa0395b77cda",
+      "candidate_spectra.py": "12736a97761839cb038834f2edb17537db51dc90ba6c8d6abfb585802db7ee2f",
+      "candidate_filter_grid.py": "7a607bb30241a3ec3702c5402c263433dde0692c6ad80dd9a4bd73457392dbb3",
+      "fresh_candidate_controls.py": "0cc131a3550f91c18db739f88110f2e235e3fc87d336ddecd61c27d1f218cf24",
+      "capture_ssr_candidate.py": "85cdbf642b5461b413fb5667a3b4b5cd8851a69e5271c99b15502a0b5d6c387a",
+      "run_ssr.mjs": "cbc9eea9406722554f6d3799df0bf8e7b7908b9f35264226b626137f3529e8aa"
+    }
+  },
+  "ssr_rmse": {
+    "hsn": 0.003036726602304114,
+    "fast": 0.003030428008911684
+  },
+  "stages": [
+    {
+      "name": "hsn-flatfield",
+      "wall_seconds": 16.827359500000057,
+      "output": "hsn-flatfield.json",
+      "normalized_sha256": "8bccfc583ad5844695011ef5eadf5e14a85f002b439225592c18eb4e7bbedf1d"
+    },
+    {
+      "name": "hsn-spectra",
+      "wall_seconds": 0.7206682000005458,
+      "output": "hsn-spectra.json",
+      "normalized_sha256": "d3f58152d61700b95bd882cf91c9c522e08590b99f86fd2cff77cdf94962f2ec"
+    },
+    {
+      "name": "hsn-grid",
+      "wall_seconds": 2.017062700000679,
+      "output": "hsn-grid.json",
+      "normalized_sha256": "bcd23a71b547accade737b9969ec9064c703265e898f2594aa06974a26493f9b"
+    },
+    {
+      "name": "fast-white-controls",
+      "wall_seconds": 47.328924200000074,
+      "output": "controls/manifest.json",
+      "normalized_sha256": "59ef2a6ae96e746000d1ab9c1d8f2849ee47de034166f0db469d797eeb3c8e7a"
+    },
+    {
+      "name": "fresh-hsn-ssr",
+      "wall_seconds": 14.821724800000084,
+      "output": "ssr-hsn/candidate-report.json",
+      "normalized_sha256": "847c33147c124fe4688265564082806e6acd666d7efff083f8577c4a70a96cc2"
+    },
+    {
+      "name": "fresh-fast-ssr",
+      "wall_seconds": 14.693407000000661,
+      "output": "ssr-fast/candidate-report.json",
+      "normalized_sha256": "542881311f4ba5334e31ff84aaa9a92704295df5271a7b32002f1292ea88a553"
+    }
+  ],
+  "overall_wall_seconds_before_manifest": 96.58109379999951,
+  "phase_1_gate_passed": false,
+  "complete_tier_a": false
+}

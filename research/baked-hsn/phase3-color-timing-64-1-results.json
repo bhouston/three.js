@@ -1,0 +1,67 @@
+{
+  "status": "complete",
+  "scope": "Preregistered warm fixed-work wall timing pilot; no quality evaluation",
+  "result": {
+    "size": 64,
+    "seed": 1,
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "pascal",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false
+    },
+    "samples": [
+      {
+        "arm": "serial",
+        "elapsedMs": 6744.0999999996275
+      },
+      {
+        "arm": "color",
+        "elapsedMs": 1286
+      },
+      {
+        "arm": "color",
+        "elapsedMs": 1287.8999999985099
+      },
+      {
+        "arm": "serial",
+        "elapsedMs": 6774.5
+      }
+    ],
+    "evidenceSha256": "b059565503ea26108311540e17f65858034f6c6b2da2fe94f01fbfec3a0c8f58",
+    "sourcePins": {
+      "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+      "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+      "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+      "phase3-phase-energy.mjs": "612e660faa5fcd3d6cf0253b36ceda7d00d274896ea9fdaadcc73fa5b0008128",
+      "phase3-tile-schedule.mjs": "6bca0429abfc422b65f35bef2f1a8b55a4c367fd2c6cfea3719e23c0463568d9",
+      "phase3-phase-delta-wgsl.mjs": "887ec6218b4edfbbbb1514ad45bec2e55c0f2bbdfbab5366236ee3956b5759b4",
+      "phase3-serial-optimizer-shader.mjs": "e33c41cabdfa8be7ea1a32d2f0a1de5f95d43709a354c040c98640daab0fd744",
+      "phase3-serial-optimizer-contract.mjs": "f4fc2f9b7865711a60cf899d8b87d5dd609bdf187fa9e8df8207f9673a94bf21",
+      "phase3-full-schedule-contract.mjs": "084ee20011dbb460dbe1b0dee9d1773d780d84497c8baf28a798ce048570a48d",
+      "phase3-full-schedule-optimizer.mjs": "9c57384c8e6d2d4c48db6427a821564a458005e79e494f14b520e775c8f77e73",
+      "phase3-full-schedule-replay.mjs": "7ddd8d1a2c38a3bf7b5219acce28629e0a3776463c2f3ba08e9ebed61f307e9d",
+      "phase3-full-preflight-checks.mjs": "f9a4429321e0d91e6e25546d47b72c8e78661d8a884087d50ff895f44d612f2e",
+      "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf",
+      "phase3-color-optimizer.mjs": "42dd899d7ebe64c01fab097cb28221b5fdf6acfd9139eb377b32ea76a5a8af69",
+      "phase3-color-optimizer-contract.mjs": "5e39109e05334d04792d5bb3718b2e8a44e7260eff516d9adac96d120195329c",
+      "phase3-color-optimizer-shader.mjs": "a3b107093624cbc3b339bbd593197815c71f1afc643b64dc8a135f91a92edf68",
+      "phase3-color-preflight-checks.mjs": "9163026fb7c1cabb082d1e650671a1e86f8785d9206c301d9d5f7307e0caf2c8",
+      "phase3-color-preflight-browser.mjs": "1f2c227a25fa91b543eaf54e847412391692f73722b9314b25ad543c97bfbb67",
+      "phase3-color-preflight-worker.mjs": "bf34c5d76214df94d4a8ca0e68e2c4db07125708bff4b740857bc018defebf8d",
+      "phase3-color-preflight-supervisor.mjs": "ff0ecd0e806f6b979e4c185ccc452f96557894e095cc4a6824d132907162503a",
+      "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
+      "phase3-gpu-error-serialization.mjs": "c328a047d1d5d2c86406cd86e3c442f471b47a2a1574ef64440598361b26debc",
+      "phase3-color-timing-contract.mjs": "c19420a7fb2081737a21107851539bcd2e08d20b7867063c0ce2d6b7f2e193e0",
+      "phase3-color-timing-browser.mjs": "e6c688a2597ac42440ca938cc6f1dc24a9a4184f19888ca6555a743aea9f334e",
+      "phase3-color-timing-worker.mjs": "2d79cbf13a709a5b9acaecf5e89d94e6722ed80284f90ab184ba34972c93f18d",
+      "phase3-color-timing-supervisor.mjs": "c452e3b6e45e79f7e6c6dfd8af915cf9fa72d31e2f62ef3301630bb04f0fc470"
+    },
+    "pageSha256": "b2a13b992bca45e6939bd44346da54924249de3cef19574ab242c1e9afc2473e",
+    "chromeSha256": "1eafef42ac27271aeca2096f4ae99b4aea52e7056eefa166443ae4616c310852",
+    "workerSha256": "d4314bf168917b9cead8f739d19acf0ac88597f36f2355a89314b14975783817",
+    "timingPinManifestSha256": "b46e370625e0f2e856c3749afe275b5edb8a801c1c59b5023068d8444fa90f93",
+    "browser": "Chrome/159.0.8154.110"
+  }
+}

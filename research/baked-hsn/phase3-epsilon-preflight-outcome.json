@@ -1,0 +1,12 @@
+{
+  "timeoutMs": 570000,
+  "outcome": {
+    "exitCode": 0,
+    "signal": null,
+    "timedOut": false,
+    "spawnError": null,
+    "killError": null,
+    "closeUnconfirmed": false
+  },
+  "caution": "After failure or timeout verify all descendants and GPU work stopped before another run."
+}

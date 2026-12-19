@@ -1,0 +1,23 @@
+{
+  "selector": "fast",
+  "rmse": 0.003030428008911684,
+  "candidate_mean_sha256": "066d9a7c87f85ba9ae470cd00157e53405579fbb5c1de6b6d4ddb0e3bbd95aee",
+  "candidate_metadata_sha256": "86a991d67fc92d13fb494f80f8402932db03aaf0cac1e6c59ffd92f03ce600ea",
+  "reference_manifest_sha256": "b0ec0465a577f2b96954b7af0caaedc244637ef3fb5f4072c11a0e30cb2067e4",
+  "reference_verification": {
+    "status": "verified",
+    "capture_files_checked": 12,
+    "source_files_checked": [
+      "examples/measure_ssr.html",
+      "examples/measure_common.js",
+      "examples/measure_frame_clock.js",
+      "examples/jsm/tsl/display/SSRNode.js",
+      "examples/jsm/tsl/utils/MeasureVariants.js",
+      "examples/jsm/tsl/utils/MeasureWhiteNoise.js"
+    ],
+    "source_status": "six reported source hashes matched; capture-to-source binding and complete graph unverified",
+    "scope": "integrity and metadata consistency only; no reference correctness or independent-stream claim"
+  },
+  "elapsed_wall_seconds": 12.235000000000127,
+  "scope": "single static development scene and history offset; reference is a filtered finite-sample estimate, not ground truth; no parity claim"
+}

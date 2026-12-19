@@ -1,0 +1,59 @@
+{
+  "schema": "hsn-phase3-study-v1",
+  "status": "draft",
+  "design": {
+    "sizes": [
+      64,
+      128
+    ],
+    "seeds": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "passes": [
+      0,
+      1,
+      4,
+      16
+    ],
+    "repetitions": [
+      1,
+      2,
+      3
+    ],
+    "adapterVendor": "nvidia",
+    "adapterArchitecture": "pascal",
+    "epsilon": 0.0000019999999949504854,
+    "step": 2654435769,
+    "deltaTolerance": 0.000002,
+    "timeoutMs": 570000
+  },
+  "sources": {
+    "hsn.js": "c66152c28f2f8b60eaf44bed2b25182f7529cca7992d95d95eeacb85f41530c1",
+    "steps.js": "5b74d969f427f975bc59e3be4adf30b19689abd2a4babb8fd5610160f4ed9d29",
+    "phase3-phase-reference.mjs": "b712b9a7a2a3034eedbf4dc2ccc1ea4b0b1f1f105bf76fda8245318d3b71d646",
+    "phase3-phase-energy.mjs": "612e660faa5fcd3d6cf0253b36ceda7d00d274896ea9fdaadcc73fa5b0008128",
+    "phase3-tile-schedule.mjs": "6bca0429abfc422b65f35bef2f1a8b55a4c367fd2c6cfea3719e23c0463568d9",
+    "phase3-phase-delta-wgsl.mjs": "887ec6218b4edfbbbb1514ad45bec2e55c0f2bbdfbab5366236ee3956b5759b4",
+    "phase3-serial-optimizer-shader.mjs": "e33c41cabdfa8be7ea1a32d2f0a1de5f95d43709a354c040c98640daab0fd744",
+    "phase3-serial-optimizer-contract.mjs": "f2269b6a1c7df89827fc3a75abebef1f5f039e83f64a7fc2811aaf131fed38e4",
+    "phase3-full-schedule-contract.mjs": "084ee20011dbb460dbe1b0dee9d1773d780d84497c8baf28a798ce048570a48d",
+    "phase3-full-schedule-optimizer.mjs": "9c57384c8e6d2d4c48db6427a821564a458005e79e494f14b520e775c8f77e73",
+    "phase3-full-schedule-replay.mjs": "7ddd8d1a2c38a3bf7b5219acce28629e0a3776463c2f3ba08e9ebed61f307e9d",
+    "phase3-full-preflight-checks.mjs": "f9a4429321e0d91e6e25546d47b72c8e78661d8a884087d50ff895f44d612f2e",
+    "phase3-full-preflight-browser.mjs": "d9d791155a7b9635b3d708fbc836b1fc14505993cd6c7523ec822b0819b2ebaf"
+  },
+  "controlSources": {
+    "phase3-development-contract.mjs": "a8afa26fe2f80b9babd1cfd066c4a4bd193d85c03bda60bfb659421a9b36878f",
+    "phase3-development-validation.mjs": "39bb4c5b66da3a4b424e93e0ddd56a059ae0c4e2dcaac63323a613bffef89d74",
+    "phase3-color-audit.mjs": "c4f5a7a4caeec310d95080aa879ae80c9e7cb4733252bc41741b859dd63d2b96",
+    "phase3-trace-replay.mjs": "eb3142dab0387cf7832477de2ee7e3d49c52bcc0e05a8488f2e280b6de965d77",
+    "phase3-development-worker.mjs": "e99162619d576949844e49573ae2a641c561fb3821e3f990cfa4c30ef58a256a",
+    "phase3-development-bounded.mjs": "1f455c6729e42895a448a9902b1573eb618478613fca033abda1d8cd62d3e085",
+    "phase3-development-supervisor.mjs": "3e091dbaec565f782a520f4a7476a4f8bcd8756672432beb4c1f34231d841fa2",
+    "phase3-artifact-import.mjs": "866d57327589959391288ced06c671e7063f8574eea211312a2471db9feab9ff"
+  },
+  "freezeDecision": ""
+}

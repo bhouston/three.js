@@ -1,0 +1,318 @@
+{
+  "plugin_name": "candidate_white_plugin.py",
+  "plugin_normalized_sha256": "476ee2845b9c02547bb77fac48242548b89ec17bd382229aa474613da2dac06f",
+  "reference_json_normalized_sha256": {
+    "scalar-spectrum.json": "36467a2652b37fcc5900d58a9a7b20c0af4646f4319a2dbfcf78102be58208d0",
+    "development-spectra.json": "38217fe1b368a054d0604aa7b7646ee49041100cc22e7d6bcd2a62b3cec1d0ae"
+  },
+  "protocol": "128x128 matched 8-bit bin centers; periodic, unwindowed DFT; radial 0 < frequency < .05 cycles/pixel (128 bins); null dB means exactly zero measured power. Scalar values use theoretical discrete-uniform variance, paired roots/starts and 8 successive frames. Threshold u<0.5 uses empirical same-frame white PCG salt seeds 1-4 from the committed fixed development reference, roots 1-4 crossed with frames 0,1,7,100. The two normalizations and samples are not interchangeable. Plugin transitive provenance must be separately validated.",
+  "hsn_reference_checked": false,
+  "scalar_results": [
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 0,
+      "low_frequency_db": 0.3016730253600372
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 1,
+      "low_frequency_db": -0.66127075230413
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 2,
+      "low_frequency_db": -0.569805603595107
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 3,
+      "low_frequency_db": 0.23904773133784757
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 4,
+      "low_frequency_db": -0.9351687691294823
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 5,
+      "low_frequency_db": 0.20131451658965221
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 6,
+      "low_frequency_db": -0.08195600729170936
+    },
+    {
+      "root_seed": 1,
+      "start": 0,
+      "frame": 7,
+      "low_frequency_db": 0.17489427509215288
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 8,
+      "low_frequency_db": -0.3048313595184705
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 9,
+      "low_frequency_db": 0.28897009093859405
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 10,
+      "low_frequency_db": 0.1808561681729705
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 11,
+      "low_frequency_db": 0.6696675901261493
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 12,
+      "low_frequency_db": -0.1125244958293173
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 13,
+      "low_frequency_db": -0.037789513565556404
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 14,
+      "low_frequency_db": -0.41000624146023407
+    },
+    {
+      "root_seed": 2,
+      "start": 8,
+      "frame": 15,
+      "low_frequency_db": -0.23760873326351112
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 16,
+      "low_frequency_db": -0.10839917494630898
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 17,
+      "low_frequency_db": 1.1512140895094198
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 18,
+      "low_frequency_db": -0.04159192161678908
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 19,
+      "low_frequency_db": 0.03149957922739071
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 20,
+      "low_frequency_db": 0.009081486539615454
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 21,
+      "low_frequency_db": 0.3432824336202902
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 22,
+      "low_frequency_db": 0.3131481818193999
+    },
+    {
+      "root_seed": 3,
+      "start": 16,
+      "frame": 23,
+      "low_frequency_db": 0.6677478040520348
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 24,
+      "low_frequency_db": 0.05957876747196638
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 25,
+      "low_frequency_db": 0.03748047217677771
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 26,
+      "low_frequency_db": 0.30728140666031994
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 27,
+      "low_frequency_db": -0.9891105000157261
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 28,
+      "low_frequency_db": -0.7121950120052868
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 29,
+      "low_frequency_db": 0.00985877635172633
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 30,
+      "low_frequency_db": 0.4556883293557667
+    },
+    {
+      "root_seed": 4,
+      "start": 24,
+      "frame": 31,
+      "low_frequency_db": 0.3998543407109628
+    }
+  ],
+  "threshold_results": [
+    {
+      "root_seed": 1,
+      "frame": 0,
+      "low_mean_power": 0.2740538039602203,
+      "white_reference_low_mean_power": 0.2661285632344572,
+      "low_power_db_to_white": 0.12744345287538103
+    },
+    {
+      "root_seed": 1,
+      "frame": 1,
+      "low_mean_power": 0.21443144161997996,
+      "white_reference_low_mean_power": 0.25524080924847703,
+      "low_power_db_to_white": -0.7566164754258173
+    },
+    {
+      "root_seed": 1,
+      "frame": 7,
+      "low_mean_power": 0.23895319784777072,
+      "white_reference_low_mean_power": 0.25583290531172853,
+      "low_power_db_to_white": -0.29643555888692547
+    },
+    {
+      "root_seed": 1,
+      "frame": 100,
+      "low_mean_power": 0.3010661175290344,
+      "white_reference_low_mean_power": 0.2646211326848379,
+      "low_power_db_to_white": 0.5603735799352947
+    },
+    {
+      "root_seed": 2,
+      "frame": 0,
+      "low_mean_power": 0.24499135068513447,
+      "white_reference_low_mean_power": 0.2661285632344572,
+      "low_power_db_to_white": -0.3594073726374844
+    },
+    {
+      "root_seed": 2,
+      "frame": 1,
+      "low_mean_power": 0.2341835895122251,
+      "white_reference_low_mean_power": 0.25524080924847703,
+      "low_power_db_to_white": -0.37393654414047045
+    },
+    {
+      "root_seed": 2,
+      "frame": 7,
+      "low_mean_power": 0.22537892589633549,
+      "white_reference_low_mean_power": 0.25583290531172853,
+      "low_power_db_to_white": -0.5504309802111442
+    },
+    {
+      "root_seed": 2,
+      "frame": 100,
+      "low_mean_power": 0.2134184680953326,
+      "white_reference_low_mean_power": 0.2646211326848379,
+      "low_power_db_to_white": -0.9339252581988402
+    },
+    {
+      "root_seed": 3,
+      "frame": 0,
+      "low_mean_power": 0.2652252659464648,
+      "white_reference_low_mean_power": 0.2661285632344572,
+      "low_power_db_to_white": -0.014765957599588094
+    },
+    {
+      "root_seed": 3,
+      "frame": 1,
+      "low_mean_power": 0.3303241532249641,
+      "white_reference_low_mean_power": 0.25524080924847703,
+      "low_power_db_to_white": 1.1199021746763402
+    },
+    {
+      "root_seed": 3,
+      "frame": 7,
+      "low_mean_power": 0.3095075298406971,
+      "white_reference_low_mean_power": 0.25583290531172853,
+      "low_power_db_to_white": 0.827148163662128
+    },
+    {
+      "root_seed": 3,
+      "frame": 100,
+      "low_mean_power": 0.28296417859758494,
+      "white_reference_low_mean_power": 0.2646211326848379,
+      "low_power_db_to_white": 0.2910693611992885
+    },
+    {
+      "root_seed": 4,
+      "frame": 0,
+      "low_mean_power": 0.28024383234600936,
+      "white_reference_low_mean_power": 0.2661285632344572,
+      "low_power_db_to_white": 0.224445740272923
+    },
+    {
+      "root_seed": 4,
+      "frame": 1,
+      "low_mean_power": 0.242024052636739,
+      "white_reference_low_mean_power": 0.25524080924847703,
+      "low_power_db_to_white": -0.23091584071170135
+    },
+    {
+      "root_seed": 4,
+      "frame": 7,
+      "low_mean_power": 0.24949196766211074,
+      "white_reference_low_mean_power": 0.25583290531172853,
+      "low_power_db_to_white": -0.10899834662041338
+    },
+    {
+      "root_seed": 4,
+      "frame": 100,
+      "low_mean_power": 0.2610357665173996,
+      "white_reference_low_mean_power": 0.2646211326848379,
+      "low_power_db_to_white": -0.05924506619882044
+    }
+  ]
+}

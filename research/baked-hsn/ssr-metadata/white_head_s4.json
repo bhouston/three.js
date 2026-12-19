@@ -1,0 +1,36 @@
+{
+  "job": {
+    "name": "white_head_s4",
+    "query": "noise=white&seed=4",
+    "warmup": 128,
+    "frames": 1024
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "pascal",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36"
+  },
+  "chrome": "Chrome/159.0.8154.110",
+  "result": {
+    "frameClock": "manual-v1",
+    "measuredStartFrameId": 128,
+    "frameIndexAdvance": 1024,
+    "name": "white_head_s4",
+    "width": 960,
+    "height": 720,
+    "warmup": 128,
+    "frames": 1024,
+    "temporalVariance": 0.000010046903984053766,
+    "flickerMSE": 0.000006289115394290693,
+    "nonFinite": 0,
+    "ms": 33499,
+    "frameId": 1152,
+    "noise": "white",
+    "fastLoadMs": null,
+    "vcGenerateMs": null,
+    "vcTextureBytes": null
+  }
+}

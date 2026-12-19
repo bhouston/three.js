@@ -9,5 +9,3 @@ try {
  [System.IO.File]::WriteAllText([string]$spec.result, (@{error=$_.Exception.ToString()} | ConvertTo-Json -Compress) + "`n", [System.Text.UTF8Encoding]::new($false))
  exit 1
 }
-
-

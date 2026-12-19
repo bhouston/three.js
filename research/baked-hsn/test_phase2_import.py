@@ -98,7 +98,7 @@ class ImportTests(unittest.TestCase):
         (stage / 'identity.json').write_text(json.dumps({**identity, 'command': {}, 'conditions': 'mock'}), encoding='utf8')
         for name in ('stdout.txt', 'stderr.txt'):
             (stage / name).write_bytes(b'mock')
-        outcome = {'identity': identity, 'elapsedMsThroughChildClose': 130, 'exitCode': 0, 'signal': None, 'timedOut': False, 'spawnError': None,
+        outcome = {'identity': identity, 'elapsedMsThroughChildClose': 130, 'elapsedMsThroughValidation': 150, 'exitCode': 0, 'signal': None, 'timedOut': False, 'spawnError': None,
                    'validatedOutput': {'outputFile': 'driver-output/record.json', 'outputSha256': self.request['record_sha256']},
                    'stdoutSha256': digest(b'mock'), 'stderrSha256': digest(b'mock')}
         (stage / 'outcome.json').write_text(json.dumps(outcome), encoding='utf8')
@@ -106,6 +106,8 @@ class ImportTests(unittest.TestCase):
         envelope = import_runs(self.manifest, {0: 1.0, 1: 1.0, 7: 1.0, 24: 1.0})
         result = aggregate(envelope)
         self.assertEqual(result['status_counts']['accepted'], 1)
+        self.assertEqual(result['runs'][0]['orchestrator_process_close_ms'], 130)
+        self.assertEqual(result['runs'][0]['orchestrator_validation_ms'], 150)
         self.assertEqual(len(result['missing_runs']), 143)
         outcome['identity']['seed'] = 2
         (stage / 'outcome.json').write_text(json.dumps(outcome), encoding='utf8')

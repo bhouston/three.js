@@ -34,8 +34,15 @@ def request_from_outcome(directory):
     record = run_dir / 'record.json'
     if digest(record) != validated.get('outputSha256'):
         raise ValueError('Orchestrator record hash mismatch')
+    validation = outcome.get('elapsedMsThroughValidation')
+    if validation is not None and (not number(validation) or validation < outcome['elapsedMsThroughChildClose']):
+        raise ValueError('Invalid orchestrator validation time')
     request = {'arm': identity['arm'], 'root': identity['seed'], 'budget_ms': identity['budget'], 'repetition': identity['repetition'],
                'directory': str(run_dir), 'record_sha256': digest(record),
+               'orchestrator_process_close_ms': outcome['elapsedMsThroughChildClose'],
+               'orchestrator_validation_ms': validation,
+               'orchestrator_identity_sha256': digest(directory / 'identity.json'),
+               'orchestrator_outcome_sha256': digest(directory / 'outcome.json'),
                'volume_sha256': digest(run_dir / 'volume.f32le') if (run_dir / 'volume.f32le').exists() else None}
     key_of(request)
     return request

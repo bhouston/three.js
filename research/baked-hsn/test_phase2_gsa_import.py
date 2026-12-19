@@ -32,7 +32,7 @@ class GsaImportTests(unittest.TestCase):
                        'result': {'budgetMs': 100, 'thresholdMs': 80, 'encoding': 'float32-le', 'acceptedMs': 90, 'late': False,
                                   'adapter': {'vendor': 'nvidia', 'architecture': 'pascal', 'isFallbackAdapter': False},
                                   'checkpoints': [{'step': 0, 'completedMs': 82}], 'result': {'step': 0, 'completedMs': 82, 'sha256': sha(self.volume)}}}
-        self.outcome = {'identity': self.identity.copy(), 'elapsedMsThroughChildClose': 140, 'exitCode': 0, 'signal': None, 'timedOut': False, 'spawnError': None,
+        self.outcome = {'identity': self.identity.copy(), 'elapsedMsThroughChildClose': 140, 'elapsedMsThroughValidation': 150, 'exitCode': 0, 'signal': None, 'timedOut': False, 'spawnError': None,
                         'stdoutSha256': sha(b''), 'stderrSha256': sha(b'')}
         self.entry = {'arm': 'gsa', 'root': 1, 'budget_ms': 100, 'repetition': 0, 'directory': str(self.dir), 'volume_sha256': sha(self.volume)}
         self.manifest = {'schema': 'phase2-gsa-import-v1', 'expected_bundle': self.bundle, 'expected_sources': self.sources, 'expected_chrome_sha256': self.chrome, 'runs': [self.entry]}
@@ -54,6 +54,8 @@ class GsaImportTests(unittest.TestCase):
         data = import_gsa(self.manifest, {0: 1., 1: 1., 7: 1., 24: 1.})
         output = aggregate(data)
         self.assertEqual(output['status_counts']['accepted'], 1)
+        self.assertEqual(output['runs'][0]['orchestrator_process_close_ms'], 140)
+        self.assertEqual(output['runs'][0]['orchestrator_validation_ms'], 150)
         self.assertEqual(len(output['missing_runs']), 191)
         self.assertEqual(output['runs'][0]['volume_sha256'], sha(self.volume))
         self.assertEqual(len(output['runs'][0]['evaluation']['threshold_rows']), 112)
@@ -84,6 +86,12 @@ class GsaImportTests(unittest.TestCase):
         self.outcome['timedOut'] = None
         self.save()
         with self.assertRaisesRegex(ValueError, 'Malformed'):
+            import_gsa(self.manifest, {})
+
+    def test_validation_time_rejects_inconsistent_clock(self):
+        self.outcome['elapsedMsThroughValidation'] = 139
+        self.save()
+        with self.assertRaisesRegex(ValueError, 'external timing'):
             import_gsa(self.manifest, {})
 
     def test_artifact_and_identity_mismatch(self):

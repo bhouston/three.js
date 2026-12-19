@@ -76,6 +76,15 @@ def import_runs(manifest, white):
         base = {k: request[k] for k in ('arm', 'root', 'budget_ms', 'repetition')}
         base.update({'external_ms': external, 'acceptance_ms': None, 'volume_sha256': None, 'evaluation': None,
                      'record_sha256': request['record_sha256'], 'persisted_volume_sha256': request.get('volume_sha256')})
+        if 'orchestrator_process_close_ms' in request:
+            process_time = request['orchestrator_process_close_ms']
+            validation_time = request.get('orchestrator_validation_ms')
+            if not number(process_time) or (validation_time is not None and (not number(validation_time) or validation_time < process_time)):
+                raise ValueError('Invalid orchestrator times')
+            for field in ('orchestrator_identity_sha256', 'orchestrator_outcome_sha256'):
+                if not hex_digest(request.get(field)):
+                    raise ValueError('Missing orchestrator artifact hash')
+            base.update({k: request.get(k) for k in ('orchestrator_process_close_ms', 'orchestrator_validation_ms', 'orchestrator_identity_sha256', 'orchestrator_outcome_sha256')})
         if data['status'] == 'failed':
             partial = data.get('record')
             if partial is not None and (not isinstance(partial, dict) or (partial.get('initializer'), partial.get('seed'), partial.get('budget')) != key[:3]):

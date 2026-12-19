@@ -80,11 +80,13 @@ def import_gsa(manifest, white):
             if sha((directory / f'{name}.txt').read_bytes()) != outcome.get(name + 'Sha256'):
                 raise ValueError('GSA stream hash differs')
         external = outcome.get('elapsedMsThroughChildClose')
-        if not number(external):
+        validation = outcome.get('elapsedMsThroughValidation')
+        if not number(external) or (validation is not None and (not number(validation) or validation < external)):
             raise ValueError('Invalid GSA external timing')
         result = {k: entry[k] for k in ('arm', 'root', 'budget_ms', 'repetition')}
         result.update({'external_ms': external, 'acceptance_ms': None, 'volume_sha256': None, 'evaluation': None,
-                       'identity_sha256': entry['identity_sha256'], 'outcome_sha256': entry['outcome_sha256']})
+                       'identity_sha256': entry['identity_sha256'], 'outcome_sha256': entry['outcome_sha256'],
+                       'orchestrator_process_close_ms': external, 'orchestrator_validation_ms': validation})
         if ('exitCode' not in outcome or (outcome['exitCode'] is not None and type(outcome['exitCode']) is not int) or type(outcome.get('timedOut')) is not bool or 'signal' not in outcome or 'spawnError' not in outcome or (outcome['signal'] is not None and not isinstance(outcome['signal'], str)) or (outcome['spawnError'] is not None and not isinstance(outcome['spawnError'], str)) or (outcome.get('validationError') is not None and not isinstance(outcome['validationError'], str))):
             raise ValueError('Malformed GSA orchestrator status')
         good = type(outcome.get('exitCode')) is int and outcome['exitCode'] == 0 and outcome.get('signal') is None and outcome.get('timedOut') is False and outcome.get('spawnError') is None and not outcome.get('validationError')

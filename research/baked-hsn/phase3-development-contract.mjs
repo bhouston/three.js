@@ -8,7 +8,7 @@ import { SOURCE_PINS } from './phase3-full-preflight-pins.mjs';
 export const STUDY_ENABLED = false;
 export const FROZEN_MANIFEST_SHA256 = null;
 export const EXPECTED_DESIGN = Object.freeze( { sizes: [ 64, 128 ], seeds: [ 1, 2, 3, 4 ], passes: [ 0, 1, 4, 16 ], repetitions: [ 1, 2, 3 ], adapterVendor: 'nvidia', adapterArchitecture: 'pascal', epsilon: Math.fround( 2e-6 ), step: GOLDEN_STEP, deltaTolerance: 2e-6, timeoutMs: 570000 } );
-export const CONTROL_NAMES = Object.freeze( [ 'phase3-development-contract.mjs', 'phase3-development-validation.mjs', 'phase3-color-audit.mjs', 'phase3-trace-replay.mjs', 'phase3-development-worker.mjs', 'phase3-development-bounded.mjs', 'phase3-development-supervisor.mjs' ] );
+export const CONTROL_NAMES = Object.freeze( [ 'phase3-development-contract.mjs', 'phase3-development-validation.mjs', 'phase3-color-audit.mjs', 'phase3-trace-replay.mjs', 'phase3-development-worker.mjs', 'phase3-development-bounded.mjs', 'phase3-development-supervisor.mjs', 'phase3-artifact-import.mjs' ] );
 export const hash = bytes => createHash( 'sha256' ).update( bytes ).digest( 'hex' );
 
 /** Canonicalize only the hash literal to avoid a self-referential digest. */
@@ -35,4 +35,13 @@ export function checkIdentity( size, seed, passes, repetition ) {
  const d = EXPECTED_DESIGN;
  if ( ! d.sizes.includes( size ) || ! d.seeds.includes( seed ) || ! d.passes.includes( passes ) || ! d.repetitions.includes( repetition ) ) throw new RangeError( 'Unsupported development run identity.' );
  return { size, seed, passes, repetition, epsilon: d.epsilon, step: d.step };
+}
+
+/** Verify one closed worker report and bind its exact bytes for the supervisor record. */
+export function bindWorkerArtifact( bytes, identity, manifestHash ) {
+ const worker = JSON.parse( bytes.toString( 'utf8' ) );
+ if ( worker.status !== 'complete' || JSON.stringify( worker.identity ) !== JSON.stringify( identity ) || ! worker.raw ) throw new Error( 'Missing or inconsistent worker output.' );
+ const adapter = worker.raw.adapter;
+ if ( worker.validation?.replayPassed !== true || worker.validation?.colorAuditPassed !== true || worker.details?.manifestSha256 !== manifestHash || worker.raw.requestCount !== 1 || worker.raw.destroyCount !== 1 || adapter?.isFallbackAdapter !== false || adapter.vendor !== EXPECTED_DESIGN.adapterVendor || adapter.architecture !== EXPECTED_DESIGN.adapterArchitecture || /swiftshader|llvmpipe|lavapipe/i.test( [ adapter.vendor, adapter.architecture, adapter.device, adapter.description ].join( ' ' ) ) ) throw new Error( 'Missing replay, provenance, hardware, or teardown evidence.' );
+ return hash( bytes );
 }

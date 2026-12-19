@@ -17,8 +17,9 @@ async function fixture() {
  doc.status = 'frozen'; doc.freezeDecision = 'Synthetic test only; not an actual freeze.';
  const manifestBytes = bytes( doc ), identity = checkIdentity( 64, 1, 0, 3 );
  const adapter = { vendor: 'nvidia', architecture: 'pascal', device: '', description: '', isFallbackAdapter: false };
- const raw = { config: fullScheduleOptions( identity.size, identity.seed, identity.epsilon, identity.passes, identity.step ), trace: [], finalPhases: Array.from( createPhaseMask( 64, 1 ).phases ), adapter, requestCount: 1, destroyCount: 1 };
- const worker = { status: 'complete', identity, raw, details: { adapter, sourcePins: doc.sources, manifestSha256: hash( manifestBytes ) }, validation: validateDevelopmentResult( raw, identity ) };
+ const limits = { maxBufferSize: 10485760, maxStorageBufferBindingSize: 10485760, maxUniformBufferBindingSize: 65536, maxDynamicUniformBuffersPerPipelineLayout: 8, minUniformBufferOffsetAlignment: 256 };
+ const raw = { limits, config: fullScheduleOptions( identity.size, identity.seed, identity.epsilon, identity.passes, identity.step ), trace: [], finalPhases: Array.from( createPhaseMask( 64, 1 ).phases ), adapter, requestCount: 1, destroyCount: 1 };
+ const worker = { status: 'complete', identity, raw, details: { adapter, limits, sourcePins: doc.sources, manifestSha256: hash( manifestBytes ), runnerSha256: hash( await readFile( new URL( './phase3-development-worker.mjs', import.meta.url ) ) ), pageSha256: hash( '<!doctype html><meta charset="utf-8"><script type="module">import { runFullSchedulePreflight } from "./phase3-full-preflight-browser.mjs"; window.runCase=runFullSchedulePreflight; window.__ready=true;</script>' ), browser: 'Synthetic browser' }, validation: validateDevelopmentResult( raw, identity ) };
  const supervisor = { identity, timeoutMs: doc.design.timeoutMs, outcome: { exitCode: 0, signal: null, timedOut: false, spawnError: null, killError: null, closeUnconfirmed: false } };
  return { manifestBytes, expectedManifestHash: hash( manifestBytes ), sourceDirectory: directory, worker, supervisor };
 }
@@ -38,6 +39,9 @@ test( 'reject untrusted digest, corrupted phase, mismatched identity, failed pro
  f = await fixture(); f.supervisor.identity.seed = 2; await assert.rejects( call( f ), /identity/ );
  f = await fixture(); f.supervisor.outcome.timedOut = true; await assert.rejects( call( f ), /cleanly/ );
  f = await fixture(); f.worker.raw.adapter.isFallbackAdapter = true; await assert.rejects( call( f ), /adapter/ );
+ f = await fixture(); delete f.worker.details.runnerSha256; await assert.rejects( call( f ), /provenance/ );
+ f = await fixture(); delete f.worker.raw.limits; await assert.rejects( call( f ), /provenance/ );
+ f = await fixture(); await assert.rejects( call( { ...f, sourceDirectory: 'C:/elsewhere' } ), /executing module/ );
  f = await fixture(); delete f.worker.validation.colorAuditPassed; await assert.rejects( call( f ), /validation/ );
  f = await fixture(); f.worker.raw.trace.push( { delta: 0, accepted: false, affected: 0, status: 0 } ); await assert.rejects( call( f ) );
 } );

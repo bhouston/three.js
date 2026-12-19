@@ -31,7 +31,7 @@
 
 			<small>
 				Compares the denoised reflections with a many-ray reference of the same screen-space tracer.<br />
-				Press "Measure loop" to plot the error of the selected flags against the default denoiser.
+				Press "Measure loop" to plot the error before and after denoising.
 			</small>
 		</div>
 
@@ -56,7 +56,7 @@
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
-			import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -66,33 +66,13 @@
 			const STILL_FRAMES = 64;
 			const BLOCK_SIZE = 8;
 
-			const flags = {
-				noInverseLumaTaps: false,
-				noKarisTemporalBlend: false,
-				noLumaEdgeStop: false,
-				stableTrackingHitDist: false,
-				normalizedRadius: false,
-				noKernelFeedback: false,
-				antiLag: false,
-				virtualMotion: false
-			};
-
-			// not part of "All on" and "All off"
-
-			const experiments = {
-				clipAgainstFastHistory: false,
-				roughnessFrameCap: false
-			};
-
 			const params = {
 				scene: 'Floor',
 				output: 'Beauty',
 				animate: true,
 				rayReuse: true,
 				referenceRays: 64,
-				all: () => setAllFlags( true ),
-				none: () => setAllFlags( false ),
-				measure: () => startMeasurement( [ {}, { ...flags, ...experiments } ] )
+				measure: () => startMeasurement()
 			};
 
 			const scenes = { 'Floor': createFloor, 'Staircase': createStaircase, 'Motion': createMotion, 'Edges': createEdges };
@@ -134,22 +114,7 @@
 				gui.add( params, 'animate' ).name( 'Animate' );
 				gui.add( params, 'measure' ).name( 'Measure loop' );
 
-				const flagsGui = renderer.inspector.createParameters( 'REBLUR flags' );
-				flagsGui.add( params, 'all' ).name( 'All on' );
-				flagsGui.add( params, 'none' ).name( 'All off' );
-				for ( const name in flags ) flagsGui.add( flags, name ).name( name ).listen().onChange( () => build() );
-
-				const experimentsGui = renderer.inspector.createParameters( 'Experiments' );
-				for ( const name in experiments ) experimentsGui.add( experiments, name ).name( name ).onChange( () => build() );
-
 				window.addEventListener( 'resize', onWindowResize );
-
-			}
-
-			function setAllFlags( value ) {
-
-				for ( const name in flags ) flags[ name ] = value;
-				build();
 
 			}
 
@@ -461,13 +426,13 @@
 
 			}
 
-			// Compares a denoised signal with the reference, summed over blocks of pixels
+			// Compares a signal with the reference, summed over blocks of pixels
 
 			class Metrics {
 
-				constructor( denoisedTarget, referenceTexture, depthTexture ) {
+				constructor( source, referenceTexture, depthTexture ) {
 
-					this.source = denoisedTarget.texture;
+					this.source = source;
 					this.target = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.FloatType, count: 2, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } );
 					this.previous = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.HalfFloatType } );
 
@@ -483,32 +448,32 @@
 						const squaredError = float( 0 ).toVar();
 						const change = float( 0 ).toVar();
 						const count = float( 0 ).toVar();
-						const denoisedSum = vec4( 0 ).toVar();
+						const signalSum = vec4( 0 ).toVar();
 						const referenceSum = vec4( 0 ).toVar();
 
 						Loop( BLOCK_SIZE * BLOCK_SIZE, ( { i } ) => {
 
 							const texel = base.add( ivec2( i.mod( BLOCK_SIZE ), i.div( BLOCK_SIZE ) ) ).toConst();
 							const valid = isBackgroundDepth( textureLoad( depthTexture, texel ).r ).select( 0, 1 ).toConst();
-							const denoised = textureLoad( this.source, texel ).mul( valid ).toConst();
+							const signal = textureLoad( this.source, texel ).mul( valid ).toConst();
 							const reference = textureLoad( referenceTexture, texel ).mul( valid ).toConst();
 							const previous = textureLoad( this.previous.texture, texel ).mul( valid );
 
-							const error = compress( denoised ).sub( compress( reference ) ).toConst();
+							const error = compress( signal ).sub( compress( reference ) ).toConst();
 
 							squaredError.addAssign( error.dot( error ).div( 4 ) );
-							change.addAssign( luminance( abs( compress( denoised ).sub( compress( previous ) ) ).rgb ) );
-							denoisedSum.addAssign( denoised );
+							change.addAssign( luminance( abs( compress( signal ).sub( compress( previous ) ) ).rgb ) );
+							signalSum.addAssign( signal );
 							referenceSum.addAssign( reference );
 							count.addAssign( valid );
 
 						} );
 
-						const blockError = compress( denoisedSum.div( count.max( 1 ) ) ).sub( compress( referenceSum.div( count.max( 1 ) ) ) ).toConst();
+						const blockError = compress( signalSum.div( count.max( 1 ) ) ).sub( compress( referenceSum.div( count.max( 1 ) ) ) ).toConst();
 
 						return result(
 							vec4( squaredError, blockError.dot( blockError ).div( 4 ).mul( count ), change, count ),
-							vec4( luminance( denoisedSum.rgb ), luminance( referenceSum.rgb ), denoisedSum.a, referenceSum.a )
+							vec4( luminance( signalSum.rgb ), luminance( referenceSum.rgb ), signalSum.a, referenceSum.a )
 						);
 
 					} )();
@@ -575,9 +540,9 @@
 
 			}
 
-			// Builds the scene and its pipeline from scratch, with one denoiser per set of flags
+			// Builds the scene and its pipeline from scratch
 
-			function build( configurations = [ { ...flags, ...experiments } ] ) {
+			function build() {
 
 				if ( bench !== null ) bench.dispose();
 
@@ -597,7 +562,7 @@
 				const update = scenes[ params.scene ]( scene, camera );
 				update( 0 );
 
-				// The execution order for this pipeline is: Pre-Pass -> SSR -> Temporal Reprojection -> Denoise -> Beauty -> SMAA
+				// The execution order for this pipeline is: Pre-Pass -> SSR -> Temporal Reprojection -> Denoise -> Beauty -> TAAU
 
 				const prePass = pass( scene, camera );
 				prePass.transparent = false;
@@ -645,62 +610,43 @@
 				const hitDistance = ssrNode.getHitDistanceNode();
 				const referenceNode = new SSRReferenceNode( createSSR );
 
-				const denoisers = configurations.map( ( flags ) => {
-
-					const reprojectNode = temporalReproject( ssrNode, prePassDepth, prePassNormal, prePassVelocity, camera, {
-						mode: 'specular',
-						normalDecode,
-						hitDistance,
-						roughness: prePassMetalRough.load( ivec2( screenCoordinate.xy ) ).g,
-						flags
-					} );
-					reprojectNode.clampIntensity.value = 0.25;
-
-					const denoiseNode = recurrentDenoise( reprojectNode, camera, {
-						depth: prePassDepth,
-						normal: sceneNormal,
-						raw: ssrNode,
-						hitDistance,
-						metalRoughness: prePassMetalRough,
-						mode: 'specular',
-						flags
-					} );
-					denoiseNode.lumaPhi.value = 0.75;
-					denoiseNode.depthPhi.value = 20;
-					denoiseNode.normalPhi.value = 0.3;
-					denoiseNode.radius.value = flags.normalizedRadius ? 30 : 1.5;
-					denoiseNode.alphaPhi.value = 5;
-					denoiseNode.strength.value = 0.725;
-					denoiseNode.adaptiveTrust.value = 1;
-
-					reprojectNode.setHistoryTexture( denoiseNode );
-
-					return { reprojectNode, denoiseNode };
-
+				const reprojectNode = temporalReproject( ssrNode, prePassDepth, prePassNormal, prePassVelocity, camera, {
+					mode: 'specular',
+					normalDecode,
+					hitDistance
 				} );
+				reprojectNode.clampIntensity.value = 0.25;
 
-				const denoised = denoisers[ denoisers.length - 1 ].denoiseNode;
+				const denoiseNode = recurrentDenoise( reprojectNode, camera, {
+					depth: prePassDepth,
+					normal: sceneNormal,
+					raw: ssrNode,
+					hitDistance,
+					metalRoughness: prePassMetalRough,
+					mode: 'specular'
+				} );
+				denoiseNode.depthPhi.value = 20;
+				denoiseNode.normalPhi.value = 0.3;
+				denoiseNode.alphaPhi.value = 5;
+				denoiseNode.strength.value = 0.725;
+
+				reprojectNode.setHistoryTexture( denoiseNode );
 
 				const beautyPass = pass( scene, camera );
-				beautyPass.contextNode = builtinIndirectSpecularContext( denoised.getTextureNode().sample( screenUV ) );
+				beautyPass.contextNode = builtinIndirectSpecularContext( denoiseNode.getTextureNode().sample( screenUV ) );
+
+				const taauNode = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
 
 				bench = {
-					scene, camera, update, denoisers, ssrNode, referenceNode, prePassDepth, denoised, tracedTarget,
+					scene, camera, update, reprojectNode, denoiseNode, ssrNode, referenceNode, prePassDepth, tracedTarget,
 					outputs: {
-						'Beauty': smaa( beautyPass.getTextureNode() ),
+						'Beauty': taauNode,
 						'SSR': vec4( ssrNode.getTextureNode().rgb, 1 ),
-						'Denoised': vec4( denoised.getTextureNode().rgb, 1 ),
+						'Denoised': vec4( denoiseNode.getTextureNode().rgb, 1 ),
 						'Reference': vec4( referenceNode.textureNode.rgb, 1 ),
-						'Error': vec4( denoised.getTextureNode().rgb.sub( referenceNode.textureNode.rgb ).abs(), 1 )
+						'Error': vec4( denoiseNode.getTextureNode().rgb.sub( referenceNode.textureNode.rgb ).abs(), 1 )
 					},
 					dispose() {
-
-						for ( const { reprojectNode, denoiseNode } of denoisers ) {
-
-							reprojectNode.dispose();
-							denoiseNode.dispose();
-
-						}
 
 						scene.traverse( ( object ) => {
 
@@ -711,7 +657,7 @@
 
 						} );
 
-						for ( const node of [ prePass, beautyPass, ssrNode, referenceNode, tracedTarget, light ] ) node.dispose();
+						for ( const node of [ taauNode, prePass, beautyPass, reprojectNode, denoiseNode, ssrNode, referenceNode, tracedTarget, light ] ) node.dispose();
 
 					}
 				};
@@ -720,14 +666,9 @@
 
 			}
 
-			function updateOutput( dependencies = [] ) {
+			function updateOutput() {
 
-				// every denoiser has to run, not only the visible one
-
-				let outputNode = bench.outputs[ params.output ];
-				for ( const node of dependencies ) outputNode = outputNode.add( node.mul( 0 ) );
-
-				renderPipeline.outputNode = outputNode;
+				renderPipeline.outputNode = bench.outputs[ params.output ];
 				renderPipeline.needsUpdate = true;
 
 			}
@@ -752,21 +693,26 @@
 
 			}
 
-			// Measurement: the first frame is held until the denoisers converge, then one loop plays
+			// Measurement: the first frame is held until the denoiser converges, then one loop plays
 
-			function startMeasurement( configurations, rays = 256 ) {
+			function startMeasurement( rays = 256 ) {
 
 				if ( measurement !== null ) return measurement.promise;
 
-				build( configurations );
+				build();
 
-				const { denoisers, referenceNode, prePassDepth } = bench;
+				const { denoiseNode, ssrNode, referenceNode, prePassDepth } = bench;
 
 				referenceNode.rays = rays;
-				updateOutput( [ referenceNode.textureNode, ...denoisers.map( ( { denoiseNode } ) => denoiseNode.getTextureNode() ) ] );
 
-				measurement = { frame: - PRIME_FRAMES, pending: false, metrics: null, results: configurations.map( () => [] ) };
-				measurement.metrics = denoisers.map( ( { denoiseNode } ) => new Metrics( denoiseNode.getRenderTarget(), referenceNode.textureNode.value, prePassDepth.value ) );
+				// shows the denoised reflections without the jitter of TAAU, the reference has to render too
+
+				renderPipeline.outputNode = bench.outputs[ 'Denoised' ].add( referenceNode.textureNode.mul( 0 ) );
+				renderPipeline.needsUpdate = true;
+
+				const metrics = [ ssrNode, denoiseNode ].map( ( node ) => new Metrics( node.getTextureNode().value, referenceNode.textureNode.value, prePassDepth.value ) );
+
+				measurement = { frame: - PRIME_FRAMES, pending: false, metrics, results: metrics.map( () => [] ) };
 				measurement.promise = new Promise( ( resolve ) => measurement.resolve = resolve );
 
 				return measurement.promise;
@@ -785,9 +731,9 @@
 
 				bench.referenceNode.enabled = frame <= 0 || frame >= STILL_FRAMES;
 
-				// all denoisers start without history, from the same frame
+				// the denoiser starts without history
 
-				if ( frame === 0 ) bench.denoisers.forEach( ( { reprojectNode } ) => reprojectNode.setSize( 1, 1 ) );
+				if ( frame === 0 ) bench.reprojectNode.setSize( 1, 1 );
 
 				renderFrame();
 
@@ -818,7 +764,7 @@
 				const canvas = document.getElementById( 'plot' );
 				const context = canvas.getContext( '2d' );
 				const colors = [ '#f0a030', '#40b0ff' ];
-				const labels = [ 'Default', 'Selected flags' ];
+				const labels = [ 'SSR', 'Denoised' ];
 				const left = 80, right = 20, chartHeight = 190;
 				const total = STILL_FRAMES + LOOP_FRAMES;
 

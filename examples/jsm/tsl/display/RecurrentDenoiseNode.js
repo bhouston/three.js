@@ -1,7 +1,7 @@
-import { abs, atan, bool, convertToTexture, cos, cross, Discard, dot, EPSILON, exp, float, Fn, getScreenPosition, getViewPosition, If, int, log, Loop, luminance, mat2, max, mix, nodeObject, NodeUpdateType, normalize, orthonormalBasis, outputStruct, passTexture, PI, property, reflect, sin, smoothstep, sqrt, struct, tan, texture, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth } from 'three/tsl';
-import { HalfFloatType, MathUtils, Matrix4, NodeMaterial, RGBAFormat, RedFormat, QuadMesh, RendererUtils, RenderTarget, Node, Vector2 } from 'three/webgpu';
+import { abs, atan, bool, convertToTexture, cos, cross, Discard, dot, EPSILON, exp, float, Fn, getScreenPosition, getViewPosition, If, int, log, Loop, luminance, mat2, max, mix, nodeObject, NodeUpdateType, normalize, orthonormalBasis, outputStruct, passTexture, PI, property, reflect, sin, sqrt, struct, texture, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth } from 'three/tsl';
+import { HalfFloatType, Matrix4, NodeMaterial, RGFormat, QuadMesh, RendererUtils, RenderTarget, Node, Vector2 } from 'three/webgpu';
 import { bindAnalyticNoise } from '../utils/RNoise.js';
-import { ENV_RAY_LENGTH, ENV_RAY_LENGTH_THRESHOLD, getSpecularMagicCurve } from '../utils/SpecularHelpers.js';
+import { ENV_RAY_LENGTH_THRESHOLD, getSpecularMagicCurve } from '../utils/SpecularHelpers.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
@@ -10,23 +10,16 @@ let _rendererState;
 
 const KERNEL_SAMPLES = 8;
 const NOISE_ROTATION_SEED = 83;
-const WORLD_RADIUS_SCALE = 0.1;
 const MIN_BLUR_RADIUS = 1;
 
 // Limits of a blended sample relative to the history, from REBLUR (NRD)
 const FIREFLY_MIN_RELATIVE_SCALE = 2;
 const FIREFLY_MAX_RELATIVE_INTENSITY = 38;
 
-const FAST_HISTORY_CLAMP_RADIUS = 2;
-const FAST_HISTORY_CLAMP_SIGMA = 2;
+const FAST_HISTORY_RADIUS = 2;
 
 const AO_EDGE_STOPPING_BIAS = 0.05;
-const AGGRESSIVITY_RADIUS_MIN = 0.001;
 const DIFFUSE_CHROMA_WEIGHT = 2.0;
-// Neighborhood luma coefficient-of-variation thresholds for gating the temporal inverse-luminance
-// (firefly) suppression: below MIN the region is treated as flicker-free, above MAX as noisy.
-const FLICKER_COV_GATE_MIN = 0.1;
-const FLICKER_COV_GATE_MAX = 2;
 
 /**
  * Golden-angle Vogel disk offset.
@@ -83,31 +76,16 @@ const getTemporalVarianceFactor = Fn( ( [ frameNum, strength ] ) => {
 }, { frameNum: 'float', strength: 'float', return: 'float' } );
 
 /**
- * World-space frustum height at `viewZ`. Algorithm originally from REBLUR (NRD).
- * `tanHalfFovY` is `tan( verticalFov / 2 )`, hoisted by the caller since it is loop-invariant.
- *
- * @tsl
- */
-const computeFrustumSize = Fn( ( [ viewZ, tanHalfFovY ] ) => {
-
-	return float( 2 ).mul( viewZ ).mul( tanHalfFovY );
-
-}, { viewZ: 'float', tanHalfFovY: 'float', return: 'float' } );
-
-/**
- * Maps world-space SSR ray length to `[0, 1]`. Environment rays (`worldRayLength == 0`) map to `1`.
+ * Maps world-space SSR ray length to `[0, 1]`, relative to the height of the frustum.
  * Algorithm originally from REBLUR (NRD).
  *
  * @tsl
  */
-const computeHitDistFactor = Fn( ( [ worldRayLength, viewZ, tanHalfFovY ] ) => {
+const computeHitDistFactor = Fn( ( [ worldRayLength, frustumSize ] ) => {
 
-	const frustumSize = computeFrustumSize( viewZ, tanHalfFovY );
-	const factor = worldRayLength.div( frustumSize.max( EPSILON ) ).clamp( 0, 1 );
+	return worldRayLength.div( frustumSize.max( EPSILON ) ).clamp( 0, 1 );
 
-	return factor;
-
-}, { worldRayLength: 'float', viewZ: 'float', tanHalfFovY: 'float', return: 'float' } );
+}, { worldRayLength: 'float', frustumSize: 'float', return: 'float' } );
 
 /**
  * Maps an AO factor for edge-stopping comparisons.
@@ -191,30 +169,7 @@ const planeDistance = Fn( ( [ position, nPosition, normal ] ) => {
 
 }, { position: 'vec3', nPosition: 'vec3', normal: 'vec3', return: 'float' } );
 
-/**
- * Inverse-luminance temporal blend with optional adaptive trust (Karis-style). Returns the weight
- * of the raw input, so the coverage blends like the color.
- *
- * @tsl
- */
-const karisTemporalBlend = Fn( ( [ denoisedRgb, denoisedRaw, a, flickerSuppression, adaptiveTrust, nbhdMeanLuma, nbhdStddevLuma ] ) => {
-
-	const localCoV = nbhdStddevLuma.div( nbhdMeanLuma.max( 1e-4 ) );
-	const trustSuppress = localCoV.mul( adaptiveTrust ).mul( a.oneMinus() ).clamp( 0, 0.9 );
-	const aTrust = a.mul( trustSuppress.oneMinus() );
-
-	// In flicker-free neighborhoods, back off the inverse-luminance weighting so valid bright highlights
-	// keep their energy. Scaled by adaptiveTrust so the default (0) path is unchanged.
-	const noisy = smoothstep( FLICKER_COV_GATE_MIN, FLICKER_COV_GATE_MAX, localCoV );
-	const effFlicker = flickerSuppression.mul( mix( adaptiveTrust.oneMinus(), float( 1 ), noisy ) );
-
-	const wHist = float( 1 ).sub( aTrust ).div( luminance( denoisedRgb ).mul( effFlicker ).mul( 10 ).add( 1 ) );
-	const wRaw = aTrust.div( luminance( denoisedRaw ).mul( effFlicker ).mul( 10 ).add( 1 ) );
-	return wRaw.div( wHist.add( wRaw ).max( EPSILON ) );
-
-} );
-
-const denoiseStruct = struct( { color: 'vec4', data: 'vec4' } );
+const denoiseStruct = struct( { color: 'vec4', data: 'vec2' } );
 
 const toTextureNode = ( value ) => {
 
@@ -235,22 +190,6 @@ const toTextureNode = ( value ) => {
  */
 
 /**
- * Each flag replaces one heuristic by the behavior of REBLUR (NRD). The {@link TemporalReprojectNode} has to use the same flags.
- *
- * @typedef {Object} DenoiseFlags
- * @property {boolean} [noInverseLumaTaps=false] - Does not weight the taps of a short history by their inverse luminance.
- * @property {boolean} [noKarisTemporalBlend=false] - Blends the history linearly and only limits outliers.
- * @property {boolean} [noLumaEdgeStop=false] - Does not stop the blur at luminance differences.
- * @property {boolean} [clipAgainstFastHistory=false] - Clamps the history to a short one instead of the noisy input.
- * @property {boolean} [roughnessFrameCap=false] - Shortens the history of smooth surfaces.
- * @property {boolean} [stableTrackingHitDist=false] - Accumulates the hit distance and reprojects with the closest one.
- * @property {boolean} [normalizedRadius=false] - Derives the radius, in pixels, from the hit distance relative to the frustum.
- * @property {boolean} [noKernelFeedback=false] - Does not adapt the kernel to the weights of the previous taps.
- * @property {boolean} [antiLag=false] - Does not clip the history at rest, but shortens it where it departs from the fast history.
- * @property {boolean} [virtualMotion=false] - Tracks the reflected point in the dominant direction of the lobe, also where the ray lengths vary.
- */
-
-/**
  * @typedef {Object} RecurrentDenoiseNodeOptions
  * @property {?Node<float>} [depth=null] - Scene depth buffer for view-space edge stopping.
  * @property {?Node<vec3>} [normal=null] - A sampleable node that returns unit view-space normals for geometric edge stopping.
@@ -259,9 +198,8 @@ const toTextureNode = ( value ) => {
  * @property {?Node<vec4>} [raw=null] - Unfiltered input (e.g. raw SSR/SSGI) for secondary sampling and temporal blend.
  * @property {?Node<float>} [hitDistance=null] - Hit distance of the raw input for ray-length edge stopping, a node with `sample( uv )`, e.g. {@link SSRNode#getHitDistanceNode}.
  * @property {DenoiseMode} [mode='diffuse'] - Denoising kernel type.
- * @property {DenoiseFlags} [flags={}] - Deviations from REBLUR to remove.
  * @property {boolean} [accumulate=true] - When `true`, temporally blend the spatially-denoised result
- * (Karis-style) and write the frame weight for feedback loops. When `false`, only spatial filtering is applied.
+ * and write the frame weight for feedback loops. When `false`, only spatial filtering is applied.
  */
 
 /**
@@ -299,8 +237,7 @@ class RecurrentDenoiseNode extends Node {
 			raw = null,
 			hitDistance = null,
 			mode = 'diffuse',
-			accumulate = true,
-			flags = {}
+			accumulate = true
 		} = options;
 
 		this.isRecurrentDenoiseNode = true;
@@ -321,8 +258,6 @@ class RecurrentDenoiseNode extends Node {
 		 */
 		this.accumulate = accumulate;
 
-		this.flags = flags;
-
 		this.textureNode = inputTexture;
 
 		/**
@@ -340,14 +275,20 @@ class RecurrentDenoiseNode extends Node {
 
 		this._noiseIndex = uniform( 0 );
 
-		this.lumaPhi = uniform( 5 );
 		this.depthPhi = uniform( 5 );
 		this.normalPhi = uniform( 5 );
-		this.radius = uniform( 5 );
+
+		/**
+		 * Largest blur radius in pixels, reached by rough surfaces with a short history.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 30
+		 */
+		this.radius = uniform( 30 );
+
 		this.alphaPhi = uniform( 1 );
 		this.roughnessPhi = uniform( 100 );
 		this.diffusePhi = uniform( 100 );
-		this.adapt = uniform( 0.5 );
 		this.smoothDisocclusions = uniform( true, 'bool' );
 		this.strength = uniform( 0.25 );
 		this.maxFrames = uniform( 32 );
@@ -361,23 +302,19 @@ class RecurrentDenoiseNode extends Node {
 		 */
 		this.alphaSource = 'none';
 
-		this.flickerSuppression = uniform( 1 );
-		this.adaptiveTrust = uniform( 0 );
-
 		this.updateBeforeType = NodeUpdateType.FRAME;
 
 		this._resolution = uniform( new Vector2() );
-		this._fovY = uniform( MathUtils.degToRad( camera.fov ) );
 		this._cameraProjectionMatrixInverse = uniform( new Matrix4().copy( camera.projectionMatrixInverse ) );
 		this._cameraProjectionMatrix = uniform( new Matrix4().copy( camera.projectionMatrix ) );
 		this._viewMatrix = uniform( new Matrix4().copy( camera.matrixWorldInverse ) );
 
-		// RGB is the signal premultiplied by its coverage in alpha, the second texture holds the frame weight (1 / frame count)
+		// RGB is the signal premultiplied by its coverage in alpha, the second texture holds the frame weight (1 / frame count) and the luminance of the fast history
 
 		this._renderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 2 } );
 		this._renderTarget.textures[ 0 ].name = 'Recurrent Denoise / Output';
-		this._renderTarget.textures[ 1 ].name = 'Recurrent Denoise / Frame Weight';
-		this._renderTarget.textures[ 1 ].format = flags.stableTrackingHitDist || flags.clipAgainstFastHistory || flags.antiLag ? RGBAFormat : RedFormat;
+		this._renderTarget.textures[ 1 ].name = 'Recurrent Denoise / Data';
+		this._renderTarget.textures[ 1 ].format = RGFormat;
 
 		this._material = new NodeMaterial();
 		this._material.name = 'RecurrentDenoise';
@@ -427,12 +364,6 @@ class RecurrentDenoiseNode extends Node {
 		this._cameraProjectionMatrixInverse.value.copy( this.camera.projectionMatrixInverse );
 		this._viewMatrix.value.copy( this.camera.matrixWorldInverse );
 
-		if ( this.camera.isPerspectiveCamera ) {
-
-			this._fovY.value = MathUtils.degToRad( this.camera.fov );
-
-		}
-
 		if ( frame.frameId !== undefined ) this._noiseIndex.value = frame.frameId;
 
 		// Denoise renders via an internal _quadMesh, not through the RenderPipeline output graph.
@@ -467,8 +398,6 @@ class RecurrentDenoiseNode extends Node {
 
 		this.textureNode.build( builder );
 
-		const { noInverseLumaTaps, noKarisTemporalBlend, noLumaEdgeStop, clipAgainstFastHistory, antiLag, stableTrackingHitDist, normalizedRadius, noKernelFeedback } = this.flags;
-
 		const sampleAnalyticNoise = bindAnalyticNoise( this._resolution, NOISE_ROTATION_SEED );
 
 		const noiseRotationMatrix = Fn( ( [ r ] ) => {
@@ -480,93 +409,58 @@ class RecurrentDenoiseNode extends Node {
 
 		const sampleTexture = ( uvCoord ) => texture( this.textureNode, uvCoord ).max( 0 );
 		const sampleRaw = ( uvCoord ) => this.rawNode?.sample( uvCoord )?.max( 0 ) ?? vec4( 0 );
-		const sampleFrameWeight = ( uvCoord ) => this.frameWeightNode?.sample( uvCoord ).r ?? float( 1 );
-		const sampleData = ( uvCoord ) => this.frameWeightNode?.sample( uvCoord ) ?? vec4( 1 );
+		const sampleData = ( uvCoord ) => this.frameWeightNode?.sample( uvCoord ).rg ?? vec2( 1 );
 		const sampleHitDistance = ( uvCoord ) => this.hitDistanceNode.sample( uvCoord ).r.max( 0 );
-		const sampleAccumulatedHitDistance = ( uvCoord ) => {
-
-			const hitDistance = sampleData( uvCoord ).y.toConst();
-			return hitDistance.greaterThan( 0 ).select( hitDistance, ENV_RAY_LENGTH );
-
-		};
-
 		const useHitDistance = this.hitDistanceNode !== null;
 		const sampleDepth = ( uvCoord ) => this.depthNode?.sample( uvCoord )?.x ?? float( 0.5 );
 		const sampleNormal = ( uvCoord ) => this.normalNode?.sample( uvCoord ) ?? vec3( 0, 0, 1 );
 		const sampleRoughnessMetalness = ( uvCoord ) => this.roughnessMetalnessNode?.sample( uvCoord )?.rg ?? vec2( 0, 1 );
 		const sampleDiffuse = ( uvCoord ) => this.diffuseNode?.sample( uvCoord )?.rgb ?? vec3( 0 );
 
-		// Neighborhood luma moments for the adaptive-trust (firefly) gating of the temporal blend.
-		const getNeighborhoodStats = Fn( ( [ uvCoord, centerSample ] ) => {
+		const getFrustumSize = ( viewZ ) => ( this.camera.isPerspectiveCamera ? viewZ : float( 1 ) ).mul( 2 ).div( this._cameraProjectionMatrix.element( 1 ).y );
 
-			const rlSum = float( 0 ).toVar();
-			const rlSumW = float( 0 ).toVar();
-			const meanLuma = float( 0 ).toVar();
-			const m2Luma = float( 0 ).toVar();
-			const lumaCount = float( 0 ).toVar();
+		// Average hit distance of the pixel and its 4 axis neighbors, weighted toward close hits, and whether one of them missed
+
+		const getNeighborhoodHitDistance = Fn( ( [ uvCoord ] ) => {
+
+			const sum = float( 0 ).toVar();
+			const weightSum = float( 0 ).toVar();
 			const hasEnvRay = bool( false ).toVar();
 
-			// 4-tap cross (pre-sampled center + 4 axis neighbors) instead of a full 3×3 — about half the fetches.
-			// The center tap reuses the caller's already-sampled raw texel.
-			const accumulate = ( dx, dy, sample ) => {
+			for ( const [ x, y ] of [[ 0, 0 ], [ - 1, 0 ], [ 1, 0 ], [ 0, - 1 ], [ 0, 1 ]] ) {
 
-				const sampleUv = sample !== undefined ? uvCoord : uvCoord.add( vec2( dx, dy ).div( this._resolution ) );
-				const neighbor = sample !== undefined ? sample : texture( this.rawNode, sampleUv ).max( 0 ).toConst();
+				const hitDistance = sampleHitDistance( uvCoord.add( vec2( x, y ).div( this._resolution ) ) ).toVar();
 
-				if ( useHitDistance ) {
+				If( hitDistance.greaterThan( ENV_RAY_LENGTH_THRESHOLD ), () => {
 
-					const sampleRl = sampleHitDistance( sampleUv ).toVar();
-					If( sampleRl.greaterThan( ENV_RAY_LENGTH_THRESHOLD ), () => {
-
-						sampleRl.assign( 0.25 );
-						hasEnvRay.assign( true );
-
-					} );
-					const w = float( 1 ).div( sampleRl.add( 0.001 ) );
-					rlSum.addAssign( sampleRl.mul( w ) );
-					rlSumW.addAssign( w );
-
-				}
-
-				If( this.adaptiveTrust.greaterThan( 0 ), () => {
-
-					const nLuma = luminance( neighbor.rgb );
-					lumaCount.addAssign( 1 );
-					const delta = nLuma.sub( meanLuma ).toConst();
-					meanLuma.addAssign( delta.div( lumaCount ) );
-					m2Luma.addAssign( delta.mul( nLuma.sub( meanLuma ) ) );
+					hitDistance.assign( 0.25 );
+					hasEnvRay.assign( true );
 
 				} );
 
-			};
+				const weight = float( 1 ).div( hitDistance.add( 0.001 ) );
+				sum.addAssign( hitDistance.mul( weight ) );
+				weightSum.addAssign( weight );
 
-			accumulate( 0, 0, centerSample );
-			accumulate( - 1, 0 );
-			accumulate( 1, 0 );
-			accumulate( 0, - 1 );
-			accumulate( 0, 1 );
+			}
 
-			const avgRayLength = useHitDistance ? rlSum.div( rlSumW ) : float( 1 );
-			const stddevLuma = sqrt( m2Luma.div( lumaCount.max( 1 ) ) );
-
-			// vec3( avgRayLength, meanLuma, stddevLuma )
-			return vec4( avgRayLength, meanLuma, stddevLuma, hasEnvRay.toFloat() );
+			return vec2( sum.div( weightSum ), hasEnvRay.toFloat() );
 
 		} );
 
-		// Mean and standard deviation of the luminance and coverage of the fast history around the pixel
+		// Mean and standard deviation of the luminance of the fast history around the pixel
 
 		const getFastHistoryStats = ( uvCoord, centerData ) => {
 
-			const moment1 = vec2( 0 ).toVar();
-			const moment2 = vec2( 0 ).toVar();
+			const moment1 = float( 0 ).toVar();
+			const moment2 = float( 0 ).toVar();
 
-			for ( let y = - FAST_HISTORY_CLAMP_RADIUS; y <= FAST_HISTORY_CLAMP_RADIUS; y ++ ) {
+			for ( let y = - FAST_HISTORY_RADIUS; y <= FAST_HISTORY_RADIUS; y ++ ) {
 
-				for ( let x = - FAST_HISTORY_CLAMP_RADIUS; x <= FAST_HISTORY_CLAMP_RADIUS; x ++ ) {
+				for ( let x = - FAST_HISTORY_RADIUS; x <= FAST_HISTORY_RADIUS; x ++ ) {
 
 					const data = sampleData( uvCoord.add( vec2( x, y ).div( this._resolution ) ) ).toConst();
-					const fast = data.x.greaterThan( 0 ).select( data.zw, centerData.zw ).toConst();
+					const fast = data.x.greaterThan( 0 ).select( data.y, centerData.y ).toConst();
 
 					moment1.addAssign( fast );
 					moment2.addAssign( fast.mul( fast ) );
@@ -575,24 +469,11 @@ class RecurrentDenoiseNode extends Node {
 
 			}
 
-			const count = ( 2 * FAST_HISTORY_CLAMP_RADIUS + 1 ) ** 2;
+			const count = ( 2 * FAST_HISTORY_RADIUS + 1 ) ** 2;
 			const mean = moment1.div( count ).toConst();
 			const stddev = moment2.div( count ).sub( mean.mul( mean ) ).max( 0 ).sqrt().toConst();
 
 			return { mean, stddev };
-
-		};
-
-		// Clamps the luminance and coverage to the fast history, less so for a short history
-
-		const clampToFastHistory = ( color, centerData, { mean, stddev } ) => {
-
-			const sigma = stddev.mul( FAST_HISTORY_CLAMP_SIGMA ).toConst();
-			const current = vec2( luminance( color.rgb ), color.a ).toConst();
-			const frames = float( 1 ).div( centerData.x ).sub( 1 );
-			const clamped = mix( current.clamp( mean.sub( sigma ), mean.add( sigma ) ), current, float( 1 ).div( frames.mul( 2 ).add( 1 ) ) ).toConst();
-
-			return vec4( color.rgb.mul( clamped.x.div( current.x.max( EPSILON ) ) ), clamped.y );
 
 		};
 
@@ -601,7 +482,7 @@ class RecurrentDenoiseNode extends Node {
 		const applyAntiLag = ( color, frames, { mean, stddev } ) => {
 
 			const current = luminance( color.rgb ).toConst();
-			const excess = current.sub( mean.x ).abs().sub( stddev.x ).max( 0 ).div( current.max( mean.x ).add( 0.01 ) );
+			const excess = current.sub( mean ).abs().sub( stddev ).max( 0 ).div( current.max( mean ).add( 0.01 ) );
 
 			return frames.div( excess.mul( frames ).add( 1 ) ).max( 1 );
 
@@ -610,7 +491,7 @@ class RecurrentDenoiseNode extends Node {
 		const denoiseFn = Fn( ( [ uvCoord ] ) => {
 
 			const result = property( 'vec4' );
-			const resultData = property( 'vec4' );
+			const resultData = property( 'vec2' );
 
 			const depth = sampleDepth( uvCoord ).toConst();
 
@@ -637,37 +518,13 @@ class RecurrentDenoiseNode extends Node {
 				const raw = sampleRaw( uvCoord ).toConst();
 
 				const viewZ = abs( viewPosition.z );
-				const rl = float( 1 ).toVar();
-				const nbhdMeanLuma = float( 0 ).toVar();
-				const nbhdStddevLuma = float( 0 ).toVar();
-				const hasEnvRay = bool( false ).toVar();
+				const frustumSize = getFrustumSize( viewZ ).toConst();
+				const avgAo = this.alphaSource === 'ao' ? raw.a.toConst() : float( 1 );
+				const mappedAvgAo = this.alphaSource === 'ao' ? mapAo( avgAo ) : float( 0 );
 
-				if ( useHitDistance ) {
-
-					const stats = getNeighborhoodStats( uvCoord, raw );
-					rl.assign( stats.x );
-					nbhdMeanLuma.assign( stats.y );
-					nbhdStddevLuma.assign( stats.z );
-					hasEnvRay.assign( stats.w.greaterThan( 0.5 ) );
-
-					if ( stableTrackingHitDist ) rl.assign( sampleAccumulatedHitDistance( uvCoord ) );
-
-				} else {
-
-					If( this.adaptiveTrust.greaterThan( 0 ), () => {
-
-						const stats = getNeighborhoodStats( uvCoord, raw );
-						nbhdMeanLuma.assign( stats.y );
-						nbhdStddevLuma.assign( stats.z );
-
-					} );
-
-				}
-
-				const tanHalfFovY = useHitDistance ? tan( this._fovY.mul( 0.5 ) ).toConst() : null;
-				const hitDistFactor = useHitDistance
-					? computeHitDistFactor( rl, viewZ, tanHalfFovY ).toConst()
-					: float( 1 );
+				const hitDistance = useHitDistance ? getNeighborhoodHitDistance( uvCoord ).toConst() : null;
+				const hasEnvRay = useHitDistance ? hitDistance.y.greaterThan( 0.5 ) : null;
+				const hitDistFactor = useHitDistance ? computeHitDistFactor( hitDistance.x, frustumSize ).toConst() : avgAo;
 
 				const denoised = texel.toVar();
 				const totalWeight = float( 1 ).toVar();
@@ -678,32 +535,11 @@ class RecurrentDenoiseNode extends Node {
 				const denoisedRaw = raw.toVar();
 				const totalWeightRaw = float( 1 ).toVar();
 
-				const avgAo = this.alphaSource === 'ao' ? raw.a.toConst() : float( 1 );
-				const mappedAvgAo = this.alphaSource === 'ao' ? mapAo( avgAo ) : float( 0 );
+				// the hit distance and the frame weight scale the area of the kernel, not its radius
 
-				const worldRadius = this.radius.mul( WORLD_RADIUS_SCALE ).toVar();
-
-				if ( normalizedRadius ) {
-
-					// the hit distance and the frame weight scale the area of the kernel, not its radius
-
-					const roughnessScale = getSpecularMagicCurve( roughness, 0.5 ).toConst();
-					const pixelRadius = hitDistFactor.mul( texelFrameWeight ).saturate().sqrt().mul( this.radius ).max( MIN_BLUR_RADIUS ).mul( roughnessScale );
-
-					worldRadius.assign( pixelRadius.mul( computeFrustumSize( viewZ, tanHalfFovY ) ).div( this._resolution.y ) );
-
-				} else if ( this.mode === 'specular' ) {
-
-					worldRadius.mulAssign( rl.mul( viewPosition.z.abs() ) );
-					worldRadius.mulAssign( roughness.sqrt().max( 0.01 ) );
-
-				} else {
-
-					worldRadius.mulAssign( avgAo.pow( 2 ).mul( viewPosition.z.abs() ) );
-
-				}
-
-				if ( ! normalizedRadius ) worldRadius.mulAssign( mix( 1, AGGRESSIVITY_RADIUS_MIN, aggressivity ) );
+				const roughnessScale = this.mode === 'specular' ? getSpecularMagicCurve( roughness, 0.5 ) : float( 1 );
+				const pixelRadius = hitDistFactor.mul( texelFrameWeight ).saturate().sqrt().mul( this.radius ).max( MIN_BLUR_RADIUS ).mul( roughnessScale );
+				const worldRadius = pixelRadius.mul( frustumSize ).div( this._resolution.y ).toConst();
 
 				const T = vec3( 0 ).toVar();
 				const B = vec3( 0 ).toVar();
@@ -732,11 +568,6 @@ class RecurrentDenoiseNode extends Node {
 				B.mulAssign( worldRadius );
 
 				const centerDiffuse = sampleDiffuse( uvCoord ).toConst();
-				const radiusShrink = float( 1 ).toVar();
-
-				// Directional analog of radiusShrink: an accumulated tangent-space shift that skews
-				// subsequent taps toward directions that yielded high weight (related geometry).
-				const polarBias = vec2( 0 ).toVar();
 
 				const depthWeightScale = this.depthPhi.mul( 500 ).mul( viewNormal.z.abs() ).div( viewPosition.z.abs() );
 
@@ -745,13 +576,7 @@ class RecurrentDenoiseNode extends Node {
 
 				Loop( { start: int( 0 ), end: int( KERNEL_SAMPLES ), type: 'int', condition: '<', name: 'i' }, ( { i } ) => {
 
-					const baseOffset = vogelDisk( float( i ), 1 ).toVar();
-					const sampleDir = baseOffset.normalize().toConst();
-
-					// Blend the tap direction toward the polar bias, then restore the Vogel radius and shrink.
-					const skewedDir = noKernelFeedback ? sampleDir : mix( sampleDir, polarBias.max( EPSILON ).normalize(), this.adapt.mul( aggressivity )
-						.mul( polarBias.dot( polarBias ).greaterThan( 0.001 ).select( 1, 0 ) ) );
-					const offset = rotationMatrix.mul( skewedDir.mul( baseOffset.length().mul( radiusShrink ) ) ).toVar();
+					const offset = rotationMatrix.mul( vogelDisk( float( i ), 1 ) ).toVar();
 
 					// Exact per-sample view-space projection (both paths)
 					const sampleViewPos = viewPosition.add( B.mul( offset.x ).add( T.mul( offset.y ) ) );
@@ -769,9 +594,6 @@ class RecurrentDenoiseNode extends Node {
 					const nViewZ = abs( nViewPosition.z ).toConst();
 
 					const kernelDiff = float( 0 ).toVar();
-
-					// Luma edge stopping
-					if ( ! noLumaEdgeStop ) kernelDiff.addAssign( luminance( rawNeighborColor.rgb ).sub( luminance( raw.rgb ) ).abs().mul( this.lumaPhi ).mul( 10 ) );
 
 					// Diffuse edge stopping (only relevant for specular mode)
 					if ( this.diffuseNode !== null ) {
@@ -794,8 +616,8 @@ class RecurrentDenoiseNode extends Node {
 
 						// Ray length edge stopping
 
-						const neighborHitDistance = ( stableTrackingHitDist ? sampleAccumulatedHitDistance( sampleUv ) : sampleHitDistance( sampleUv ) ).toConst();
-						const neighborHitDistFactor = computeHitDistFactor( neighborHitDistance, nViewZ, tanHalfFovY );
+						const neighborHitDistance = sampleHitDistance( sampleUv ).toConst();
+						const neighborHitDistFactor = computeHitDistFactor( neighborHitDistance, getFrustumSize( nViewZ ) );
 						const hdfDiff = hitDistFactor.sub( neighborHitDistFactor ).abs();
 
 						const rayLengthFactor = hdfDiff.mul( this.alphaPhi ).div( viewPosition.z.abs() );
@@ -817,20 +639,7 @@ class RecurrentDenoiseNode extends Node {
 					const normalW = lobeNormalWeight( worldNormal, nWorldNormal, lobeFalloff );
 
 					// Sum every negative-exponent edge-stopping term (kernel + depth/plane, plus the SSR hit-distance term)
-					const w = exp( kernelDiff.mul( aggressivity ).add( depthDiff ).negate() ).mul( normalW ).toVar();
-
-					if ( ! noKernelFeedback ) {
-
-						// Feedback to shrink radius based on the weight
-						radiusShrink.assign( mix( radiusShrink, w, this.adapt ) );
-
-						// Polar feedback: skew subsequent taps toward high-weight directions (related geometry)
-						polarBias.assign( mix( polarBias, sampleDir.mul( w.sub( 0.5 ) ), 0.5 ) );
-
-					}
-
-					// to mitigate the effect of fireflies and high variance in recently disoccluded regions, we weigh by the inverse luminance for the first 5 frames
-					if ( ! noInverseLumaTaps ) w.mulAssign( mix( float( 1 ).div( luminance( rawNeighborColor.rgb ).pow( 2 ).add( 0.01 ) ), 1, frameNum.div( 5 ).min( 1 ) ) );
+					const w = exp( kernelDiff.mul( aggressivity ).add( depthDiff ).negate() ).mul( normalW ).toConst();
 
 					denoisedRaw.addAssign( rawNeighborColor.mul( w ) );
 					totalWeightRaw.addAssign( w );
@@ -841,7 +650,7 @@ class RecurrentDenoiseNode extends Node {
 					// Denoising the frame weight (accumulation speed), to get smoother disocclusion transitions
 					If( this.smoothDisocclusions, () => {
 
-						const neighborFrameWeight = sampleFrameWeight( sampleUv ).max( EPSILON );
+						const neighborFrameWeight = sampleData( sampleUv ).x.max( EPSILON );
 						const neighborAWeight = neighborFrameWeight.greaterThan( texelFrameWeight ).select( w.mul( 0.33 ), 0 );
 						denoisedFrame.addAssign( float( 1 ).div( neighborFrameWeight ).mul( neighborAWeight ) );
 						totalFrameWeight.addAssign( neighborAWeight );
@@ -859,43 +668,16 @@ class RecurrentDenoiseNode extends Node {
 					const computedFrame = denoisedFrame.div( totalFrameWeight.max( EPSILON ) );
 					const a = float( 1 ).div( computedFrame.max( EPSILON ) ).toConst();
 
-					if ( noKarisTemporalBlend ) {
+					// only samples far above the history are fireflies
 
-						// only samples far above the history are fireflies
+					const frames = computedFrame.sub( 1 ).max( 0 ).toConst();
+					const limit = luminance( denoised.rgb ).mul( float( FIREFLY_MAX_RELATIVE_INTENSITY ).div( frames.add( 1 ) ).add( FIREFLY_MIN_RELATIVE_SCALE ) );
+					const blended = mix( denoised, denoisedRaw, a ).toConst();
+					const scale = limit.div( luminance( blended.rgb ).max( EPSILON ) ).min( 1 );
+					const strength = frames.mul( 3 ).div( frames.mul( 3 ).add( 1 ) );
 
-						const frames = computedFrame.sub( 1 ).max( 0 ).toConst();
-						const limit = luminance( denoised.rgb ).mul( float( FIREFLY_MAX_RELATIVE_INTENSITY ).div( frames.add( 1 ) ).add( FIREFLY_MIN_RELATIVE_SCALE ) );
-						const blended = mix( denoised, denoisedRaw, a ).toConst();
-						const scale = limit.div( luminance( blended.rgb ).max( EPSILON ) ).min( 1 );
-						const strength = frames.mul( 3 ).div( frames.mul( 3 ).add( 1 ) );
-
-						result.assign( vec4( blended.rgb.mul( mix( 1, scale, strength ) ), blended.a ) );
-
-					} else if ( this.rawNode !== null ) {
-
-						const rawWeight = karisTemporalBlend(
-							denoised.rgb,
-							denoisedRaw.rgb,
-							a,
-							this.flickerSuppression,
-							this.adaptiveTrust,
-							nbhdMeanLuma,
-							nbhdStddevLuma
-						);
-
-						result.assign( mix( denoised, denoisedRaw, rawWeight ) );
-
-					} else {
-
-						result.assign( mix( denoised, denoisedRaw, a ) );
-
-					}
-
-					const fastHistory = clipAgainstFastHistory || antiLag ? getFastHistoryStats( uvCoord, texelData ) : null;
-
-					if ( clipAgainstFastHistory ) result.assign( clampToFastHistory( result, texelData, fastHistory ) );
-
-					resultData.assign( vec4( antiLag ? float( 1 ).div( applyAntiLag( result, float( 1 ).div( a ), fastHistory ) ) : a, texelData.yzw ) );
+					result.assign( vec4( blended.rgb.mul( mix( 1, scale, strength ) ), blended.a ) );
+					resultData.assign( vec2( float( 1 ).div( applyAntiLag( result, float( 1 ).div( a ), getFastHistoryStats( uvCoord, texelData ) ) ), texelData.y ) );
 
 				} else {
 

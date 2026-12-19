@@ -54,7 +54,7 @@
 			const params = {
 				output: 'Beauty', traa: true,
 				quality: 0.5, binaryRefine: false, maxDistance: 20, thickness: 0.12,
-				denoise: true, lumaPhi: 0.75,
+				denoise: true,
 				roughness: 0.18, animate: true, orbit: false
 			};
 
@@ -253,10 +253,8 @@
 				} );
 				denoiseNode.depthPhi.value = 20;
 				denoiseNode.normalPhi.value = 0.3;
-				denoiseNode.radius.value = 1.5;
 				denoiseNode.alphaPhi.value = 5;
 				denoiseNode.strength.value = 0.725;
-				denoiseNode.adaptiveTrust.value = 1;
 
 				temporalReprojectNode.setHistoryTexture( denoiseNode );
 
@@ -297,8 +295,6 @@
 					ssrNode.maxDistance.value = params.maxDistance;
 					ssrNode.thickness.value = params.thickness;
 
-					denoiseNode.lumaPhi.value = params.lumaPhi;
-
 				}
 
 				// GUI
@@ -315,7 +311,6 @@
 
 				const denoiseGui = renderer.inspector.createParameters( 'Denoising' );
 				denoiseGui.add( params, 'denoise' ).name( 'Enabled' ).onChange( ( value ) => denoiseEnabled.value = Number( value ) );
-				denoiseGui.add( params, 'lumaPhi', 0, 3 ).name( 'Luma phi' ).onChange( updateParameters );
 
 				const sceneGui = renderer.inspector.createParameters( 'Scene' );
 				sceneGui.add( params, 'roughness', 0, 1 ).name( 'Roughness' ).onChange( ( value ) => {

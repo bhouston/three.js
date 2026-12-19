@@ -121,17 +121,13 @@
 
 			denoise: {
 				enabled: true,
-				lumaPhi: 0.75,
 				depthPhi: 20,
 				normalPhi: 0.3,
 				roughnessPhi: 100,
-				radius: 1.5,
+				radius: 30,
 				alphaPhi: 5,
 				strength: 0.725,
-				adapt: 0.5,
-				smoothDisocclusions: true,
-				flickerSuppression: 1,
-				adaptiveTrust: 1
+				smoothDisocclusions: true
 			},
 
 			post: {
@@ -345,13 +341,11 @@
 
 			const denoiseGui = renderer.inspector.createParameters( 'Denoising' );
 			denoiseGui.add( params.denoise, 'enabled' ).name( 'Enabled' ).onChange( applyParams );
-			denoiseGui.add( params.denoise, 'lumaPhi', 0, 3 ).name( 'Luma phi' ).onChange( applyParams );
 			denoiseGui.add( params.denoise, 'depthPhi', 0, 50 ).name( 'Depth phi' ).onChange( applyParams );
 			denoiseGui.add( params.denoise, 'normalPhi', 0.01, 1, 0.01 ).name( 'Normal phi' ).onChange( applyParams );
 			denoiseGui.add( params.denoise, 'alphaPhi', 0, 15 ).name( 'Ray length phi' ).onChange( applyParams );
-			denoiseGui.add( params.denoise, 'radius', 0, 3 ).name( 'Radius' ).onChange( applyParams );
+			denoiseGui.add( params.denoise, 'radius', 0, 60 ).name( 'Radius' ).onChange( applyParams );
 			denoiseGui.add( params.denoise, 'strength', 0.5, 0.95 ).name( 'Strength' ).onChange( applyParams );
-			denoiseGui.add( params.denoise, 'adapt', 0, 1 ).name( 'Adapt' ).onChange( applyParams );
 
 			const temporalReprojectGui = renderer.inspector.createParameters( 'Temporal reprojection' ).close();
 			temporalReprojectGui.add( params.temporalReproject, 'maxFrames', 1, 128, 1 ).name( 'History frames' ).onChange( applyParams );
@@ -411,7 +405,6 @@
 			temporalReprojectNode.flickerSuppression.value = params.temporalReproject.flickerSuppression;
 			temporalReprojectNode.hitPointReprojection.value = params.temporalReproject.hitPointReprojection;
 
-			denoiseNode.lumaPhi.value = params.denoise.lumaPhi;
 			denoiseNode.depthPhi.value = params.denoise.depthPhi;
 			denoiseNode.normalPhi.value = params.denoise.normalPhi;
 			denoiseNode.roughnessPhi.value = params.denoise.roughnessPhi;
@@ -419,10 +412,7 @@
 			denoiseEnabled.value = params.denoise.enabled ? 1 : 0;
 			denoiseNode.alphaPhi.value = params.denoise.alphaPhi;
 			denoiseNode.strength.value = params.denoise.strength;
-			denoiseNode.adapt.value = params.denoise.adapt;
 			denoiseNode.smoothDisocclusions.value = params.denoise.smoothDisocclusions;
-			denoiseNode.flickerSuppression.value = params.denoise.flickerSuppression;
-			denoiseNode.adaptiveTrust.value = params.denoise.adaptiveTrust;
 
 		}
 

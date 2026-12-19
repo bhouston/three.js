@@ -1,6 +1,6 @@
 import { Fn, If, cross, distance, dot, float, getViewPosition, int, luminance, max, min, mix, mul, nodeObject, normalize, outputStruct, passTexture, reference, reflect, struct, sub, texture, textureSize, trunc, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
 import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, NodeMaterial, NodeUpdateType, QuadMesh, RedFormat, RenderTarget, RendererUtils, Node, Vector2, Vector3 } from 'three/webgpu';
-import { bindAnalyticNoise } from '../utils/RNoise.js';
+import { bindHierarchicalHashedWeyl } from '../utils/HierarchicalHashedWeyl.js';
 import { ENV_RAY_LENGTH, getSpecularDominantFactor, ggxReflectionSample } from '../utils/SpecularHelpers.js';
 import { boxBlur } from './boxBlur.js';
 import { traceLinear } from '../utils/traceLinear.js';
@@ -20,7 +20,7 @@ const MAX_STEPS = 64;
  * @property {boolean} [reflectNonMetals=false] - Only used when `stochastic=false`. When `false`, non-metallic surfaces are discarded for a noticeable performance gain; set `true` to also reflect dielectrics (e.g. marble, polished wood, plastic).
  * @property {boolean} [binaryRefine=false] - Sub-step binary-search refinement of detected hits. Compile-time constant (baked into the shader at construction).
  * @property {Camera} [camera=null] - Camera the scene is rendered with. Inferred from the color pass when omitted.
- * @property {?Function} [sampleNoise=null] - Returns the random numbers of a ray as a `vec4` for the given uv and sample index. Only used when `stochastic=true`. Defaults to an analytic noise.
+ * @property {?Function} [sampleNoise=null] - Returns the random numbers of a ray as a `vec4` for the given uv and sample index. Only used when `stochastic=true`. Defaults to Hierarchical Hashed Weyl noise.
  */
 
 /**
@@ -706,7 +706,7 @@ class SSRNode extends Node {
 
 		const sampleDepth = ( uv ) => projectionDepth( this.depthNode.sample( uv ).r, this._cameraNear, this._cameraFar );
 
-		const sampleMarchNoise = this.stochastic === true ? ( this.sampleNoise ?? bindAnalyticNoise( this._resolution, 47 ) ) : null;
+		const sampleMarchNoise = this.stochastic === true ? ( this.sampleNoise ?? bindHierarchicalHashedWeyl( this._resolution, 47 ) ) : null;
 
 		const computeScreenBorderFactor = Fn( ( [ uvCoord, borderWidth ] ) => {
 

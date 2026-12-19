@@ -7,6 +7,20 @@ import { makeWorkgroupOptimizerShader } from './phase3-workgroup-shader.mjs';
 import { MATERIALIZE_WGSL } from './phase3-workgroup-materialization.mjs';
 import { GOLDEN_STEP } from './steps.js';
 
+// GPUDevice.lost is not cancellable. Install only one reaction per borrowed
+// device and remove each completed bake's listener from the shared registry.
+const lossMonitors = new WeakMap();
+function watchDeviceLoss( device, listener ) {
+ let monitor = lossMonitors.get( device );
+ if ( ! monitor ) {
+  monitor = { listeners: new Set(), error: null }; lossMonitors.set( device, monitor );
+  const notify = error => { monitor.error = error instanceof Error ? error : new Error( `Device loss notification failed: ${String( error )}` ); for ( const callback of monitor.listeners ) callback( monitor.error ); monitor.listeners.clear(); };
+  device.lost.then( lost => notify( new Error( `Device lost: ${lost?.message || lost?.reason || 'unknown'}` ) ), error => notify( error ) );
+ }
+ if ( monitor.error ) listener( monitor.error ); else monitor.listeners.add( listener );
+ return () => monitor.listeners.delete( listener );
+}
+
 /** Experimental scalar one-pass bake. The device is borrowed; dispose the returned texture. */
 export async function bakeExperimentalScalarHSN( { device, adapter, verifyDevice, size, seed, epsilon = 2e-6, step = GOLDEN_STEP } ) {
  const colors = compactPlan( size, seed, epsilon, 1, step ), config = colors.config;
@@ -18,11 +32,11 @@ export async function bakeExperimentalScalarHSN( { device, adapter, verifyDevice
  if ( limits.maxComputeInvocationsPerWorkgroup < 64 || limits.maxComputeWorkgroupSizeX < 64 || limits.maxComputeWorkgroupSizeY < 8 || limits.maxComputeWorkgroupStorageSize < 1024 || limits.maxTextureDimension2D < size || limits.maxComputeWorkgroupsPerDimension < Math.max( size / 8, ...colors.commands.map( x => x.count ) ) ) throw new Error( 'Device limits insufficient.' );
  const packed = packColorUniforms( colors, limits.minUniformBufferOffsetAlignment );
  if ( packed.bytes.byteLength > limits.maxBufferSize || colors.moves.byteLength > limits.maxBufferSize || colors.moves.byteLength > limits.maxStorageBufferBindingSize || colors.indices.byteLength > limits.maxBufferSize || colors.indices.byteLength > limits.maxStorageBufferBindingSize ) throw new Error( 'Color buffers exceed device limits.' );
- const initial = createPhaseMask( size, seed ), buffers = [], scopes = [], failures = []; let texture, active = true, success = false;
+ const initial = createPhaseMask( size, seed ), buffers = [], scopes = [], failures = []; let texture, stopWatching, success = false;
  const onError = event => failures.push( new Error( `Uncaptured GPU error: ${event?.error?.message || 'unknown'}` ) );
  try {
   device.addEventListener( 'uncapturederror', onError );
-  device.lost.then( lost => { if ( active ) failures.push( new Error( `Device lost: ${lost?.message || lost?.reason || 'unknown'}` ) ); }, error => { if ( active ) failures.push( error ); } );
+  stopWatching = watchDeviceLoss( device, error => failures.push( error ) );
   for ( const type of [ 'internal', 'out-of-memory', 'validation' ] ) { device.pushErrorScope( type ); scopes.push( type ); }
   const create = desc => { const buffer = device.createBuffer( desc ); buffers.push( buffer ); return buffer; };
   const ranks = create( { size: plan.rankBytes, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST } );
@@ -60,7 +74,7 @@ export async function bakeExperimentalScalarHSN( { device, adapter, verifyDevice
   try { await device.queue.onSubmittedWorkDone(); } catch ( error ) { failures.push( error ); }
   while ( scopes.length ) { const type = scopes.pop(); try { const error = await device.popErrorScope(); if ( error ) failures.push( new Error( `WebGPU ${type}: ${error.message}` ) ); } catch ( error ) { failures.push( error ); } }
   for ( const buffer of buffers ) try { buffer.destroy(); } catch ( error ) { failures.push( error ); }
-  await Promise.resolve(); active = false;
+  await Promise.resolve(); if ( stopWatching ) stopWatching();
   try { device.removeEventListener( 'uncapturederror', onError ); } catch ( error ) { failures.push( error ); }
   if ( ( ! success || failures.length ) && texture ) try { texture.destroy(); } catch ( error ) { failures.push( error ); }
  }

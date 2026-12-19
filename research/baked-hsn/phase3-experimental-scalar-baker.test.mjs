@@ -36,3 +36,18 @@ test( 'rejects unverified/software adapters and missing compute limits', async (
  const fake = fakeDevice(); await assert.rejects( () => bakeExperimentalScalarHSN( { ...fake, adapter: { ...adapter, description: 'SwiftShader' }, size: 64, seed: 1, verifyDevice: async () => {} } ), /physical/ );
  delete fake.device.limits.maxComputeWorkgroupSizeY; await assert.rejects( () => bakeExperimentalScalarHSN( { ...fake, adapter, size: 64, seed: 1, verifyDevice: async () => {} } ), /limits/ ); assert.equal( fake.buffers.length, 0 );
 } );
+test( 'repeated bakes register only one device-loss reaction and release their listeners', async () => {
+ const fake = fakeDevice(); let reactions = 0, reportLost;
+ fake.device.lost = { then( resolve ) { reactions ++; reportLost = resolve; } };
+ for ( let i = 0; i < 6; i ++ ) { const result = await bakeExperimentalScalarHSN( { ...fake, adapter, size: 64, seed: 1, verifyDevice: async () => {} } ); result.dispose(); }
+ assert.equal( reactions, 1 ); reportLost( { message: 'lost after completion' } );
+ await assert.rejects( () => bakeExperimentalScalarHSN( { ...fake, adapter, size: 64, seed: 1, verifyDevice: async () => {} } ), /Experimental scalar HSN bake failed/ );
+ assert.equal( reactions, 1 ); assert.ok( fake.textures.every( texture => texture.destroyed === 1 ) );
+} );
+test( 'loss during submission rejects and destroys the returned texture', async () => {
+ const fake = fakeDevice(); let lose;
+ fake.device.lost = { then( resolve ) { lose = resolve; } };
+ fake.device.queue.submit = () => lose( { message: 'injected loss' } );
+ await assert.rejects( () => bakeExperimentalScalarHSN( { ...fake, adapter, size: 64, seed: 1, verifyDevice: async () => {} } ), error => error instanceof AggregateError && error.errors.some( item => /injected loss/.test( item.message ) ) );
+ assert.ok( fake.buffers.every( buffer => buffer.destroyed === 1 ) ); assert.ok( fake.textures.every( texture => texture.destroyed === 1 ) ); assert.ok( ! fake.events.includes( 'device destroy' ) );
+} );

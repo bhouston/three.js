@@ -151,6 +151,13 @@ for ( const item of spectrumEnsemble.hsn_histogram_8bit ) for ( const metric of 
 for ( const [ sampler, measures ] of Object.entries( read( 'spectral-shape.json' ).ensemble ) ) for ( const [ metric, value ] of Object.entries( measures ) ) {
  add( 'spectral-shape.json', 'mean periodogram of 32 correlated development frames; 8-bit bin centers', sampler, metric, value, 'Correlated frames; not 32 independent realizations or the historical ensemble protocol.' );
 }
+// Retain every actual study invocation, including late outcomes without invented quality.
+for ( const run of read( 'phase2-study-1-analysis.json' ).runs ) {
+ const condition = `study index=${run.raw_study_identity.index}; root=${run.root}; budget_ms=${run.budget_ms}; repetition=${run.repetition}; status=${run.status}`;
+ const note = 'Device acceptance wall time in ms; late outputs have no quality result; repetitions are not independent roots; GSA is a separate method.';
+ add( 'phase2-study-1-analysis.json', condition, run.arm, 'acceptance_ms', run.acceptance_ms, note );
+ if ( run.status === 'accepted' ) for ( const [ age, rmse ] of Object.entries( run.mean_rmse_over_starts ) ) add( 'phase2-study-1-analysis.json', condition, run.arm, `start_mean_rmse_age_${age}`, rmse, note );
+}
 // Compare only individual observations in the same source and condition. The
 // fixed FAST atlas can be compared to each HSN seed at the same start, but
 // its window is not an independent seed realization.

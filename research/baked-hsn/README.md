@@ -390,3 +390,8 @@ The Experiment 010 fullscreen comparison was repeated with the renderer-device b
 ## Experiment 035: renderer-bound SSR reference
 
 Four separately checkpointed 4,096-frame white-reference captures passed renderer-device binding checks on a non-fallback NVIDIA Pascal adapter. The [manifest](bound-ssr-manifest.md) verifies the 12 capture files and recorded source hashes. Each new mean image exactly matches the corresponding previous salted-reference mean, and the [reference comparison](compare-bound-ssr.md) gives unchanged HSN and FAST errors. This confirms numerical reproducibility on the checked renderer, not the old capture's device identity, source attestation, independent seed streams, ground truth or parity. Raw captures are in the four `ssr-reference-bound-s*.zip` swarm artifacts.
+
+
+## Experiment 036: equal-budget scalar optimizer controls
+
+The registered 192-run development study tested three FAST initializers and separate-method GSA at four device-bake budgets. All 144 jobs at 10, 30 and 100 ms were late; all 48 at 1,000 ms were accepted. HSN initialization had lower descriptive scalar threshold RMSE than stratified or white FAST at every root and reported age at 1,000 ms. The 100 ms warm-start gate is **inconclusive**: no late output is treated as a quality result. [The decision](phase2-study-1-decision.md) gives the per-root ranges, actual timing scopes, reproducible analysis, the frozen-manifest browser-hash correction and raw-artifact IDs. The experiment used one browser-reported Pascal adapter class, uncontrolled caches and correlated timing repetitions; it establishes neither FAST parity nor a sub-100 ms bHSN bake. GSA has a different objective and fixed-last ordering.

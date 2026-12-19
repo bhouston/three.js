@@ -30,6 +30,19 @@ class ObservationLogTests(unittest.TestCase):
             self.assertEqual(counts[source], count, source)
         self.assertEqual(len({row['id'] for row in self.rows}), len(self.rows))
 
+    def test_phase2_records_keep_late_outcomes_and_raw_identity(self):
+        rows = [r for r in self.rows if r['source'] == 'phase2-study-1-analysis.json']
+        acceptance = [r for r in rows if r['metric'] == 'acceptance_ms']
+        quality = [r for r in rows if r['metric'].startswith('start_mean_rmse_age_')]
+        self.assertEqual(len(acceptance), 192)
+        self.assertEqual(len(quality), 48 * 4)
+        self.assertEqual(len([r for r in acceptance if 'status=late' in r['condition']]), 144)
+        self.assertEqual(len([r for r in acceptance if 'status=accepted' in r['condition']]), 48)
+        self.assertTrue(all('status=accepted' in r['condition'] for r in quality))
+        self.assertEqual(len({r['condition'] for r in acceptance}), 192)
+        self.assertTrue(all('study index=' in r['condition'] and r['bake_ms'] == 'n/a' for r in rows))
+        self.assertTrue(all(not r['delta_vs_hsn'] and not r['delta_vs_fast'] for r in rows))
+
     def test_seed_namespace_and_values(self):
         white = json.loads((HERE / 'white-baseline.json').read_text(encoding='utf-8-sig'))
         reference = white['results']['1'][0]['reset'][0]['pooled_rmse'][0]

@@ -7,17 +7,20 @@ export async function runTextureIoPreflight() {
  if ( new Uint8Array( new Uint32Array( [ 1 ] ).buffer )[ 0 ] !== 1 ) throw new Error( 'Little-endian host required.' );
  const adapter = await navigator.gpu.requestAdapter( { powerPreference: 'high-performance' } ), info = adapter?.info;
  if ( ! info || info.isFallbackAdapter !== false || ! /^(nvidia|amd|intel|apple)$/i.test( info.vendor ) || /swiftshader|llvmpipe|lavapipe/i.test( [ info.vendor, info.architecture, info.device, info.description ].join( ' ' ) ) ) throw new Error( 'Physical adapter required.' );
- const device = await adapter.requestDevice(), resources = [], errors = [], rows = []; let closing = false, listening = false, lost = null, scopes = 0;
+ const device = await adapter.requestDevice(), resources = [], errors = [], rows = []; let closing = false, listening = false, lost = null, stage = 'monitor setup'; const scopes = [];
  const onError = event => { errors.push( new Error( `Uncaptured GPU error: ${event?.error?.message || 'unknown'}` ) ); };
  const buffer = ( size, usage ) => { const result = device.createBuffer( { size, usage } ); resources.push( result ); return result; };
  try {
   device.addEventListener( 'uncapturederror', onError ); listening = true;
   device.lost.then( value => { if ( ! closing ) lost = new Error( `Device lost: ${value?.message || value?.reason || 'unknown'}` ); }, error => { if ( ! closing ) lost = error; } );
-  for ( const filter of [ 'internal', 'out-of-memory', 'validation' ] ) { device.pushErrorScope( filter ); scopes ++; }
+  for ( const filter of [ 'internal', 'out-of-memory', 'validation' ] ) { device.pushErrorScope( filter ); scopes.push( filter ); }
+  stage = 'shader compilation';
   const modules = [ TEXTURE_WRITE_WGSL, TEXTURE_READ_WGSL ].map( code => device.createShaderModule( { code } ) );
   for ( const module of modules ) { const info = await module.getCompilationInfo(); const issues = info.messages.filter( m => m.type === 'error' ); if ( issues.length ) throw new Error( issues.map( m => `WGSL ${m.lineNum}:${m.linePos} ${m.message}` ).join( '\n' ) ); }
+  stage = 'pipeline creation';
   const pipelines = await Promise.all( modules.map( module => device.createComputePipelineAsync( { layout: 'auto', compute: { module, entryPoint: 'main' } } ) ) );
   for ( const size of [ 64, 128 ] ) for ( const seed of [ 1, 2 ] ) for ( const frame of [ 0, 4000000000 ] ) {
+   stage = `texture round-trip size=${size} seed=${seed} frame=${frame}`;
    const values = materializePhaseMask( createPhaseMask( size, seed ), frame ), length = size * size * 16;
    const input = buffer( values.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST ), params = buffer( 16, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST );
    const output = buffer( length, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC ), read = buffer( length, GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST );
@@ -33,9 +36,9 @@ export async function runTextureIoPreflight() {
    let binary = ''; for ( let i = 0; i < bytes.length; i += 8192 ) binary += String.fromCharCode( ...bytes.subarray( i, i + 8192 ) );
    rows.push( { size, seed, frame, rgbaBytesBase64: btoa( binary ) } );
   }
- } catch ( error ) { errors.push( error ); }
+ } catch ( error ) { errors.push( new Error( `${stage}: ${error?.message || error}`, { cause: error } ) ); }
  try { await device.queue.onSubmittedWorkDone(); } catch ( error ) { errors.push( error ); }
- while ( scopes > 0 ) { scopes --; try { const error = await device.popErrorScope(); if ( error ) errors.push( new Error( `WebGPU scope error: ${error.message}` ) ); } catch ( error ) { errors.push( error ); } }
+ while ( scopes.length ) { const filter = scopes.pop(); try { const error = await device.popErrorScope(); if ( error ) errors.push( new Error( `WebGPU ${filter} scope error: ${error.message}` ) ); } catch ( error ) { errors.push( new Error( `Popping ${filter} scope: ${error?.message || error}`, { cause: error } ) ); } }
  await Promise.resolve(); if ( lost ) errors.push( lost );
  for ( const value of resources ) { try { value.destroy(); } catch ( error ) { errors.push( error ); } }
  if ( listening ) { try { device.removeEventListener( 'uncapturederror', onError ); } catch ( error ) { errors.push( error ); } }

@@ -6,6 +6,7 @@ import { createPhaseMask, materializePhaseMask } from './phase3-phase-reference.
 import { TEXTURE_WRITE_WGSL, TEXTURE_READ_WGSL } from './phase3-texture-io.mjs';
 import { verifyTexturePreflight } from './phase3-texture-preflight.mjs';
 import { runTextureIoPreflight } from './phase3-texture-preflight-page.mjs';
+import { describeTextureError } from './phase3-texture-errors.mjs';
 
 function synthetic() {
  const rows = [];
@@ -40,4 +41,21 @@ test( 'mock shader compile failure closes scopes and destroys device', async () 
  Object.defineProperty( globalThis, 'navigator', { configurable: true, value: { gpu: { requestAdapter: async () => ( { info: { vendor: 'nvidia', isFallbackAdapter: false }, requestDevice: async () => device } ) } } } );
  try { await assert.rejects( runTextureIoPreflight(), /synthetic failure/ ); assert.equal( events.filter( v => v === 'pop' ).length, 3 ); assert.equal( events.at( -1 ), 'destroy' ); }
  finally { if ( old ) Object.defineProperty( globalThis, 'navigator', old ); else delete globalThis.navigator; }
+} );
+
+
+test( 'nested browser errors preserve compiler, validation and cleanup causes', async () => {
+ const old = Object.getOwnPropertyDescriptor( globalThis, 'navigator' ); let pops = 0, destroyed = false;
+ const device = { lost: new Promise( () => {} ), queue: { async onSubmittedWorkDone() {} },
+  addEventListener() {}, removeEventListener() {}, pushErrorScope() {}, async popErrorScope() { pops ++; return pops === 1 ? { message: 'invalid texture format' } : null; },
+  createShaderModule() { return { async getCompilationInfo() { return { messages: [ { type: 'error', lineNum: 4, linePos: 2, message: 'bad shader token' } ] }; } }; },
+  destroy() { destroyed = true; } };
+ Object.defineProperty( globalThis, 'navigator', { configurable: true, value: { gpu: { requestAdapter: async () => ( { info: { vendor: 'nvidia', isFallbackAdapter: false }, requestDevice: async () => device } ) } } } );
+ try {
+  let caught; try { await runTextureIoPreflight(); } catch ( error ) { caught = error; }
+  assert.ok( caught instanceof AggregateError );
+  const text = JSON.stringify( describeTextureError( caught ) );
+  assert.match( text, /shader compilation/ ); assert.match( text, /bad shader token/ ); assert.match( text, /validation scope/ ); assert.match( text, /invalid texture format/ );
+  assert.equal( pops, 3 ); assert.ok( destroyed );
+ } finally { if ( old ) Object.defineProperty( globalThis, 'navigator', old ); else delete globalThis.navigator; }
 } );

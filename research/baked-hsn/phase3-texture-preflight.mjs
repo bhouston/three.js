@@ -30,7 +30,7 @@ export function verifyTexturePreflight( result ) {
 }
 export async function runPreflight( chrome, puppeteerPath, output ) {
  if ( fs.existsSync( output ) ) throw new Error( 'Output already exists.' );
- const names = [ 'phase3-texture-preflight.html', 'phase3-texture-preflight-page.mjs', 'phase3-texture-io.mjs', 'phase3-phase-reference.mjs', 'hsn.js', 'steps.js' ];
+ const names = [ 'phase3-texture-preflight.html', 'phase3-texture-preflight-page.mjs', 'phase3-texture-errors.mjs', 'phase3-texture-io.mjs', 'phase3-phase-reference.mjs', 'hsn.js', 'steps.js' ];
  const files = new Map( names.map( name => [ `/${name}`, path.join( HERE, name ) ] ) );
  const hashes = () => Object.fromEntries( [ ...files ].map( ( [ route, file ] ) => [ route, sha( fs.readFileSync( file ) ) ] ) );
  for ( const [ name, expected ] of Object.entries( PINNED ) ) if ( sha( fs.readFileSync( path.join( HERE, name ), 'utf8' ).replace( /\r\n/g, '\n' ) ) !== expected ) throw new Error( `Pinned reference differs: ${name}` );
@@ -43,7 +43,9 @@ export async function runPreflight( chrome, puppeteerPath, output ) {
   browser = await puppeteer.launch( { executablePath: chrome, headless: true, protocolTimeout: 300000, args: [ '--enable-unsafe-webgpu', '--enable-gpu', '--ignore-gpu-blocklist', '--disable-frame-rate-limit', '--disable-gpu-vsync' ] } );
   const page = await browser.newPage(), errors = []; page.on( 'pageerror', error => errors.push( error.message ) );
   await page.goto( `http://127.0.0.1:${server.address().port}/phase3-texture-preflight.html` ); await page.waitForFunction( 'window.__ready === true', { timeout: 120000 } );
-  const result = await page.evaluate( () => window.runTextureIoPreflight() );
+  const response = await page.evaluate( () => window.runTextureIoPreflight() );
+  if ( ! response || response.ok !== true ) throw new Error( `Browser texture preflight failed: ${JSON.stringify( response?.error ?? response )}` );
+  const result = response.value;
   if ( errors.length ) throw new Error( `Browser errors: ${errors.join( '; ' )}` );
   const verified = verifyTexturePreflight( result );
   if ( JSON.stringify( hashes() ) !== JSON.stringify( before ) ) throw new Error( 'Preflight sources changed during execution.' );

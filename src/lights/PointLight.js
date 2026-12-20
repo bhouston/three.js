@@ -77,6 +77,7 @@ class PointLight extends Light {
 	 * Changing the power will also change the light's intensity.
 	 *
 	 * @type {number}
+	 * @ensures Object.is( result, this.intensity * 4 * Math.PI )
 	 */
 	get power() {
 
@@ -86,6 +87,10 @@ class PointLight extends Light {
 
 	}
 
+	/**
+	 * @param {number} power - The luminous power in lumens.
+	 * @ensures Object.is( this.intensity, power / ( 4 * Math.PI ) )
+	 */
 	set power( power ) {
 
 		// set the light's intensity (in candela) from the desired luminous power (in lumens)

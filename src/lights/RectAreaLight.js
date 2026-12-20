@@ -73,18 +73,37 @@ class RectAreaLight extends Light {
 	 * Changing the power will also change the light's intensity.
 	 *
 	 * @type {number}
+	 * @snapshot initialProduct = this.intensity * this.width
+	 * @ensures Object.is( result, Number.isFinite( initialProduct ) || ! Number.isFinite( this.intensity ) || ! Number.isFinite( this.width ) ? initialProduct * this.height * Math.PI : this.intensity * ( this.width * this.height ) * Math.PI )
 	 */
 	get power() {
 
 		// compute the light's luminous power (in lumens) from its intensity (in nits)
-		return this.intensity * this.width * this.height * Math.PI;
+		const weightedWidth = this.intensity * this.width;
+
+		// Group the dimensions first if the intermediate product overflowed.
+		return Number.isFinite( weightedWidth ) || ! Number.isFinite( this.intensity ) || ! Number.isFinite( this.width ) ?
+			weightedWidth * this.height * Math.PI :
+			this.intensity * ( this.width * this.height ) * Math.PI;
 
 	}
 
+	/**
+	 * @param {number} power - The luminous power in lumens.
+	 * @snapshot initialScale = this.width * this.height * Math.PI
+	 * @ensures Object.is( this.intensity, Number.isFinite( initialScale ) || ! Number.isFinite( power ) || ! Number.isFinite( this.width ) || ! Number.isFinite( this.height ) ? power / initialScale : power / Math.PI / this.width / this.height )
+	 * @ensures Object.is( this.width, old( this.width ) )
+	 * @ensures Object.is( this.height, old( this.height ) )
+	 */
 	set power( power ) {
 
 		// set the light's intensity (in nits) from the desired luminous power (in lumens)
-		this.intensity = power / ( this.width * this.height * Math.PI );
+		const scale = this.width * this.height * Math.PI;
+
+		// Divide in stages if the scale overflowed.
+		this.intensity = Number.isFinite( scale ) || ! Number.isFinite( power ) || ! Number.isFinite( this.width ) || ! Number.isFinite( this.height ) ?
+			power / scale :
+			power / Math.PI / this.width / this.height;
 
 	}
 

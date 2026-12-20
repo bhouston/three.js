@@ -392,6 +392,21 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} component - The component index.
 	 * @return {number} The returned value.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @requires component === 2
+	 * @ensures Object.is( result, old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	getComponent( index, component ) {
 
@@ -410,6 +425,21 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} component - The component index.
 	 * @param {number} value - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @requires component === 2
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], value )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	setComponent( index, component, value ) {
 
@@ -426,6 +456,20 @@ class BufferAttribute extends EventDispatcher {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The x component.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	getX( index ) {
 
@@ -443,6 +487,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} x - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], x )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	setX( index, x ) {
 
@@ -459,6 +517,20 @@ class BufferAttribute extends EventDispatcher {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The y component.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	getY( index ) {
 
@@ -476,6 +548,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} y - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], y )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	setY( index, y ) {
 
@@ -492,6 +578,20 @@ class BufferAttribute extends EventDispatcher {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The z component.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	getZ( index ) {
 
@@ -509,6 +609,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} z - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], z )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	setZ( index, z ) {
 
@@ -525,6 +639,20 @@ class BufferAttribute extends EventDispatcher {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The w component.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.array[ 7 ] ) )
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	getW( index ) {
 
@@ -542,6 +670,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} w - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
+	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], w )
 	 */
 	setW( index, w ) {
 
@@ -560,6 +702,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} x - The value for the x component to set.
 	 * @param {number} y - The value for the y component to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], x )
+	 * @ensures Object.is( this.array[ 5 ], y )
+	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	setXY( index, x, y ) {
 
@@ -587,6 +743,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} y - The value for the y component to set.
 	 * @param {number} z - The value for the z component to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], x )
+	 * @ensures Object.is( this.array[ 5 ], y )
+	 * @ensures Object.is( this.array[ 6 ], z )
+	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
 	 */
 	setXYZ( index, x, y, z ) {
 
@@ -617,6 +787,20 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} z - The value for the z component to set.
 	 * @param {number} w - The value for the w component to set.
 	 * @return {BufferAttribute} A reference to this instance.
+	 * @requires float64View( this.array )
+	 * @requires this.array.length === 8
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
+	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
+	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
+	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
+	 * @ensures Object.is( this.array[ 4 ], x )
+	 * @ensures Object.is( this.array[ 5 ], y )
+	 * @ensures Object.is( this.array[ 6 ], z )
+	 * @ensures Object.is( this.array[ 7 ], w )
 	 */
 	setXYZW( index, x, y, z, w ) {
 

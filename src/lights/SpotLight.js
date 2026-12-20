@@ -127,6 +127,7 @@ class SpotLight extends Light {
 	 *  Changing the power will also change the light's intensity.
 	 *
 	 * @type {number}
+	 * @ensures Object.is( result, this.intensity * Math.PI )
 	 */
 	get power() {
 
@@ -136,6 +137,10 @@ class SpotLight extends Light {
 
 	}
 
+	/**
+	 * @param {number} power - The luminous power in lumens.
+	 * @ensures Object.is( this.intensity, power / Math.PI )
+	 */
 	set power( power ) {
 
 		// set the light's intensity (in candela) from the desired luminous power (in lumens)

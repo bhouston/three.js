@@ -246,6 +246,12 @@ class Quaternion {
 	 * @param {number} z - The z value of this quaternion.
 	 * @param {number} w - The w value of this quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, x )
+	 * @ensures Object.is( this._y, y )
+	 * @ensures Object.is( this._z, z )
+	 * @ensures Object.is( this._w, w )
 	 */
 	set( x, y, z, w ) {
 
@@ -276,6 +282,12 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} quaternion - The quaternion to copy.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( quaternion.x ) )
+	 * @ensures Object.is( this._y, old( quaternion.y ) )
+	 * @ensures Object.is( this._z, old( quaternion.z ) )
+	 * @ensures Object.is( this._w, old( quaternion.w ) )
 	 */
 	copy( quaternion ) {
 
@@ -374,6 +386,13 @@ class Quaternion {
 	 * @param {Vector3} axis - The normalized axis.
 	 * @param {number} angle - The angle in radians.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires -1.7976931348623157e308 <= angle / 2 && angle / 2 <= 1.7976931348623157e308
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( axis.x ) * Math.sin( angle / 2 ) )
+	 * @ensures Object.is( this._y, old( axis.y ) * Math.sin( angle / 2 ) )
+	 * @ensures Object.is( this._z, old( axis.z ) * Math.sin( angle / 2 ) )
+	 * @ensures Object.is( this._w, Math.cos( angle / 2 ) )
 	 */
 	setFromAxisAngle( axis, angle ) {
 
@@ -544,6 +563,12 @@ class Quaternion {
 	 * quaternion that represents "no rotation".
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, 0 )
+	 * @ensures Object.is( this._y, 0 )
+	 * @ensures Object.is( this._z, 0 )
+	 * @ensures Object.is( this._w, 1 )
 	 */
 	identity() {
 
@@ -556,6 +581,12 @@ class Quaternion {
 	 * quaternion is assumed to have unit length.
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, - 1 * old( this._x ) )
+	 * @ensures Object.is( this._y, - 1 * old( this._y ) )
+	 * @ensures Object.is( this._z, - 1 * old( this._z ) )
+	 * @ensures Object.is( this._w, old( this._w ) )
 	 */
 	invert() {
 
@@ -569,6 +600,12 @@ class Quaternion {
 	 * the rotational axis.
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, - 1 * old( this._x ) )
+	 * @ensures Object.is( this._y, - 1 * old( this._y ) )
+	 * @ensures Object.is( this._z, - 1 * old( this._z ) )
+	 * @ensures Object.is( this._w, old( this._w ) )
 	 */
 	conjugate() {
 
@@ -666,6 +703,12 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} q - The quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( this._x ) * old( q._w ) + old( this._w ) * old( q._x ) + old( this._y ) * old( q._z ) - old( this._z ) * old( q._y ) )
+	 * @ensures Object.is( this._y, old( this._y ) * old( q._w ) + old( this._w ) * old( q._y ) + old( this._z ) * old( q._x ) - old( this._x ) * old( q._z ) )
+	 * @ensures Object.is( this._z, old( this._z ) * old( q._w ) + old( this._w ) * old( q._z ) + old( this._x ) * old( q._y ) - old( this._y ) * old( q._x ) )
+	 * @ensures Object.is( this._w, old( this._w ) * old( q._w ) - old( this._x ) * old( q._x ) - old( this._y ) * old( q._y ) - old( this._z ) * old( q._z ) )
 	 */
 	multiply( q ) {
 
@@ -678,6 +721,12 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} q - The quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( q._x ) * old( this._w ) + old( q._w ) * old( this._x ) + old( q._y ) * old( this._z ) - old( q._z ) * old( this._y ) )
+	 * @ensures Object.is( this._y, old( q._y ) * old( this._w ) + old( q._w ) * old( this._y ) + old( q._z ) * old( this._x ) - old( q._x ) * old( this._z ) )
+	 * @ensures Object.is( this._z, old( q._z ) * old( this._w ) + old( q._w ) * old( this._z ) + old( q._x ) * old( this._y ) - old( q._y ) * old( this._x ) )
+	 * @ensures Object.is( this._w, old( q._w ) * old( this._w ) - old( q._x ) * old( this._x ) - old( q._y ) * old( this._y ) - old( q._z ) * old( this._z ) )
 	 */
 	premultiply( q ) {
 
@@ -691,6 +740,12 @@ class Quaternion {
 	 * @param {Quaternion} a - The first quaternion.
 	 * @param {Quaternion} b - The second quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( a._x ) * old( b._w ) + old( a._w ) * old( b._x ) + old( a._y ) * old( b._z ) - old( a._z ) * old( b._y ) )
+	 * @ensures Object.is( this._y, old( a._y ) * old( b._w ) + old( a._w ) * old( b._y ) + old( a._z ) * old( b._x ) - old( a._x ) * old( b._z ) )
+	 * @ensures Object.is( this._z, old( a._z ) * old( b._w ) + old( a._w ) * old( b._z ) + old( a._x ) * old( b._y ) - old( a._y ) * old( b._x ) )
+	 * @ensures Object.is( this._w, old( a._w ) * old( b._w ) - old( a._x ) * old( b._x ) - old( a._y ) * old( b._y ) - old( a._z ) * old( b._z ) )
 	 */
 	multiplyQuaternions( a, b ) {
 
@@ -829,6 +884,14 @@ class Quaternion {
 	 * @param {Array<number>} array - An array holding the quaternion component values.
 	 * @param {number} [offset=0] - The offset into the array.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( array[ 0 ] ) )
+	 * @ensures Object.is( this._y, old( array[ 1 ] ) )
+	 * @ensures Object.is( this._z, old( array[ 2 ] ) )
+	 * @ensures Object.is( this._w, old( array[ 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

@@ -7,7 +7,7 @@ import { GPU_CHUNK_BYTES } from './Constants.js';
  * @function
  * @param {number} floatLength - The buffer length.
  * @return {number} The padded length.
- * @requires uintRange( floatLength, 4294967295 )
+ * @requires uintRange( floatLength, Uint32.MAX_VALUE )
  * @ensures result >= floatLength
  * @ensures result < floatLength + 16
  * @ensures result % 16 === 0
@@ -54,7 +54,7 @@ function getVectorLength( count, vectorLength = 4 ) {
  * @function
  * @param {number} vectorLength - The length of one vector in the desired unit.
  * @return {number} The padded length.
- * @requires uintRange( vectorLength, 4294967295 )
+ * @requires uintRange( vectorLength, Uint32.MAX_VALUE )
  * @ensures result >= vectorLength
  * @ensures result < vectorLength + 4
  * @ensures result % 4 === 0

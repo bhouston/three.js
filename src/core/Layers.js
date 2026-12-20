@@ -32,6 +32,8 @@ class Layers {
 	 * Sets membership to the given layer, and remove membership all other layers.
 	 *
 	 * @param {number} layer - The layer to set.
+	 * @ensures this.mask === ( ( 1 << layer ) >>> 0 )
+	 * @ensures this.mask !== 0
 	 */
 	set( layer ) {
 
@@ -43,6 +45,8 @@ class Layers {
 	 * Adds membership of the given layer.
 	 *
 	 * @param {number} layer - The layer to enable.
+	 * @ensures ( this.mask & ( 1 << layer ) ) !== 0
+	 * @ensures ( ( this.mask ^ old( this.mask ) ) & ~ ( 1 << layer ) ) === 0
 	 */
 	enable( layer ) {
 
@@ -52,6 +56,7 @@ class Layers {
 
 	/**
 	 * Adds membership to all layers.
+	 * @ensures ~ this.mask === 0
 	 */
 	enableAll() {
 
@@ -63,6 +68,7 @@ class Layers {
 	 * Toggles the membership of the given layer.
 	 *
 	 * @param {number} layer - The layer to toggle.
+	 * @ensures ( this.mask ^ old( this.mask ) ) === ( 1 << layer )
 	 */
 	toggle( layer ) {
 
@@ -73,7 +79,9 @@ class Layers {
 	/**
 	 * Removes membership of the given layer.
 	 *
-	 * @param {number} layer - The layer to enable.
+	 * @param {number} layer - The layer to disable.
+	 * @ensures ( this.mask & ( 1 << layer ) ) === 0
+	 * @ensures ( ( this.mask ^ old( this.mask ) ) & ~ ( 1 << layer ) ) === 0
 	 */
 	disable( layer ) {
 
@@ -83,6 +91,7 @@ class Layers {
 
 	/**
 	 * Removes the membership from all layers.
+	 * @ensures ( this.mask | 0 ) === 0
 	 */
 	disableAll() {
 
@@ -96,6 +105,7 @@ class Layers {
 	 *
 	 * @param {Layers} layers - The layers to test.
 	 * @return {boolean } Whether this and the given layers object have at least one layer in common or not.
+	 * @ensures result === ( ( layers.mask & this.mask ) !== 0 )
 	 */
 	test( layers ) {
 
@@ -108,6 +118,7 @@ class Layers {
 	 *
 	 * @param {number} layer - The layer to test.
 	 * @return {boolean } Whether the given layer is enabled or not.
+	 * @ensures result === ( ( this.mask | ( 1 << layer ) ) === ( this.mask | 0 ) )
 	 */
 	isEnabled( layer ) {
 

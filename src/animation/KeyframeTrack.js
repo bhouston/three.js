@@ -280,6 +280,10 @@ class KeyframeTrack {
 	 * Returns the value size.
 	 *
 	 * @return {number} The value size.
+	 * @requires Object.is( this.times.length, 2 )
+	 * @requires Object.is( this.values.length, 6 )
+	 * @ensures result === 3
+	 * @ensures Object.is( result, this.values.length / this.times.length )
 	 */
 	getValueSize() {
 

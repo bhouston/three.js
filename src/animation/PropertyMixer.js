@@ -353,6 +353,32 @@ class PropertyMixer {
 
 	}
 
+	/**
+	 * @param {Float64Array} buffer
+	 * @param {number} dstOffset
+	 * @param {number} srcOffset
+	 * @param {number} t
+	 * @param {number} stride
+	 * @requires buffer.length === 15
+	 * @requires dstOffset === 3
+	 * @requires srcOffset === 0
+	 * @requires stride === 3
+	 * @ensures Object.is( buffer[ 0 ], old( buffer[ 0 ] ) )
+	 * @ensures Object.is( buffer[ 1 ], old( buffer[ 1 ] ) )
+	 * @ensures Object.is( buffer[ 2 ], old( buffer[ 2 ] ) )
+	 * @ensures Object.is( buffer[ 3 ], old( buffer[ 3 ] ) * ( 1 - t ) + old( buffer[ 0 ] ) * t )
+	 * @ensures Object.is( buffer[ 4 ], old( buffer[ 4 ] ) * ( 1 - t ) + old( buffer[ 1 ] ) * t )
+	 * @ensures Object.is( buffer[ 5 ], old( buffer[ 5 ] ) * ( 1 - t ) + old( buffer[ 2 ] ) * t )
+	 * @ensures Object.is( buffer[ 6 ], old( buffer[ 6 ] ) )
+	 * @ensures Object.is( buffer[ 7 ], old( buffer[ 7 ] ) )
+	 * @ensures Object.is( buffer[ 8 ], old( buffer[ 8 ] ) )
+	 * @ensures Object.is( buffer[ 9 ], old( buffer[ 9 ] ) )
+	 * @ensures Object.is( buffer[ 10 ], old( buffer[ 10 ] ) )
+	 * @ensures Object.is( buffer[ 11 ], old( buffer[ 11 ] ) )
+	 * @ensures Object.is( buffer[ 12 ], old( buffer[ 12 ] ) )
+	 * @ensures Object.is( buffer[ 13 ], old( buffer[ 13 ] ) )
+	 * @ensures Object.is( buffer[ 14 ], old( buffer[ 14 ] ) )
+	 */
 	_lerp( buffer, dstOffset, srcOffset, t, stride ) {
 
 		const s = 1 - t;
@@ -367,6 +393,32 @@ class PropertyMixer {
 
 	}
 
+	/**
+	 * @param {Float64Array} buffer
+	 * @param {number} dstOffset
+	 * @param {number} srcOffset
+	 * @param {number} t
+	 * @param {number} stride
+	 * @requires buffer.length === 15
+	 * @requires dstOffset === 12
+	 * @requires srcOffset === 0
+	 * @requires stride === 3
+	 * @ensures Object.is( buffer[ 0 ], old( buffer[ 0 ] ) )
+	 * @ensures Object.is( buffer[ 1 ], old( buffer[ 1 ] ) )
+	 * @ensures Object.is( buffer[ 2 ], old( buffer[ 2 ] ) )
+	 * @ensures Object.is( buffer[ 3 ], old( buffer[ 3 ] ) )
+	 * @ensures Object.is( buffer[ 4 ], old( buffer[ 4 ] ) )
+	 * @ensures Object.is( buffer[ 5 ], old( buffer[ 5 ] ) )
+	 * @ensures Object.is( buffer[ 6 ], old( buffer[ 6 ] ) )
+	 * @ensures Object.is( buffer[ 7 ], old( buffer[ 7 ] ) )
+	 * @ensures Object.is( buffer[ 8 ], old( buffer[ 8 ] ) )
+	 * @ensures Object.is( buffer[ 9 ], old( buffer[ 9 ] ) )
+	 * @ensures Object.is( buffer[ 10 ], old( buffer[ 10 ] ) )
+	 * @ensures Object.is( buffer[ 11 ], old( buffer[ 11 ] ) )
+	 * @ensures Object.is( buffer[ 12 ], old( buffer[ 12 ] ) + old( buffer[ 0 ] ) * t )
+	 * @ensures Object.is( buffer[ 13 ], old( buffer[ 13 ] ) + old( buffer[ 1 ] ) * t )
+	 * @ensures Object.is( buffer[ 14 ], old( buffer[ 14 ] ) + old( buffer[ 2 ] ) * t )
+	 */
 	_lerpAdditive( buffer, dstOffset, srcOffset, t, stride ) {
 
 		for ( let i = 0; i !== stride; ++ i ) {

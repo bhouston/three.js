@@ -176,6 +176,8 @@ class PerspectiveCamera extends Camera {
 	 * {@link PerspectiveCamera#filmGauge}.
 	 *
 	 * @return {number} The computed focal length.
+	 * @snapshot slope = Math.tan( ( Math.PI / 180 ) * 0.5 * this.fov )
+	 * @ensures Object.is( result, 0.5 * ( this.filmGauge / Math.max( this.aspect, 1 ) ) / slope )
 	 */
 	getFocalLength() {
 
@@ -202,6 +204,8 @@ class PerspectiveCamera extends Camera {
 	 * equal to one (landscape format), the result equals {@link PerspectiveCamera#filmGauge}.
 	 *
 	 * @return {number} The film width.
+	 * @ensures ! ( this.aspect >= 1 ) || Object.is( result, this.filmGauge )
+	 * @ensures Object.is( result, this.filmGauge * Math.min( this.aspect, 1 ) )
 	 */
 	getFilmWidth() {
 
@@ -215,6 +219,8 @@ class PerspectiveCamera extends Camera {
 	 * equal to one (portrait format), the result equals {@link PerspectiveCamera#filmGauge}.
 	 *
 	 * @return {number} The film height.
+	 * @ensures ! ( this.aspect <= 1 ) || Object.is( result, this.filmGauge )
+	 * @ensures Object.is( result, this.filmGauge / Math.max( this.aspect, 1 ) )
 	 */
 	getFilmHeight() {
 

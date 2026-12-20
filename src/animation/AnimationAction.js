@@ -242,6 +242,9 @@ class AnimationAction {
 	 *
 	 * @param {number} time - The start time in seconds.
 	 * @return {AnimationAction} A reference to this animation action.
+	 * @ensures result === this
+	 * @ensures Object.is( this._startTime, time )
+	 * @ensures Object.is( this.time, old( this.time ) )
 	 */
 	startAt( time ) {
 
@@ -291,6 +294,7 @@ class AnimationAction {
 	 * Returns the effective weight of this action.
 	 *
 	 * @return {number} The effective weight.
+	 * @ensures Object.is( result, this._effectiveWeight )
 	 */
 	getEffectiveWeight() {
 
@@ -417,6 +421,7 @@ class AnimationAction {
 	 * Returns the effective time scale of this action.
 	 *
 	 * @return {number} The effective time scale.
+	 * @ensures Object.is( result, this._effectiveTimeScale )
 	 */
 	getEffectiveTimeScale() {
 

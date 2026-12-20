@@ -942,6 +942,53 @@ class Matrix4 {
 	 * a zero matrix instead.
 	 *
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @snapshot minor112 = this.elements[ 0 ] * this.elements[ 5 ] - this.elements[ 1 ] * this.elements[ 4 ]
+	 * @snapshot minor113 = this.elements[ 0 ] * this.elements[ 6 ] - this.elements[ 2 ] * this.elements[ 4 ]
+	 * @snapshot minor114 = this.elements[ 0 ] * this.elements[ 7 ] - this.elements[ 3 ] * this.elements[ 4 ]
+	 * @snapshot minor123 = this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 2 ] * this.elements[ 5 ]
+	 * @snapshot minor124 = this.elements[ 1 ] * this.elements[ 7 ] - this.elements[ 3 ] * this.elements[ 5 ]
+	 * @snapshot minor134 = this.elements[ 2 ] * this.elements[ 7 ] - this.elements[ 3 ] * this.elements[ 6 ]
+	 * @snapshot minor312 = this.elements[ 8 ] * this.elements[ 13 ] - this.elements[ 9 ] * this.elements[ 12 ]
+	 * @snapshot minor313 = this.elements[ 8 ] * this.elements[ 14 ] - this.elements[ 10 ] * this.elements[ 12 ]
+	 * @snapshot minor314 = this.elements[ 8 ] * this.elements[ 15 ] - this.elements[ 11 ] * this.elements[ 12 ]
+	 * @snapshot minor323 = this.elements[ 9 ] * this.elements[ 14 ] - this.elements[ 10 ] * this.elements[ 13 ]
+	 * @snapshot minor324 = this.elements[ 9 ] * this.elements[ 15 ] - this.elements[ 11 ] * this.elements[ 13 ]
+	 * @snapshot minor334 = this.elements[ 10 ] * this.elements[ 15 ] - this.elements[ 11 ] * this.elements[ 14 ]
+	 * @snapshot adj11 = this.elements[ 5 ] * minor334 - this.elements[ 6 ] * minor324 + this.elements[ 7 ] * minor323
+	 * @snapshot adj21 = this.elements[ 2 ] * minor324 - this.elements[ 1 ] * minor334 - this.elements[ 3 ] * minor323
+	 * @snapshot adj31 = this.elements[ 13 ] * minor134 - this.elements[ 14 ] * minor124 + this.elements[ 15 ] * minor123
+	 * @snapshot adj41 = this.elements[ 10 ] * minor124 - this.elements[ 9 ] * minor134 - this.elements[ 11 ] * minor123
+	 * @snapshot adj12 = this.elements[ 6 ] * minor314 - this.elements[ 4 ] * minor334 - this.elements[ 7 ] * minor313
+	 * @snapshot adj22 = this.elements[ 0 ] * minor334 - this.elements[ 2 ] * minor314 + this.elements[ 3 ] * minor313
+	 * @snapshot adj32 = this.elements[ 14 ] * minor114 - this.elements[ 12 ] * minor134 - this.elements[ 15 ] * minor113
+	 * @snapshot adj42 = this.elements[ 8 ] * minor134 - this.elements[ 10 ] * minor114 + this.elements[ 11 ] * minor113
+	 * @snapshot adj13 = this.elements[ 4 ] * minor324 - this.elements[ 5 ] * minor314 + this.elements[ 7 ] * minor312
+	 * @snapshot adj23 = this.elements[ 1 ] * minor314 - this.elements[ 0 ] * minor324 - this.elements[ 3 ] * minor312
+	 * @snapshot adj33 = this.elements[ 12 ] * minor124 - this.elements[ 13 ] * minor114 + this.elements[ 15 ] * minor112
+	 * @snapshot adj43 = this.elements[ 9 ] * minor114 - this.elements[ 8 ] * minor124 - this.elements[ 11 ] * minor112
+	 * @snapshot adj14 = this.elements[ 5 ] * minor313 - this.elements[ 4 ] * minor323 - this.elements[ 6 ] * minor312
+	 * @snapshot adj24 = this.elements[ 0 ] * minor323 - this.elements[ 1 ] * minor313 + this.elements[ 2 ] * minor312
+	 * @snapshot adj34 = this.elements[ 13 ] * minor113 - this.elements[ 12 ] * minor123 - this.elements[ 14 ] * minor112
+	 * @snapshot adj44 = this.elements[ 8 ] * minor123 - this.elements[ 9 ] * minor113 + this.elements[ 10 ] * minor112
+	 * @snapshot determinant = minor112 * minor334 - minor113 * minor324 + minor114 * minor323 + minor123 * minor314 - minor124 * minor313 + minor134 * minor312
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], determinant === 0 ? 0 : adj11 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 1 ], determinant === 0 ? 0 : adj21 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 2 ], determinant === 0 ? 0 : adj31 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 3 ], determinant === 0 ? 0 : adj41 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 4 ], determinant === 0 ? 0 : adj12 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 5 ], determinant === 0 ? 0 : adj22 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 6 ], determinant === 0 ? 0 : adj32 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 7 ], determinant === 0 ? 0 : adj42 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 8 ], determinant === 0 ? 0 : adj13 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 9 ], determinant === 0 ? 0 : adj23 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 10 ], determinant === 0 ? 0 : adj33 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 11 ], determinant === 0 ? 0 : adj43 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 12 ], determinant === 0 ? 0 : adj14 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 13 ], determinant === 0 ? 0 : adj24 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 14 ], determinant === 0 ? 0 : adj34 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 15 ], determinant === 0 ? 0 : adj44 * ( 1 / determinant ) )
 	 */
 	invert() {
 

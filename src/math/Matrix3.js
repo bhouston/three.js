@@ -385,6 +385,27 @@ class Matrix3 {
 	 * a zero matrix instead.
 	 *
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @snapshot adj11 = this.elements[ 4 ] * this.elements[ 8 ] - this.elements[ 7 ] * this.elements[ 5 ]
+	 * @snapshot adj21 = this.elements[ 2 ] * this.elements[ 7 ] - this.elements[ 8 ] * this.elements[ 1 ]
+	 * @snapshot adj31 = this.elements[ 1 ] * this.elements[ 5 ] - this.elements[ 4 ] * this.elements[ 2 ]
+	 * @snapshot adj12 = this.elements[ 5 ] * this.elements[ 6 ] - this.elements[ 8 ] * this.elements[ 3 ]
+	 * @snapshot adj22 = this.elements[ 0 ] * this.elements[ 8 ] - this.elements[ 6 ] * this.elements[ 2 ]
+	 * @snapshot adj32 = this.elements[ 2 ] * this.elements[ 3 ] - this.elements[ 5 ] * this.elements[ 0 ]
+	 * @snapshot adj13 = this.elements[ 3 ] * this.elements[ 7 ] - this.elements[ 6 ] * this.elements[ 4 ]
+	 * @snapshot adj23 = this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 7 ] * this.elements[ 0 ]
+	 * @snapshot adj33 = this.elements[ 0 ] * this.elements[ 4 ] - this.elements[ 3 ] * this.elements[ 1 ]
+	 * @snapshot determinant = this.elements[ 0 ] * adj11 + this.elements[ 1 ] * adj12 + this.elements[ 2 ] * adj13
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], determinant === 0 ? 0 : adj11 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 1 ], determinant === 0 ? 0 : adj21 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 2 ], determinant === 0 ? 0 : adj31 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 3 ], determinant === 0 ? 0 : adj12 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 4 ], determinant === 0 ? 0 : adj22 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 5 ], determinant === 0 ? 0 : adj32 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 6 ], determinant === 0 ? 0 : adj13 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 7 ], determinant === 0 ? 0 : adj23 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 8 ], determinant === 0 ? 0 : adj33 * ( 1 / determinant ) )
 	 */
 	invert() {
 
@@ -455,6 +476,28 @@ class Matrix3 {
 	 *
 	 * @param {Matrix4} matrix4 - The 4x4 matrix.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires matrix4.elements.length === 16
+	 * @requires this.elements.length === 9
+	 * @snapshot adj11 = matrix4.elements[ 5 ] * matrix4.elements[ 10 ] - matrix4.elements[ 9 ] * matrix4.elements[ 6 ]
+	 * @snapshot adj21 = matrix4.elements[ 2 ] * matrix4.elements[ 9 ] - matrix4.elements[ 10 ] * matrix4.elements[ 1 ]
+	 * @snapshot adj31 = matrix4.elements[ 1 ] * matrix4.elements[ 6 ] - matrix4.elements[ 5 ] * matrix4.elements[ 2 ]
+	 * @snapshot adj12 = matrix4.elements[ 6 ] * matrix4.elements[ 8 ] - matrix4.elements[ 10 ] * matrix4.elements[ 4 ]
+	 * @snapshot adj22 = matrix4.elements[ 0 ] * matrix4.elements[ 10 ] - matrix4.elements[ 8 ] * matrix4.elements[ 2 ]
+	 * @snapshot adj32 = matrix4.elements[ 2 ] * matrix4.elements[ 4 ] - matrix4.elements[ 6 ] * matrix4.elements[ 0 ]
+	 * @snapshot adj13 = matrix4.elements[ 4 ] * matrix4.elements[ 9 ] - matrix4.elements[ 8 ] * matrix4.elements[ 5 ]
+	 * @snapshot adj23 = matrix4.elements[ 1 ] * matrix4.elements[ 8 ] - matrix4.elements[ 9 ] * matrix4.elements[ 0 ]
+	 * @snapshot adj33 = matrix4.elements[ 0 ] * matrix4.elements[ 5 ] - matrix4.elements[ 4 ] * matrix4.elements[ 1 ]
+	 * @snapshot determinant = matrix4.elements[ 0 ] * adj11 + matrix4.elements[ 1 ] * adj12 + matrix4.elements[ 2 ] * adj13
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], determinant === 0 ? 0 : adj11 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 1 ], determinant === 0 ? 0 : adj12 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 2 ], determinant === 0 ? 0 : adj13 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 3 ], determinant === 0 ? 0 : adj21 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 4 ], determinant === 0 ? 0 : adj22 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 5 ], determinant === 0 ? 0 : adj23 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 6 ], determinant === 0 ? 0 : adj31 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 7 ], determinant === 0 ? 0 : adj32 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 8 ], determinant === 0 ? 0 : adj33 * ( 1 / determinant ) )
 	 */
 	getNormalMatrix( matrix4 ) {
 

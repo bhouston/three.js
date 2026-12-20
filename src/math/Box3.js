@@ -721,11 +721,32 @@ class Box3 {
 	 *
 	 * @param {Box3} box - The bounding box to intersect with.
 	 * @return {Box3} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y ) && !Number.isNaN( this.min.z )
+	 * @requires !Number.isNaN( box.min.x ) && !Number.isNaN( box.min.y ) && !Number.isNaN( box.min.z )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y ) && !Number.isNaN( this.max.z )
+	 * @requires !Number.isNaN( box.max.x ) && !Number.isNaN( box.max.y ) && !Number.isNaN( box.max.z )
+	 * @snapshot minX = Math.max( this.min.x, box.min.x )
+	 * @snapshot minY = Math.max( this.min.y, box.min.y )
+	 * @snapshot minZ = Math.max( this.min.z, box.min.z )
+	 * @snapshot maxX = Math.min( this.max.x, box.max.x )
+	 * @snapshot maxY = Math.min( this.max.y, box.max.y )
+	 * @snapshot maxZ = Math.min( this.max.z, box.max.z )
+	 * @snapshot empty = maxX < minX || maxY < minY || maxZ < minZ
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, empty ? Infinity : minX )
+	 * @ensures Object.is( this.min.y, empty ? Infinity : minY )
+	 * @ensures Object.is( this.min.z, empty ? Infinity : minZ )
+	 * @ensures Object.is( this.max.x, empty ? - Infinity : maxX )
+	 * @ensures Object.is( this.max.y, empty ? - Infinity : maxY )
+	 * @ensures Object.is( this.max.z, empty ? - Infinity : maxZ )
 	 */
 	intersect( box ) {
 
+		const x = box.max.x, y = box.max.y, z = box.max.z;
+
 		this.min.max( box.min );
-		this.max.min( box.max );
+		this.max.set( Math.min( this.max.x, x ), Math.min( this.max.y, y ), Math.min( this.max.z, z ) );
 
 		// ensure that if there is no overlap, the result is fully empty, not slightly empty with non-inf/+inf values that will cause subsequence intersects to erroneously return valid values.
 		if ( this.isEmpty() ) this.makeEmpty();

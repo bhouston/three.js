@@ -669,6 +669,14 @@ class Quaternion {
 	 * the same rotation as this one, but has a length equal to `1`.
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
+	 * @snapshot norm = Math.sqrt( this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, norm === 0 ? 0 : old( this._x ) * ( 1 / norm ) )
+	 * @ensures Object.is( this._y, norm === 0 ? 0 : old( this._y ) * ( 1 / norm ) )
+	 * @ensures Object.is( this._z, norm === 0 ? 0 : old( this._z ) * ( 1 / norm ) )
+	 * @ensures Object.is( this._w, norm === 0 ? 1 : old( this._w ) * ( 1 / norm ) )
 	 */
 	normalize() {
 

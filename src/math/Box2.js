@@ -390,11 +390,28 @@ class Box2 {
 	 *
 	 * @param {Box2} box - The bounding box to intersect with.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y )
+	 * @requires !Number.isNaN( box.min.x ) && !Number.isNaN( box.min.y )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y )
+	 * @requires !Number.isNaN( box.max.x ) && !Number.isNaN( box.max.y )
+	 * @snapshot minX = Math.max( this.min.x, box.min.x )
+	 * @snapshot minY = Math.max( this.min.y, box.min.y )
+	 * @snapshot maxX = Math.min( this.max.x, box.max.x )
+	 * @snapshot maxY = Math.min( this.max.y, box.max.y )
+	 * @snapshot empty = maxX < minX || maxY < minY
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, empty ? Infinity : minX )
+	 * @ensures Object.is( this.min.y, empty ? Infinity : minY )
+	 * @ensures Object.is( this.max.x, empty ? - Infinity : maxX )
+	 * @ensures Object.is( this.max.y, empty ? - Infinity : maxY )
 	 */
 	intersect( box ) {
 
+		const x = box.max.x, y = box.max.y;
+
 		this.min.max( box.min );
-		this.max.min( box.max );
+		this.max.set( Math.min( this.max.x, x ), Math.min( this.max.y, y ) );
 
 		if ( this.isEmpty() ) this.makeEmpty();
 

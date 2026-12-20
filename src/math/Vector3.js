@@ -1079,6 +1079,13 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to project to.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( v.x ) && !Number.isNaN( v.y ) && !Number.isNaN( v.z )
+	 * @snapshot squared = v.x * v.x + v.y * v.y + v.z * v.z
+	 * @snapshot numerator = this.x * v.x + this.y * v.y + this.z * v.z
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, squared === 0 ? 0 : old( v.x ) * ( numerator / squared ) )
+	 * @ensures Object.is( this.y, squared === 0 ? 0 : old( v.y ) * ( numerator / squared ) )
+	 * @ensures Object.is( this.z, squared === 0 ? 0 : old( v.z ) * ( numerator / squared ) )
 	 */
 	projectOnVector( v ) {
 

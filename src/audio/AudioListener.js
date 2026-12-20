@@ -149,7 +149,8 @@ class AudioListener extends Object3D {
 	/**
 	 * Returns the applications master volume.
 	 *
-	 * @return {number} The master volume.
+	 * @return {float64} The master volume.
+	 * @ensures Object.is( result, this.gain.gain.value )
 	 */
 	getMasterVolume() {
 

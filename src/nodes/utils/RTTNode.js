@@ -215,7 +215,8 @@ class RTTNode extends TextureNode {
 	/**
 	 * Gets the resolution scale.
 	 *
-	 * @returns {number} The resolution scale.
+	 * @returns {float64} The resolution scale.
+	 * @ensures Object.is( result, this._resolutionScale )
 	 */
 	getResolutionScale() {
 

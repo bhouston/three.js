@@ -13,6 +13,16 @@ import { Color } from '../math/Color.js';
 import { FrustumArray } from '../math/FrustumArray.js';
 import { minHeapPush, minHeapPop } from '../utils.js';
 
+/**
+ * Order available instance IDs before trimming the heap.
+ *
+ * @param {NonNegativeInteger} a - The first instance ID.
+ * @param {NonNegativeInteger} b - The second instance ID.
+ * @return {int} The signed difference.
+ * @ensures ( result < 0 ) === ( a < b )
+ * @ensures ( result === 0 ) === ( a === b )
+ * @ensures ( result > 0 ) === ( a > b )
+ */
 function ascIdSort( a, b ) {
 
 	return a - b;

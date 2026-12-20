@@ -90,7 +90,8 @@ class PositionalAudio extends Audio {
 	/**
 	 * Returns the current reference distance.
 	 *
-	 * @return {number} The reference distance.
+	 * @return {float64} The reference distance.
+	 * @ensures Object.is( result, this.panner.refDistance )
 	 */
 	getRefDistance() {
 
@@ -117,7 +118,8 @@ class PositionalAudio extends Audio {
 	/**
 	 * Returns the current rolloff factor.
 	 *
-	 * @return {number} The rolloff factor.
+	 * @return {float64} The rolloff factor.
+	 * @ensures Object.is( result, this.panner.rolloffFactor )
 	 */
 	getRolloffFactor() {
 
@@ -171,7 +173,8 @@ class PositionalAudio extends Audio {
 	/**
 	 * Returns the current max distance.
 	 *
-	 * @return {number} The max distance.
+	 * @return {float64} The max distance.
+	 * @ensures Object.is( result, this.panner.maxDistance )
 	 */
 	getMaxDistance() {
 

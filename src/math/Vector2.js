@@ -976,9 +976,8 @@ class Vector2 {
 	 * Rotates this vector around the given center by the given angle.
 	 *
 	 * @param {Vector2} center - The point around which to rotate.
-	 * @param {number} angle - The angle to rotate, in radians.
+	 * @param {FiniteNumber} angle - The angle to rotate, in radians.
 	 * @return {Vector2} A reference to this vector.
-	 * @requires Number.isFinite( angle )
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, ( old( this.x ) - old( center.x ) ) * Math.cos( angle ) - ( old( this.y ) - old( center.y ) ) * Math.sin( angle ) + old( center.x ) )
 	 * @ensures Object.is( this.y, ( old( this.x ) - old( center.x ) ) * Math.sin( angle ) + ( old( this.y ) - old( center.y ) ) * Math.cos( angle ) + old( center.y ) )

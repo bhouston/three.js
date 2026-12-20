@@ -725,7 +725,8 @@ class Audio extends Object3D {
 	/**
 	 * Returns the volume.
 	 *
-	 * @return {number} The volume.
+	 * @return {float64} The volume.
+	 * @ensures Object.is( result, this.gain.gain.value )
 	 */
 	getVolume() {
 

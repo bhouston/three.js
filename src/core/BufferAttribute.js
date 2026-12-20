@@ -703,24 +703,16 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the x and y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 0, 2, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], x )
-	 * @ensures Object.is( this.array[ 5 ], y )
-	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
-	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
+	 * @ensures writesRow( this.array, x, y )
 	 */
 	setXY( index, x, y ) {
 
@@ -743,25 +735,17 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the x, y and z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
-	 * @param {number} z - The value for the z component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
+	 * @param {float64} z - The value for the z component to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 0, 3, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], x )
-	 * @ensures Object.is( this.array[ 5 ], y )
-	 * @ensures Object.is( this.array[ 6 ], z )
-	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
+	 * @ensures writesRow( this.array, x, y, z )
 	 */
 	setXYZ( index, x, y, z ) {
 
@@ -786,26 +770,18 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the x, y, z and w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
-	 * @param {number} z - The value for the z component to set.
-	 * @param {number} w - The value for the w component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
+	 * @param {float64} z - The value for the z component to set.
+	 * @param {float64} w - The value for the w component to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 0, 4, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], x )
-	 * @ensures Object.is( this.array[ 5 ], y )
-	 * @ensures Object.is( this.array[ 6 ], z )
-	 * @ensures Object.is( this.array[ 7 ], w )
+	 * @ensures writesRow( this.array, x, y, z, w )
 	 */
 	setXYZW( index, x, y, z, w ) {
 

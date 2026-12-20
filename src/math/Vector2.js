@@ -441,6 +441,10 @@ class Vector2 {
 	 *
 	 * @param {Matrix3} m - The matrix to apply.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * m.elements[ 0 ] + old( this.y ) * m.elements[ 3 ] + m.elements[ 6 ] )
+	 * @ensures Object.is( this.y, old( this.x ) * m.elements[ 1 ] + old( this.y ) * m.elements[ 4 ] + m.elements[ 7 ] )
 	 */
 	applyMatrix3( m ) {
 
@@ -501,6 +505,11 @@ class Vector2 {
 	 * @param {Vector2} min - The minimum x and y values.
 	 * @param {Vector2} max - The maximum x and y values in the desired range.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @requires min.x <= max.x && min.y <= max.y
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( old( min.x ), Math.min( old( max.x ), old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( old( min.y ), Math.min( old( max.y ), old( this.y ) ) ) )
 	 */
 	clamp( min, max ) {
 
@@ -522,6 +531,11 @@ class Vector2 {
 	 * @param {number} minVal - The minimum value the components will be clamped to.
 	 * @param {number} maxVal - The maximum value the components will be clamped to.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @requires minVal <= maxVal
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( minVal, Math.min( maxVal, old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( minVal, Math.min( maxVal, old( this.y ) ) ) )
 	 */
 	clampScalar( minVal, maxVal ) {
 
@@ -541,6 +555,11 @@ class Vector2 {
 	 * @param {number} min - The minimum value the vector length will be clamped to.
 	 * @param {number} max - The maximum value the vector length will be clamped to.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @requires min <= max
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) ) ) )
 	 */
 	clampLength( min, max ) {
 
@@ -554,6 +573,9 @@ class Vector2 {
 	 * The components of this vector are rounded down to the nearest integer value.
 	 *
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.floor( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.floor( old( this.y ) ) )
 	 */
 	floor() {
 
@@ -568,6 +590,9 @@ class Vector2 {
 	 * The components of this vector are rounded up to the nearest integer value.
 	 *
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.ceil( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.ceil( old( this.y ) ) )
 	 */
 	ceil() {
 
@@ -582,6 +607,9 @@ class Vector2 {
 	 * The components of this vector are rounded to the nearest integer value
 	 *
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.round( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.round( old( this.y ) ) )
 	 */
 	round() {
 
@@ -597,6 +625,9 @@ class Vector2 {
 	 * down if positive) to an integer value.
 	 *
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.trunc( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.trunc( old( this.y ) ) )
 	 */
 	roundToZero() {
 
@@ -699,6 +730,10 @@ class Vector2 {
 	 * with the same direction as this one, but with a vector length of `1`.
 	 *
 	 * @return {Vector2} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) || 1 ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) || 1 ) ) )
 	 */
 	normalize() {
 
@@ -710,6 +745,8 @@ class Vector2 {
 	 * Computes the angle in radians of this vector with respect to the positive x-axis.
 	 *
 	 * @return {number} The angle in radians.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @ensures Object.is( result, Math.atan2( - this.y, - this.x ) + Math.PI )
 	 */
 	angle() {
 
@@ -796,6 +833,10 @@ class Vector2 {
 	 *
 	 * @param {number} length - The new length of this vector.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) ) || 1 ) ) * length )
 	 */
 	setLength( length ) {
 
@@ -915,6 +956,10 @@ class Vector2 {
 	 * @param {Vector2} center - The point around which to rotate.
 	 * @param {number} angle - The angle to rotate, in radians.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires Number.isFinite( angle )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, ( old( this.x ) - old( center.x ) ) * Math.cos( angle ) - ( old( this.y ) - old( center.y ) ) * Math.sin( angle ) + old( center.x ) )
+	 * @ensures Object.is( this.y, ( old( this.x ) - old( center.x ) ) * Math.sin( angle ) + ( old( this.y ) - old( center.y ) ) * Math.cos( angle ) + old( center.y ) )
 	 */
 	rotateAround( center, angle ) {
 

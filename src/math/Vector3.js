@@ -473,6 +473,11 @@ class Vector3 {
 	 *
 	 * @param {Matrix3} m - The 3x3 matrix.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * m.elements[ 0 ] + old( this.y ) * m.elements[ 3 ] + old( this.z ) * m.elements[ 6 ] )
+	 * @ensures Object.is( this.y, old( this.x ) * m.elements[ 1 ] + old( this.y ) * m.elements[ 4 ] + old( this.z ) * m.elements[ 7 ] )
+	 * @ensures Object.is( this.z, old( this.x ) * m.elements[ 2 ] + old( this.y ) * m.elements[ 5 ] + old( this.z ) * m.elements[ 8 ] )
 	 */
 	applyMatrix3( m ) {
 
@@ -506,6 +511,11 @@ class Vector3 {
 	 *
 	 * @param {Matrix4} m - The matrix to apply.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, ( old( this.x ) * m.elements[ 0 ] + old( this.y ) * m.elements[ 4 ] + old( this.z ) * m.elements[ 8 ] + m.elements[ 12 ] ) * ( 1 / ( old( this.x ) * m.elements[ 3 ] + old( this.y ) * m.elements[ 7 ] + old( this.z ) * m.elements[ 11 ] + m.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.y, ( old( this.x ) * m.elements[ 1 ] + old( this.y ) * m.elements[ 5 ] + old( this.z ) * m.elements[ 9 ] + m.elements[ 13 ] ) * ( 1 / ( old( this.x ) * m.elements[ 3 ] + old( this.y ) * m.elements[ 7 ] + old( this.z ) * m.elements[ 11 ] + m.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.z, ( old( this.x ) * m.elements[ 2 ] + old( this.y ) * m.elements[ 6 ] + old( this.z ) * m.elements[ 10 ] + m.elements[ 14 ] ) * ( 1 / ( old( this.x ) * m.elements[ 3 ] + old( this.y ) * m.elements[ 7 ] + old( this.z ) * m.elements[ 11 ] + m.elements[ 15 ] ) ) )
 	 */
 	applyMatrix4( m ) {
 
@@ -527,6 +537,10 @@ class Vector3 {
 	 *
 	 * @param {Quaternion} q - The Quaternion (assumed to be normalized).
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + old( q.w ) * ( 2 * ( old( q.y ) * old( this.z ) - old( q.z ) * old( this.y ) ) ) + old( q.y ) * ( 2 * ( old( q.x ) * old( this.y ) - old( q.y ) * old( this.x ) ) ) - old( q.z ) * ( 2 * ( old( q.z ) * old( this.x ) - old( q.x ) * old( this.z ) ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) + old( q.w ) * ( 2 * ( old( q.z ) * old( this.x ) - old( q.x ) * old( this.z ) ) ) + old( q.z ) * ( 2 * ( old( q.y ) * old( this.z ) - old( q.z ) * old( this.y ) ) ) - old( q.x ) * ( 2 * ( old( q.x ) * old( this.y ) - old( q.y ) * old( this.x ) ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) + old( q.w ) * ( 2 * ( old( q.x ) * old( this.y ) - old( q.y ) * old( this.x ) ) ) + old( q.x ) * ( 2 * ( old( q.z ) * old( this.x ) - old( q.x ) * old( this.z ) ) ) - old( q.y ) * ( 2 * ( old( q.y ) * old( this.z ) - old( q.z ) * old( this.y ) ) ) )
 	 */
 	applyQuaternion( q ) {
 
@@ -685,6 +699,12 @@ class Vector3 {
 	 * @param {Vector3} min - The minimum x, y and z values.
 	 * @param {Vector3} max - The maximum x, y and z values in the desired range.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @requires min.x <= max.x && min.y <= max.y && min.z <= max.z
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( old( min.x ), Math.min( old( max.x ), old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( old( min.y ), Math.min( old( max.y ), old( this.y ) ) ) )
+	 * @ensures Object.is( this.z, Math.max( old( min.z ), Math.min( old( max.z ), old( this.z ) ) ) )
 	 */
 	clamp( min, max ) {
 
@@ -707,6 +727,12 @@ class Vector3 {
 	 * @param {number} minVal - The minimum value the components will be clamped to.
 	 * @param {number} maxVal - The maximum value the components will be clamped to.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @requires minVal <= maxVal
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( minVal, Math.min( maxVal, old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( minVal, Math.min( maxVal, old( this.y ) ) ) )
+	 * @ensures Object.is( this.z, Math.max( minVal, Math.min( maxVal, old( this.z ) ) ) )
 	 */
 	clampScalar( minVal, maxVal ) {
 
@@ -727,6 +753,12 @@ class Vector3 {
 	 * @param {number} min - The minimum value the vector length will be clamped to.
 	 * @param {number} max - The maximum value the vector length will be clamped to.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @requires min <= max
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) ) ) )
 	 */
 	clampLength( min, max ) {
 
@@ -740,6 +772,10 @@ class Vector3 {
 	 * The components of this vector are rounded down to the nearest integer value.
 	 *
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.floor( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.floor( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.floor( old( this.z ) ) )
 	 */
 	floor() {
 
@@ -755,6 +791,10 @@ class Vector3 {
 	 * The components of this vector are rounded up to the nearest integer value.
 	 *
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.ceil( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.ceil( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.ceil( old( this.z ) ) )
 	 */
 	ceil() {
 
@@ -770,6 +810,10 @@ class Vector3 {
 	 * The components of this vector are rounded to the nearest integer value
 	 *
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.round( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.round( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.round( old( this.z ) ) )
 	 */
 	round() {
 
@@ -786,6 +830,10 @@ class Vector3 {
 	 * down if positive) to an integer value.
 	 *
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.trunc( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.trunc( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.trunc( old( this.z ) ) )
 	 */
 	roundToZero() {
 
@@ -878,6 +926,11 @@ class Vector3 {
 	 * with the same direction as this one, but with a vector length of `1`.
 	 *
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) )
 	 */
 	normalize() {
 
@@ -891,6 +944,11 @@ class Vector3 {
 	 *
 	 * @param {number} length - The new length of this vector.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) ) || 1 ) ) * length )
 	 */
 	setLength( length ) {
 
@@ -1108,6 +1166,12 @@ class Vector3 {
 	 *
 	 * @param {Spherical} s - The spherical coordinates.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires Number.isFinite( s.theta )
+	 * @requires Number.isFinite( s.phi )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.sin( old( s.phi ) ) * old( s.radius ) * Math.sin( old( s.theta ) ) )
+	 * @ensures Object.is( this.y, Math.cos( old( s.phi ) ) * old( s.radius ) )
+	 * @ensures Object.is( this.z, Math.sin( old( s.phi ) ) * old( s.radius ) * Math.cos( old( s.theta ) ) )
 	 */
 	setFromSpherical( s ) {
 
@@ -1122,6 +1186,12 @@ class Vector3 {
 	 * @param {number} phi - The phi angle in radians.
 	 * @param {number} theta - The theta angle in radians.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires Number.isFinite( theta )
+	 * @requires Number.isFinite( phi )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.sin( phi ) * radius * Math.sin( theta ) )
+	 * @ensures Object.is( this.y, Math.cos( phi ) * radius )
+	 * @ensures Object.is( this.z, Math.sin( phi ) * radius * Math.cos( theta ) )
 	 */
 	setFromSphericalCoords( radius, phi, theta ) {
 
@@ -1140,6 +1210,11 @@ class Vector3 {
 	 *
 	 * @param {Cylindrical} c - The cylindrical coordinates.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires Number.isFinite( c.theta )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( c.radius ) * Math.sin( old( c.theta ) ) )
+	 * @ensures Object.is( this.y, old( c.y ) )
+	 * @ensures Object.is( this.z, old( c.radius ) * Math.cos( old( c.theta ) ) )
 	 */
 	setFromCylindrical( c ) {
 
@@ -1154,6 +1229,11 @@ class Vector3 {
 	 * @param {number} theta - The theta angle in radians.
 	 * @param {number} y - The y value.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires Number.isFinite( theta )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, radius * Math.sin( theta ) )
+	 * @ensures Object.is( this.y, y )
+	 * @ensures Object.is( this.z, radius * Math.cos( theta ) )
 	 */
 	setFromCylindricalCoords( radius, theta, y ) {
 
@@ -1171,6 +1251,11 @@ class Vector3 {
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, m.elements[ 12 ] )
+	 * @ensures Object.is( this.y, m.elements[ 13 ] )
+	 * @ensures Object.is( this.z, m.elements[ 14 ] )
 	 */
 	setFromMatrixPosition( m ) {
 

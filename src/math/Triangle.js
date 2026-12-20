@@ -238,6 +238,18 @@ class Triangle {
 	 * @param {Vector3} b - The second corner of the triangle.
 	 * @param {Vector3} c - The third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
+	 * @requires this.a !== this.b && this.b !== this.c && this.a !== this.c
+	 * @requires this.a !== b && this.a !== c && this.b !== c
+	 * @ensures result === this
+	 * @ensures Object.is( this.a.x, old( a.x ) )
+	 * @ensures Object.is( this.a.y, old( a.y ) )
+	 * @ensures Object.is( this.a.z, old( a.z ) )
+	 * @ensures Object.is( this.b.x, old( b.x ) )
+	 * @ensures Object.is( this.b.y, old( b.y ) )
+	 * @ensures Object.is( this.b.z, old( b.z ) )
+	 * @ensures Object.is( this.c.x, old( c.x ) )
+	 * @ensures Object.is( this.c.y, old( c.y ) )
+	 * @ensures Object.is( this.c.z, old( c.z ) )
 	 */
 	set( a, b, c ) {
 
@@ -303,6 +315,18 @@ class Triangle {
 	 *
 	 * @param {Triangle} triangle - The triangle to copy.
 	 * @return {Triangle} A reference to this triangle.
+	 * @requires this.a !== this.b && this.b !== this.c && this.a !== this.c
+	 * @requires this.a !== triangle.b && this.a !== triangle.c && this.b !== triangle.c
+	 * @ensures result === this
+	 * @ensures Object.is( this.a.x, old( triangle.a.x ) )
+	 * @ensures Object.is( this.a.y, old( triangle.a.y ) )
+	 * @ensures Object.is( this.a.z, old( triangle.a.z ) )
+	 * @ensures Object.is( this.b.x, old( triangle.b.x ) )
+	 * @ensures Object.is( this.b.y, old( triangle.b.y ) )
+	 * @ensures Object.is( this.b.z, old( triangle.b.z ) )
+	 * @ensures Object.is( this.c.x, old( triangle.c.x ) )
+	 * @ensures Object.is( this.c.y, old( triangle.c.y ) )
+	 * @ensures Object.is( this.c.z, old( triangle.c.z ) )
 	 */
 	copy( triangle ) {
 
@@ -333,6 +357,11 @@ class Triangle {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The triangle's midpoint.
+	 * @requires target !== this.c
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( this.a.x ) + old( this.b.x ) + old( this.c.x ) ) * ( 1 / 3 ) )
+	 * @ensures Object.is( target.y, ( old( this.a.y ) + old( this.b.y ) + old( this.c.y ) ) * ( 1 / 3 ) )
+	 * @ensures Object.is( target.z, ( old( this.a.z ) + old( this.b.z ) + old( this.c.z ) ) * ( 1 / 3 ) )
 	 */
 	getMidpoint( target ) {
 
@@ -528,6 +557,7 @@ class Triangle {
 	 *
 	 * @param {Triangle} triangle - The triangle to test for equality.
 	 * @return {boolean} Whether this triangle is equal with the given one.
+	 * @ensures result === ( this.a.x === triangle.a.x && this.a.y === triangle.a.y && this.a.z === triangle.a.z && this.b.x === triangle.b.x && this.b.y === triangle.b.y && this.b.z === triangle.b.z && this.c.x === triangle.c.x && this.c.y === triangle.c.y && this.c.z === triangle.c.z )
 	 */
 	equals( triangle ) {
 

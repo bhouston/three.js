@@ -54,6 +54,11 @@ class Plane {
 	 * @param {Vector3} normal - The normal.
 	 * @param {number} constant - The constant.
 	 * @return {Plane} A reference to this plane.
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, old( normal.x ) )
+	 * @ensures Object.is( this.normal.y, old( normal.y ) )
+	 * @ensures Object.is( this.normal.z, old( normal.z ) )
+	 * @ensures Object.is( this.constant, constant )
 	 */
 	set( normal, constant ) {
 
@@ -73,6 +78,11 @@ class Plane {
 	 * @param {number} z - The value for the normal's z component.
 	 * @param {number} w - The constant value.
 	 * @return {Plane} A reference to this plane.
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, x )
+	 * @ensures Object.is( this.normal.y, y )
+	 * @ensures Object.is( this.normal.z, z )
+	 * @ensures Object.is( this.constant, w )
 	 */
 	setComponents( x, y, z, w ) {
 
@@ -90,6 +100,12 @@ class Plane {
 	 * @param {Vector3} normal - The normal.
 	 * @param {Vector3} point - A coplanar point.
 	 * @return {Plane} A reference to this plane.
+	 * @requires point !== this.normal
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, old( normal.x ) )
+	 * @ensures Object.is( this.normal.y, old( normal.y ) )
+	 * @ensures Object.is( this.normal.z, old( normal.z ) )
+	 * @ensures Object.is( this.constant, - ( point.x * this.normal.x + point.y * this.normal.y + point.z * this.normal.z ) )
 	 */
 	setFromNormalAndCoplanarPoint( normal, point ) {
 
@@ -127,6 +143,11 @@ class Plane {
 	 *
 	 * @param {Plane} plane - The plane to copy.
 	 * @return {Plane} A reference to this plane.
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, old( plane.normal.x ) )
+	 * @ensures Object.is( this.normal.y, old( plane.normal.y ) )
+	 * @ensures Object.is( this.normal.z, old( plane.normal.z ) )
+	 * @ensures Object.is( this.constant, old( plane.constant ) )
 	 */
 	copy( plane ) {
 
@@ -141,6 +162,12 @@ class Plane {
 	 * Normalizes the plane normal and adjusts the constant accordingly.
 	 *
 	 * @return {Plane} A reference to this plane.
+	 * @requires ! Number.isNaN( this.normal.x ) && ! Number.isNaN( this.normal.y ) && ! Number.isNaN( this.normal.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, old( this.normal.x ) * ( 1 / Math.sqrt( old( this.normal.x ) * old( this.normal.x ) + old( this.normal.y ) * old( this.normal.y ) + old( this.normal.z ) * old( this.normal.z ) ) ) )
+	 * @ensures Object.is( this.normal.y, old( this.normal.y ) * ( 1 / Math.sqrt( old( this.normal.x ) * old( this.normal.x ) + old( this.normal.y ) * old( this.normal.y ) + old( this.normal.z ) * old( this.normal.z ) ) ) )
+	 * @ensures Object.is( this.normal.z, old( this.normal.z ) * ( 1 / Math.sqrt( old( this.normal.x ) * old( this.normal.x ) + old( this.normal.y ) * old( this.normal.y ) + old( this.normal.z ) * old( this.normal.z ) ) ) )
+	 * @ensures Object.is( this.constant, old( this.constant ) * ( 1 / Math.sqrt( old( this.normal.x ) * old( this.normal.x ) + old( this.normal.y ) * old( this.normal.y ) + old( this.normal.z ) * old( this.normal.z ) ) ) )
 	 */
 	normalize() {
 
@@ -158,6 +185,11 @@ class Plane {
 	 * Negates both the plane normal and the constant.
 	 *
 	 * @return {Plane} A reference to this plane.
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, - old( this.normal.x ) )
+	 * @ensures Object.is( this.normal.y, - old( this.normal.y ) )
+	 * @ensures Object.is( this.normal.z, - old( this.normal.z ) )
+	 * @ensures Object.is( this.constant, old( this.constant ) * - 1 )
 	 */
 	negate() {
 
@@ -174,6 +206,7 @@ class Plane {
 	 *
 	 * @param {Vector3} point - The point to compute the distance for.
 	 * @return {number} The signed distance.
+	 * @ensures Object.is( result, point.x * this.normal.x + point.y * this.normal.y + point.z * this.normal.z + this.constant )
 	 */
 	distanceToPoint( point ) {
 
@@ -186,6 +219,7 @@ class Plane {
 	 *
 	 * @param {Sphere} sphere - The sphere to compute the distance for.
 	 * @return {number} The signed distance.
+	 * @ensures Object.is( result, this.normal.x * sphere.center.x + this.normal.y * sphere.center.y + this.normal.z * sphere.center.z + this.constant - sphere.radius )
 	 */
 	distanceToSphere( sphere ) {
 
@@ -295,6 +329,10 @@ class Plane {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The coplanar point.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.normal.x ) * - old( this.constant ) )
+	 * @ensures Object.is( target.y, old( this.normal.y ) * - old( this.constant ) )
+	 * @ensures Object.is( target.z, old( this.normal.z ) * - old( this.constant ) )
 	 */
 	coplanarPoint( target ) {
 
@@ -334,6 +372,11 @@ class Plane {
 	 *
 	 * @param {Vector3} offset - The offset vector.
 	 * @return {Plane} A reference to this plane.
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, old( this.normal.x ) )
+	 * @ensures Object.is( this.normal.y, old( this.normal.y ) )
+	 * @ensures Object.is( this.normal.z, old( this.normal.z ) )
+	 * @ensures Object.is( this.constant, old( this.constant ) - ( offset.x * this.normal.x + offset.y * this.normal.y + offset.z * this.normal.z ) )
 	 */
 	translate( offset ) {
 
@@ -348,6 +391,7 @@ class Plane {
 	 *
 	 * @param {Plane} plane - The plane to test for equality.
 	 * @return {boolean} Whether this plane is equal with the given one.
+	 * @ensures result === ( this.constant === plane.constant && this.normal.x === plane.normal.x && this.normal.y === plane.normal.y && this.normal.z === plane.normal.z )
 	 */
 	equals( plane ) {
 

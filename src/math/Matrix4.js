@@ -121,6 +121,24 @@ class Matrix4 {
 	 * @param {number} [n43] - 4-3 matrix element.
 	 * @param {number} [n44] - 4-4 matrix element.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], n11 )
+	 * @ensures Object.is( this.elements[ 1 ], n21 )
+	 * @ensures Object.is( this.elements[ 2 ], n31 )
+	 * @ensures Object.is( this.elements[ 3 ], n41 )
+	 * @ensures Object.is( this.elements[ 4 ], n12 )
+	 * @ensures Object.is( this.elements[ 5 ], n22 )
+	 * @ensures Object.is( this.elements[ 6 ], n32 )
+	 * @ensures Object.is( this.elements[ 7 ], n42 )
+	 * @ensures Object.is( this.elements[ 8 ], n13 )
+	 * @ensures Object.is( this.elements[ 9 ], n23 )
+	 * @ensures Object.is( this.elements[ 10 ], n33 )
+	 * @ensures Object.is( this.elements[ 11 ], n43 )
+	 * @ensures Object.is( this.elements[ 12 ], n14 )
+	 * @ensures Object.is( this.elements[ 13 ], n24 )
+	 * @ensures Object.is( this.elements[ 14 ], n34 )
+	 * @ensures Object.is( this.elements[ 15 ], n44 )
 	 */
 	set( n11, n12, n13, n14, n21, n22, n23, n24, n31, n32, n33, n34, n41, n42, n43, n44 ) {
 
@@ -139,6 +157,24 @@ class Matrix4 {
 	 * Sets this matrix to the 4x4 identity matrix.
 	 *
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], 1 )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], 1 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 0 )
+	 * @ensures Object.is( this.elements[ 9 ], 0 )
+	 * @ensures Object.is( this.elements[ 10 ], 1 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	identity() {
 
@@ -171,6 +207,25 @@ class Matrix4 {
 	 *
 	 * @param {Matrix4} m - The matrix to copy.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( m.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( m.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( m.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( m.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( m.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( m.elements[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( m.elements[ 10 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( m.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( m.elements[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( m.elements[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( m.elements[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( m.elements[ 15 ] ) )
 	 */
 	copy( m ) {
 
@@ -192,6 +247,25 @@ class Matrix4 {
 	 *
 	 * @param {Matrix4} m - The matrix to copy the translation component.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( this.elements[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( this.elements[ 10 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( m.elements[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( m.elements[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( m.elements[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( this.elements[ 15 ] ) )
 	 */
 	copyPosition( m ) {
 
@@ -211,6 +285,25 @@ class Matrix4 {
 	 *
 	 * @param {Matrix3} m - The 3x3 matrix.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( m.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( m.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( m.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], old( m.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( m.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	setFromMatrix3( m ) {
 
@@ -264,6 +357,24 @@ class Matrix4 {
 	 * @param {Vector3} yAxis - The basis's y axis.
 	 * @param {Vector3} zAxis - The basis's z axis.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], xAxis.x )
+	 * @ensures Object.is( this.elements[ 1 ], xAxis.y )
+	 * @ensures Object.is( this.elements[ 2 ], xAxis.z )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], yAxis.x )
+	 * @ensures Object.is( this.elements[ 5 ], yAxis.y )
+	 * @ensures Object.is( this.elements[ 6 ], yAxis.z )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], zAxis.x )
+	 * @ensures Object.is( this.elements[ 9 ], zAxis.y )
+	 * @ensures Object.is( this.elements[ 10 ], zAxis.z )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	makeBasis( xAxis, yAxis, zAxis ) {
 
@@ -534,6 +645,25 @@ class Matrix4 {
 	 *
 	 * @param {Matrix4} m - The matrix to multiply with.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 2 ] ) + old( this.elements[ 12 ] ) * old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 9 ] ) * old( m.elements[ 2 ] ) + old( this.elements[ 13 ] ) * old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 10 ] ) * old( m.elements[ 2 ] ) + old( this.elements[ 14 ] ) * old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 11 ] ) * old( m.elements[ 2 ] ) + old( this.elements[ 15 ] ) * old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 0 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 5 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 12 ] ) * old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 1 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 5 ] ) + old( this.elements[ 9 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 13 ] ) * old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 2 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 5 ] ) + old( this.elements[ 10 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 14 ] ) * old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 3 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 5 ] ) + old( this.elements[ 11 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 15 ] ) * old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 0 ] ) * old( m.elements[ 8 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 9 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 10 ] ) + old( this.elements[ 12 ] ) * old( m.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( this.elements[ 1 ] ) * old( m.elements[ 8 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 9 ] ) + old( this.elements[ 9 ] ) * old( m.elements[ 10 ] ) + old( this.elements[ 13 ] ) * old( m.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( this.elements[ 2 ] ) * old( m.elements[ 8 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 9 ] ) + old( this.elements[ 10 ] ) * old( m.elements[ 10 ] ) + old( this.elements[ 14 ] ) * old( m.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( this.elements[ 3 ] ) * old( m.elements[ 8 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 9 ] ) + old( this.elements[ 11 ] ) * old( m.elements[ 10 ] ) + old( this.elements[ 15 ] ) * old( m.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( this.elements[ 0 ] ) * old( m.elements[ 12 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 13 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 14 ] ) + old( this.elements[ 12 ] ) * old( m.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( this.elements[ 1 ] ) * old( m.elements[ 12 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 13 ] ) + old( this.elements[ 9 ] ) * old( m.elements[ 14 ] ) + old( this.elements[ 13 ] ) * old( m.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( this.elements[ 2 ] ) * old( m.elements[ 12 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 13 ] ) + old( this.elements[ 10 ] ) * old( m.elements[ 14 ] ) + old( this.elements[ 14 ] ) * old( m.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( this.elements[ 3 ] ) * old( m.elements[ 12 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 13 ] ) + old( this.elements[ 11 ] ) * old( m.elements[ 14 ] ) + old( this.elements[ 15 ] ) * old( m.elements[ 15 ] ) )
 	 */
 	multiply( m ) {
 
@@ -546,6 +676,25 @@ class Matrix4 {
 	 *
 	 * @param {Matrix4} m - The matrix to multiply with.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( m.elements[ 0 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 2 ] ) + old( m.elements[ 12 ] ) * old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( m.elements[ 1 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 9 ] ) * old( this.elements[ 2 ] ) + old( m.elements[ 13 ] ) * old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( m.elements[ 2 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 10 ] ) * old( this.elements[ 2 ] ) + old( m.elements[ 14 ] ) * old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( m.elements[ 3 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 11 ] ) * old( this.elements[ 2 ] ) + old( m.elements[ 15 ] ) * old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( m.elements[ 0 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 5 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 12 ] ) * old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( m.elements[ 1 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 5 ] ) + old( m.elements[ 9 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 13 ] ) * old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( m.elements[ 2 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 5 ] ) + old( m.elements[ 10 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 14 ] ) * old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( m.elements[ 3 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 5 ] ) + old( m.elements[ 11 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 15 ] ) * old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( m.elements[ 0 ] ) * old( this.elements[ 8 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 9 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 10 ] ) + old( m.elements[ 12 ] ) * old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( m.elements[ 1 ] ) * old( this.elements[ 8 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 9 ] ) + old( m.elements[ 9 ] ) * old( this.elements[ 10 ] ) + old( m.elements[ 13 ] ) * old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( m.elements[ 2 ] ) * old( this.elements[ 8 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 9 ] ) + old( m.elements[ 10 ] ) * old( this.elements[ 10 ] ) + old( m.elements[ 14 ] ) * old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( m.elements[ 3 ] ) * old( this.elements[ 8 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 9 ] ) + old( m.elements[ 11 ] ) * old( this.elements[ 10 ] ) + old( m.elements[ 15 ] ) * old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( m.elements[ 0 ] ) * old( this.elements[ 12 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 13 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 14 ] ) + old( m.elements[ 12 ] ) * old( this.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( m.elements[ 1 ] ) * old( this.elements[ 12 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 13 ] ) + old( m.elements[ 9 ] ) * old( this.elements[ 14 ] ) + old( m.elements[ 13 ] ) * old( this.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( m.elements[ 2 ] ) * old( this.elements[ 12 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 13 ] ) + old( m.elements[ 10 ] ) * old( this.elements[ 14 ] ) + old( m.elements[ 14 ] ) * old( this.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( m.elements[ 3 ] ) * old( this.elements[ 12 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 13 ] ) + old( m.elements[ 11 ] ) * old( this.elements[ 14 ] ) + old( m.elements[ 15 ] ) * old( this.elements[ 15 ] ) )
 	 */
 	premultiply( m ) {
 
@@ -560,6 +709,26 @@ class Matrix4 {
 	 * @param {Matrix4} a - The first matrix.
 	 * @param {Matrix4} b - The second matrix.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires a.elements.length === 16
+	 * @requires b.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( a.elements[ 0 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 2 ] ) + old( a.elements[ 12 ] ) * old( b.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( a.elements[ 1 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 9 ] ) * old( b.elements[ 2 ] ) + old( a.elements[ 13 ] ) * old( b.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( a.elements[ 2 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 10 ] ) * old( b.elements[ 2 ] ) + old( a.elements[ 14 ] ) * old( b.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( a.elements[ 3 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 11 ] ) * old( b.elements[ 2 ] ) + old( a.elements[ 15 ] ) * old( b.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( a.elements[ 0 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 5 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 12 ] ) * old( b.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( a.elements[ 1 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 5 ] ) + old( a.elements[ 9 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 13 ] ) * old( b.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( a.elements[ 2 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 5 ] ) + old( a.elements[ 10 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 14 ] ) * old( b.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( a.elements[ 3 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 5 ] ) + old( a.elements[ 11 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 15 ] ) * old( b.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( a.elements[ 0 ] ) * old( b.elements[ 8 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 9 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 10 ] ) + old( a.elements[ 12 ] ) * old( b.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( a.elements[ 1 ] ) * old( b.elements[ 8 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 9 ] ) + old( a.elements[ 9 ] ) * old( b.elements[ 10 ] ) + old( a.elements[ 13 ] ) * old( b.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( a.elements[ 2 ] ) * old( b.elements[ 8 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 9 ] ) + old( a.elements[ 10 ] ) * old( b.elements[ 10 ] ) + old( a.elements[ 14 ] ) * old( b.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( a.elements[ 3 ] ) * old( b.elements[ 8 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 9 ] ) + old( a.elements[ 11 ] ) * old( b.elements[ 10 ] ) + old( a.elements[ 15 ] ) * old( b.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( a.elements[ 0 ] ) * old( b.elements[ 12 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 13 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 14 ] ) + old( a.elements[ 12 ] ) * old( b.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( a.elements[ 1 ] ) * old( b.elements[ 12 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 13 ] ) + old( a.elements[ 9 ] ) * old( b.elements[ 14 ] ) + old( a.elements[ 13 ] ) * old( b.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( a.elements[ 2 ] ) * old( b.elements[ 12 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 13 ] ) + old( a.elements[ 10 ] ) * old( b.elements[ 14 ] ) + old( a.elements[ 14 ] ) * old( b.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( a.elements[ 3 ] ) * old( b.elements[ 12 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 13 ] ) + old( a.elements[ 11 ] ) * old( b.elements[ 14 ] ) + old( a.elements[ 15 ] ) * old( b.elements[ 15 ] ) )
 	 */
 	multiplyMatrices( a, b ) {
 
@@ -606,6 +775,24 @@ class Matrix4 {
 	 *
 	 * @param {number} s - The scalar.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], s * old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], s * old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], s * old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], s * old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], s * old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], s * old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], s * old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], s * old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], s * old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], s * old( this.elements[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], s * old( this.elements[ 10 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], s * old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], s * old( this.elements[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], s * old( this.elements[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], s * old( this.elements[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], s * old( this.elements[ 15 ] ) )
 	 */
 	multiplyScalar( s ) {
 
@@ -678,6 +865,24 @@ class Matrix4 {
 	 * Transposes this matrix in place.
 	 *
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( this.elements[ 10 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( this.elements[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( this.elements[ 15 ] ) )
 	 */
 	transpose() {
 
@@ -792,6 +997,24 @@ class Matrix4 {
 	 *
 	 * @param {Vector3} v - The scale vector.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) * v.x )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) * v.x )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) * v.x )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) * v.x )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) * v.y )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) * v.y )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) * v.y )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) * v.y )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) * v.z )
+	 * @ensures Object.is( this.elements[ 9 ], old( this.elements[ 9 ] ) * v.z )
+	 * @ensures Object.is( this.elements[ 10 ], old( this.elements[ 10 ] ) * v.z )
+	 * @ensures Object.is( this.elements[ 11 ], old( this.elements[ 11 ] ) * v.z )
+	 * @ensures Object.is( this.elements[ 12 ], old( this.elements[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( this.elements[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( this.elements[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( this.elements[ 15 ] ) )
 	 */
 	scale( v ) {
 
@@ -970,6 +1193,24 @@ class Matrix4 {
 	 * @param {number} y - The amount to scale in the Y axis.
 	 * @param {number} z - The amount to scale in the Z axis.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], x )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], y )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 0 )
+	 * @ensures Object.is( this.elements[ 9 ], 0 )
+	 * @ensures Object.is( this.elements[ 10 ], z )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	makeScale( x, y, z ) {
 
@@ -996,6 +1237,24 @@ class Matrix4 {
 	 * @param {number} zx - The amount to shear Z by X.
 	 * @param {number} zy - The amount to shear Z by Y.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], 1 )
+	 * @ensures Object.is( this.elements[ 1 ], xy )
+	 * @ensures Object.is( this.elements[ 2 ], xz )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], yx )
+	 * @ensures Object.is( this.elements[ 5 ], 1 )
+	 * @ensures Object.is( this.elements[ 6 ], yz )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], zx )
+	 * @ensures Object.is( this.elements[ 9 ], zy )
+	 * @ensures Object.is( this.elements[ 10 ], 1 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	makeShear( xy, xz, yx, yz, zx, zy ) {
 

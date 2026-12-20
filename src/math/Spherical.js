@@ -89,6 +89,11 @@ class Spherical {
 	 * `0.000001`.
 	 *
 	 * @return {Spherical} A reference to this spherical.
+	 * @requires !Number.isNaN( this.phi )
+	 * @ensures result === this
+	 * @ensures 0.000001 <= this.phi && this.phi <= 3.141592653589793 - 0.000001
+	 * @ensures Object.is( this.theta, old( this.theta ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) )
 	 */
 	makeSafe() {
 

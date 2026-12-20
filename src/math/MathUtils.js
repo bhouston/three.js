@@ -179,6 +179,10 @@ function pingpong( x, length = 1 ) {
  * @param {number} min - The min value. Any `x` value below `min` will be `0`. `min` must be lower than `max`.
  * @param {number} max - The max value. Any `x` value above `max` will be `1`. `max` must be greater than `min`.
  * @return {number} The alternated value.
+ * @requires min < max
+ * @ensures !( x <= min ) || result === 0
+ * @ensures !( x >= max ) || result === 1
+ * @ensures x <= min || x >= max || Object.is( result, ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( 3 - 2 * ( ( x - min ) / ( max - min ) ) ) )
  */
 function smoothstep( x, min, max ) {
 
@@ -199,6 +203,10 @@ function smoothstep( x, min, max ) {
  * @param {number} min - The min value. Any `x` value below `min` will be `0`. `min` must be lower than `max`.
  * @param {number} max - The max value. Any `x` value above `max` will be `1`. `max` must be greater than `min`.
  * @return {number} The alternated value.
+ * @requires min < max
+ * @ensures !( x <= min ) || result === 0
+ * @ensures !( x >= max ) || result === 1
+ * @ensures x <= min || x >= max || Object.is( result, ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( ( ( x - min ) / ( max - min ) ) * ( ( ( x - min ) / ( max - min ) ) * 6 - 15 ) + 10 ) )
  */
 function smootherstep( x, min, max ) {
 

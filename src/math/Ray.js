@@ -110,6 +110,17 @@ class Ray {
 	 *
 	 * @param {Vector3} v - The target position.
 	 * @return {Ray} A reference to this ray.
+	 * @requires this.direction !== this.origin
+	 * @requires ! Number.isNaN( v.x - this.origin.x )
+	 * @requires ! Number.isNaN( v.y - this.origin.y )
+	 * @requires ! Number.isNaN( v.z - this.origin.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( this.origin.x ) )
+	 * @ensures Object.is( this.origin.y, old( this.origin.y ) )
+	 * @ensures Object.is( this.origin.z, old( this.origin.z ) )
+	 * @ensures Object.is( this.direction.x, ( old( v.x ) - old( this.origin.x ) ) * ( 1 / ( Math.sqrt( ( old( v.x ) - old( this.origin.x ) ) * ( old( v.x ) - old( this.origin.x ) ) + ( old( v.y ) - old( this.origin.y ) ) * ( old( v.y ) - old( this.origin.y ) ) + ( old( v.z ) - old( this.origin.z ) ) * ( old( v.z ) - old( this.origin.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( this.direction.y, ( old( v.y ) - old( this.origin.y ) ) * ( 1 / ( Math.sqrt( ( old( v.x ) - old( this.origin.x ) ) * ( old( v.x ) - old( this.origin.x ) ) + ( old( v.y ) - old( this.origin.y ) ) * ( old( v.y ) - old( this.origin.y ) ) + ( old( v.z ) - old( this.origin.z ) ) * ( old( v.z ) - old( this.origin.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( this.direction.z, ( old( v.z ) - old( this.origin.z ) ) * ( 1 / ( Math.sqrt( ( old( v.x ) - old( this.origin.x ) ) * ( old( v.x ) - old( this.origin.x ) ) + ( old( v.y ) - old( this.origin.y ) ) * ( old( v.y ) - old( this.origin.y ) ) + ( old( v.z ) - old( this.origin.z ) ) * ( old( v.z ) - old( this.origin.z ) ) ) || 1 ) ) )
 	 */
 	lookAt( v ) {
 
@@ -704,6 +715,7 @@ class Ray {
 	 *
 	 * @param {Ray} ray - The ray to test for equality.
 	 * @return {boolean} Whether this ray is equal with the given one.
+	 * @ensures result === ( this.origin.x === ray.origin.x && this.origin.y === ray.origin.y && this.origin.z === ray.origin.z && this.direction.x === ray.direction.x && this.direction.y === ray.direction.y && this.direction.z === ray.direction.z )
 	 */
 	equals( ray ) {
 

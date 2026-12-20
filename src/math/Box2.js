@@ -47,6 +47,13 @@ class Box2 {
 	 * @param {Vector2} min - The lower boundary of the box.
 	 * @param {Vector2} max - The upper boundary of the box.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires this.min !== max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( min.x ) )
+	 * @ensures Object.is( this.min.y, old( min.y ) )
+	 * @ensures Object.is( this.max.x, old( max.x ) )
+	 * @ensures Object.is( this.max.y, old( max.y ) )
 	 */
 	set( min, max ) {
 
@@ -112,6 +119,13 @@ class Box2 {
 	 *
 	 * @param {Box2} box - The box to copy.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires this.min !== box.max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( box.min.x ) )
+	 * @ensures Object.is( this.min.y, old( box.min.y ) )
+	 * @ensures Object.is( this.max.x, old( box.max.x ) )
+	 * @ensures Object.is( this.max.y, old( box.max.y ) )
 	 */
 	copy( box ) {
 
@@ -183,6 +197,12 @@ class Box2 {
 	 *
 	 * @param {Vector2} point - The point that should be included by the bounding box.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, Math.min( old( this.min.x ), old( point.x ) ) )
+	 * @ensures Object.is( this.min.y, Math.min( old( this.min.y ), old( point.y ) ) )
+	 * @ensures Object.is( this.max.x, Math.max( old( this.max.x ), old( point.x ) ) )
+	 * @ensures Object.is( this.max.y, Math.max( old( this.max.y ), old( point.y ) ) )
 	 */
 	expandByPoint( point ) {
 
@@ -201,6 +221,13 @@ class Box2 {
 	 *
 	 * @param {Vector2} vector - The vector that should expand the bounding box.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires this.min !== vector
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( this.min.x ) - old( vector.x ) )
+	 * @ensures Object.is( this.min.y, old( this.min.y ) - old( vector.y ) )
+	 * @ensures Object.is( this.max.x, old( this.max.x ) + old( vector.x ) )
+	 * @ensures Object.is( this.max.y, old( this.max.y ) + old( vector.y ) )
 	 */
 	expandByVector( vector ) {
 
@@ -217,6 +244,12 @@ class Box2 {
 	 *
 	 * @param {number} scalar - The scalar value that should expand the bounding box.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( this.min.x ) - scalar )
+	 * @ensures Object.is( this.min.y, old( this.min.y ) - scalar )
+	 * @ensures Object.is( this.max.x, old( this.max.x ) + scalar )
+	 * @ensures Object.is( this.max.y, old( this.max.y ) + scalar )
 	 */
 	expandByScalar( scalar ) {
 
@@ -262,6 +295,9 @@ class Box2 {
 	 * @param {Vector2} point - A point in 2D space.
 	 * @param {Vector2} target - The target vector that is used to store the method's result.
 	 * @return {Vector2} A point as a proportion of this box's width and height.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( point.x ) - old( this.min.x ) ) / ( old( this.max.x ) - old( this.min.x ) ) )
+	 * @ensures Object.is( target.y, ( old( point.y ) - old( this.min.y ) ) / ( old( this.max.y ) - old( this.min.y ) ) )
 	 */
 	getParameter( point, target ) {
 
@@ -299,6 +335,12 @@ class Box2 {
 	 * @param {Vector2} point - The point to clamp.
 	 * @param {Vector2} target - The target vector that is used to store the method's result.
 	 * @return {Vector2} The clamped point.
+	 * @requires target !== this.min && target !== this.max
+	 * @requires ! Number.isNaN( point.x ) && this.min.x <= this.max.x
+	 * @requires ! Number.isNaN( point.y ) && this.min.y <= this.max.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, Math.max( this.min.x, Math.min( this.max.x, old( point.x ) ) ) )
+	 * @ensures Object.is( target.y, Math.max( this.min.y, Math.min( this.max.y, old( point.y ) ) ) )
 	 */
 	clampPoint( point, target ) {
 
@@ -346,6 +388,13 @@ class Box2 {
 	 *
 	 * @param {Box2} box - The bounding box that will be unioned with this instance.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires this.min !== box.max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, Math.min( old( this.min.x ), old( box.min.x ) ) )
+	 * @ensures Object.is( this.min.y, Math.min( old( this.min.y ), old( box.min.y ) ) )
+	 * @ensures Object.is( this.max.x, Math.max( old( this.max.x ), old( box.max.x ) ) )
+	 * @ensures Object.is( this.max.y, Math.max( old( this.max.y ), old( box.max.y ) ) )
 	 */
 	union( box ) {
 
@@ -362,6 +411,13 @@ class Box2 {
 	 *
 	 * @param {Vector2} offset - The offset that should be used to translate the bounding box.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires this.min !== offset
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( this.min.x ) + old( offset.x ) )
+	 * @ensures Object.is( this.min.y, old( this.min.y ) + old( offset.y ) )
+	 * @ensures Object.is( this.max.x, old( this.max.x ) + old( offset.x ) )
+	 * @ensures Object.is( this.max.y, old( this.max.y ) + old( offset.y ) )
 	 */
 	translate( offset ) {
 
@@ -377,6 +433,7 @@ class Box2 {
 	 *
 	 * @param {Box2} box - The box to test for equality.
 	 * @return {boolean} Whether this bounding box is equal with the given one.
+	 * @ensures result === ( this.min.x === box.min.x && this.min.y === box.min.y && this.max.x === box.max.x && this.max.y === box.max.y )
 	 */
 	equals( box ) {
 

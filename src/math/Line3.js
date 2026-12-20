@@ -333,6 +333,15 @@ class Line3 {
 	 *
 	 * @param {Matrix4} matrix - The transformation matrix.
 	 * @return {Line3} A reference to this line segment.
+	 * @requires matrix.elements.length === 16
+	 * @requires this.start !== this.end
+	 * @ensures result === this
+	 * @ensures Object.is( this.start.x, ( old( this.start.x ) * matrix.elements[ 0 ] + old( this.start.y ) * matrix.elements[ 4 ] + old( this.start.z ) * matrix.elements[ 8 ] + matrix.elements[ 12 ] ) * ( 1 / ( old( this.start.x ) * matrix.elements[ 3 ] + old( this.start.y ) * matrix.elements[ 7 ] + old( this.start.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.start.y, ( old( this.start.x ) * matrix.elements[ 1 ] + old( this.start.y ) * matrix.elements[ 5 ] + old( this.start.z ) * matrix.elements[ 9 ] + matrix.elements[ 13 ] ) * ( 1 / ( old( this.start.x ) * matrix.elements[ 3 ] + old( this.start.y ) * matrix.elements[ 7 ] + old( this.start.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.start.z, ( old( this.start.x ) * matrix.elements[ 2 ] + old( this.start.y ) * matrix.elements[ 6 ] + old( this.start.z ) * matrix.elements[ 10 ] + matrix.elements[ 14 ] ) * ( 1 / ( old( this.start.x ) * matrix.elements[ 3 ] + old( this.start.y ) * matrix.elements[ 7 ] + old( this.start.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.end.x, ( old( this.end.x ) * matrix.elements[ 0 ] + old( this.end.y ) * matrix.elements[ 4 ] + old( this.end.z ) * matrix.elements[ 8 ] + matrix.elements[ 12 ] ) * ( 1 / ( old( this.end.x ) * matrix.elements[ 3 ] + old( this.end.y ) * matrix.elements[ 7 ] + old( this.end.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.end.y, ( old( this.end.x ) * matrix.elements[ 1 ] + old( this.end.y ) * matrix.elements[ 5 ] + old( this.end.z ) * matrix.elements[ 9 ] + matrix.elements[ 13 ] ) * ( 1 / ( old( this.end.x ) * matrix.elements[ 3 ] + old( this.end.y ) * matrix.elements[ 7 ] + old( this.end.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.end.z, ( old( this.end.x ) * matrix.elements[ 2 ] + old( this.end.y ) * matrix.elements[ 6 ] + old( this.end.z ) * matrix.elements[ 10 ] + matrix.elements[ 14 ] ) * ( 1 / ( old( this.end.x ) * matrix.elements[ 3 ] + old( this.end.y ) * matrix.elements[ 7 ] + old( this.end.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
 	 */
 	applyMatrix4( matrix ) {
 
@@ -348,6 +357,7 @@ class Line3 {
 	 *
 	 * @param {Line3} line - The line segment to test for equality.
 	 * @return {boolean} Whether this line segment is equal with the given one.
+	 * @ensures result === ( this.start.x === line.start.x && this.start.y === line.start.y && this.start.z === line.start.z && this.end.x === line.end.x && this.end.y === line.end.y && this.end.z === line.end.z )
 	 */
 	equals( line ) {
 

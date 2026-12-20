@@ -87,6 +87,12 @@ class Cylindrical {
 	 *
 	 * @param {Vector3} v - The vector to set.
 	 * @return {Cylindrical} A reference to this cylindrical.
+	 * @requires !Number.isNaN( v.x ) && !Number.isNaN( v.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, Math.sqrt( v.x * v.x + v.z * v.z ) )
+	 * @ensures Object.is( this.y, v.y )
+	 * @ensures Object.is( this.theta, Math.atan2( v.x, v.z ) )
+	 * @ensures -4 < this.theta && this.theta < 4
 	 */
 	setFromVector3( v ) {
 
@@ -101,6 +107,12 @@ class Cylindrical {
 	 * @param {number} y - The y value.
 	 * @param {number} z - The z value.
 	 * @return {Cylindrical} A reference to this cylindrical.
+	 * @requires !Number.isNaN( x ) && !Number.isNaN( z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, Math.sqrt( x * x + z * z ) )
+	 * @ensures Object.is( this.y, y )
+	 * @ensures Object.is( this.theta, Math.atan2( x, z ) )
+	 * @ensures -4 < this.theta && this.theta < 4
 	 */
 	setFromCartesianCoords( x, y, z ) {
 

@@ -50,6 +50,11 @@ class Sphere {
 	 * @param {Vector3} center - The center.
 	 * @param {number} radius - The radius.
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, old( center.x ) )
+	 * @ensures Object.is( this.center.y, old( center.y ) )
+	 * @ensures Object.is( this.center.z, old( center.z ) )
+	 * @ensures Object.is( this.radius, radius )
 	 */
 	set( center, radius ) {
 
@@ -105,6 +110,11 @@ class Sphere {
 	 *
 	 * @param {Sphere} sphere - The sphere to copy.
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, old( sphere.center.x ) )
+	 * @ensures Object.is( this.center.y, old( sphere.center.y ) )
+	 * @ensures Object.is( this.center.z, old( sphere.center.z ) )
+	 * @ensures Object.is( this.radius, old( sphere.radius ) )
 	 */
 	copy( sphere ) {
 
@@ -135,6 +145,9 @@ class Sphere {
 	 * Makes this sphere empty which means in encloses a zero space in 3D.
 	 *
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures this.radius < 0
+	 * @ensures this.center.x === 0 && this.center.y === 0 && this.center.z === 0
 	 */
 	makeEmpty() {
 
@@ -151,6 +164,9 @@ class Sphere {
 	 *
 	 * @param {Vector3} point - The point to check.
 	 * @return {boolean} Whether this sphere contains the given point or not.
+	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @ensures result === ( this.radius >= 0 && ( point.x - this.center.x ) * ( point.x - this.center.x ) + ( point.y - this.center.y ) * ( point.y - this.center.y ) + ( point.z - this.center.z ) * ( point.z - this.center.z ) <= this.radius * this.radius )
 	 */
 	containsPoint( point ) {
 
@@ -165,6 +181,9 @@ class Sphere {
 	 *
 	 * @param {Vector3} point - The point to compute the distance to.
 	 * @return {number} The distance to the point.
+	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @ensures Object.is( result, Math.sqrt( ( point.x - this.center.x ) * ( point.x - this.center.x ) + ( point.y - this.center.y ) * ( point.y - this.center.y ) + ( point.z - this.center.z ) * ( point.z - this.center.z ) ) - this.radius )
 	 */
 	distanceToPoint( point ) {
 
@@ -281,6 +300,11 @@ class Sphere {
 	 *
 	 * @param {Vector3} offset - The offset.
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, old( this.center.x ) + old( offset.x ) )
+	 * @ensures Object.is( this.center.y, old( this.center.y ) + old( offset.y ) )
+	 * @ensures Object.is( this.center.z, old( this.center.z ) + old( offset.z ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) )
 	 */
 	translate( offset ) {
 
@@ -375,6 +399,7 @@ class Sphere {
 	 *
 	 * @param {Sphere} sphere - The sphere to test for equality.
 	 * @return {boolean} Whether this bounding sphere is equal with the given one.
+	 * @ensures result === ( this.radius === sphere.radius && this.center.x === sphere.center.x && this.center.y === sphere.center.y && this.center.z === sphere.center.z )
 	 */
 	equals( sphere ) {
 

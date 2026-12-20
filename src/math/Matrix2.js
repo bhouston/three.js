@@ -73,6 +73,12 @@ export class Matrix2 {
 	 * Sets this matrix to the 2x2 identity matrix.
 	 *
 	 * @return {Matrix2} A reference to this matrix.
+	 * @requires this.elements.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], 1 )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 1 )
 	 */
 	identity() {
 
@@ -113,6 +119,12 @@ export class Matrix2 {
 	 * @param {number} n21 - 2-1 matrix element.
 	 * @param {number} n22 - 2-2 matrix element.
 	 * @return {Matrix2} A reference to this matrix.
+	 * @requires this.elements.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], n11 )
+	 * @ensures Object.is( this.elements[ 1 ], n21 )
+	 * @ensures Object.is( this.elements[ 2 ], n12 )
+	 * @ensures Object.is( this.elements[ 3 ], n22 )
 	 */
 	set( n11, n12, n21, n22 ) {
 

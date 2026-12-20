@@ -902,6 +902,11 @@ class Color {
 	 *
 	 * @param {Matrix3} m - The matrix.
 	 * @return {Color} A reference to this color.
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, m.elements[ 0 ] * old( this.r ) + m.elements[ 3 ] * old( this.g ) + m.elements[ 6 ] * old( this.b ) )
+	 * @ensures Object.is( this.g, m.elements[ 1 ] * old( this.r ) + m.elements[ 4 ] * old( this.g ) + m.elements[ 7 ] * old( this.b ) )
+	 * @ensures Object.is( this.b, m.elements[ 2 ] * old( this.r ) + m.elements[ 5 ] * old( this.g ) + m.elements[ 8 ] * old( this.b ) )
 	 */
 	applyMatrix3( m ) {
 

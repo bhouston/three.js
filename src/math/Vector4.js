@@ -515,6 +515,12 @@ class Vector4 {
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * m.elements[ 0 ] + old( this.y ) * m.elements[ 4 ] + old( this.z ) * m.elements[ 8 ] + old( this.w ) * m.elements[ 12 ] )
+	 * @ensures Object.is( this.y, old( this.x ) * m.elements[ 1 ] + old( this.y ) * m.elements[ 5 ] + old( this.z ) * m.elements[ 9 ] + old( this.w ) * m.elements[ 13 ] )
+	 * @ensures Object.is( this.z, old( this.x ) * m.elements[ 2 ] + old( this.y ) * m.elements[ 6 ] + old( this.z ) * m.elements[ 10 ] + old( this.w ) * m.elements[ 14 ] )
+	 * @ensures Object.is( this.w, old( this.x ) * m.elements[ 3 ] + old( this.y ) * m.elements[ 7 ] + old( this.z ) * m.elements[ 11 ] + old( this.w ) * m.elements[ 15 ] )
 	 */
 	applyMatrix4( m ) {
 
@@ -745,6 +751,12 @@ class Vector4 {
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, m.elements[ 12 ] )
+	 * @ensures Object.is( this.y, m.elements[ 13 ] )
+	 * @ensures Object.is( this.z, m.elements[ 14 ] )
+	 * @ensures Object.is( this.w, m.elements[ 15 ] )
 	 */
 	setFromMatrixPosition( m ) {
 
@@ -814,6 +826,13 @@ class Vector4 {
 	 * @param {Vector4} min - The minimum x, y and z values.
 	 * @param {Vector4} max - The maximum x, y and z values in the desired range.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @requires min.x <= max.x && min.y <= max.y && min.z <= max.z && min.w <= max.w
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( old( min.x ), Math.min( old( max.x ), old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( old( min.y ), Math.min( old( max.y ), old( this.y ) ) ) )
+	 * @ensures Object.is( this.z, Math.max( old( min.z ), Math.min( old( max.z ), old( this.z ) ) ) )
+	 * @ensures Object.is( this.w, Math.max( old( min.w ), Math.min( old( max.w ), old( this.w ) ) ) )
 	 */
 	clamp( min, max ) {
 
@@ -837,6 +856,13 @@ class Vector4 {
 	 * @param {number} minVal - The minimum value the components will be clamped to.
 	 * @param {number} maxVal - The maximum value the components will be clamped to.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @requires minVal <= maxVal
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( minVal, Math.min( maxVal, old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( minVal, Math.min( maxVal, old( this.y ) ) ) )
+	 * @ensures Object.is( this.z, Math.max( minVal, Math.min( maxVal, old( this.z ) ) ) )
+	 * @ensures Object.is( this.w, Math.max( minVal, Math.min( maxVal, old( this.w ) ) ) )
 	 */
 	clampScalar( minVal, maxVal ) {
 
@@ -858,6 +884,13 @@ class Vector4 {
 	 * @param {number} min - The minimum value the vector length will be clamped to.
 	 * @param {number} max - The maximum value the vector length will be clamped to.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @requires min <= max
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
 	 */
 	clampLength( min, max ) {
 
@@ -871,6 +904,11 @@ class Vector4 {
 	 * The components of this vector are rounded down to the nearest integer value.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.floor( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.floor( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.floor( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.floor( old( this.w ) ) )
 	 */
 	floor() {
 
@@ -887,6 +925,11 @@ class Vector4 {
 	 * The components of this vector are rounded up to the nearest integer value.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.ceil( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.ceil( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.ceil( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.ceil( old( this.w ) ) )
 	 */
 	ceil() {
 
@@ -903,6 +946,11 @@ class Vector4 {
 	 * The components of this vector are rounded to the nearest integer value
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.round( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.round( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.round( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.round( old( this.w ) ) )
 	 */
 	round() {
 
@@ -920,6 +968,11 @@ class Vector4 {
 	 * down if positive) to an integer value.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.trunc( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.trunc( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.trunc( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.trunc( old( this.w ) ) )
 	 */
 	roundToZero() {
 
@@ -1015,6 +1068,12 @@ class Vector4 {
 	 * with the same direction as this one, but with a vector length of `1`.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
 	 */
 	normalize() {
 
@@ -1028,6 +1087,12 @@ class Vector4 {
 	 *
 	 * @param {number} length - The new length of this vector.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
 	 */
 	setLength( length ) {
 

@@ -27,7 +27,7 @@ class ClippingContext {
 		/**
 		 * The id of the clipping context.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.id = _clippingContextId ++;
@@ -35,7 +35,7 @@ class ClippingContext {
 		/**
 		 * The clipping context's version.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.version = 0;
@@ -124,7 +124,7 @@ class ClippingContext {
 	 *
 	 * @param {Array<Plane>} source - The source clipping planes.
 	 * @param {Array<Vector4>} destination - The destination.
-	 * @param {number} offset - The offset.
+	 * @param {float64} offset - The offset.
 	 */
 	projectPlanes( source, destination, offset ) {
 
@@ -277,7 +277,7 @@ class ClippingContext {
 	/**
 	 * The count of union clipping planes.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @readonly
 	 */
 	get unionClippingCount() {

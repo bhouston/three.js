@@ -22,7 +22,7 @@ class HemisphereLight extends Light {
 	 *
 	 * @param {(number|Color|string)} [skyColor=0xffffff] - The light's sky color.
 	 * @param {(number|Color|string)} [groundColor=0xffffff] - The light's ground color.
-	 * @param {number} [intensity=1] - The light's strength/intensity.
+	 * @param {float64} [intensity=1] - The light's strength/intensity.
 	 */
 	constructor( skyColor, groundColor, intensity ) {
 

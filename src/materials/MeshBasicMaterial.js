@@ -76,7 +76,7 @@ class MeshBasicMaterial extends Material {
 		/**
 		 * Intensity of the baked light.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.lightMapIntensity = 1.0;
@@ -99,7 +99,7 @@ class MeshBasicMaterial extends Material {
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
 		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.aoMapIntensity = 1.0;
@@ -171,7 +171,7 @@ class MeshBasicMaterial extends Material {
 		 * How much the environment map affects the surface.
 		 * The valid range is between `0` (no reflections) and `1` (full reflections).
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.reflectivity = 1;
@@ -182,7 +182,7 @@ class MeshBasicMaterial extends Material {
 		 * modes {@link CubeRefractionMapping} and {@link EquirectangularRefractionMapping}.
 		 * The refraction ratio should not exceed `1`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0.98
 		 */
 		this.refractionRatio = 0.98;
@@ -200,7 +200,7 @@ class MeshBasicMaterial extends Material {
 		 *
 		 * Can only be used with {@link SVGRenderer}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.wireframeLinewidth = 1;

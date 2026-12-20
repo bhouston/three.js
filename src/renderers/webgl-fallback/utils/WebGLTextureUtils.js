@@ -908,8 +908,8 @@ class WebGLTextureUtils {
 	 * @param {Texture} dstTexture - The destination texture.
 	 * @param {?(Box3|Box2)} [srcRegion=null] - The region of the source texture to copy.
 	 * @param {?(Vector2|Vector3)} [dstPosition=null] - The destination position of the copy.
-	 * @param {number} [srcLevel=0] - The source mip level to copy from.
-	 * @param {number} [dstLevel=0] - The destination mip level to copy to.
+	 * @param {NonNegativeInteger} [srcLevel=0] - The source mip level to copy from.
+	 * @param {NonNegativeInteger} [dstLevel=0] - The destination mip level to copy to.
 	 */
 	copyTextureToTexture( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
 
@@ -1267,7 +1267,7 @@ class WebGLTextureUtils {
 	 *
 	 * @param {WebGLRenderbuffer} renderbuffer - The render buffer.
 	 * @param {RenderContext} renderContext - The render context.
-	 * @param {number} samples - The MSAA sample count.
+	 * @param {float64} samples - The MSAA sample count.
 	 * @param {boolean} [useMultisampledRTT=false] - Whether to use WEBGL_multisampled_render_to_texture or not.
 	 */
 	setupRenderBufferStorage( renderbuffer, renderContext, samples, useMultisampledRTT = false ) {
@@ -1349,11 +1349,11 @@ class WebGLTextureUtils {
 	 *
 	 * @async
 	 * @param {Texture} texture - The texture to copy.
-	 * @param {number} x - The x coordinate of the copy origin.
-	 * @param {number} y - The y coordinate of the copy origin.
-	 * @param {number} width - The width of the copy.
-	 * @param {number} height - The height of the copy.
-	 * @param {number} faceIndex - The cube face, depth slice or array layer index.
+	 * @param {float64} x - The x coordinate of the copy origin.
+	 * @param {float64} y - The y coordinate of the copy origin.
+	 * @param {NonNegativeInteger} width - The width of the copy.
+	 * @param {NonNegativeInteger} height - The height of the copy.
+	 * @param {NonNegativeInteger} faceIndex - The cube face, depth slice or array layer index.
 	 * @return {Promise<TypedArray>} A Promise that resolves with a typed array when the copy operation has finished.
 	 */
 	async copyTextureToBuffer( texture, x, y, width, height, faceIndex ) {
@@ -1447,7 +1447,7 @@ class WebGLTextureUtils {
 	 * @private
 	 * @param {GLenum} glType - The WebGL data type.
 	 * @param {GLenum} glFormat - The WebGL texture format.
-	 * @return {number} The bytes-per-texel.
+	 * @return {float64} The bytes-per-texel.
 	 */
 	_getBytesPerTexel( glType, glFormat ) {
 

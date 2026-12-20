@@ -139,7 +139,7 @@ class ShaderMaterial extends Material {
 		 * WebGL and WebGPU ignore this setting and always render line primitives with a
 		 * width of one pixel.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.linewidth = 1;
@@ -158,7 +158,7 @@ class ShaderMaterial extends Material {
 		 * WebGL and WebGPU ignore this property and always render
 		 * 1 pixel wide lines.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.wireframeLinewidth = 1;

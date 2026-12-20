@@ -45,7 +45,7 @@ class GPURenderPassDescriptor {
 		/**
 		 * The maximum number of draw calls that can be issued during the pass.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 50000000
 		 */
 		this.maxDrawCount = 50000000;

@@ -37,7 +37,7 @@ class Info {
 		 * The current frame ID. This ID is managed
 		 * by `NodeFrame`.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -47,7 +47,7 @@ class Info {
 		 * The number of render and compute calls since the
 		 * app has been started.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -58,12 +58,12 @@ class Info {
 		 *
 		 * @type {Object}
 		 * @readonly
-		 * @property {number} calls - The number of render calls since the app has been started.
-		 * @property {number} frameCalls - The number of render calls of the current frame.
-		 * @property {number} drawCalls - The number of draw calls of the current frame.
-		 * @property {number} triangles - The number of rendered triangle primitives of the current frame.
-		 * @property {number} points - The number of rendered point primitives of the current frame.
-		 * @property {number} lines - The number of rendered line primitives of the current frame.
+		 * @property {NonNegativeInteger} calls - The number of render calls since the app has been started.
+		 * @property {NonNegativeInteger} frameCalls - The number of render calls of the current frame.
+		 * @property {NonNegativeInteger} drawCalls - The number of draw calls of the current frame.
+		 * @property {float64} triangles - The number of rendered triangle primitives of the current frame.
+		 * @property {NonNegativeInteger} points - The number of rendered point primitives of the current frame.
+		 * @property {float64} lines - The number of rendered line primitives of the current frame.
 		 */
 		this.render = {
 			calls: 0,
@@ -79,8 +79,8 @@ class Info {
 		 *
 		 * @type {Object}
 		 * @readonly
-		 * @property {number} calls - The number of compute calls since the app has been started.
-		 * @property {number} frameCalls - The number of compute calls of the current frame.
+		 * @property {NonNegativeInteger} calls - The number of compute calls since the app has been started.
+		 * @property {NonNegativeInteger} frameCalls - The number of compute calls of the current frame.
 		 */
 		this.compute = {
 			calls: 0,
@@ -92,25 +92,25 @@ class Info {
 		 *
 		 * @type {Object}
 		 * @readonly
-		 * @property {number} attributes - The number of active attributes.
-		 * @property {number} attributesSize - The memory size of active attributes in bytes.
-		 * @property {number} geometries - The number of active geometries.
-		 * @property {number} indexAttributes - The number of active index attributes.
-		 * @property {number} indexAttributesSize - The memory size of active index attributes in bytes.
-		 * @property {number} indirectStorageAttributes - The number of active indirect storage attributes.
-		 * @property {number} indirectStorageAttributesSize - The memory size of active indirect storage attributes in bytes.
-		 * @property {number} programs - The number of active programs.
-		 * @property {number} programsSize - The memory size of active programs in bytes.
-		 * @property {number} readbackBuffers - The number of active readback buffers.
-		 * @property {number} readbackBuffersSize - The memory size of active readback buffers in bytes.
-		 * @property {number} renderTargets - The number of active renderTargets.
-		 * @property {number} storageAttributes - The number of active storage attributes.
-		 * @property {number} storageAttributesSize - The memory size of active storage attributes in bytes.
-		 * @property {number} textures - The number of active textures.
-		 * @property {number} texturesSize - The memory size of active textures in bytes.
-		 * @property {number} uniformBuffers - The number of active uniform buffers.
-		 * @property {number} uniformBuffersSize - The memory size of active uniform buffers in bytes.
-		 * @property {number} total - The total memory size in bytes.
+		 * @property {NonNegativeInteger} attributes - The number of active attributes.
+		 * @property {float64} attributesSize - The memory size of active attributes in bytes.
+		 * @property {NonNegativeInteger} geometries - The number of active geometries.
+		 * @property {NonNegativeInteger} indexAttributes - The number of active index attributes.
+		 * @property {float64} indexAttributesSize - The memory size of active index attributes in bytes.
+		 * @property {NonNegativeInteger} indirectStorageAttributes - The number of active indirect storage attributes.
+		 * @property {float64} indirectStorageAttributesSize - The memory size of active indirect storage attributes in bytes.
+		 * @property {NonNegativeInteger} programs - The number of active programs.
+		 * @property {float64} programsSize - The memory size of active programs in bytes.
+		 * @property {NonNegativeInteger} readbackBuffers - The number of active readback buffers.
+		 * @property {float64} readbackBuffersSize - The memory size of active readback buffers in bytes.
+		 * @property {NonNegativeInteger} renderTargets - The number of active renderTargets.
+		 * @property {NonNegativeInteger} storageAttributes - The number of active storage attributes.
+		 * @property {float64} storageAttributesSize - The memory size of active storage attributes in bytes.
+		 * @property {NonNegativeInteger} textures - The number of active textures.
+		 * @property {float64} texturesSize - The memory size of active textures in bytes.
+		 * @property {NonNegativeInteger} uniformBuffers - The number of active uniform buffers.
+		 * @property {float64} uniformBuffersSize - The memory size of active uniform buffers in bytes.
+		 * @property {float64} total - The total memory size in bytes.
 		 */
 		this.memory = {
 			attributes: 0,
@@ -181,8 +181,8 @@ class Info {
 	 * @param {Object3D} scene - The scene or 3D object to render.
 	 * @param {Camera} camera - The camera.
 	 * @param {?RenderTarget} renderTarget - The render target.
-	 * @param {number} activeCubeFace - The active cube face.
-	 * @param {number} activeMipmapLevel - The active mipmap level.
+	 * @param {float64} activeCubeFace - The active cube face.
+	 * @param {NonNegativeInteger} activeMipmapLevel - The active mipmap level.
 	 */
 	beginRender( scene, camera, renderTarget, activeCubeFace, activeMipmapLevel ) {
 
@@ -223,8 +223,8 @@ class Info {
 	 * This method should be executed per draw call and updates the corresponding metrics.
 	 *
 	 * @param {Object3D} object - The 3D object that is going to be rendered.
-	 * @param {number} count - The vertex or index count.
-	 * @param {number} instanceCount - The instance count.
+	 * @param {NonNegativeInteger} count - The vertex or index count.
+	 * @param {NonNegativeInteger} instanceCount - The instance count.
 	 */
 	update( object, count, instanceCount ) {
 
@@ -474,7 +474,7 @@ class Info {
 	 *
 	 * @param {Object} resource - The resource to track.
 	 * @param {string} type - The memory type, see {@link Info#memory}.
-	 * @param {number} size - The memory size in bytes.
+	 * @param {float64} size - The memory size in bytes.
 	 * @private
 	 */
 	_createResource( resource, type, size ) {
@@ -517,7 +517,7 @@ class Info {
 	 *
 	 * @param {Texture} texture - The texture to calculate the size for.
 	 * @param {Object} options - The texture's size and level information.
-	 * @return {number} The calculated size in bytes.
+	 * @return {float64} The calculated size in bytes.
 	 * @private
 	 */
 	_getTextureMemorySize( texture, options ) {
@@ -571,7 +571,7 @@ class Info {
 	 * Calculates the memory size of an attribute in bytes.
 	 *
 	 * @param {BufferAttribute} attribute - The attribute to calculate the size for.
-	 * @return {number} The calculated size in bytes.
+	 * @return {float64} The calculated size in bytes.
 	 * @private
 	 */
 	_getAttributeMemorySize( attribute ) {

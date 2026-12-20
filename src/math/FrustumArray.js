@@ -40,7 +40,7 @@ class FrustumArray {
 		 * in use.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._count = 0;
@@ -79,7 +79,7 @@ class FrustumArray {
 	/**
 	 * Returns the cached frustum for the sub-camera at the given index.
 	 *
-	 * @param {number} index - The sub-camera index.
+	 * @param {NonNegativeInteger} index - The sub-camera index.
 	 * @return {Frustum|undefined} The cached frustum.
 	 */
 	getFrustum( index ) {

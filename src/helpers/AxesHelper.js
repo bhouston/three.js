@@ -20,7 +20,7 @@ class AxesHelper extends LineSegments {
 	/**
 	 * Constructs a new axes helper.
 	 *
-	 * @param {number} [size=1] - Size of the lines representing the axes.
+	 * @param {float64} [size=1] - Size of the lines representing the axes.
 	 */
 	constructor( size = 1 ) {
 

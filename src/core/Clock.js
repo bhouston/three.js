@@ -28,7 +28,7 @@ class Clock {
 		/**
 		 * Holds the time at which the clock's `start()` method was last called.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.startTime = 0;
@@ -37,7 +37,7 @@ class Clock {
 		 * Holds the time at which the clock's `start()`, `getElapsedTime()` or
 		 * `getDelta()` methods were last called.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.oldTime = 0;
@@ -45,7 +45,7 @@ class Clock {
 		/**
 		 * Keeps track of the total time that the clock has been running.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.elapsedTime = 0;
@@ -90,7 +90,7 @@ class Clock {
 	/**
 	 * Returns the elapsed time in seconds.
 	 *
-	 * @return {number} The elapsed time.
+	 * @return {float64} The elapsed time.
 	 */
 	getElapsedTime() {
 
@@ -102,7 +102,7 @@ class Clock {
 	/**
 	 * Returns the delta time in seconds.
 	 *
-	 * @return {number} The delta time.
+	 * @return {float64} The delta time.
 	 */
 	getDelta() {
 

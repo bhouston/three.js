@@ -32,7 +32,7 @@ class InstancedMesh extends Mesh {
 	 *
 	 * @param {BufferGeometry} [geometry] - The mesh geometry.
 	 * @param {Material|Array<Material>} [material] - The mesh material.
-	 * @param {number} count - The number of instances.
+	 * @param {NonNegativeInteger} count - The number of instances.
 	 */
 	constructor( geometry, material, count ) {
 
@@ -89,7 +89,7 @@ class InstancedMesh extends Mesh {
 		 * The number of instances to render. It can be lowered at runtime but must not
 		 * exceed the instance count passed to the constructor.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.count = count;
 
@@ -210,7 +210,7 @@ class InstancedMesh extends Mesh {
 	/**
 	 * Gets the color of the defined instance.
 	 *
-	 * @param {number} index - The instance index.
+	 * @param {NonNegativeInteger} index - The instance index.
 	 * @param {Color} color - The target object that is used to store the method's result.
 	 * @return {Color} A reference to the target color.
 	 */
@@ -231,7 +231,7 @@ class InstancedMesh extends Mesh {
 	/**
 	 * Gets the local transformation matrix of the defined instance.
 	 *
-	 * @param {number} index - The instance index.
+	 * @param {NonNegativeInteger} index - The instance index.
 	 * @param {Matrix4} matrix - The target object that is used to store the method's result.
 	 * @return {Matrix4} A reference to the target matrix.
 	 */
@@ -244,7 +244,7 @@ class InstancedMesh extends Mesh {
 	/**
 	 * Gets the morph target weights of the defined instance.
 	 *
-	 * @param {number} index - The instance index.
+	 * @param {NonNegativeInteger} index - The instance index.
 	 * @param {Mesh} object - The target object that is used to store the method's result.
 	 */
 	getMorphAt( index, object ) {
@@ -321,7 +321,7 @@ class InstancedMesh extends Mesh {
 	 * Sets the given color to the defined instance. Make sure you set the `needsUpdate` flag of
 	 * {@link InstancedMesh#instanceColor} to `true` after updating all the colors.
 	 *
-	 * @param {number} index - The instance index.
+	 * @param {NonNegativeInteger} index - The instance index.
 	 * @param {Color} color - The instance color.
 	 * @return {InstancedMesh} A reference to this instanced mesh.
 	 */
@@ -342,7 +342,7 @@ class InstancedMesh extends Mesh {
 	 * Sets the given local transformation matrix to the defined instance. Make sure you set the `needsUpdate` flag of
 	 * {@link InstancedMesh#instanceMatrix} to `true` after updating all the matrices.
 	 *
-	 * @param {number} index - The instance index.
+	 * @param {NonNegativeInteger} index - The instance index.
 	 * @param {Matrix4} matrix - The local transformation.
 	 * @return {InstancedMesh} A reference to this instanced mesh.
 	 */
@@ -357,7 +357,7 @@ class InstancedMesh extends Mesh {
 	 * Sets the morph target weights to the defined instance. Make sure you set the `needsUpdate` flag of
 	 * {@link InstancedMesh#morphTexture} to `true` after updating all the influences.
 	 *
-	 * @param {number} index - The instance index.
+	 * @param {NonNegativeInteger} index - The instance index.
 	 * @param {Mesh} object -  A mesh which `morphTargetInfluences` property containing the morph target weights
 	 * of a single instance.
 	 * @return {InstancedMesh} A reference to this instanced mesh.

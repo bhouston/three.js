@@ -9,16 +9,16 @@ class Spherical {
 	/**
 	 * Constructs a new spherical.
 	 *
-	 * @param {number} [radius=1] - The radius, or the Euclidean distance (straight-line distance) from the point to the origin.
-	 * @param {number} [phi=0] - The polar angle in radians from the y (up) axis.
-	 * @param {number} [theta=0] - The equator/azimuthal angle in radians around the y (up) axis, measured from the positive z-axis towards the positive x-axis.
+	 * @param {float64} [radius=1] - The radius, or the Euclidean distance (straight-line distance) from the point to the origin.
+	 * @param {float64} [phi=0] - The polar angle in radians from the y (up) axis.
+	 * @param {float64} [theta=0] - The equator/azimuthal angle in radians around the y (up) axis, measured from the positive z-axis towards the positive x-axis.
 	 */
 	constructor( radius = 1, phi = 0, theta = 0 ) {
 
 		/**
 		 * The radius, or the Euclidean distance (straight-line distance) from the point to the origin.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.radius = radius;
@@ -26,7 +26,7 @@ class Spherical {
 		/**
 		 * The polar angle in radians from the y (up) axis.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.phi = phi;
@@ -35,7 +35,7 @@ class Spherical {
 		 * The equator/azimuthal angle in radians around the y (up) axis, measured from
 		 * the positive z-axis towards the positive x-axis.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.theta = theta;
@@ -45,9 +45,9 @@ class Spherical {
 	/**
 	 * Sets the spherical components by copying the given values.
 	 *
-	 * @param {number} radius - The radius.
-	 * @param {number} phi - The polar angle.
-	 * @param {number} theta - The azimuthal angle.
+	 * @param {float64} radius - The radius.
+	 * @param {float64} phi - The polar angle.
+	 * @param {float64} theta - The azimuthal angle.
 	 * @return {Spherical} A reference to this spherical.
 	 * @ensures result === this
 	 * @ensures Object.is( this.radius, radius )
@@ -125,11 +125,11 @@ class Spherical {
 	/**
 	 * Sets the spherical components from the given Cartesian coordinates.
 	 *
-	 * @param {number} x - The x value.
-	 * @param {number} y - The y value.
-	 * @param {number} z - The z value.
+	 * @param {float64} x - The x value.
+	 * @param {FiniteNumber} y - The y value.
+	 * @param {float64} z - The z value.
 	 * @return {Spherical} A reference to this spherical.
-	 * @requires !Number.isNaN( x ) && Number.isFinite( y ) && !Number.isNaN( z )
+	 * @requires !Number.isNaN( x ) && !Number.isNaN( z )
 	 * @ensures result === this
 	 * @ensures Object.is( this.radius, Math.sqrt( x * x + y * y + z * z ) )
 	 * @ensures Object.is( this.theta, this.radius === 0 ? 0 : Math.atan2( x, z ) )

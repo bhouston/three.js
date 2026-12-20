@@ -12,8 +12,8 @@ class XRRenderTarget extends RenderTarget {
 	/**
 	 * Constructs a new XR render target.
 	 *
-	 * @param {number} [width=1] - The width of the render target.
-	 * @param {number} [height=1] - The height of the render target.
+	 * @param {NonNegativeInteger} [width=1] - The width of the render target.
+	 * @param {NonNegativeInteger} [height=1] - The height of the render target.
 	 * @param {Object} [options={}] - The configuration options.
 	 */
 	constructor( width = 1, height = 1, options = {} ) {

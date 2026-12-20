@@ -20,14 +20,14 @@ class RenderTarget extends EventDispatcher {
 	 * @typedef {Object} RenderTarget~Options
 	 * @property {boolean} [generateMipmaps=false] - Whether to generate mipmaps or not.
 	 * @property {boolean} [mipmapsAutoUpdate=true] - Whether to regenerate mipmaps automatically after rendering or not.
-	 * @property {number} [magFilter=LinearFilter] - The mag filter.
-	 * @property {number} [minFilter=LinearFilter] - The min filter.
-	 * @property {number} [format=RGBAFormat] - The texture format.
-	 * @property {number} [type=UnsignedByteType] - The texture type.
+	 * @property {uint32} [magFilter=LinearFilter] - The mag filter.
+	 * @property {uint32} [minFilter=LinearFilter] - The min filter.
+	 * @property {uint32} [format=RGBAFormat] - The texture format.
+	 * @property {uint32} [type=UnsignedByteType] - The texture type.
 	 * @property {?string} [internalFormat=null] - The texture's internal format.
-	 * @property {number} [wrapS=ClampToEdgeWrapping] - The texture's uv wrapping mode.
-	 * @property {number} [wrapT=ClampToEdgeWrapping] - The texture's uv wrapping mode.
-	 * @property {number} [anisotropy=1] - The texture's anisotropy value.
+	 * @property {uint32} [wrapS=ClampToEdgeWrapping] - The texture's uv wrapping mode.
+	 * @property {uint32} [wrapT=ClampToEdgeWrapping] - The texture's uv wrapping mode.
+	 * @property {float64} [anisotropy=1] - The texture's anisotropy value.
 	 * @property {string} [colorSpace=NoColorSpace] - The texture's color space.
 	 * @property {boolean} [depthBuffer=true] - Whether to allocate a depth buffer or not.
 	 * @property {boolean} [stencilBuffer=false] - Whether to allocate a stencil buffer or not.
@@ -38,9 +38,9 @@ class RenderTarget extends EventDispatcher {
 	 * @property {boolean} [storeMultisampledDepthBuffer=true] - Whether to store the multisampled depth buffer or not. Setting to `false` saves memory bandwidth when the multisampled data are not needed after a render pass.
 	 * @property {boolean} [storeMultisampledStencilBuffer=true] - Whether to store the multisampled stencil buffer or not. Setting to `false` saves memory bandwidth when the multisampled data are not needed after a render pass.
 	 * @property {?Texture} [depthTexture=null] - Reference to a depth texture.
-	 * @property {number} [samples=0] - The MSAA samples count.
-	 * @property {number} [count=1] - Defines the number of color attachments. Use `0` for a depth-only render target (WebGPURenderer).
-	 * @property {number} [depth=1] - The texture depth.
+	 * @property {NonNegativeInteger} [samples=0] - The MSAA samples count.
+	 * @property {NonNegativeInteger} [count=1] - Defines the number of color attachments. Use `0` for a depth-only render target (WebGPURenderer).
+	 * @property {NonNegativeInteger} [depth=1] - The texture depth.
 	 * @property {boolean} [multiview=false] - Whether this target is used for multiview rendering (WebGL OVR_multiview2 extension).
 	 * @property {boolean} [useArrayDepthTexture=false] - Whether to create the depth texture as an array texture for per-layer depth testing. This is separate from multiview so layered render targets can use array depth without the multiview extension.
 	 */
@@ -48,8 +48,8 @@ class RenderTarget extends EventDispatcher {
 	/**
 	 * Constructs a new render target.
 	 *
-	 * @param {number} [width=1] - The width of the render target.
-	 * @param {number} [height=1] - The height of the render target.
+	 * @param {NonNegativeInteger} [width=1] - The width of the render target.
+	 * @param {NonNegativeInteger} [height=1] - The height of the render target.
 	 * @param {RenderTarget~Options} [options] - The configuration object.
 	 */
 	constructor( width = 1, height = 1, options = {} ) {
@@ -88,7 +88,7 @@ class RenderTarget extends EventDispatcher {
 		/**
 		 * The width of the render target.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.width = width;
@@ -96,7 +96,7 @@ class RenderTarget extends EventDispatcher {
 		/**
 		 * The height of the render target.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.height = height;
@@ -104,7 +104,7 @@ class RenderTarget extends EventDispatcher {
 		/**
 		 * The depth of the render target.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.depth = options.depth;
@@ -256,7 +256,7 @@ class RenderTarget extends EventDispatcher {
 		 *
 		 * A value of `0` disables MSAA.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.samples = options.samples;
@@ -357,9 +357,9 @@ class RenderTarget extends EventDispatcher {
 	/**
 	 * Sets the size of this render target.
 	 *
-	 * @param {number} width - The width.
-	 * @param {number} height - The height.
-	 * @param {number} [depth=1] - The depth.
+	 * @param {NonNegativeInteger} width - The width.
+	 * @param {NonNegativeInteger} height - The height.
+	 * @param {NonNegativeInteger} [depth=1] - The depth.
 	 */
 	setSize( width, height, depth = 1 ) {
 

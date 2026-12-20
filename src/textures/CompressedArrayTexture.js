@@ -15,11 +15,11 @@ class CompressedArrayTexture extends CompressedTexture {
 	 *
 	 * @param {Array<Object>} mipmaps - This array holds for all mipmaps (including the bases mip)
 	 * the data and dimensions.
-	 * @param {number} width - The width of the texture.
-	 * @param {number} height - The height of the texture.
-	 * @param {number} depth - The depth of the texture.
-	 * @param {number} [format=RGBAFormat] - The texture format.
-	 * @param {number} [type=UnsignedByteType] - The texture type.
+	 * @param {NonNegativeInteger} width - The width of the texture.
+	 * @param {NonNegativeInteger} height - The height of the texture.
+	 * @param {NonNegativeInteger} depth - The depth of the texture.
+	 * @param {int} [format=RGBAFormat] - The texture format.
+	 * @param {int} [type=UnsignedByteType] - The texture type.
 	 */
 	constructor( mipmaps, width, height, depth, format, type ) {
 
@@ -83,7 +83,7 @@ class CompressedArrayTexture extends CompressedTexture {
 	 * layers will only transmit subsets of all mipmaps associated with a
 	 * specific depth in the array which is often much more performant.
 	 *
-	 * @param {number} layerIndex - The layer index that should be updated.
+	 * @param {NonNegativeInteger} layerIndex - The layer index that should be updated.
 	 */
 	addLayerUpdate( layerIndex ) {
 

@@ -88,7 +88,7 @@ class Ray {
 	/**
 	 * Returns a vector that is located at a given distance along this ray.
 	 *
-	 * @param {number} t - The distance along the ray to retrieve a position for.
+	 * @param {float64} t - The distance along the ray to retrieve a position for.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} A position on the ray.
 	 * @ensures result === target
@@ -134,7 +134,7 @@ class Ray {
 	/**
 	 * Shift the origin of this ray along its direction by the given distance.
 	 *
-	 * @param {number} t - The distance along the ray to interpolate.
+	 * @param {float64} t - The distance along the ray to interpolate.
 	 * @return {Ray} A reference to this ray.
 	 * @ensures result === this
 	 * @ensures Object.is( this.origin.x, old( this.origin.x ) + old( this.direction.x ) * t )
@@ -179,7 +179,7 @@ class Ray {
 	 * Returns the distance of the closest approach between this ray and the given point.
 	 *
 	 * @param {Vector3} point - A point in 3D space to compute the distance to.
-	 * @return {number} The distance.
+	 * @return {float64} The distance.
 	 */
 	distanceToPoint( point ) {
 
@@ -191,7 +191,7 @@ class Ray {
 	 * Returns the squared distance of the closest approach between this ray and the given point.
 	 *
 	 * @param {Vector3} point - A point in 3D space to compute the distance to.
-	 * @return {number} The squared distance.
+	 * @return {float64} The squared distance.
 	 */
 	distanceSqToPoint( point ) {
 
@@ -218,7 +218,7 @@ class Ray {
 	 * @param {Vector3} v1 - The end point of the line segment.
 	 * @param {Vector3} [optionalPointOnRay] - When provided, it receives the point on this ray that is closest to the segment.
 	 * @param {Vector3} [optionalPointOnSegment] - When provided, it receives the point on the line segment that is closest to this ray.
-	 * @return {number} The squared distance.
+	 * @return {float64} The squared distance.
 	 */
 	distanceSqToSegment( v0, v1, optionalPointOnRay, optionalPointOnSegment ) {
 

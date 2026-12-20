@@ -16,7 +16,7 @@ class NodeFrame {
 		/**
 		 * The elapsed time in seconds.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 0
 		 */
 		this.time = 0;
@@ -24,7 +24,7 @@ class NodeFrame {
 		/**
 		 * The delta time in seconds.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 0
 		 */
 		this.deltaTime = 0;
@@ -32,7 +32,7 @@ class NodeFrame {
 		/**
 		 * The frame ID.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 * @default 0
 		 */
 		this.frameId = 0;
@@ -40,7 +40,7 @@ class NodeFrame {
 		/**
 		 * The render ID.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.renderId = 0;
@@ -302,7 +302,7 @@ class NodeFrame {
 	/**
 	 * Updates the internal state of the node frame.
 	 *
-	 * @param {number} [deltaTime] - Optional delta time in seconds.
+	 * @param {FiniteNumber} [deltaTime] - Optional delta time in seconds.
 	 */
 	update( deltaTime ) {
 

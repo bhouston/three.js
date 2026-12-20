@@ -225,7 +225,7 @@ class WebGLState {
 	 * This method caches the state so `gl.cullFace()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} cullFace - Defines which polygons are candidates for culling.
+	 * @param {float64} cullFace - Defines which polygons are candidates for culling.
 	 */
 	setCullFace( cullFace ) {
 
@@ -269,7 +269,7 @@ class WebGLState {
 	 * This method caches the state so `gl.lineWidth()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} width - The line width.
+	 * @param {float64} width - The line width.
 	 */
 	setLineWidth( width ) {
 
@@ -363,7 +363,7 @@ class WebGLState {
 	 * Applies blending configuration for a specific draw buffer index.
 	 *
 	 * @private
-	 * @param {number} index - The draw buffer index.
+	 * @param {NonNegativeInteger} index - The draw buffer index.
 	 * @param {Object} blending - The blending configuration (material or BlendMode).
 	 */
 	_setMRTBlendingIndex( index, blending ) {
@@ -454,15 +454,15 @@ class WebGLState {
 	 * This method caches the state so `gl.blendEquation()`, `gl.blendEquationSeparate()`,
 	 * `gl.blendFunc()`, `gl.blendFuncSeparate()` and `gl.blendColor()` are only called when necessary.
 	 *
-	 * @param {number} blending - The blending type.
-	 * @param {number} blendEquation - The blending equation.
-	 * @param {number} blendSrc - Only relevant for custom blending. The RGB source blending factor.
-	 * @param {number} blendDst - Only relevant for custom blending. The RGB destination blending factor.
-	 * @param {number} blendEquationAlpha - Only relevant for custom blending. The blending equation for alpha.
-	 * @param {number} blendSrcAlpha - Only relevant for custom blending. The alpha source blending factor.
-	 * @param {number} blendDstAlpha - Only relevant for custom blending. The alpha destination blending factor.
+	 * @param {float64} blending - The blending type.
+	 * @param {int} blendEquation - The blending equation.
+	 * @param {int} blendSrc - Only relevant for custom blending. The RGB source blending factor.
+	 * @param {int} blendDst - Only relevant for custom blending. The RGB destination blending factor.
+	 * @param {int} blendEquationAlpha - Only relevant for custom blending. The blending equation for alpha.
+	 * @param {int} blendSrcAlpha - Only relevant for custom blending. The alpha source blending factor.
+	 * @param {int} blendDstAlpha - Only relevant for custom blending. The alpha destination blending factor.
 	 * @param {Color} blendColor - Only relevant for custom blending. The RGB values of the constant blend color.
-	 * @param {number} blendAlpha - Only relevant for custom blending. The alpha value of the constant blend color.
+	 * @param {float64} blendAlpha - Only relevant for custom blending. The alpha value of the constant blend color.
 	 * @param {boolean} premultipliedAlpha - Whether premultiplied alpha is enabled or not.
 	 */
 	setBlending( blending, blendEquation, blendSrc, blendDst, blendEquationAlpha, blendSrcAlpha, blendDstAlpha, blendColor, blendAlpha, premultipliedAlpha ) {
@@ -705,7 +705,7 @@ class WebGLState {
 	 * This method caches the state so `gl.depthFunc()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} depthFunc - The depth compare function.
+	 * @param {float64} depthFunc - The depth compare function.
 	 */
 	setDepthFunc( depthFunc ) {
 
@@ -772,10 +772,10 @@ class WebGLState {
 	/**
 	 * Specifies the scissor box.
 	 *
-	 * @param {number} x - The x-coordinate of the lower left corner of the viewport.
-	 * @param {number} y - The y-coordinate of the lower left corner of the viewport.
-	 * @param {number} width - The width of the viewport.
-	 * @param {number} height - The height of the viewport.
+	 * @param {float64} x - The x-coordinate of the lower left corner of the viewport.
+	 * @param {float64} y - The y-coordinate of the lower left corner of the viewport.
+	 * @param {float64} width - The width of the viewport.
+	 * @param {float64} height - The height of the viewport.
 	 *
 	 */
 	scissor( x, y, width, height ) {
@@ -796,10 +796,10 @@ class WebGLState {
 	/**
 	 * Specifies the viewport.
 	 *
-	 * @param {number} x - The x-coordinate of the lower left corner of the viewport.
-	 * @param {number} y - The y-coordinate of the lower left corner of the viewport.
-	 * @param {number} width - The width of the viewport.
-	 * @param {number} height - The height of the viewport.
+	 * @param {float64} x - The x-coordinate of the lower left corner of the viewport.
+	 * @param {float64} y - The y-coordinate of the lower left corner of the viewport.
+	 * @param {float64} width - The width of the viewport.
+	 * @param {float64} height - The height of the viewport.
 	 *
 	 */
 	viewport( x, y, width, height ) {
@@ -885,9 +885,9 @@ class WebGLState {
 	 * This method caches the state so `gl.stencilFunc()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} stencilFunc - The stencil compare function.
-	 * @param {number} stencilRef - The reference value for the stencil test.
-	 * @param {number} stencilMask - A bit-wise mask that is used to AND the reference value and the stored stencil value when the test is done.
+	 * @param {float64} stencilFunc - The stencil compare function.
+	 * @param {float64} stencilRef - The reference value for the stencil test.
+	 * @param {float64} stencilMask - A bit-wise mask that is used to AND the reference value and the stored stencil value when the test is done.
 	 */
 	setStencilFunc( stencilFunc, stencilRef, stencilMask ) {
 
@@ -911,9 +911,9 @@ class WebGLState {
 	 * This method caches the state so `gl.stencilOp()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} stencilFail - The function to use when the stencil test fails.
-	 * @param {number} stencilZFail - The function to use when the stencil test passes, but the depth test fail.
-	 * @param {number} stencilZPass - The function to use when both the stencil test and the depth test pass,
+	 * @param {float64} stencilFail - The function to use when the stencil test fails.
+	 * @param {float64} stencilZFail - The function to use when the stencil test passes, but the depth test fail.
+	 * @param {float64} stencilZPass - The function to use when both the stencil test and the depth test pass,
 	 * or when the stencil test passes and there is no depth buffer or depth testing is disabled.
 	 */
 	setStencilOp( stencilFail, stencilZFail, stencilZPass ) {
@@ -937,7 +937,7 @@ class WebGLState {
 	 *
 	 * @param {Material} material - The material to configure the state for.
 	 * @param {boolean} frontFaceCW - Whether the front faces are clockwise (mirrored world matrix) or not.
-	 * @param {number} hardwareClippingPlanes - The number of hardware clipping planes.
+	 * @param {float64} hardwareClippingPlanes - The number of hardware clipping planes.
 	 */
 	setMaterial( material, frontFaceCW, hardwareClippingPlanes ) {
 
@@ -1009,8 +1009,8 @@ class WebGLState {
 	 * called when necessary.
 	 *
 	 * @param {boolean} polygonOffset - Whether polygon offset is enabled or not.
-	 * @param {number} factor - The scale factor for the variable depth offset for each polygon.
-	 * @param {number} units - The multiplier by which an implementation-specific value is multiplied with to create a constant depth offset.
+	 * @param {float64} factor - The scale factor for the variable depth offset for each polygon.
+	 * @param {float64} units - The multiplier by which an implementation-specific value is multiplied with to create a constant depth offset.
 	 */
 	setPolygonOffset( polygonOffset, factor, units ) {
 
@@ -1125,7 +1125,7 @@ class WebGLState {
 	 * This method caches the state so `gl.bindFramebuffer()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} target - The binding point (target).
+	 * @param {float64} target - The binding point (target).
 	 * @param {WebGLFramebuffer} framebuffer - The WebGL framebuffer to bind.
 	 * @return {boolean} Whether a bind has been executed or not.
 	 */
@@ -1234,7 +1234,7 @@ class WebGLState {
 	 * This method caches the state so `gl.activeTexture()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} webglSlot - The texture unit to make active.
+	 * @param {float64} webglSlot - The texture unit to make active.
 	 */
 	activeTexture( webglSlot ) {
 
@@ -1257,9 +1257,9 @@ class WebGLState {
 	 * This method caches the state so `gl.bindTexture()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} webglType - The binding point (target).
+	 * @param {float64} webglType - The binding point (target).
 	 * @param {WebGLTexture} webglTexture - The WebGL texture to bind.
-	 * @param {number} webglSlot - The texture.
+	 * @param {float64} webglSlot - The texture.
 	 */
 	bindTexture( webglType, webglTexture, webglSlot ) {
 
@@ -1312,8 +1312,8 @@ class WebGLState {
 	 * This method caches the state so `gl.bindBufferBase()` is only
 	 * called when necessary.
 	 *
-	 * @param {number} target - The target for the bind operation.
-	 * @param {number} index - The index of the target.
+	 * @param {float64} target - The target for the bind operation.
+	 * @param {NonNegativeInteger} index - The index of the target.
 	 * @param {WebGLBuffer} buffer - The WebGL buffer.
 	 * @return {boolean} Whether a bind has been executed or not.
 	 */
@@ -1362,7 +1362,7 @@ class WebGLState {
 	/**
 	 * Returns the value for the given parameter.
 	 *
-	 * @param {number} name - The parameter to get the value for.
+	 * @param {float64} name - The parameter to get the value for.
 	 * @return {any} The value for the given parameter.
 	 */
 	getParameter( name ) {
@@ -1384,7 +1384,7 @@ class WebGLState {
 	/**
 	 * Specifies a pixel storage mode.
 	 *
-	 * @param {number} name - The parameter to set.
+	 * @param {float64} name - The parameter to set.
 	 * @param {any} value - A value to set the parameter to.
 	 */
 	pixelStorei( name, value ) {

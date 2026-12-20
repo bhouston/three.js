@@ -107,7 +107,7 @@ class Mesh extends Object3D {
 		 * The number of instances of this mesh.
 		 * Can only be used with {@link WebGPURenderer}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.count = 1;
@@ -188,7 +188,7 @@ class Mesh extends Object3D {
 	 * Returns the local-space position of the vertex at the given index, taking into
 	 * account the current animation state of both morph targets and skinning.
 	 *
-	 * @param {number} index - The vertex index.
+	 * @param {NonNegativeInteger} index - The vertex index.
 	 * @param {Vector3} target - The target object that is used to store the method's result.
 	 * @return {Vector3} The vertex position in local space.
 	 */
@@ -203,7 +203,7 @@ class Mesh extends Object3D {
 	 * taking into account the current animation state of both morph targets and skinning.
 	 *
 	 * @param {string} name - The attribute name.
-	 * @param {number} index - The vertex index.
+	 * @param {NonNegativeInteger} index - The vertex index.
 	 * @param {Vector2|Vector3|Vector4} target - The target object that is used to store the method's result.
 	 * @return {Vector2|Vector3|Vector4} The vertex attribute value in local space.
 	 */

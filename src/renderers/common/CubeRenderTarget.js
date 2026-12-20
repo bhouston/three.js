@@ -22,7 +22,7 @@ class CubeRenderTarget extends RenderTarget {
 	/**
 	 * Constructs a new cube render target.
 	 *
-	 * @param {number} [size=1] - The size of the render target.
+	 * @param {float64} [size=1] - The size of the render target.
 	 * @param {RenderTarget~Options} [options] - The configuration object.
 	 */
 	constructor( size = 1, options = {} ) {

@@ -18,8 +18,8 @@ class DodecahedronGeometry extends PolyhedronGeometry {
 	/**
 	 * Constructs a new dodecahedron geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the dodecahedron.
-	 * @param {number} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a dodecahedron.
+	 * @param {float64} [radius=1] - Radius of the dodecahedron.
+	 * @param {NonNegativeInteger} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a dodecahedron.
 	 */
 	constructor( radius = 1, detail = 0 ) {
 

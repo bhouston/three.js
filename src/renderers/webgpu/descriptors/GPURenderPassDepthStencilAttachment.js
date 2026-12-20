@@ -62,7 +62,7 @@ class GPURenderPassDepthStencilAttachment {
 		/**
 		 * The clear value used when `stencilLoadOp` is `'clear'`.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.stencilClearValue = 0;

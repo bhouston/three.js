@@ -89,7 +89,7 @@ class MeshToonMaterial extends Material {
 		/**
 		 * Intensity of the baked light.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.lightMapIntensity = 1.0;
@@ -112,7 +112,7 @@ class MeshToonMaterial extends Material {
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
 		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.aoMapIntensity = 1.0;
@@ -129,7 +129,7 @@ class MeshToonMaterial extends Material {
 		/**
 		 * Intensity of the emissive light. Modulates the emissive color.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.emissiveIntensity = 1.0;
@@ -165,7 +165,7 @@ class MeshToonMaterial extends Material {
 		/**
 		 * How much the bump map affects the material. Typical range is `[0,1]`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.bumpScale = 1;
@@ -226,7 +226,7 @@ class MeshToonMaterial extends Material {
 		 * displacement, and white is maximum displacement). Without a displacement
 		 * map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.displacementScale = 1;
@@ -236,7 +236,7 @@ class MeshToonMaterial extends Material {
 		 * The bias is added to the scaled sample of the displacement map.
 		 * Without a displacement map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.displacementBias = 0;
@@ -272,7 +272,7 @@ class MeshToonMaterial extends Material {
 		 *
 		 * Can only be used with {@link SVGRenderer}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.wireframeLinewidth = 1;

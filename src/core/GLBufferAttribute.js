@@ -15,10 +15,10 @@ class GLBufferAttribute {
 	 * Constructs a new GL buffer attribute.
 	 *
 	 * @param {WebGLBuffer} buffer - The native WebGL buffer.
-	 * @param {number} type - The native data type (e.g. `gl.FLOAT`).
-	 * @param {number} itemSize - The item size.
-	 * @param {number} elementSize - The corresponding size (in bytes) for the given `type` parameter.
-	 * @param {number} count - The expected number of vertices in VBO.
+	 * @param {uint32} type - The native data type (e.g. `gl.FLOAT`).
+	 * @param {NonNegativeInteger} itemSize - The item size.
+	 * @param {NonNegativeInteger} elementSize - The corresponding size (in bytes) for the given `type` parameter.
+	 * @param {NonNegativeInteger} count - The expected number of vertices in VBO.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( buffer, type, itemSize, elementSize, count, normalized = false ) {
@@ -49,28 +49,28 @@ class GLBufferAttribute {
 		/**
 		 * The native data type.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.type = type;
 
 		/**
 		 * The item size, see {@link BufferAttribute#itemSize}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.itemSize = itemSize;
 
 		/**
 		 * The corresponding size (in bytes) for the given `type` parameter.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.elementSize = elementSize;
 
 		/**
 		 * The expected number of vertices in VBO.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.count = count;
 
@@ -88,7 +88,7 @@ class GLBufferAttribute {
 		/**
 		 * A version number, incremented every time the `needsUpdate` is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.version = 0;
 
@@ -125,8 +125,8 @@ class GLBufferAttribute {
 	/**
 	 * Sets the given native data type and element size.
 	 *
-	 * @param {number} type - The native data type (e.g. `gl.FLOAT`).
-	 * @param {number} elementSize - The corresponding size (in bytes) for the given `type` parameter.
+	 * @param {float64} type - The native data type (e.g. `gl.FLOAT`).
+	 * @param {float64} elementSize - The corresponding size (in bytes) for the given `type` parameter.
 	 * @return {GLBufferAttribute} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.type, type )
@@ -147,7 +147,7 @@ class GLBufferAttribute {
 	/**
 	 * Sets the item size.
 	 *
-	 * @param {number} itemSize - The item size.
+	 * @param {float64} itemSize - The item size.
 	 * @return {GLBufferAttribute} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.type, old( this.type ) )
@@ -167,7 +167,7 @@ class GLBufferAttribute {
 	/**
 	 * Sets the count (the expected number of vertices in VBO).
 	 *
-	 * @param {number} count - The count.
+	 * @param {float64} count - The count.
 	 * @return {GLBufferAttribute} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.type, old( this.type ) )

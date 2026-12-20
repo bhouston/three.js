@@ -17,7 +17,7 @@ class VertexColorNode extends AttributeNode {
 	/**
 	 * Constructs a new vertex color node.
 	 *
-	 * @param {number} index - The attribute index.
+	 * @param {NonNegativeInteger} index - The attribute index.
 	 */
 	constructor( index ) {
 
@@ -35,7 +35,7 @@ class VertexColorNode extends AttributeNode {
 		/**
 		 * The attribute index to enable more than one sets of vertex colors.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.index = index;
@@ -104,7 +104,7 @@ export default VertexColorNode;
  *
  * @tsl
  * @function
- * @param {number} [index=0] - The attribute index.
+ * @param {NonNegativeInteger} [index=0] - The attribute index.
  * @returns {VertexColorNode}
  */
 export const vertexColor = ( index = 0 ) => new VertexColorNode( index );

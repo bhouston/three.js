@@ -10,7 +10,7 @@ class PropertyMixer {
 	 *
 	 * @param {PropertyBinding} binding - The property binding.
 	 * @param {string} typeName - The keyframe track type name.
-	 * @param {number} valueSize - The keyframe track value size.
+	 * @param {NonNegativeInteger} valueSize - The keyframe track value size.
 	 */
 	constructor( binding, typeName, valueSize ) {
 
@@ -24,7 +24,7 @@ class PropertyMixer {
 		/**
 		 * The keyframe track value size.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.valueSize = valueSize;
 
@@ -90,7 +90,7 @@ class PropertyMixer {
 		/**
 		 * Accumulated weight of the property binding.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.cumulativeWeight = 0;
@@ -98,7 +98,7 @@ class PropertyMixer {
 		/**
 		 * Accumulated additive weight of the property binding.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.cumulativeWeightAdditive = 0;
@@ -106,7 +106,7 @@ class PropertyMixer {
 		/**
 		 * Number of active keyframe tracks currently using this property binding.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.useCount = 0;
@@ -114,7 +114,7 @@ class PropertyMixer {
 		/**
 		 * Number of keyframe tracks referencing this property binding.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.referenceCount = 0;
@@ -124,8 +124,8 @@ class PropertyMixer {
 	/**
 	 * Accumulates data in the `incoming` region into `accu<i>`.
 	 *
-	 * @param {number} accuIndex - The accumulation index.
-	 * @param {number} weight - The weight.
+	 * @param {NonNegativeInteger} accuIndex - The accumulation index.
+	 * @param {float64} weight - The weight.
 	 */
 	accumulate( accuIndex, weight ) {
 
@@ -167,7 +167,7 @@ class PropertyMixer {
 	/**
 	 * Accumulates data in the `incoming` region into `add`.
 	 *
-	 * @param {number} weight - The weight.
+	 * @param {float64} weight - The weight.
 	 */
 	accumulateAdditive( weight ) {
 
@@ -193,7 +193,7 @@ class PropertyMixer {
 	/**
 	 * Applies the state of `accu<i>` to the binding when accus differ.
 	 *
-	 * @param {number} accuIndex - The accumulation index.
+	 * @param {NonNegativeInteger} accuIndex - The accumulation index.
 	 */
 	apply( accuIndex ) {
 
@@ -355,10 +355,10 @@ class PropertyMixer {
 
 	/**
 	 * @param {Float64Array} buffer
-	 * @param {number} dstOffset
-	 * @param {number} srcOffset
-	 * @param {number} t
-	 * @param {number} stride
+	 * @param {NonNegativeInteger} dstOffset
+	 * @param {NonNegativeInteger} srcOffset
+	 * @param {float64} t
+	 * @param {NonNegativeInteger} stride
 	 * @requires buffer.length === 15
 	 * @requires dstOffset === 3
 	 * @requires srcOffset === 0
@@ -395,10 +395,10 @@ class PropertyMixer {
 
 	/**
 	 * @param {Float64Array} buffer
-	 * @param {number} dstOffset
-	 * @param {number} srcOffset
-	 * @param {number} t
-	 * @param {number} stride
+	 * @param {NonNegativeInteger} dstOffset
+	 * @param {NonNegativeInteger} srcOffset
+	 * @param {float64} t
+	 * @param {NonNegativeInteger} stride
 	 * @requires buffer.length === 15
 	 * @requires dstOffset === 12
 	 * @requires srcOffset === 0

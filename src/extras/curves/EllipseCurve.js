@@ -29,14 +29,14 @@ class EllipseCurve extends Curve {
 	/**
 	 * Constructs a new ellipse curve.
 	 *
-	 * @param {number} [aX=0] - The X center of the ellipse.
-	 * @param {number} [aY=0] - The Y center of the ellipse.
-	 * @param {number} [xRadius=1] - The radius of the ellipse in the x direction.
-	 * @param {number} [yRadius=1] - The radius of the ellipse in the y direction.
-	 * @param {number} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
-	 * @param {number} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
+	 * @param {float64} [aX=0] - The X center of the ellipse.
+	 * @param {float64} [aY=0] - The Y center of the ellipse.
+	 * @param {float64} [xRadius=1] - The radius of the ellipse in the x direction.
+	 * @param {float64} [yRadius=1] - The radius of the ellipse in the y direction.
+	 * @param {float64} [aStartAngle=0] - The start angle of the curve in radians starting from the positive X axis.
+	 * @param {float64} [aEndAngle=Math.PI*2] - The end angle of the curve in radians starting from the positive X axis.
 	 * @param {boolean} [aClockwise=false] - Whether the ellipse is drawn clockwise or not.
-	 * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+	 * @param {float64} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
 	 */
 	constructor( aX = 0, aY = 0, xRadius = 1, yRadius = 1, aStartAngle = 0, aEndAngle = Math.PI * 2, aClockwise = false, aRotation = 0 ) {
 
@@ -56,7 +56,7 @@ class EllipseCurve extends Curve {
 		/**
 		 * The X center of the ellipse.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.aX = aX;
@@ -64,7 +64,7 @@ class EllipseCurve extends Curve {
 		/**
 		 * The Y center of the ellipse.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.aY = aY;
@@ -73,7 +73,7 @@ class EllipseCurve extends Curve {
 		 * The radius of the ellipse in the x direction.
 		 * Setting the this value equal to the {@link EllipseCurve#yRadius} will result in a circle.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.xRadius = xRadius;
@@ -82,7 +82,7 @@ class EllipseCurve extends Curve {
 		 * The radius of the ellipse in the y direction.
 		 * Setting the this value equal to the {@link EllipseCurve#xRadius} will result in a circle.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.yRadius = yRadius;
@@ -90,7 +90,7 @@ class EllipseCurve extends Curve {
 		/**
 		 * The start angle of the curve in radians starting from the positive X axis.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.aStartAngle = aStartAngle;
@@ -98,7 +98,7 @@ class EllipseCurve extends Curve {
 		/**
 		 * The end angle of the curve in radians starting from the positive X axis.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Math.PI*2
 		 */
 		this.aEndAngle = aEndAngle;
@@ -114,7 +114,7 @@ class EllipseCurve extends Curve {
 		/**
 		 * The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.aRotation = aRotation;
@@ -124,7 +124,7 @@ class EllipseCurve extends Curve {
 	/**
 	 * Returns a point on the curve.
 	 *
-	 * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {Vector2} The position on the curve.
 	 */

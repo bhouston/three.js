@@ -37,7 +37,7 @@ class WebGLBackend extends Backend {
 	 * @property {boolean} [depth=true] - Whether the default framebuffer should have a depth buffer or not.
 	 * @property {boolean} [stencil=false] - Whether the default framebuffer should have a stencil buffer or not.
 	 * @property {boolean} [antialias=false] - Whether MSAA as the default anti-aliasing should be enabled or not.
-	 * @property {number} [samples=0] - When `antialias` is `true`, `4` samples are used by default. Set this parameter to any other integer value than 0 to overwrite the default.
+	 * @property {int} [samples=0] - When `antialias` is `true`, `4` samples are used by default. Set this parameter to any other integer value than 0 to overwrite the default.
 	 * @property {boolean} [forceWebGL=false] - If set to `true`, the renderer uses a WebGL 2 backend no matter if WebGPU is supported or not.
 	 * @property {WebGL2RenderingContext} [context=undefined] - A WebGL 2 rendering context.
 	 */
@@ -298,7 +298,7 @@ class WebGLBackend extends Backend {
 	/**
 	 * The coordinate system of the backend.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @readonly
 	 */
 	get coordinateSystem() {
@@ -328,8 +328,8 @@ class WebGLBackend extends Backend {
 	 * @async
 	 * @param {BufferAttribute} attribute - The storage buffer attribute to read from.
 	 * @param {?(ReadbackBuffer|ArrayBuffer)} [target=null] - The readback buffer or array buffer that receives the data. If `null`, a new array buffer is returned.
-	 * @param {number} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
-	 * @param {number} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
+	 * @param {NonNegativeInteger} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
+	 * @param {int} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
 	 * @return {Promise<ArrayBuffer|ReadbackBuffer>} A promise that resolves with the buffer data when the data are ready.
 	 */
 	async getArrayBufferAsync( attribute, target = null, offset = 0, count = - 1 ) {
@@ -1035,9 +1035,9 @@ class WebGLBackend extends Backend {
 	 * @private
 	 * @param {Object3D} object - The object to render.
 	 * @param {WebGLBufferRenderer} renderer - The internal renderer.
-	 * @param {number} firstVertex - The first vertex to render.
-	 * @param {number} vertexCount - The vertex count.
-	 * @param {number} instanceCount - The intance count.
+	 * @param {float64} firstVertex - The first vertex to render.
+	 * @param {float64} vertexCount - The vertex count.
+	 * @param {NonNegativeInteger} instanceCount - The intance count.
 	 * @param {WebGLProgram} programGPU - The raw WebGL shader program.
 	 */
 	_draw( object, renderer, firstVertex, vertexCount, instanceCount, programGPU ) {
@@ -1435,11 +1435,11 @@ class WebGLBackend extends Backend {
 	 *
 	 * @async
 	 * @param {Texture} texture - The texture to copy.
-	 * @param {number} x - The x coordinate of the copy origin.
-	 * @param {number} y - The y coordinate of the copy origin.
-	 * @param {number} width - The width of the copy.
-	 * @param {number} height - The height of the copy.
-	 * @param {number} faceIndex - The cube face, depth slice or array layer index.
+	 * @param {float64} x - The x coordinate of the copy origin.
+	 * @param {float64} y - The y coordinate of the copy origin.
+	 * @param {NonNegativeInteger} width - The width of the copy.
+	 * @param {NonNegativeInteger} height - The height of the copy.
+	 * @param {NonNegativeInteger} faceIndex - The cube face, depth slice or array layer index.
 	 * @return {Promise<TypedArray>} A Promise that resolves with a typed array when the copy operation has finished.
 	 */
 	async copyTextureToBuffer( texture, x, y, width, height, faceIndex ) {
@@ -1607,7 +1607,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @private
 	 * @param {string} string - The code.
-	 * @param {number} errorLine - The error line.
+	 * @param {float64} errorLine - The error line.
 	 * @return {string} The formatted code.
 	 */
 	_handleSource( string, errorLine ) {
@@ -1892,7 +1892,7 @@ class WebGLBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {number} version - The version.
+	 * @param {float64} version - The version.
 	 */
 	createBindings( bindGroup, bindings /*, cacheKey, version*/ ) {
 
@@ -1931,7 +1931,7 @@ class WebGLBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {number} version - The version.
+	 * @param {float64} version - The version.
 	 */
 	updateBindings( bindGroup /*, bindings, cacheKey, version*/ ) {
 
@@ -2198,8 +2198,8 @@ class WebGLBackend extends Backend {
 	 * @param {Texture} dstTexture - The destination texture.
 	 * @param {?(Box3|Box2)} [srcRegion=null] - The region of the source texture to copy.
 	 * @param {?(Vector2|Vector3)} [dstPosition=null] - The destination position of the copy.
-	 * @param {number} [srcLevel=0] - The source mip level to copy from.
-	 * @param {number} [dstLevel=0] - The destination mip level to copy to.
+	 * @param {NonNegativeInteger} [srcLevel=0] - The source mip level to copy from.
+	 * @param {NonNegativeInteger} [dstLevel=0] - The destination mip level to copy to.
 	 */
 	copyTextureToTexture( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
 

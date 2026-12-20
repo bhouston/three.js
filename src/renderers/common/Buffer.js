@@ -32,7 +32,7 @@ class Buffer extends Binding {
 		/**
 		 * The bytes per element.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.bytesPerElement = Float32Array.BYTES_PER_ELEMENT;
 
@@ -68,8 +68,8 @@ class Buffer extends Binding {
 	/**
 	 * Adds an update range.
 	 *
-	 * @param {number} start - The start index.
-	 * @param {number} count - The number of elements.
+	 * @param {float64} start - The start index.
+	 * @param {NonNegativeInteger} count - The number of elements.
 	 */
 	addUpdateRange( start, count ) {
 
@@ -89,7 +89,7 @@ class Buffer extends Binding {
 	/**
 	 * The buffer's byte length.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @readonly
 	 */
 	get byteLength() {

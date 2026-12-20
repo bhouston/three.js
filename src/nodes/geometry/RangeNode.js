@@ -71,7 +71,7 @@ class RangeNode extends Node {
 		 * global node id, so the values only change when range nodes are added or removed.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {uint32}
 		 */
 		this._salt = Math.imul( _rangeId ++, 0x85EBCA6B ) >>> 0;
 
@@ -87,7 +87,7 @@ class RangeNode extends Node {
 	 * Returns the vector length which is computed based on the range definition.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number} The vector length.
+	 * @return {float64} The vector length.
 	 */
 	getVectorLength( builder ) {
 

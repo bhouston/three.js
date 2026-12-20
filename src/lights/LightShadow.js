@@ -35,7 +35,7 @@ class LightShadow {
 		 * The intensity of the shadow. The default is `1`.
 		 * Valid values are in the range `[0, 1]`.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.intensity = 1;
@@ -47,7 +47,7 @@ class LightShadow {
 		 * The default is `0`. Very tiny adjustments here (in the order of `0.0001`)
 		 * may help reduce artifacts in shadows.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.bias = 0;
@@ -90,7 +90,7 @@ class LightShadow {
 		 * reduce shadow acne especially in large scenes where light shines onto
 		 * geometry at a shallow angle. The cost is that shadows may appear distorted.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.normalBias = 0;
@@ -103,7 +103,7 @@ class LightShadow {
 		 *
 		 * The property has no effect when the shadow map type is `BasicShadowMap`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.radius = 1;
@@ -111,7 +111,7 @@ class LightShadow {
 		/**
 		 * The amount of samples to use when blurring a VSM shadow map.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 8
 		 */
 		this.blurSamples = 8;
@@ -129,7 +129,7 @@ class LightShadow {
 		 * The type of the shadow map's color texture. The default is `UnsignedByteType`.
 		 * Only supported with `WebGPURenderer`, and not for point light shadows.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default UnsignedByteType
 		 */
 		this.mapType = UnsignedByteType;
@@ -197,7 +197,7 @@ class LightShadow {
 	 * Used internally by the renderer to get the number of viewports that need
 	 * to be rendered for this shadow.
 	 *
-	 * @return {number} The viewport count.
+	 * @return {float64} The viewport count.
 	 * @ensures Object.is( result, this._viewportCount )
 	 */
 	getViewportCount() {
@@ -209,7 +209,7 @@ class LightShadow {
 	/**
 	 * Used internally by the renderer to get the camera that renders the given viewport.
 	 *
-	 * @param {number} [viewportIndex=0] - The viewport index.
+	 * @param {NonNegativeInteger} [viewportIndex=0] - The viewport index.
 	 * @return {Camera} The shadow camera.
 	 */
 	getCamera( /* viewportIndex */ ) {
@@ -294,7 +294,7 @@ class LightShadow {
 	/**
 	 * Returns a viewport definition for the given viewport index.
 	 *
-	 * @param {number} viewportIndex - The viewport index.
+	 * @param {NonNegativeInteger} viewportIndex - The viewport index.
 	 * @return {Vector4} The viewport.
 	 */
 	getViewport( viewportIndex ) {

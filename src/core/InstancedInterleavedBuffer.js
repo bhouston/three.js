@@ -11,8 +11,8 @@ class InstancedInterleavedBuffer extends InterleavedBuffer {
 	 * Constructs a new instanced interleaved buffer.
 	 *
 	 * @param {TypedArray} array - A typed array with a shared buffer storing attribute data.
-	 * @param {number} stride - The number of typed-array elements per vertex.
-	 * @param {number} [meshPerAttribute=1] - Defines how often a value of this interleaved buffer should be repeated.
+	 * @param {NonNegativeInteger} stride - The number of typed-array elements per vertex.
+	 * @param {NonNegativeInteger} [meshPerAttribute=1] - Defines how often a value of this interleaved buffer should be repeated.
 	 */
 	constructor( array, stride, meshPerAttribute = 1 ) {
 
@@ -31,7 +31,7 @@ class InstancedInterleavedBuffer extends InterleavedBuffer {
 		 * Defines how often a value of this buffer attribute should be repeated,
 		 * see {@link InstancedBufferAttribute#meshPerAttribute}.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.meshPerAttribute = meshPerAttribute;

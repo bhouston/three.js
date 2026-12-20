@@ -60,7 +60,7 @@ class ToneMappingNode extends Node {
 	 * Overwrites the default `customCacheKey()` implementation by including the tone
 	 * mapping type into the cache key.
 	 *
-	 * @return {number} The hash.
+	 * @return {float64} The hash.
 	 */
 	customCacheKey() {
 
@@ -132,7 +132,7 @@ export default ToneMappingNode;
  *
  * @tsl
  * @function
- * @param {number} mapping - The tone mapping type.
+ * @param {float64} mapping - The tone mapping type.
  * @param {Node<float> | number} [exposure=toneMappingExposure] - The tone mapping exposure.
  * @param {Node<vec3> | Color} [color] - The color node to process. Defaults to the current context color.
  * @returns {ToneMappingNode<vec3>}

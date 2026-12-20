@@ -44,10 +44,10 @@ export class Matrix2 {
 	 * in row-major order. If no arguments are provided, the constructor
 	 * initializes the matrix as an identity matrix.
 	 *
-	 * @param {number} [n11] - 1-1 matrix element.
-	 * @param {number} [n12] - 1-2 matrix element.
-	 * @param {number} [n21] - 2-1 matrix element.
-	 * @param {number} [n22] - 2-2 matrix element.
+	 * @param {float64} [n11] - 1-1 matrix element.
+	 * @param {float64} [n12] - 1-2 matrix element.
+	 * @param {float64} [n21] - 2-1 matrix element.
+	 * @param {float64} [n22] - 2-2 matrix element.
 	 */
 	constructor( n11, n12, n21, n22 ) {
 
@@ -95,7 +95,7 @@ export class Matrix2 {
 	 * Sets the elements of the matrix from the given array.
 	 *
 	 * @param {Array<number>} array - The matrix elements in column-major order.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix2} A reference to this matrix.
 	 * @requires offset === 0
 	 * @requires array.length === 4
@@ -126,10 +126,10 @@ export class Matrix2 {
 	 * Sets the elements of the matrix.The arguments are supposed to be
 	 * in row-major order.
 	 *
-	 * @param {number} n11 - 1-1 matrix element.
-	 * @param {number} n12 - 1-2 matrix element.
-	 * @param {number} n21 - 2-1 matrix element.
-	 * @param {number} n22 - 2-2 matrix element.
+	 * @param {float64} n11 - 1-1 matrix element.
+	 * @param {float64} n12 - 1-2 matrix element.
+	 * @param {float64} n21 - 2-1 matrix element.
+	 * @param {float64} n22 - 2-2 matrix element.
 	 * @return {Matrix2} A reference to this matrix.
 	 * @requires this.elements.length === 4
 	 * @ensures result === this

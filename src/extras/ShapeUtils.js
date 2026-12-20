@@ -12,7 +12,7 @@ class ShapeUtils {
 	 * negative for a clockwise winding order.
 	 *
 	 * @param {Array<Vector2>} contour - An array of 2D points.
-	 * @return {number} The signed area.
+	 * @return {float64} The signed area.
 	 */
 	static area( contour ) {
 

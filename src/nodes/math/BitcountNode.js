@@ -253,7 +253,7 @@ class BitcountNode extends MathNode {
 	 *
 	 * @private
 	 * @param {string} inputType - The type of the input value.
-	 * @param {number} typeLength - The vec length of the input value.
+	 * @param {NonNegativeInteger} typeLength - The vec length of the input value.
 	 * @param {Function} baseFn - The base function that operates on an individual component of the vector.
 	 * @returns {Function} - The alias function for the specified bitcount method.
 	 */

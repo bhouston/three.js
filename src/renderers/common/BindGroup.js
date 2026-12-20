@@ -34,7 +34,7 @@ class BindGroup {
 		/**
 		 * The group's ID.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.id = _id ++;
 

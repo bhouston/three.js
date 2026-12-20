@@ -59,22 +59,22 @@ class Matrix4 {
 	 * in row-major order. If no arguments are provided, the constructor
 	 * initializes the matrix as an identity matrix.
 	 *
-	 * @param {number} [n11] - 1-1 matrix element.
-	 * @param {number} [n12] - 1-2 matrix element.
-	 * @param {number} [n13] - 1-3 matrix element.
-	 * @param {number} [n14] - 1-4 matrix element.
-	 * @param {number} [n21] - 2-1 matrix element.
-	 * @param {number} [n22] - 2-2 matrix element.
-	 * @param {number} [n23] - 2-3 matrix element.
-	 * @param {number} [n24] - 2-4 matrix element.
-	 * @param {number} [n31] - 3-1 matrix element.
-	 * @param {number} [n32] - 3-2 matrix element.
-	 * @param {number} [n33] - 3-3 matrix element.
-	 * @param {number} [n34] - 3-4 matrix element.
-	 * @param {number} [n41] - 4-1 matrix element.
-	 * @param {number} [n42] - 4-2 matrix element.
-	 * @param {number} [n43] - 4-3 matrix element.
-	 * @param {number} [n44] - 4-4 matrix element.
+	 * @param {float64} [n11] - 1-1 matrix element.
+	 * @param {float64} [n12] - 1-2 matrix element.
+	 * @param {float64} [n13] - 1-3 matrix element.
+	 * @param {float64} [n14] - 1-4 matrix element.
+	 * @param {float64} [n21] - 2-1 matrix element.
+	 * @param {float64} [n22] - 2-2 matrix element.
+	 * @param {float64} [n23] - 2-3 matrix element.
+	 * @param {float64} [n24] - 2-4 matrix element.
+	 * @param {float64} [n31] - 3-1 matrix element.
+	 * @param {float64} [n32] - 3-2 matrix element.
+	 * @param {float64} [n33] - 3-3 matrix element.
+	 * @param {float64} [n34] - 3-4 matrix element.
+	 * @param {float64} [n41] - 4-1 matrix element.
+	 * @param {float64} [n42] - 4-2 matrix element.
+	 * @param {float64} [n43] - 4-3 matrix element.
+	 * @param {float64} [n44] - 4-4 matrix element.
 	 */
 	constructor( n11, n12, n13, n14, n21, n22, n23, n24, n31, n32, n33, n34, n41, n42, n43, n44 ) {
 
@@ -104,22 +104,22 @@ class Matrix4 {
 	 * Sets the elements of the matrix.The arguments are supposed to be
 	 * in row-major order.
 	 *
-	 * @param {number} [n11] - 1-1 matrix element.
-	 * @param {number} [n12] - 1-2 matrix element.
-	 * @param {number} [n13] - 1-3 matrix element.
-	 * @param {number} [n14] - 1-4 matrix element.
-	 * @param {number} [n21] - 2-1 matrix element.
-	 * @param {number} [n22] - 2-2 matrix element.
-	 * @param {number} [n23] - 2-3 matrix element.
-	 * @param {number} [n24] - 2-4 matrix element.
-	 * @param {number} [n31] - 3-1 matrix element.
-	 * @param {number} [n32] - 3-2 matrix element.
-	 * @param {number} [n33] - 3-3 matrix element.
-	 * @param {number} [n34] - 3-4 matrix element.
-	 * @param {number} [n41] - 4-1 matrix element.
-	 * @param {number} [n42] - 4-2 matrix element.
-	 * @param {number} [n43] - 4-3 matrix element.
-	 * @param {number} [n44] - 4-4 matrix element.
+	 * @param {float64} [n11] - 1-1 matrix element.
+	 * @param {float64} [n12] - 1-2 matrix element.
+	 * @param {float64} [n13] - 1-3 matrix element.
+	 * @param {float64} [n14] - 1-4 matrix element.
+	 * @param {float64} [n21] - 2-1 matrix element.
+	 * @param {float64} [n22] - 2-2 matrix element.
+	 * @param {float64} [n23] - 2-3 matrix element.
+	 * @param {float64} [n24] - 2-4 matrix element.
+	 * @param {float64} [n31] - 3-1 matrix element.
+	 * @param {float64} [n32] - 3-2 matrix element.
+	 * @param {float64} [n33] - 3-3 matrix element.
+	 * @param {float64} [n34] - 3-4 matrix element.
+	 * @param {float64} [n41] - 4-1 matrix element.
+	 * @param {float64} [n42] - 4-2 matrix element.
+	 * @param {float64} [n43] - 4-3 matrix element.
+	 * @param {float64} [n44] - 4-4 matrix element.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
 	 * @ensures result === this
@@ -773,7 +773,7 @@ class Matrix4 {
 	/**
 	 * Multiplies every component of the matrix by the given scalar.
 	 *
-	 * @param {number} s - The scalar.
+	 * @param {float64} s - The scalar.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
 	 * @ensures result === this
@@ -810,7 +810,7 @@ class Matrix4 {
 	/**
 	 * Computes and returns the determinant of this matrix.
 	 *
-	 * @return {number} The determinant.
+	 * @return {float64} The determinant.
 	 * @requires this.elements.length === 16
 	 * @ensures Object.is( result, this.elements[ 0 ] * ( this.elements[ 7 ] * ( this.elements[ 9 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 10 ] ) - this.elements[ 11 ] * ( this.elements[ 5 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 6 ] ) + this.elements[ 15 ] * ( this.elements[ 5 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 6 ] ) ) - this.elements[ 4 ] * ( this.elements[ 3 ] * ( this.elements[ 9 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 10 ] ) - this.elements[ 11 ] * ( this.elements[ 1 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 2 ] ) + this.elements[ 15 ] * ( this.elements[ 1 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 2 ] ) ) + this.elements[ 8 ] * ( this.elements[ 3 ] * ( this.elements[ 5 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 6 ] ) - this.elements[ 7 ] * ( this.elements[ 1 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 2 ] ) + this.elements[ 15 ] * ( this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 5 ] * this.elements[ 2 ] ) ) - this.elements[ 12 ] * ( this.elements[ 3 ] * ( this.elements[ 5 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 6 ] ) - this.elements[ 7 ] * ( this.elements[ 1 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 2 ] ) + this.elements[ 11 ] * ( this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 5 ] * this.elements[ 2 ] ) ) )
 	 */
@@ -847,7 +847,7 @@ class Matrix4 {
 	 *
 	 * Assumes the bottom row is [0, 0, 0, 1].
 	 *
-	 * @return {number} The determinant of the matrix.
+	 * @return {float64} The determinant of the matrix.
 	 * @requires this.elements.length === 16
 	 * @ensures Object.is( result, this.elements[ 0 ] * ( this.elements[ 5 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 6 ] ) - this.elements[ 4 ] * ( this.elements[ 1 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 2 ] ) + this.elements[ 8 ] * ( this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 5 ] * this.elements[ 2 ] ) )
 	 */
@@ -910,8 +910,8 @@ class Matrix4 {
 	 * without affecting the rest of the matrix.
 	 *
 	 * @param {number|Vector3} x - The x component of the vector or alternatively the vector object.
-	 * @param {number} y - The y component of the vector.
-	 * @param {number} z - The z component of the vector.
+	 * @param {float64} y - The y component of the vector.
+	 * @param {float64} z - The z component of the vector.
 	 * @return {Matrix4} A reference to this matrix.
 	 */
 	setPosition( x, y, z ) {
@@ -1084,7 +1084,7 @@ class Matrix4 {
 	/**
 	 * Gets the maximum scale value of the three axes.
 	 *
-	 * @return {number} The maximum scale.
+	 * @return {float64} The maximum scale.
 	 * @requires this.elements.length === 16
 	 * @requires !Number.isNaN( this.elements[ 0 ] ) && !Number.isNaN( this.elements[ 1 ] ) && !Number.isNaN( this.elements[ 2 ] )
 	 * @requires !Number.isNaN( this.elements[ 4 ] ) && !Number.isNaN( this.elements[ 5 ] ) && !Number.isNaN( this.elements[ 6 ] )
@@ -1108,8 +1108,8 @@ class Matrix4 {
 	 * Sets this matrix as a translation transform from the given vector.
 	 *
 	 * @param {number|Vector3} x - The amount to translate in the X axis or alternatively a translation vector.
-	 * @param {number} y - The amount to translate in the Y axis.
-	 * @param {number} z - The amount to translate in the z axis.
+	 * @param {float64} y - The amount to translate in the Y axis.
+	 * @param {float64} z - The amount to translate in the z axis.
 	 * @return {Matrix4} A reference to this matrix.
 	 */
 	makeTranslation( x, y, z ) {
@@ -1146,10 +1146,9 @@ class Matrix4 {
 	 * Sets this matrix as a rotational transformation around the X axis by
 	 * the given angle.
 	 *
-	 * @param {number} theta - The rotation in radians.
+	 * @param {FiniteNumber} theta - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
-	 * @requires Number.isFinite( theta )
 	 * @ensures result === this
 	 * @ensures Object.is( this.elements[ 0 ], 1 )
 	 * @ensures Object.is( this.elements[ 1 ], 0 )
@@ -1191,10 +1190,9 @@ class Matrix4 {
 	 * Sets this matrix as a rotational transformation around the Y axis by
 	 * the given angle.
 	 *
-	 * @param {number} theta - The rotation in radians.
+	 * @param {FiniteNumber} theta - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
-	 * @requires Number.isFinite( theta )
 	 * @ensures result === this
 	 * @ensures Object.is( this.elements[ 1 ], 0 )
 	 * @ensures Object.is( this.elements[ 3 ], 0 )
@@ -1236,10 +1234,9 @@ class Matrix4 {
 	 * Sets this matrix as a rotational transformation around the Z axis by
 	 * the given angle.
 	 *
-	 * @param {number} theta - The rotation in radians.
+	 * @param {FiniteNumber} theta - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
-	 * @requires Number.isFinite( theta )
 	 * @ensures result === this
 	 * @ensures Object.is( this.elements[ 2 ], 0 )
 	 * @ensures Object.is( this.elements[ 3 ], 0 )
@@ -1282,10 +1279,9 @@ class Matrix4 {
 	 * the given angle.
 	 *
 	 * @param {Vector3} axis - The normalized rotation axis.
-	 * @param {number} angle - The rotation in radians.
+	 * @param {FiniteNumber} angle - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
-	 * @requires Number.isFinite( angle )
 	 * @ensures result === this
 	 * @ensures Object.is( this.elements[ 3 ], 0 )
 	 * @ensures Object.is( this.elements[ 7 ], 0 )
@@ -1328,9 +1324,9 @@ class Matrix4 {
 	/**
 	 * Sets this matrix as a scale transformation.
 	 *
-	 * @param {number} x - The amount to scale in the X axis.
-	 * @param {number} y - The amount to scale in the Y axis.
-	 * @param {number} z - The amount to scale in the Z axis.
+	 * @param {float64} x - The amount to scale in the X axis.
+	 * @param {float64} y - The amount to scale in the Y axis.
+	 * @param {float64} z - The amount to scale in the Z axis.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
 	 * @ensures result === this
@@ -1369,12 +1365,12 @@ class Matrix4 {
 	/**
 	 * Sets this matrix as a shear transformation.
 	 *
-	 * @param {number} xy - The amount to shear X by Y.
-	 * @param {number} xz - The amount to shear X by Z.
-	 * @param {number} yx - The amount to shear Y by X.
-	 * @param {number} yz - The amount to shear Y by Z.
-	 * @param {number} zx - The amount to shear Z by X.
-	 * @param {number} zy - The amount to shear Z by Y.
+	 * @param {float64} xy - The amount to shear X by Y.
+	 * @param {float64} xz - The amount to shear X by Z.
+	 * @param {float64} yx - The amount to shear Y by X.
+	 * @param {float64} yz - The amount to shear Y by Z.
+	 * @param {float64} zx - The amount to shear Z by X.
+	 * @param {float64} zy - The amount to shear Z by Y.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
 	 * @ensures result === this
@@ -1545,12 +1541,12 @@ class Matrix4 {
 	 * Creates a perspective projection matrix. This is used internally by
 	 * {@link PerspectiveCamera#updateProjectionMatrix}.
 
-	 * @param {number} left - Left boundary of the viewing frustum at the near plane.
-	 * @param {number} right - Right boundary of the viewing frustum at the near plane.
-	 * @param {number} top - Top boundary of the viewing frustum at the near plane.
-	 * @param {number} bottom - Bottom boundary of the viewing frustum at the near plane.
-	 * @param {number} near - The distance from the camera to the near plane.
-	 * @param {number} far - The distance from the camera to the far plane.
+	 * @param {float64} left - Left boundary of the viewing frustum at the near plane.
+	 * @param {float64} right - Right boundary of the viewing frustum at the near plane.
+	 * @param {float64} top - Top boundary of the viewing frustum at the near plane.
+	 * @param {float64} bottom - Bottom boundary of the viewing frustum at the near plane.
+	 * @param {float64} near - The distance from the camera to the near plane.
+	 * @param {float64} far - The distance from the camera to the far plane.
 	 * @param {(WebGLCoordinateSystem|WebGPUCoordinateSystem)} [coordinateSystem=WebGLCoordinateSystem] - The coordinate system.
 	 * @param {boolean} [reversedDepth=false] - Whether to use a reversed depth.
 	 * @return {Matrix4} A reference to this matrix.
@@ -1605,12 +1601,12 @@ class Matrix4 {
 	 * Creates a orthographic projection matrix. This is used internally by
 	 * {@link OrthographicCamera#updateProjectionMatrix}.
 
-	 * @param {number} left - Left boundary of the viewing frustum at the near plane.
-	 * @param {number} right - Right boundary of the viewing frustum at the near plane.
-	 * @param {number} top - Top boundary of the viewing frustum at the near plane.
-	 * @param {number} bottom - Bottom boundary of the viewing frustum at the near plane.
-	 * @param {number} near - The distance from the camera to the near plane.
-	 * @param {number} far - The distance from the camera to the far plane.
+	 * @param {float64} left - Left boundary of the viewing frustum at the near plane.
+	 * @param {float64} right - Right boundary of the viewing frustum at the near plane.
+	 * @param {float64} top - Top boundary of the viewing frustum at the near plane.
+	 * @param {float64} bottom - Bottom boundary of the viewing frustum at the near plane.
+	 * @param {float64} near - The distance from the camera to the near plane.
+	 * @param {float64} far - The distance from the camera to the far plane.
 	 * @param {(WebGLCoordinateSystem|WebGPUCoordinateSystem)} [coordinateSystem=WebGLCoordinateSystem] - The coordinate system.
 	 * @param {boolean} [reversedDepth=false] - Whether to use a reversed depth.
 	 * @return {Matrix4} A reference to this matrix.
@@ -1689,7 +1685,7 @@ class Matrix4 {
 	 * Sets the elements of the matrix from the given array.
 	 *
 	 * @param {Array<number>} array - The matrix elements in column-major order.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires offset === 0
 	 * @requires array.length === 16
@@ -1745,7 +1741,7 @@ class Matrix4 {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the matrix elements in column-major order.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The matrix elements in column-major order.
 	 * @requires offset === 0
 	 * @requires array.length === 16

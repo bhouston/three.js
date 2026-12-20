@@ -22,7 +22,7 @@ class PlaneHelper extends Line {
 	 * Constructs a new plane helper.
 	 *
 	 * @param {Plane} plane - The plane to be visualized.
-	 * @param {number} [size=1] - The side length of plane helper.
+	 * @param {float64} [size=1] - The side length of plane helper.
 	 * @param {number|Color|string} [hex=0xffff00] - The helper's color.
 	 */
 	constructor( plane, size = 1, hex = 0xffff00 ) {
@@ -49,7 +49,7 @@ class PlaneHelper extends Line {
 		/**
 		 * The side length of plane helper.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.size = size;

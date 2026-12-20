@@ -40,7 +40,7 @@ class BindGroupLayout {
 		/**
 		 * The number of bind groups that use this layout.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.usedTimes = 0;
 
@@ -138,7 +138,7 @@ class WebGPUBindingUtils {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {number} version - The version.
+	 * @param {float64} version - The version.
 	 */
 	createBindings( bindGroup, bindings, cacheKey, version = 0 ) {
 

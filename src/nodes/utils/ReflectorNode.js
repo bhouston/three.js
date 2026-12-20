@@ -62,11 +62,11 @@ class ReflectorNode extends TextureNode {
 	 *
 	 * @param {?Object} [parameters=null] - An object holding configuration parameters.
 	 * @param {Object3D} [parameters.target=new Object3D()] - The 3D object the reflector is linked to.
-	 * @param {number} [parameters.resolutionScale=1] - The resolution scale.
+	 * @param {float64} [parameters.resolutionScale=1] - The resolution scale.
 	 * @param {boolean} [parameters.generateMipmaps=false] - Whether mipmaps should be generated or not.
 	 * @param {boolean} [parameters.bounces=true] - Whether reflectors can render other reflector nodes or not.
 	 * @param {boolean} [parameters.depth=false] - Whether depth data should be generated or not.
-	 * @param {number} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
+	 * @param {float64} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
 	 * @param {Texture} [parameters.defaultTexture] - The default texture.
 	 * @param {ReflectorBaseNode} [parameters.reflector] - The reflector base node.
 	 */
@@ -213,11 +213,11 @@ class ReflectorBaseNode extends Node {
 	 * @param {TextureNode} textureNode - Represents the rendered reflections as a texture node.
 	 * @param {Object} [parameters={}] - An object holding configuration parameters.
 	 * @param {Object3D} [parameters.target=new Object3D()] - The 3D object the reflector is linked to.
-	 * @param {number} [parameters.resolutionScale=1] - The resolution scale.
+	 * @param {float64} [parameters.resolutionScale=1] - The resolution scale.
 	 * @param {boolean} [parameters.generateMipmaps=false] - Whether mipmaps should be generated or not.
 	 * @param {boolean} [parameters.bounces=true] - Whether reflectors can render other reflector nodes or not.
 	 * @param {boolean} [parameters.depth=false] - Whether depth data should be generated or not.
-	 * @param {number} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
+	 * @param {float64} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
 	 */
 	constructor( textureNode, parameters = {} ) {
 
@@ -250,7 +250,7 @@ class ReflectorBaseNode extends Node {
 		/**
 		 * The resolution scale.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default {1}
 		 */
 		this.resolutionScale = resolutionScale;
@@ -290,7 +290,7 @@ class ReflectorBaseNode extends Node {
 		/**
 		 * The number of anti-aliasing samples for the render-target
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default {0}
 		 */
 		this.samples = samples;
@@ -623,7 +623,7 @@ class ReflectorBaseNode extends Node {
 	 * The resolution scale.
 	 *
 	 * @deprecated
-	 * @type {number}
+	 * @type {float64}
 	 * @default {1}
 	 */
 	get resolution() {
@@ -651,11 +651,11 @@ class ReflectorBaseNode extends Node {
  * @function
  * @param {Object} [parameters={}] - An object holding configuration parameters.
  * @param {Object3D} [parameters.target=new Object3D()] - The 3D object the reflector is linked to.
- * @param {number} [parameters.resolutionScale=1] - The resolution scale.
+ * @param {float64} [parameters.resolutionScale=1] - The resolution scale.
  * @param {boolean} [parameters.generateMipmaps=false] - Whether mipmaps should be generated or not.
  * @param {boolean} [parameters.bounces=true] - Whether reflectors can render other reflector nodes or not.
  * @param {boolean} [parameters.depth=false] - Whether depth data should be generated or not.
- * @param {number} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
+ * @param {float64} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
  * @param {Texture} [parameters.defaultTexture] - The default texture.
  * @param {ReflectorBaseNode} [parameters.reflector] - The reflector base node.
  * @returns {ReflectorNode}

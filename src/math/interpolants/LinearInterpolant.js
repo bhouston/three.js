@@ -12,7 +12,7 @@ class LinearInterpolant extends Interpolant {
 	 *
 	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
-	 * @param {number} sampleSize - The sample size
+	 * @param {NonNegativeInteger} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
 	 */
 	constructor( parameterPositions, sampleValues, sampleSize, resultBuffer ) {
@@ -22,10 +22,10 @@ class LinearInterpolant extends Interpolant {
 	}
 
 	/**
-	 * @param {number} i1
-	 * @param {number} t0
-	 * @param {number} t
-	 * @param {number} t1
+	 * @param {NonNegativeInteger} i1
+	 * @param {float64} t0
+	 * @param {float64} t
+	 * @param {float64} t1
 	 * @return {TypedArray} The result buffer.
 	 * @requires disjointFloat64( this.sampleValues, this.resultBuffer )
 	 * @requires this.sampleValues.length === 6

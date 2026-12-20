@@ -16,7 +16,7 @@ class IndirectStorageBufferAttribute extends StorageBufferAttribute {
 	 *
 	 * @param {number|Uint32Array} count - The item count. It is also valid to pass a `Uint32Array` as an argument.
 	 * `itemSize` is still required in this case.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 */
 	constructor( count, itemSize ) {
 

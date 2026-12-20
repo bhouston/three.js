@@ -1885,7 +1885,7 @@ ${ flowData.code }
 	/**
 	 * Enables hardware clipping.
 	 *
-	 * @param {number} planeCount - The clipping plane count.
+	 * @param {NonNegativeInteger} planeCount - The clipping plane count.
 	 */
 	enableHardwareClipping( planeCount ) {
 
@@ -2952,8 +2952,8 @@ ${vars}
 	 * @param {string} name - The struct name.
 	 * @param {string} vars - The struct variables.
 	 * @param {string} access - The access.
-	 * @param {number} [binding=0] - The binding index.
-	 * @param {number} [group=0] - The group index.
+	 * @param {float64} [binding=0] - The binding index.
+	 * @param {float64} [group=0] - The group index.
 	 * @return {string} The WGSL snippet representing a struct binding.
 	 */
 	_getWGSLStructBinding( name, vars, access, binding = 0, group = 0 ) {

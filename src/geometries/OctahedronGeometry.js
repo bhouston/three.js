@@ -18,8 +18,8 @@ class OctahedronGeometry extends PolyhedronGeometry {
 	/**
 	 * Constructs a new octahedron geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the octahedron.
-	 * @param {number} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a octahedron.
+	 * @param {float64} [radius=1] - Radius of the octahedron.
+	 * @param {NonNegativeInteger} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a octahedron.
 	 */
 	constructor( radius = 1, detail = 0 ) {
 

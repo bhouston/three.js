@@ -24,7 +24,7 @@ class WebGPUCapabilities {
 	/**
 	 * Returns the maximum anisotropy texture filtering value.
 	 *
-	 * @return {number} The maximum anisotropy texture filtering value.
+	 * @return {uint8} The maximum anisotropy texture filtering value.
 	 * @ensures result === 16
 	 */
 	getMaxAnisotropy() {
@@ -36,7 +36,7 @@ class WebGPUCapabilities {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {number} The maximum number of bytes available for uniform buffers.
+	 * @return {float64} The maximum number of bytes available for uniform buffers.
 	 * @ensures Object.is( result, this.backend.device.limits.maxUniformBufferBindingSize )
 	 */
 	getUniformBufferLimit() {

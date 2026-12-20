@@ -341,7 +341,7 @@ class Box3 {
 	 * Expands each dimension of the box by the given scalar. If negative, the
 	 * dimensions of the box will be contracted.
 	 *
-	 * @param {number} scalar - The scalar value that should expand the bounding box.
+	 * @param {float64} scalar - The scalar value that should expand the bounding box.
 	 * @return {Box3} A reference to this bounding box.
 	 * @requires this.min !== this.max
 	 * @ensures result === this
@@ -687,7 +687,7 @@ class Box3 {
 	 * the given point lies inside of this box, the distance will be `0`.
 	 *
 	 * @param {Vector3} point - The point to compute the distance to.
-	 * @return {number} The euclidean distance.
+	 * @return {float64} The euclidean distance.
 	 * @requires Number.isFinite( this.min.x ) && Number.isFinite( this.min.y ) && Number.isFinite( this.min.z )
 	 * @requires Number.isFinite( this.max.x ) && Number.isFinite( this.max.y ) && Number.isFinite( this.max.z )
 	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )

@@ -22,9 +22,9 @@ class PointLight extends Light {
 	 * Constructs a new point light.
 	 *
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	 * @param {number} [intensity=1] - The light's strength/intensity measured in candela (cd).
-	 * @param {number} [distance=0] - Maximum range of the light. `0` means no limit.
-	 * @param {number} [decay=2] - The exponent of the light's distance falloff.
+	 * @param {float64} [intensity=1] - The light's strength/intensity measured in candela (cd).
+	 * @param {float64} [distance=0] - Maximum range of the light. `0` means no limit.
+	 * @param {float64} [decay=2] - The exponent of the light's distance falloff.
 	 */
 	constructor( color, intensity, distance = 0, decay = 2 ) {
 
@@ -48,7 +48,7 @@ class PointLight extends Light {
 		 * will then attenuate quickly and smoothly to 0. Inherently, cutoffs are not
 		 * physically correct.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.distance = distance;
@@ -58,7 +58,7 @@ class PointLight extends Light {
 		 * default `2` gives physically correct inverse-square falloff and should not
 		 * be changed in context of physically-correct rendering.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 2
 		 */
 		this.decay = decay;
@@ -76,7 +76,7 @@ class PointLight extends Light {
 	 * The light's power. Power is the luminous power of the light measured in lumens (lm).
 	 * Changing the power will also change the light's intensity.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @ensures Object.is( result, this.intensity * 4 * Math.PI )
 	 */
 	get power() {
@@ -88,7 +88,7 @@ class PointLight extends Light {
 	}
 
 	/**
-	 * @param {number} power - The luminous power in lumens.
+	 * @param {float64} power - The luminous power in lumens.
 	 * @ensures Object.is( this.intensity, power / ( 4 * Math.PI ) )
 	 */
 	set power( power ) {

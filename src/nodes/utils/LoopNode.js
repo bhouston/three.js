@@ -78,7 +78,7 @@ class LoopNode extends Node {
 	 * Returns a loop variable name based on an index. The pattern is
 	 * `0` = `i`, `1`= `j`, `2`= `k` and so on.
 	 *
-	 * @param {number} index - The index.
+	 * @param {NonNegativeInteger} index - The index.
 	 * @return {string} The loop variable name.
 	 */
 	getVarName( index ) {

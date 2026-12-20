@@ -16,7 +16,7 @@ class Plane {
 	 * Constructs a new plane.
 	 *
 	 * @param {Vector3} [normal=(1,0,0)] - A unit length vector defining the normal of the plane.
-	 * @param {number} [constant=0] - The signed distance from the plane to the origin.
+	 * @param {float64} [constant=0] - The signed distance from the plane to the origin.
 	 */
 	constructor( normal = new Vector3( 1, 0, 0 ), constant = 0 ) {
 
@@ -41,7 +41,7 @@ class Plane {
 		 * points `p` for which `normal.dot( p ) + constant = 0`, so the point on the
 		 * plane closest to the origin is `normal * - constant`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.constant = constant;
@@ -52,7 +52,7 @@ class Plane {
 	 * Sets the plane components by copying the given values.
 	 *
 	 * @param {Vector3} normal - The normal.
-	 * @param {number} constant - The constant.
+	 * @param {float64} constant - The constant.
 	 * @return {Plane} A reference to this plane.
 	 * @ensures result === this
 	 * @ensures Object.is( this.normal.x, old( normal.x ) )
@@ -73,10 +73,10 @@ class Plane {
 	 * Sets the plane components by defining `x`, `y`, `z` as the
 	 * plane normal and `w` as the constant.
 	 *
-	 * @param {number} x - The value for the normal's x component.
-	 * @param {number} y - The value for the normal's y component.
-	 * @param {number} z - The value for the normal's z component.
-	 * @param {number} w - The constant value.
+	 * @param {float64} x - The value for the normal's x component.
+	 * @param {float64} y - The value for the normal's y component.
+	 * @param {float64} z - The value for the normal's z component.
+	 * @param {float64} w - The constant value.
 	 * @return {Plane} A reference to this plane.
 	 * @ensures result === this
 	 * @ensures Object.is( this.normal.x, x )
@@ -206,7 +206,7 @@ class Plane {
 	 * positive if the point lies on the side of the plane the normal points to.
 	 *
 	 * @param {Vector3} point - The point to compute the distance for.
-	 * @return {number} The signed distance.
+	 * @return {float64} The signed distance.
 	 * @ensures Object.is( result, point.x * this.normal.x + point.y * this.normal.y + point.z * this.normal.z + this.constant )
 	 */
 	distanceToPoint( point ) {
@@ -219,7 +219,7 @@ class Plane {
 	 * Returns the signed distance from the given sphere to this plane.
 	 *
 	 * @param {Sphere} sphere - The sphere to compute the distance for.
-	 * @return {number} The signed distance.
+	 * @return {float64} The signed distance.
 	 * @ensures Object.is( result, this.normal.x * sphere.center.x + this.normal.y * sphere.center.y + this.normal.z * sphere.center.z + this.constant - sphere.radius )
 	 */
 	distanceToSphere( sphere ) {

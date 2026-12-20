@@ -89,7 +89,7 @@ class StructTypeNode extends Node {
 	 * The length is calculated by summing the lengths of the struct's members, accounting for memory alignment.
 	 * To get the size in bytes, multiply the returned value by 4.
 	 *
-	 * @returns {number} The length of the struct in 4-byte elements.
+	 * @returns {float64} The length of the struct in 4-byte elements.
 	 */
 	getLength() {
 

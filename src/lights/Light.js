@@ -25,7 +25,7 @@ class Light extends Object3D {
 	 * Constructs a new light.
 	 *
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	 * @param {number} [intensity=1] - The light's strength/intensity.
+	 * @param {float64} [intensity=1] - The light's strength/intensity.
 	 */
 	constructor( color, intensity = 1 ) {
 
@@ -52,7 +52,7 @@ class Light extends Object3D {
 		/**
 		 * The light's intensity.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.intensity = intensity;

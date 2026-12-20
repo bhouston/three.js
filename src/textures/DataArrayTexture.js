@@ -12,9 +12,9 @@ class DataArrayTexture extends Texture {
 	 * Constructs a new data array texture.
 	 *
 	 * @param {?TypedArray} [data=null] - The buffer data.
-	 * @param {number} [width=1] - The width of the texture.
-	 * @param {number} [height=1] - The height of the texture.
-	 * @param {number} [depth=1] - The depth of the texture.
+	 * @param {NonNegativeInteger} [width=1] - The width of the texture.
+	 * @param {NonNegativeInteger} [height=1] - The height of the texture.
+	 * @param {NonNegativeInteger} [depth=1] - The depth of the texture.
 	 */
 	constructor( data = null, width = 1, height = 1, depth = 1 ) {
 
@@ -91,7 +91,7 @@ class DataArrayTexture extends Texture {
 		 *
 		 * Overwritten and set to `1` by default.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.unpackAlignment = 1;
@@ -128,7 +128,7 @@ class DataArrayTexture extends Texture {
 	 * layers will only transmit subsets of all mipmaps associated with a
 	 * specific depth in the array which is often much more performant.
 	 *
-	 * @param {number} layerIndex - The layer index that should be updated.
+	 * @param {NonNegativeInteger} layerIndex - The layer index that should be updated.
 	 */
 	addLayerUpdate( layerIndex ) {
 

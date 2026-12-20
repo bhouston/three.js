@@ -11,9 +11,9 @@ class InstancedBufferAttribute extends BufferAttribute {
 	 * Constructs a new instanced buffer attribute.
 	 *
 	 * @param {TypedArray} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
-	 * @param {number} [meshPerAttribute=1] - How often a value of this buffer attribute should be repeated.
+	 * @param {NonNegativeInteger} [meshPerAttribute=1] - How often a value of this buffer attribute should be repeated.
 	 */
 	constructor( array, itemSize, normalized, meshPerAttribute = 1 ) {
 
@@ -34,7 +34,7 @@ class InstancedBufferAttribute extends BufferAttribute {
 		 * a single instance. A value of two means that each value is used for two
 		 * consecutive instances (and so on).
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.meshPerAttribute = meshPerAttribute;

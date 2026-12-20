@@ -99,7 +99,7 @@ function getPreviousMatricesTexture( batchMesh ) {
  * are executed when its pass is submitted.
  *
  * @param {BatchedMesh} batchMesh - The batched mesh.
- * @param {number} callDepth - The call depth of the renderer.
+ * @param {float64} callDepth - The call depth of the renderer.
  * @returns {DataTexture} The indirect texture.
  */
 function getIndirectTexture( batchMesh, callDepth ) {

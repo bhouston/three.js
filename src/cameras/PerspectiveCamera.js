@@ -25,10 +25,10 @@ class PerspectiveCamera extends Camera {
 	/**
 	 * Constructs a new perspective camera.
 	 *
-	 * @param {number} [fov=50] - The vertical field of view, in degrees.
-	 * @param {number} [aspect=1] - The aspect ratio.
-	 * @param {number} [near=0.1] - The camera's near plane.
-	 * @param {number} [far=2000] - The camera's far plane.
+	 * @param {float64} [fov=50] - The vertical field of view, in degrees.
+	 * @param {float64} [aspect=1] - The aspect ratio.
+	 * @param {float64} [near=0.1] - The camera's near plane.
+	 * @param {float64} [far=2000] - The camera's far plane.
 	 */
 	constructor( fov = 50, aspect = 1, near = 0.1, far = 2000 ) {
 
@@ -49,7 +49,7 @@ class PerspectiveCamera extends Camera {
 		 * The vertical field of view, from bottom to top of view,
 		 * in degrees.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 50
 		 */
 		this.fov = fov;
@@ -57,7 +57,7 @@ class PerspectiveCamera extends Camera {
 		/**
 		 * The zoom factor of the camera.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.zoom = 1;
@@ -69,7 +69,7 @@ class PerspectiveCamera extends Camera {
 		 * Note that, unlike for the {@link OrthographicCamera}, `0` is <em>not</em> a
 		 * valid value for a perspective camera's near plane.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0.1
 		 */
 		this.near = near;
@@ -78,7 +78,7 @@ class PerspectiveCamera extends Camera {
 		 * The camera's far plane. Must be greater than the
 		 * current value of {@link PerspectiveCamera#near}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 2000
 		 */
 		this.far = far;
@@ -88,7 +88,7 @@ class PerspectiveCamera extends Camera {
 		 * parameter does not influence the projection matrix unless a
 		 * {@link StereoCamera} is being used.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 10
 		 */
 		this.focus = 10;
@@ -96,7 +96,7 @@ class PerspectiveCamera extends Camera {
 		/**
 		 * The aspect ratio, usually the canvas width / canvas height.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.aspect = aspect;
@@ -115,7 +115,7 @@ class PerspectiveCamera extends Camera {
 		 * parameter does not influence the projection matrix unless {@link PerspectiveCamera#filmOffset}
 		 * is set to a nonzero value.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 35
 		 */
 		this.filmGauge = 35;
@@ -123,7 +123,7 @@ class PerspectiveCamera extends Camera {
 		/**
 		 * Horizontal off-center offset in the same unit as {@link PerspectiveCamera#filmGauge}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.filmOffset = 0;
@@ -159,7 +159,7 @@ class PerspectiveCamera extends Camera {
 	 * The default film gauge is 35, so that the focal length can be specified for
 	 * a 35mm (full frame) camera.
 	 *
-	 * @param {number} focalLength - Values for focal length and film gauge must have the same unit.
+	 * @param {float64} focalLength - Values for focal length and film gauge must have the same unit.
 	 */
 	setFocalLength( focalLength ) {
 
@@ -175,7 +175,7 @@ class PerspectiveCamera extends Camera {
 	 * Returns the focal length from the current {@link PerspectiveCamera#fov} and
 	 * {@link PerspectiveCamera#filmGauge}.
 	 *
-	 * @return {number} The computed focal length.
+	 * @return {float64} The computed focal length.
 	 * @snapshot slope = Math.tan( ( Math.PI / 180 ) * 0.5 * this.fov )
 	 * @ensures Object.is( result, 0.5 * ( this.filmGauge / Math.max( this.aspect, 1 ) ) / slope )
 	 */
@@ -190,7 +190,7 @@ class PerspectiveCamera extends Camera {
 	/**
 	 * Returns the current vertical field of view angle in degrees considering {@link PerspectiveCamera#zoom}.
 	 *
-	 * @return {number} The effective FOV.
+	 * @return {float64} The effective FOV.
 	 */
 	getEffectiveFOV() {
 
@@ -203,7 +203,7 @@ class PerspectiveCamera extends Camera {
 	 * Returns the width of the image on the film. If {@link PerspectiveCamera#aspect} is greater than or
 	 * equal to one (landscape format), the result equals {@link PerspectiveCamera#filmGauge}.
 	 *
-	 * @return {number} The film width.
+	 * @return {float64} The film width.
 	 * @ensures ! ( this.aspect >= 1 ) || Object.is( result, this.filmGauge )
 	 * @ensures Object.is( result, this.filmGauge * Math.min( this.aspect, 1 ) )
 	 */
@@ -218,7 +218,7 @@ class PerspectiveCamera extends Camera {
 	 * Returns the height of the image on the film. If {@link PerspectiveCamera#aspect} is less than or
 	 * equal to one (portrait format), the result equals {@link PerspectiveCamera#filmGauge}.
 	 *
-	 * @return {number} The film height.
+	 * @return {float64} The film height.
 	 * @ensures ! ( this.aspect <= 1 ) || Object.is( result, this.filmGauge )
 	 * @ensures Object.is( result, this.filmGauge / Math.max( this.aspect, 1 ) )
 	 */
@@ -233,7 +233,7 @@ class PerspectiveCamera extends Camera {
 	 * Computes the 2D bounds of the camera's viewable rectangle at a given distance along the viewing direction.
 	 * Sets `minTarget` and `maxTarget` to the coordinates of the lower-left and upper-right corners of the view rectangle.
 	 *
-	 * @param {number} distance - The viewing distance.
+	 * @param {float64} distance - The viewing distance.
 	 * @param {Vector2} minTarget - The lower-left corner of the view rectangle is written into this vector.
 	 * @param {Vector2} maxTarget - The upper-right corner of the view rectangle is written into this vector.
 	 */
@@ -252,7 +252,7 @@ class PerspectiveCamera extends Camera {
 	/**
 	 * Computes the width and height of the camera's viewable rectangle at a given distance along the viewing direction.
 	 *
-	 * @param {number} distance - The viewing distance.
+	 * @param {float64} distance - The viewing distance.
 	 * @param {Vector2} target - The target vector that is used to store result where x is width and y is height.
 	 * @returns {Vector2} The view size.
 	 */
@@ -300,12 +300,12 @@ class PerspectiveCamera extends Camera {
 	 *
 	 * Note there is no reason monitors have to be the same size or in a grid.
 	 *
-	 * @param {number} fullWidth - The full width of multiview setup.
-	 * @param {number} fullHeight - The full height of multiview setup.
-	 * @param {number} x - The horizontal offset of the subcamera.
-	 * @param {number} y - The vertical offset of the subcamera.
-	 * @param {number} width - The width of subcamera.
-	 * @param {number} height - The height of subcamera.
+	 * @param {float64} fullWidth - The full width of multiview setup.
+	 * @param {float64} fullHeight - The full height of multiview setup.
+	 * @param {float64} x - The horizontal offset of the subcamera.
+	 * @param {float64} y - The vertical offset of the subcamera.
+	 * @param {float64} width - The width of subcamera.
+	 * @param {float64} height - The height of subcamera.
 	 */
 	setViewOffset( fullWidth, fullHeight, x, y, width, height ) {
 

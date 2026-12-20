@@ -26,10 +26,10 @@ class CircleGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new circle geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the circle.
-	 * @param {number} [segments=32] - Number of segments (triangles), minimum = `3`.
-	 * @param {number} [thetaStart=0] - Start angle for first segment in radians.
-	 * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta,
+	 * @param {float64} [radius=1] - Radius of the circle.
+	 * @param {NonNegativeInteger} [segments=32] - Number of segments (triangles), minimum = `3`.
+	 * @param {float64} [thetaStart=0] - Start angle for first segment in radians.
+	 * @param {float64} [thetaLength=Math.PI*2] - The central angle, often called theta,
 	 * of the circular sector in radians. The default value results in a complete circle.
 	 */
 	constructor( radius = 1, segments = 32, thetaStart = 0, thetaLength = Math.PI * 2 ) {

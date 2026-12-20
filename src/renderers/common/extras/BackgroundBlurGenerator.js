@@ -51,7 +51,7 @@ class BackgroundBlurGenerator {
 	 * Blurs an equirectangular or cube texture.
 	 *
 	 * @param {Texture} texture - The equirectangular or cube texture.
-	 * @param {number} blurriness - The blur amount in the `[0, 1]` range, see `Scene.backgroundBlurriness`.
+	 * @param {float64} blurriness - The blur amount in the `[0, 1]` range, see `Scene.backgroundBlurriness`.
 	 * @param {?CubeRenderTarget} [renderTarget=null] - A previous result to reuse. It is replaced when the blur needs another size.
 	 * @return {CubeRenderTarget} The blurred environment.
 	 */

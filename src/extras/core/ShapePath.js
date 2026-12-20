@@ -55,8 +55,8 @@ class ShapePath {
 	/**
 	 * Creates a new path and moves it current point to the given one.
 	 *
-	 * @param {number} x - The x coordinate.
-	 * @param {number} y - The y coordinate.
+	 * @param {float64} x - The x coordinate.
+	 * @param {float64} y - The y coordinate.
 	 * @return {ShapePath} A reference to this shape path.
 	 */
 	moveTo( x, y ) {
@@ -73,8 +73,8 @@ class ShapePath {
 	 * Adds an instance of {@link LineCurve} to the path by connecting
 	 * the current point with the given one.
 	 *
-	 * @param {number} x - The x coordinate of the end point.
-	 * @param {number} y - The y coordinate of the end point.
+	 * @param {float64} x - The x coordinate of the end point.
+	 * @param {float64} y - The y coordinate of the end point.
 	 * @return {ShapePath} A reference to this shape path.
 	 */
 	lineTo( x, y ) {
@@ -89,10 +89,10 @@ class ShapePath {
 	 * Adds an instance of {@link QuadraticBezierCurve} to the path by connecting
 	 * the current point with the given one.
 	 *
-	 * @param {number} aCPx - The x coordinate of the control point.
-	 * @param {number} aCPy - The y coordinate of the control point.
-	 * @param {number} aX - The x coordinate of the end point.
-	 * @param {number} aY - The y coordinate of the end point.
+	 * @param {float64} aCPx - The x coordinate of the control point.
+	 * @param {float64} aCPy - The y coordinate of the control point.
+	 * @param {float64} aX - The x coordinate of the end point.
+	 * @param {float64} aY - The y coordinate of the end point.
 	 * @return {ShapePath} A reference to this shape path.
 	 */
 	quadraticCurveTo( aCPx, aCPy, aX, aY ) {
@@ -107,12 +107,12 @@ class ShapePath {
 	 * Adds an instance of {@link CubicBezierCurve} to the path by connecting
 	 * the current point with the given one.
 	 *
-	 * @param {number} aCP1x - The x coordinate of the first control point.
-	 * @param {number} aCP1y - The y coordinate of the first control point.
-	 * @param {number} aCP2x - The x coordinate of the second control point.
-	 * @param {number} aCP2y - The y coordinate of the second control point.
-	 * @param {number} aX - The x coordinate of the end point.
-	 * @param {number} aY - The y coordinate of the end point.
+	 * @param {float64} aCP1x - The x coordinate of the first control point.
+	 * @param {float64} aCP1y - The y coordinate of the first control point.
+	 * @param {float64} aCP2x - The x coordinate of the second control point.
+	 * @param {float64} aCP2y - The y coordinate of the second control point.
+	 * @param {float64} aX - The x coordinate of the end point.
+	 * @param {float64} aY - The y coordinate of the end point.
 	 * @return {ShapePath} A reference to this shape path.
 	 */
 	bezierCurveTo( aCP1x, aCP1y, aCP2x, aCP2y, aX, aY ) {

@@ -32,7 +32,7 @@ class Curve {
 		 * precision when using methods like {@link Curve#getSpacedPoints}, it is
 		 * recommended to increase the value of this property if the curve is very large.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 200
 		 */
 		this.arcLengthDivisions = 200;
@@ -61,7 +61,7 @@ class Curve {
 	 * for the given interpolation factor.
 	 *
 	 * @abstract
-	 * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
 	 */
@@ -76,7 +76,7 @@ class Curve {
 	 * for the given interpolation factor. Unlike {@link Curve#getPoint}, this method honors the length
 	 * of the curve which equidistant samples.
 	 *
-	 * @param {number} u - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+	 * @param {NormalizedFloat} u - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
 	 */
@@ -91,7 +91,7 @@ class Curve {
 	 * This method samples the curve via {@link Curve#getPoint} and returns an array of points representing
 	 * the curve shape.
 	 *
-	 * @param {number} [divisions=5] - The number of divisions.
+	 * @param {NonNegativeInteger} [divisions=5] - The number of divisions.
 	 * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values. The number of points is `divisions + 1`.
 	 */
 	getPoints( divisions = 5 ) {
@@ -115,7 +115,7 @@ class Curve {
 	 * the curve shape. Unlike {@link Curve#getPoints}, this method returns equi-spaced points across the entire
 	 * curve.
 	 *
-	 * @param {number} [divisions=5] - The number of divisions.
+	 * @param {NonNegativeInteger} [divisions=5] - The number of divisions.
 	 * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values. The number of points is `divisions + 1`.
 	 */
 	getSpacedPoints( divisions = 5 ) {
@@ -135,7 +135,7 @@ class Curve {
 	/**
 	 * Returns the total arc length of the curve.
 	 *
-	 * @return {number} The length of the curve.
+	 * @return {float64} The length of the curve.
 	 */
 	getLength() {
 
@@ -147,7 +147,7 @@ class Curve {
 	/**
 	 * Returns an array of cumulative segment lengths of the curve.
 	 *
-	 * @param {number} [divisions=this.arcLengthDivisions] - The number of divisions.
+	 * @param {NonNegativeInteger} [divisions=this.arcLengthDivisions] - The number of divisions.
 	 * @return {Array<number>} An array holding the cumulative segment lengths.
 	 */
 	getLengths( divisions = this.arcLengthDivisions ) {
@@ -201,9 +201,9 @@ class Curve {
 	 * interpolation factor in the same range that can be ued to sample equidistant points
 	 * from a curve.
 	 *
-	 * @param {number} u - The interpolation factor.
+	 * @param {float64} u - The interpolation factor.
 	 * @param {?number} distance - An optional distance on the curve.
-	 * @return {number} The updated interpolation factor.
+	 * @return {float64} The updated interpolation factor.
 	 */
 	getUtoTmapping( u, distance = null ) {
 
@@ -286,7 +286,7 @@ class Curve {
 	 * two points a small delta apart will be used to find its gradient
 	 * which seems to give a reasonable approximation.
 	 *
-	 * @param {number} t - The interpolation factor.
+	 * @param {float64} t - The interpolation factor.
 	 * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {(Vector2|Vector3)} The tangent vector.
 	 */
@@ -315,7 +315,7 @@ class Curve {
 	/**
 	 * Same as {@link Curve#getTangent} but with equidistant samples.
 	 *
-	 * @param {number} u - The interpolation factor.
+	 * @param {float64} u - The interpolation factor.
 	 * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {(Vector2|Vector3)} The tangent vector.
 	 * @see {@link Curve#getPointAt}
@@ -331,7 +331,7 @@ class Curve {
 	 * Generates the Frenet Frames. Requires a curve definition in 3D space. Used
 	 * in geometries like {@link TubeGeometry} or {@link ExtrudeGeometry}.
 	 *
-	 * @param {number} segments - The number of segments.
+	 * @param {NonNegativeInteger} segments - The number of segments.
 	 * @param {boolean} [closed=false] - Whether the curve is closed or not.
 	 * @return {{tangents: Array<Vector3>, normals: Array<Vector3>, binormals: Array<Vector3>}} The Frenet Frames.
 	 */

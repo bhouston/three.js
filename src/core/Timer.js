@@ -75,7 +75,7 @@ class Timer {
 	/**
 	 * Returns the time delta in seconds.
 	 *
-	 * @return {number} The time delta in second.
+	 * @return {float64} The time delta in second.
 	 * @ensures Object.is( result, this._delta / 1000 )
 	 */
 	getDelta() {
@@ -87,7 +87,7 @@ class Timer {
 	/**
 	 * Returns the elapsed time in seconds.
 	 *
-	 * @return {number} The elapsed time in second.
+	 * @return {float64} The elapsed time in second.
 	 * @ensures Object.is( result, this._elapsed / 1000 )
 	 */
 	getElapsed() {
@@ -99,7 +99,7 @@ class Timer {
 	/**
 	 * Returns the timescale.
 	 *
-	 * @return {number} The timescale.
+	 * @return {float64} The timescale.
 	 * @ensures Object.is( result, this._timescale )
 	 */
 	getTimescale() {
@@ -112,7 +112,7 @@ class Timer {
 	 * Sets the given timescale which scale the time delta computation
 	 * in `update()`.
 	 *
-	 * @param {number} timescale - The timescale to set.
+	 * @param {float64} timescale - The timescale to set.
 	 * @return {Timer} A reference to this timer.
 	 * @ensures result === this
 	 * @ensures Object.is( this._timescale, timescale )
@@ -156,7 +156,7 @@ class Timer {
 	 * once per simulation step and before you perform queries against the timer
 	 * (e.g. via `getDelta()`).
 	 *
-	 * @param {number} [timestamp] - The current time in milliseconds. Can be obtained
+	 * @param {float64} [timestamp] - The current time in milliseconds. Can be obtained
 	 * from the `requestAnimationFrame` callback argument. If not provided, the current
 	 * time will be determined with `performance.now`.
 	 * @return {Timer} A reference to this timer.

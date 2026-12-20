@@ -340,7 +340,7 @@ export const reference = ( name, type, object ) => new ReferenceNode( name, type
  * @function
  * @param {string} name - The name of the property the node refers to.
  * @param {string} type - The uniform type that should be used to represent the property value.
- * @param {number} count - The number of value inside the array-like object.
+ * @param {NonNegativeInteger} count - The number of value inside the array-like object.
  * @param {Object} object - An array-like object the property belongs to.
  * @returns {ReferenceNode}
  */

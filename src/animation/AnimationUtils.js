@@ -63,7 +63,7 @@ function getKeyframeOrder( times ) {
  * Sorts the given array by the previously computed order via `getKeyframeOrder()`.
  *
  * @param {Array<number>} values - The values to sort.
- * @param {number} stride - The stride.
+ * @param {NonNegativeInteger} stride - The stride.
  * @param {Array<number>} order - The sort order.
  * @return {Array<number>} The sorted values.
  */
@@ -175,9 +175,9 @@ function flattenJSON( jsonKeys, times, values, valuePropertyName ) {
  *
  * @param {AnimationClip} sourceClip - The source clip.
  * @param {string} name - The name of the clip.
- * @param {number} startFrame - The start frame.
- * @param {number} endFrame - The end frame (exclusive).
- * @param {number} [fps=30] - The FPS.
+ * @param {float64} startFrame - The start frame.
+ * @param {float64} endFrame - The end frame (exclusive).
+ * @param {float64} [fps=30] - The FPS.
  * @return {AnimationClip} The new sub clip.
  */
 function subclip( sourceClip, name, startFrame, endFrame, fps = 30 ) {
@@ -255,9 +255,9 @@ function subclip( sourceClip, name, startFrame, endFrame, fps = 30 ) {
  * Converts the keyframes of the given animation clip to an additive format.
  *
  * @param {AnimationClip} targetClip - The clip to make additive.
- * @param {number} [referenceFrame=0] - The reference frame.
+ * @param {float64} [referenceFrame=0] - The reference frame.
  * @param {AnimationClip} [referenceClip=targetClip] - The reference clip.
- * @param {number} [fps=30] - The FPS.
+ * @param {float64} [fps=30] - The FPS.
  * @return {AnimationClip} The updated clip which is now additive.
  */
 function makeClipAdditive( targetClip, referenceFrame = 0, referenceClip = targetClip, fps = 30 ) {
@@ -453,7 +453,7 @@ class AnimationUtils {
 	 *
 	 * @static
 	 * @param {Array<number>} values - The values to sort.
-	 * @param {number} stride - The stride.
+	 * @param {NonNegativeInteger} stride - The stride.
 	 * @param {Array<number>} order - The sort order.
 	 * @return {Array<number>} The sorted values.
 	 */
@@ -484,9 +484,9 @@ class AnimationUtils {
 	 * @static
 	 * @param {AnimationClip} sourceClip - The source clip.
 	 * @param {string} name - The name of the clip.
-	 * @param {number} startFrame - The start frame.
-	 * @param {number} endFrame - The end frame (exclusive).
-	 * @param {number} [fps=30] - The FPS.
+	 * @param {float64} startFrame - The start frame.
+	 * @param {float64} endFrame - The end frame (exclusive).
+	 * @param {float64} [fps=30] - The FPS.
 	 * @return {AnimationClip} The new sub clip.
 	 */
 	static subclip( sourceClip, name, startFrame, endFrame, fps = 30 ) {
@@ -500,9 +500,9 @@ class AnimationUtils {
 	 *
 	 * @static
 	 * @param {AnimationClip} targetClip - The clip to make additive.
-	 * @param {number} [referenceFrame=0] - The reference frame.
+	 * @param {float64} [referenceFrame=0] - The reference frame.
 	 * @param {AnimationClip} [referenceClip=targetClip] - The reference clip.
-	 * @param {number} [fps=30] - The FPS.
+	 * @param {float64} [fps=30] - The FPS.
 	 * @return {AnimationClip} The updated clip which is now additive.
 	 */
 	static makeClipAdditive( targetClip, referenceFrame = 0, referenceClip = targetClip, fps = 30 ) {

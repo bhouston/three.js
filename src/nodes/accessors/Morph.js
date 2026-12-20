@@ -26,7 +26,7 @@ const _previousMorphInfluences = /*@__PURE__*/ new WeakMap();
  *
  * @param {BufferGeometry} geometry - The geometry.
  * @param {Array<number>|Float32Array} influences - The morph target influences.
- * @return {number} The base morph influence.
+ * @return {float64} The base morph influence.
  */
 function getBaseInfluence( geometry, influences ) {
 
@@ -44,7 +44,7 @@ function getBaseInfluence( geometry, influences ) {
  * Returns the previous-frame morph influences for the given mesh, advancing once per frame.
  *
  * @param {Mesh} object - The mesh.
- * @param {number} frameId - The current frame id.
+ * @param {float64} frameId - The current frame id.
  * @return {Float32Array} The morph target influences of the previous frame.
  */
 function getPreviousMorphInfluences( object, frameId ) {
@@ -103,7 +103,7 @@ function getPreviousMorphTexture( mesh ) {
  * @param {Object} params - The parameter object.
  * @param {Node<texture>} params.bufferMap - The morph target data array texture.
  * @param {Node<float>} params.influence - The target's animation influence weight.
- * @param {number} params.stride - The vertex data stride (e.g. 1 or 2).
+ * @param {float64} params.stride - The vertex data stride (e.g. 1 or 2).
  * @param {Node<int>} params.width - The texture width limit.
  * @param {Node<int>} params.depth - The target layer index (morph target index).
  * @param {Node<int>} params.offset - The texture offset (e.g. 0 for position, 1 for normal, 2 for color).

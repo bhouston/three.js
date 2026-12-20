@@ -23,7 +23,7 @@ class SampledTexture extends Sampler {
 		/**
 		 * This identifier.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.id = _id ++;
 
@@ -38,7 +38,7 @@ class SampledTexture extends Sampler {
 		/**
 		 * The mip level to bind for storage textures.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.mipLevel = 0;

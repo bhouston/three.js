@@ -63,12 +63,12 @@ class WebGPUBackend extends Backend {
 	 * @property {boolean} [depth=true] - Whether the default framebuffer should have a depth buffer or not.
 	 * @property {boolean} [stencil=false] - Whether the default framebuffer should have a stencil buffer or not.
 	 * @property {boolean} [antialias=false] - Whether MSAA as the default anti-aliasing should be enabled or not.
-	 * @property {number} [samples=0] - When `antialias` is `true`, `4` samples are used by default. Only `4` samples are supported (higher values are clamped to `4`).
+	 * @property {int} [samples=0] - When `antialias` is `true`, `4` samples are used by default. Only `4` samples are supported (higher values are clamped to `4`).
 	 * @property {boolean} [forceWebGL=false] - If set to `true`, the renderer uses a WebGL 2 backend no matter if WebGPU is supported or not.
 	 * @property {string} [powerPreference=undefined] - The power preference.
 	 * @property {Object} [requiredLimits={}] - Specifies the limits that are required by the device request. The request will fail if the adapter cannot provide these limits.
 	 * @property {GPUDevice} [device=undefined] - If there is an existing GPU device on app level, it can be passed to the renderer as a parameter.
-	 * @property {number} [outputType=undefined] - Texture type for output to canvas. By default, device's preferred format is used; other formats may incur overhead.
+	 * @property {int} [outputType=undefined] - Texture type for output to canvas. By default, device's preferred format is used; other formats may incur overhead.
 	 */
 
 	/**
@@ -383,7 +383,7 @@ class WebGPUBackend extends Backend {
 	/**
 	 * The coordinate system of the backend.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @readonly
 	 */
 	get coordinateSystem() {
@@ -413,8 +413,8 @@ class WebGPUBackend extends Backend {
 	 * @async
 	 * @param {BufferAttribute} attribute - The storage buffer attribute to read from.
 	 * @param {?(ReadbackBuffer|ArrayBuffer)} [target=null] - The readback buffer or array buffer that receives the data. If `null`, a new array buffer is returned.
-	 * @param {number} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
-	 * @param {number} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
+	 * @param {NonNegativeInteger} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
+	 * @param {int} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
 	 * @return {Promise<ArrayBuffer|ReadbackBuffer>} A promise that resolves with the buffer data when the data are ready.
 	 */
 	async getArrayBufferAsync( attribute, target = null, offset = 0, count = - 1 ) {
@@ -546,7 +546,7 @@ class WebGPUBackend extends Backend {
 	 * @private
 	 * @param {RenderContext} renderContext - The render context.
 	 * @param {Object} textureData - The backend data for the external texture.
-	 * @param {number} count - The number of textures to create.
+	 * @param {NonNegativeInteger} count - The number of textures to create.
 	 * @return {?Array<GPUTexture>} The multisampled textures.
 	 */
 	_getExternalMSAATextures( renderContext, textureData, count ) {
@@ -2083,7 +2083,7 @@ class WebGPUBackend extends Backend {
 	 * @param {{vertexCount: number, firstVertex: number, instanceCount: number, firstInstance: number}} drawParams - The draw parameters.
 	 * @param {GPURenderPassEncoder|GPURenderBundleEncoder} passEncoderGPU - The GPU pass encoder used for recording draw commands.
 	 * @param {Object} currentSets - Tracking object for currently set pipeline, attributes, bind groups, and index state.
-	 * @param {number} [cameraIndexSlot=-1] - Index of the binding slot holding the camera index bind group.
+	 * @param {float64} [cameraIndexSlot=-1] - Index of the binding slot holding the camera index bind group.
 	 */
 	_draw( renderObject, info, renderContextData, pipelineGPU, bindings, vertexBuffers, drawParams, passEncoderGPU, currentSets, cameraIndexSlot = - 1 ) {
 
@@ -2643,11 +2643,11 @@ class WebGPUBackend extends Backend {
 	 *
 	 * @async
 	 * @param {Texture} texture - The texture to copy.
-	 * @param {number} x - The x coordinate of the copy origin.
-	 * @param {number} y - The y coordinate of the copy origin.
-	 * @param {number} width - The width of the copy.
-	 * @param {number} height - The height of the copy.
-	 * @param {number} faceIndex - The cube face, depth slice or array layer index.
+	 * @param {float64} x - The x coordinate of the copy origin.
+	 * @param {float64} y - The y coordinate of the copy origin.
+	 * @param {NonNegativeInteger} width - The width of the copy.
+	 * @param {NonNegativeInteger} height - The height of the copy.
+	 * @param {NonNegativeInteger} faceIndex - The cube face, depth slice or array layer index.
 	 * @return {Promise<TypedArray>} A Promise that resolves with a typed array when the copy operation has finished.
 	 */
 	async copyTextureToBuffer( texture, x, y, width, height, faceIndex ) {
@@ -2926,7 +2926,7 @@ class WebGPUBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {number} version - The version.
+	 * @param {float64} version - The version.
 	 */
 	createBindings( bindGroup, bindings, cacheKey, version ) {
 
@@ -2940,7 +2940,7 @@ class WebGPUBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {number} version - The version.
+	 * @param {float64} version - The version.
 	 */
 	updateBindings( bindGroup, bindings, cacheKey, version ) {
 
@@ -3099,8 +3099,8 @@ class WebGPUBackend extends Backend {
 	 * @param {Texture} dstTexture - The destination texture.
 	 * @param {?(Box3|Box2)} [srcRegion=null] - The region of the source texture to copy.
 	 * @param {?(Vector2|Vector3)} [dstPosition=null] - The destination position of the copy.
-	 * @param {number} [srcLevel=0] - The mipmap level to copy.
-	 * @param {number} [dstLevel=0] - The destination mip level to copy to.
+	 * @param {NonNegativeInteger} [srcLevel=0] - The mipmap level to copy.
+	 * @param {NonNegativeInteger} [dstLevel=0] - The destination mip level to copy to.
 	 */
 	copyTextureToTexture( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
 
@@ -3337,7 +3337,7 @@ class WebGPUBackend extends Backend {
 	 * @param {GPUTexture} sourceGPU - The source GPU texture.
 	 * @param {GPUTexture} destinationGPU - The destination GPU texture.
 	 * @param {Object} rectangle - The source rectangle.
-	 * @param {number} [sourceLayer=0] - The source array layer.
+	 * @param {float64} [sourceLayer=0] - The source array layer.
 	 * @param {boolean} [generateMipmaps=texture.generateMipmaps] - Whether mipmaps should be generated.
 	 * @private
 	 */

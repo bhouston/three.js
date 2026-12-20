@@ -83,7 +83,7 @@ class CurvePath extends Curve {
 	 * This method returns a vector in 2D or 3D space (depending on the curve definitions)
 	 * for the given interpolation factor.
 	 *
-	 * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {?(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
 	 */
@@ -190,7 +190,7 @@ class CurvePath extends Curve {
 	 * equi-spaced points across the entire path. If {@link CurvePath#autoClose} is `true`, the
 	 * first point is appended at the end.
 	 *
-	 * @param {number} [divisions=40] - The number of divisions.
+	 * @param {NonNegativeInteger} [divisions=40] - The number of divisions.
 	 * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values.
 	 */
 	getSpacedPoints( divisions = 40 ) {
@@ -218,7 +218,7 @@ class CurvePath extends Curve {
 	 * the path shape. Consecutive duplicate points are removed. If {@link CurvePath#autoClose}
 	 * is `true`, the first point is appended at the end if necessary.
 	 *
-	 * @param {number} [divisions=12] - The number of divisions per curve. Line curves always use
+	 * @param {NonNegativeInteger} [divisions=12] - The number of divisions per curve. Line curves always use
 	 * one division, ellipse curves twice this value and {@link SplineCurve} instances this value times their
 	 * point count. All other curves use this value.
 	 * @return {Array<(Vector2|Vector3)>} An array holding the sampled curve values.

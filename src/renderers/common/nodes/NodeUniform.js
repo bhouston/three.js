@@ -33,7 +33,8 @@ class NumberNodeUniform extends NumberUniform {
 	/**
 	 * Overwritten to return the value of the node uniform.
 	 *
-	 * @return {number} The value.
+	 * @return {float64} The value.
+	 * @ensures Object.is( result, this.nodeUniform.value )
 	 */
 	getValue() {
 

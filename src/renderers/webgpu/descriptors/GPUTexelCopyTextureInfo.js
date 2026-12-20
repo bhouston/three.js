@@ -20,7 +20,7 @@ class GPUTexelCopyTextureInfo {
 		/**
 		 * The mipmap level of the texture.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.mipLevel = 0;

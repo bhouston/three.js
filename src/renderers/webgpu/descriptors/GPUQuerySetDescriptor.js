@@ -24,7 +24,7 @@ class GPUQuerySetDescriptor {
 		/**
 		 * The number of queries managed by the set.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.count = 0;

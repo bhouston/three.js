@@ -24,7 +24,7 @@ class Interpolant {
 	 *
 	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
-	 * @param {number} sampleSize - The sample size
+	 * @param {NonNegativeInteger} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
 	 */
 	constructor( parameterPositions, sampleValues, sampleSize, resultBuffer ) {
@@ -40,7 +40,7 @@ class Interpolant {
 		 * A cache index.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this._cachedIndex = 0;
@@ -62,7 +62,7 @@ class Interpolant {
 		/**
 		 * The value size.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.valueSize = sampleSize;
 
@@ -86,7 +86,7 @@ class Interpolant {
 	/**
 	 * Evaluate the interpolant at position `t`.
 	 *
-	 * @param {number} t - The parameter position (e.g. time) at which to evaluate.
+	 * @param {float64} t - The parameter position (e.g. time) at which to evaluate.
 	 * @return {TypedArray} The result buffer.
 	 */
 	evaluate( t ) {
@@ -263,7 +263,7 @@ class Interpolant {
 	/**
 	 * Copies a sample value to the result buffer.
 	 *
-	 * @param {number} index - An index into the sample value buffer.
+	 * @param {NonNegativeInteger} index - An index into the sample value buffer.
 	 * @return {TypedArray} The result buffer.
 	 * @requires disjointFloat64( this.sampleValues, this.resultBuffer )
 	 * @requires this.sampleValues.length === 6
@@ -299,10 +299,10 @@ class Interpolant {
 	 * to the result buffer.
 	 *
 	 * @abstract
-	 * @param {number} i1 - An index into the sample value buffer.
-	 * @param {number} t0 - The previous parameter position.
-	 * @param {number} t - The current parameter position.
-	 * @param {number} t1 - The next parameter position.
+	 * @param {NonNegativeInteger} i1 - An index into the sample value buffer.
+	 * @param {float64} t0 - The previous parameter position.
+	 * @param {float64} t - The current parameter position.
+	 * @param {float64} t1 - The next parameter position.
 	 * @return {TypedArray} The result buffer.
 	 */
 	interpolate_( /* i1, t0, t, t1 */ ) {
@@ -315,9 +315,9 @@ class Interpolant {
 	/**
 	 * Optional method that is executed when the interval has changed.
 	 *
-	 * @param {number} i1 - An index into the sample value buffer.
-	 * @param {number} t0 - The previous parameter position.
-	 * @param {number} t1 - The next parameter position.
+	 * @param {NonNegativeInteger} i1 - An index into the sample value buffer.
+	 * @param {float64} t0 - The previous parameter position.
+	 * @param {float64} t1 - The next parameter position.
 	 */
 	intervalChanged_( /* i1, t0, t1 */ ) {
 

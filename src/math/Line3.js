@@ -121,7 +121,7 @@ class Line3 {
 	/**
 	 * Returns the squared Euclidean distance between the line' start and end point.
 	 *
-	 * @return {number} The squared Euclidean distance.
+	 * @return {float64} The squared Euclidean distance.
 	 * @requires Number.isFinite( this.start.x ) && Number.isFinite( this.start.y ) && Number.isFinite( this.start.z )
 	 * @requires Number.isFinite( this.end.x ) && Number.isFinite( this.end.y ) && Number.isFinite( this.end.z )
 	 * @ensures result >= 0
@@ -136,7 +136,7 @@ class Line3 {
 	/**
 	 * Returns the Euclidean distance between the line' start and end point.
 	 *
-	 * @return {number} The Euclidean distance.
+	 * @return {float64} The Euclidean distance.
 	 * @requires Number.isFinite( this.start.x ) && Number.isFinite( this.start.y ) && Number.isFinite( this.start.z )
 	 * @requires Number.isFinite( this.end.x ) && Number.isFinite( this.end.y ) && Number.isFinite( this.end.z )
 	 * @ensures result >= 0
@@ -151,7 +151,7 @@ class Line3 {
 	/**
 	 * Returns a vector at a certain position along the line segment.
 	 *
-	 * @param {number} t - A value between `[0,1]` to represent a position along the line segment.
+	 * @param {float64} t - A value between `[0,1]` to represent a position along the line segment.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The point along the line segment.
 	 * @ensures result === target
@@ -170,7 +170,7 @@ class Line3 {
 	 *
 	 * @param {Vector3} point - The point for which to return a point parameter.
 	 * @param {boolean} clampToLine - Whether to clamp the result to the range `[0,1]` or not.
-	 * @return {number} The point parameter.
+	 * @return {float64} The point parameter.
 	 */
 	closestPointToPointParameter( point, clampToLine ) {
 
@@ -217,7 +217,7 @@ class Line3 {
 	 * @param {Line3} line - The line segment to compute the closest squared distance to.
 	 * @param {Vector3} [c1] - The closest point on this line segment.
 	 * @param {Vector3} [c2] - The closest point on the given line segment.
-	 * @return {number} The squared distance between this line segment and the given one.
+	 * @return {float64} The squared distance between this line segment and the given one.
 	 */
 	distanceSqToLine3( line, c1 = _c1, c2 = _c2 ) {
 

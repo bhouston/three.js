@@ -50,7 +50,7 @@ class WebGLCapabilities {
 	 * depends on the device and is reported by the `EXT_texture_filter_anisotropic`
 	 * WebGL extension.
 	 *
-	 * @return {number} The maximum anisotropy texture filtering value.
+	 * @return {float64} The maximum anisotropy texture filtering value.
 	 */
 	getMaxAnisotropy() {
 
@@ -78,7 +78,7 @@ class WebGLCapabilities {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {number} The maximum number of bytes available for uniform buffers.
+	 * @return {float64} The maximum number of bytes available for uniform buffers.
 	 */
 	getUniformBufferLimit() {
 
@@ -95,7 +95,7 @@ class WebGLCapabilities {
 	/**
 	 * Returns the maximum number of samples for multisample anti-aliasing (MSAA).
 	 *
-	 * @return {number} The maximum number of samples.
+	 * @return {float64} The maximum number of samples.
 	 */
 	getMaxSamples() {
 

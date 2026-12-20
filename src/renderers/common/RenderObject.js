@@ -174,7 +174,7 @@ class RenderObject {
 		/**
 		 * The geometry's version. Incremented whenever the geometry is updated.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.geometryVersion = 0;
@@ -182,7 +182,7 @@ class RenderObject {
 		/**
 		 * The render object's version.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = material.version;
 
@@ -276,14 +276,14 @@ class RenderObject {
 		/**
 		 * The initial node cache key.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.initialNodesCacheKey = this.getDynamicCacheKey();
 
 		/**
 		 * The initial cache key.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.initialCacheKey = this.getCacheKey();
 
@@ -334,7 +334,7 @@ class RenderObject {
 		/**
 		 * The version of the source material this render object was validated against.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.sourceMaterialVersion = this._sourceMaterial !== null ? this._sourceMaterial.version : 0;
 
@@ -454,7 +454,7 @@ class RenderObject {
 	/**
 	 * The number of clipping planes defined in context of hardware clipping.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @readonly
 	 */
 	get hardwareClippingPlanes() {
@@ -803,7 +803,7 @@ class RenderObject {
 	 *
 	 * The material cache key is part of the render object cache key.
 	 *
-	 * @return {number} The material cache key.
+	 * @return {float64} The material cache key.
 	 */
 	getMaterialCacheKey() {
 
@@ -1013,7 +1013,7 @@ class RenderObject {
 	/**
 	 * Returns the dynamic cache key which represents a key that is computed per draw command.
 	 *
-	 * @return {number} The cache key.
+	 * @return {float64} The cache key.
 	 */
 	getDynamicCacheKey() {
 
@@ -1041,7 +1041,7 @@ class RenderObject {
 	/**
 	 * Returns the render object's cache key.
 	 *
-	 * @return {number} The cache key.
+	 * @return {float64} The cache key.
 	 */
 	getCacheKey() {
 

@@ -69,7 +69,7 @@ class BufferGeometry extends EventDispatcher {
 		 * The ID of the geometry.
 		 *
 		 * @name BufferGeometry#id
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _id ++ } );
@@ -330,10 +330,10 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Adds a group to this geometry.
 	 *
-	 * @param {number} start - The first element in this draw call. That is the first
+	 * @param {NonNegativeInteger} start - The first element in this draw call. That is the first
 	 * vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
-	 * @param {number} count - Specifies how many vertices (or indices) are part of this group.
-	 * @param {number} [materialIndex=0] - The material array index to use.
+	 * @param {NonNegativeInteger} count - Specifies how many vertices (or indices) are part of this group.
+	 * @param {NonNegativeInteger} [materialIndex=0] - The material array index to use.
 	 */
 	addGroup( start, count, materialIndex = 0 ) {
 
@@ -359,8 +359,8 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Sets the draw range for this geometry.
 	 *
-	 * @param {number} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
-	 * @param {number} count - For non-indexed BufferGeometry, `count` is the number of vertices to render.
+	 * @param {float64} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
+	 * @param {float64} count - For non-indexed BufferGeometry, `count` is the number of vertices to render.
 	 * For indexed BufferGeometry, `count` is the number of indices to render.
 	 * @returns {void}
 	 * @ensures Object.is( this.drawRange.start, start )
@@ -452,7 +452,7 @@ class BufferGeometry extends EventDispatcher {
 	 * operation, and not during a loop. Use {@link Object3D#rotation} for typical
 	 * real-time mesh rotation.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	rotateX( angle ) {
@@ -472,7 +472,7 @@ class BufferGeometry extends EventDispatcher {
 	 * operation, and not during a loop. Use {@link Object3D#rotation} for typical
 	 * real-time mesh rotation.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	rotateY( angle ) {
@@ -492,7 +492,7 @@ class BufferGeometry extends EventDispatcher {
 	 * operation, and not during a loop. Use {@link Object3D#rotation} for typical
 	 * real-time mesh rotation.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	rotateZ( angle ) {
@@ -512,9 +512,9 @@ class BufferGeometry extends EventDispatcher {
 	 * operation, and not during a loop. Use {@link Object3D#position} for typical
 	 * real-time mesh translation.
 	 *
-	 * @param {number} x - The x offset.
-	 * @param {number} y - The y offset.
-	 * @param {number} z - The z offset.
+	 * @param {float64} x - The x offset.
+	 * @param {float64} y - The y offset.
+	 * @param {float64} z - The z offset.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	translate( x, y, z ) {
@@ -534,9 +534,9 @@ class BufferGeometry extends EventDispatcher {
 	 * operation, and not during a loop. Use {@link Object3D#scale} for typical
 	 * real-time mesh scaling.
 	 *
-	 * @param {number} x - The x scale.
-	 * @param {number} y - The y scale.
-	 * @param {number} z - The z scale.
+	 * @param {float64} x - The x scale.
+	 * @param {float64} y - The y scale.
+	 * @param {float64} z - The z scale.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	scale( x, y, z ) {

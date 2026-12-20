@@ -65,7 +65,7 @@ class GPUSamplerDescriptor {
 		/**
 		 * The minimum level of detail used to sample.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 0
 		 */
 		this.lodMinClamp = 0;
@@ -73,7 +73,7 @@ class GPUSamplerDescriptor {
 		/**
 		 * The maximum level of detail used to sample.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 32
 		 */
 		this.lodMaxClamp = 32;
@@ -88,7 +88,7 @@ class GPUSamplerDescriptor {
 		/**
 		 * The maximum allowed anisotropic filtering.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.maxAnisotropy = 1;

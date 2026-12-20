@@ -72,7 +72,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		 * counter-clockwise from the tangent. When `anisotropyMap` is present, this
 		 * property provides additional rotation to the vectors in the texture.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 0
 		 */
 		this.anisotropyRotation = 0;
@@ -105,7 +105,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		/**
 		 * Roughness of the clear coat layer, from `0.0` to `1.0`.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 0
 		 */
 		this.clearcoatRoughness = 0.0;
@@ -157,7 +157,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		/**
 		 * Index-of-refraction for non-metallic materials, from `1.0` to `2.333`.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 1.5
 		 */
 		this.ior = 1.5;
@@ -178,7 +178,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		 * Strength of the iridescence RGB color shift effect, represented by an index-of-refraction.
 		 * Between `1.0` to `2.333`.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 1.3
 		 */
 		this.iridescenceIOR = 1.3;
@@ -186,7 +186,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		/**
 		 * The minimum thickness of the iridescence layer in nanometers.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 100
 		 */
 		this.iridescenceThicknessMinimum = 100;
@@ -195,7 +195,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		 * The maximum thickness of the iridescence layer in nanometers. If no
 		 * `iridescenceThicknessMap` is defined, this value is used as the thickness.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 400
 		 */
 		this.iridescenceThicknessMaximum = 400;
@@ -241,7 +241,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		/**
 		 * Roughness of the sheen layer, from `0.0` to `1.0`.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.sheenRoughness = 1.0;
@@ -275,7 +275,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		 * coordinate space of the mesh. If the value is `0` the material is
 		 * thin-walled. Otherwise the material is a volume boundary.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.thickness = 0;
@@ -297,7 +297,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		 * the medium before interacting with a particle. The value is given in world
 		 * space units, and must be greater than zero.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Infinity
 		 */
 		this.attenuationDistance = Infinity;
@@ -315,7 +315,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		 * A float that scales the amount of specular reflection for non-metals only.
 		 * When set to zero, the model is effectively Lambertian. From `0.0` to `1.0`.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.specularIntensity = 1.0;
@@ -369,8 +369,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	/**
 	 * The anisotropy strength, from `0.0` to `1.0`.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._anisotropy )
 	 */
 	get anisotropy() {
 
@@ -395,8 +396,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * clear coat related properties to enable multilayer materials that have a
 	 * thin translucent layer over the base layer.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._clearcoat )
 	 */
 	get clearcoat() {
 
@@ -421,8 +423,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * uses Lambertian diffuse reflection. Values above `0.0` use the EON
 	 * energy-preserving rough diffuse model.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._diffuseRoughness )
 	 */
 	get diffuseRoughness() {
 
@@ -446,8 +449,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * The intensity of the iridescence layer, simulating RGB color shift based on the angle between
 	 * the surface and the viewer, from `0.0` to `1.0`.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._iridescence )
 	 */
 	get iridescence() {
 
@@ -472,8 +476,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * through a relatively clear volume. Any value zero or larger is valid, the typical range of
 	 * realistic values is `[0, 1]`. This property can be only be used with transmissive objects.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._dispersion )
 	 */
 	get dispersion() {
 
@@ -500,7 +505,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * This models the reflectivity of non-metallic materials. It has no effect
 	 * when `metalness` is `1.0`
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0.5
 	 */
 	get reflectivity() {
@@ -521,8 +526,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * reflected about the surface normal, redirecting the specular lobe back
 	 * toward the light source.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._retroreflectivity )
 	 */
 	get retroreflectivity() {
 
@@ -547,8 +553,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * `sheenColor * sheen`, so {@link MeshPhysicalMaterial#sheenColor} (black by
 	 * default) must also be set for sheen to be visible.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._sheen )
 	 */
 	get sheen() {
 
@@ -577,8 +584,9 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 *
 	 * When transmission is non-zero, `opacity` should be  set to `1`.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._transmission )
 	 */
 	get transmission() {
 

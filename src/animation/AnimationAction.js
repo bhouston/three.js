@@ -79,7 +79,7 @@ class AnimationAction {
 		 * The value gets clamped or wrapped to `[0,clip.duration]` (according to the
 		 * loop state).
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.time = 0;
@@ -88,7 +88,7 @@ class AnimationAction {
 		 * Scaling factor for the {@link AnimationAction#time}. A value of `0` causes the
 		 * animation to pause. Negative values cause the animation to play backwards.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.timeScale = 1;
@@ -99,7 +99,7 @@ class AnimationAction {
 		 * between `0` (no impact) and `1` (full impact) can be used to blend between
 		 * several actions.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.weight = 1;
@@ -112,7 +112,7 @@ class AnimationAction {
 		 * Setting this number has no effect if {@link AnimationAction#loop} is set to
 		 * `THREE:LoopOnce`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Infinity
 		 */
 		this.repetitions = Infinity;
@@ -241,7 +241,7 @@ class AnimationAction {
 	 * the global mixer time (see {@link AnimationMixer#time}), so to start after a delay,
 	 * pass `mixer.time + delay`.
 	 *
-	 * @param {number} time - The start time in seconds.
+	 * @param {float64} time - The start time in seconds.
 	 * @return {AnimationAction} A reference to this animation action.
 	 * @ensures result === this
 	 * @ensures Object.is( this._startTime, time )
@@ -282,7 +282,7 @@ class AnimationAction {
 	 * An action has no effect and thus an effective weight of zero when the
 	 * action is disabled.
 	 *
-	 * @param {number} weight - The weight to set.
+	 * @param {float64} weight - The weight to set.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
 	setEffectiveWeight( weight ) {
@@ -299,7 +299,7 @@ class AnimationAction {
 	/**
 	 * Returns the effective weight of this action.
 	 *
-	 * @return {number} The effective weight.
+	 * @return {float64} The effective weight.
 	 * @ensures Object.is( result, this._effectiveWeight )
 	 */
 	getEffectiveWeight() {
@@ -312,7 +312,7 @@ class AnimationAction {
 	 * Fades the animation in by increasing its weight gradually from `0` to `1`,
 	 * within the passed time interval.
 	 *
-	 * @param {number} duration - The duration of the fade.
+	 * @param {float64} duration - The duration of the fade.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
 	fadeIn( duration ) {
@@ -326,7 +326,7 @@ class AnimationAction {
 	 * within the passed time interval. When the fade completes, {@link AnimationAction#enabled}
 	 * is set to `false`, so call {@link AnimationAction#reset} before fading the action in again.
 	 *
-	 * @param {number} duration - The duration of the fade.
+	 * @param {float64} duration - The duration of the fade.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
 	fadeOut( duration ) {
@@ -340,7 +340,7 @@ class AnimationAction {
 	 * within the passed time interval.
 	 *
 	 * @param {AnimationAction} fadeOutAction - The animation action to fade out.
-	 * @param {number} duration - The duration of the fade.
+	 * @param {float64} duration - The duration of the fade.
 	 * @param {boolean} [warp=false] - Whether warping should be used or not.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
@@ -375,7 +375,7 @@ class AnimationAction {
 	 * within the passed time interval.
 	 *
 	 * @param {AnimationAction} fadeInAction - The animation action to fade in.
-	 * @param {number} duration - The duration of the fade.
+	 * @param {float64} duration - The duration of the fade.
 	 * @param {boolean} [warp=false] - Whether warping should be used or not.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
@@ -411,7 +411,7 @@ class AnimationAction {
 	 * An action has no effect and thus an effective time scale of zero when the
 	 * action is paused.
 	 *
-	 * @param {number} timeScale - The time scale to set.
+	 * @param {float64} timeScale - The time scale to set.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
 	setEffectiveTimeScale( timeScale ) {
@@ -426,7 +426,7 @@ class AnimationAction {
 	/**
 	 * Returns the effective time scale of this action.
 	 *
-	 * @return {number} The effective time scale.
+	 * @return {float64} The effective time scale.
 	 * @ensures Object.is( result, this._effectiveTimeScale )
 	 */
 	getEffectiveTimeScale() {
@@ -438,7 +438,7 @@ class AnimationAction {
 	/**
 	 * Sets the duration for a single loop of this action.
 	 *
-	 * @param {number} duration - The duration to set.
+	 * @param {float64} duration - The duration to set.
 	 * @return {AnimationAction} A reference to this animation action.
 	 * @requires this._timeScaleInterpolant === null
 	 * @requires this._restoreTimeScale === null
@@ -477,7 +477,7 @@ class AnimationAction {
 	/**
 	 * Decelerates this animation's speed to `0` within the passed time interval.
 	 *
-	 * @param {number} duration - The duration.
+	 * @param {float64} duration - The duration.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
 	halt( duration ) {
@@ -491,9 +491,9 @@ class AnimationAction {
 	 * {@link AnimationAction#timeScale} gradually from `startTimeScale` to
 	 * `endTimeScale`.
 	 *
-	 * @param {number} startTimeScale - The start time scale.
-	 * @param {number} endTimeScale - The end time scale.
-	 * @param {number} duration - The duration.
+	 * @param {float64} startTimeScale - The start time scale.
+	 * @param {float64} endTimeScale - The end time scale.
+	 * @param {float64} duration - The duration.
 	 * @return {AnimationAction} A reference to this animation action.
 	 */
 	warp( startTimeScale, endTimeScale, duration ) {

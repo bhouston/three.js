@@ -24,7 +24,7 @@ class BufferAttribute extends EventDispatcher {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {TypedArray} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized = false ) {
@@ -50,7 +50,7 @@ class BufferAttribute extends EventDispatcher {
 		 * The ID of the buffer attribute.
 		 *
 		 * @name BufferAttribute#id
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _id ++ } );
@@ -75,7 +75,7 @@ class BufferAttribute extends EventDispatcher {
 		 * For instance, if this attribute is storing a 3-component vector (such as a position,
 		 * normal, or color), then the value should be `3`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.itemSize = itemSize;
 
@@ -83,7 +83,7 @@ class BufferAttribute extends EventDispatcher {
 		 * Represents the number of items this buffer attribute stores. It is internally computed
 		 * by dividing the `array` length by the `itemSize`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 */
 		this.count = array !== undefined ? array.length / itemSize : 0;
@@ -132,7 +132,7 @@ class BufferAttribute extends EventDispatcher {
 		/**
 		 * A version number, incremented every time the `needsUpdate` is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.version = 0;
 
@@ -169,8 +169,12 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the usage of this buffer attribute.
 	 *
-	 * @param {(StaticDrawUsage|DynamicDrawUsage|StreamDrawUsage|StaticReadUsage|DynamicReadUsage|StreamReadUsage|StaticCopyUsage|DynamicCopyUsage|StreamCopyUsage)} value - The usage to set.
+	 * @param {uint32} value - One of StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage, StaticReadUsage, DynamicReadUsage, StreamReadUsage, StaticCopyUsage, DynamicCopyUsage, StreamCopyUsage.
 	 * @return {BufferAttribute} A reference to this buffer attribute.
+	 * @requires ( value >= 35040 && value <= 35042 ) || ( value >= 35044 && value <= 35046 ) || ( value >= 35048 && value <= 35050 )
+	 * @writes this.usage
+	 * @ensures result === this
+	 * @ensures this.usage === value
 	 */
 	setUsage( value ) {
 
@@ -184,8 +188,8 @@ class BufferAttribute extends EventDispatcher {
 	 * Adds a range of data in the data array to be updated on the GPU. The ranges are
 	 * applied with the next upload triggered via `needsUpdate` and cleared afterwards.
 	 *
-	 * @param {number} start - The index into the array (in elements, not items) at which to start the update.
-	 * @param {number} count - The number of components to update.
+	 * @param {float64} start - The index into the array (in elements, not items) at which to start the update.
+	 * @param {float64} count - The number of components to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
 	 * @ensures appended( this.updateRanges, { start, count } )
@@ -235,9 +239,9 @@ class BufferAttribute extends EventDispatcher {
 	 * and destination position in the attribute buffers are represented by the
 	 * given indices.
 	 *
-	 * @param {number} index1 - The destination index into this buffer attribute.
+	 * @param {NonNegativeInteger} index1 - The destination index into this buffer attribute.
 	 * @param {BufferAttribute} attribute - The buffer attribute to copy from.
-	 * @param {number} index2 - The source index into the given buffer attribute.
+	 * @param {NonNegativeInteger} index2 - The source index into the given buffer attribute.
 	 * @return {BufferAttribute} A reference to this instance.
 	 */
 	copyAt( index1, attribute, index2 ) {
@@ -379,7 +383,7 @@ class BufferAttribute extends EventDispatcher {
 	 * Sets the given array data in the buffer attribute.
 	 *
 	 * @param {(TypedArray|Array)} value - The array data to set.
-	 * @param {number} [offset=0] - The offset in this buffer attribute's array.
+	 * @param {NonNegativeInteger} [offset=0] - The offset in this buffer attribute's array.
 	 * @return {BufferAttribute} A reference to this instance.
 	 */
 	set( value, offset = 0 ) {
@@ -394,9 +398,9 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Returns the given component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} component - The component index.
-	 * @return {number} The returned value.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {NonNegativeInteger} component - The component index.
+	 * @return {float64} The returned value.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
 	 * @requires this.itemSize === 4
@@ -426,9 +430,9 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the given value to the given component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} component - The component index.
-	 * @param {number} value - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {NonNegativeInteger} component - The component index.
+	 * @param {float64} value - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
@@ -459,8 +463,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Returns the x component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The x component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The x component.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
 	 * @requires this.itemSize === 4
@@ -489,8 +493,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the x component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
@@ -520,8 +524,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Returns the y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The y component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The y component.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
 	 * @requires this.itemSize === 4
@@ -550,8 +554,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} y - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} y - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
@@ -581,8 +585,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Returns the z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The z component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The z component.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
 	 * @requires this.itemSize === 4
@@ -611,8 +615,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} z - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} z - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
@@ -642,8 +646,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Returns the w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The w component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The w component.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
 	 * @requires this.itemSize === 4
@@ -672,8 +676,8 @@ class BufferAttribute extends EventDispatcher {
 	/**
 	 * Sets the w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} w - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} w - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
 	 * @requires float64View( this.array )
 	 * @requires this.array.length === 8
@@ -903,7 +907,7 @@ class Int8BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Int8Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -926,7 +930,7 @@ class Uint8BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Uint8Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -949,7 +953,7 @@ class Uint8ClampedBufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Uint8ClampedArray)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -972,7 +976,7 @@ class Int16BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Int16Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -995,7 +999,7 @@ class Uint16BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Uint16Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -1018,7 +1022,7 @@ class Int32BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Int32Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -1041,7 +1045,7 @@ class Uint32BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Uint32Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -1067,7 +1071,7 @@ class Float16BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Float16Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {
@@ -1102,7 +1106,7 @@ class Float32BufferAttribute extends BufferAttribute {
 	 * Constructs a new buffer attribute.
 	 *
 	 * @param {(Array<number>|Float32Array)} array - The array holding the attribute data.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( array, itemSize, normalized ) {

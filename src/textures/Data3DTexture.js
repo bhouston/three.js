@@ -13,9 +13,9 @@ class Data3DTexture extends Texture {
 	 * Constructs a new 3D data texture.
 	 *
 	 * @param {?TypedArray} [data=null] - The buffer data.
-	 * @param {number} [width=1] - The width of the texture.
-	 * @param {number} [height=1] - The height of the texture.
-	 * @param {number} [depth=1] - The depth of the texture.
+	 * @param {NonNegativeInteger} [width=1] - The width of the texture.
+	 * @param {NonNegativeInteger} [height=1] - The height of the texture.
+	 * @param {NonNegativeInteger} [depth=1] - The depth of the texture.
 	 */
 	constructor( data = null, width = 1, height = 1, depth = 1 ) {
 
@@ -100,7 +100,7 @@ class Data3DTexture extends Texture {
 		 *
 		 * Overwritten and set to `1` by default.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.unpackAlignment = 1;

@@ -1596,7 +1596,7 @@ ${ flowData.code }
 	/**
 	 * Enables hardware clipping.
 	 *
-	 * @param {number} planeCount - The clipping plane count.
+	 * @param {NonNegativeInteger} planeCount - The clipping plane count.
 	 */
 	enableHardwareClipping( planeCount ) {
 

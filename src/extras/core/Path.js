@@ -80,8 +80,8 @@ class Path extends CurvePath {
 	/**
 	 * Moves {@link Path#currentPoint} to the given point.
 	 *
-	 * @param {number} x - The x coordinate.
-	 * @param {number} y - The y coordinate.
+	 * @param {float64} x - The x coordinate.
+	 * @param {float64} y - The y coordinate.
 	 * @return {Path} A reference to this path.
 	 * @ensures result === this
 	 * @ensures Object.is( this.currentPoint.x, x )
@@ -99,8 +99,8 @@ class Path extends CurvePath {
 	 * Adds an instance of {@link LineCurve} to the path by connecting
 	 * the current point with the given one.
 	 *
-	 * @param {number} x - The x coordinate of the end point.
-	 * @param {number} y - The y coordinate of the end point.
+	 * @param {float64} x - The x coordinate of the end point.
+	 * @param {float64} y - The y coordinate of the end point.
 	 * @return {Path} A reference to this path.
 	 */
 	lineTo( x, y ) {
@@ -118,10 +118,10 @@ class Path extends CurvePath {
 	 * Adds an instance of {@link QuadraticBezierCurve} to the path by connecting
 	 * the current point with the given one.
 	 *
-	 * @param {number} aCPx - The x coordinate of the control point.
-	 * @param {number} aCPy - The y coordinate of the control point.
-	 * @param {number} aX - The x coordinate of the end point.
-	 * @param {number} aY - The y coordinate of the end point.
+	 * @param {float64} aCPx - The x coordinate of the control point.
+	 * @param {float64} aCPy - The y coordinate of the control point.
+	 * @param {float64} aX - The x coordinate of the end point.
+	 * @param {float64} aY - The y coordinate of the end point.
 	 * @return {Path} A reference to this path.
 	 */
 	quadraticCurveTo( aCPx, aCPy, aX, aY ) {
@@ -144,12 +144,12 @@ class Path extends CurvePath {
 	 * Adds an instance of {@link CubicBezierCurve} to the path by connecting
 	 * the current point with the given one.
 	 *
-	 * @param {number} aCP1x - The x coordinate of the first control point.
-	 * @param {number} aCP1y - The y coordinate of the first control point.
-	 * @param {number} aCP2x - The x coordinate of the second control point.
-	 * @param {number} aCP2y - The y coordinate of the second control point.
-	 * @param {number} aX - The x coordinate of the end point.
-	 * @param {number} aY - The y coordinate of the end point.
+	 * @param {float64} aCP1x - The x coordinate of the first control point.
+	 * @param {float64} aCP1y - The y coordinate of the first control point.
+	 * @param {float64} aCP2x - The x coordinate of the second control point.
+	 * @param {float64} aCP2y - The y coordinate of the second control point.
+	 * @param {float64} aX - The x coordinate of the end point.
+	 * @param {float64} aY - The y coordinate of the end point.
 	 * @return {Path} A reference to this path.
 	 */
 	bezierCurveTo( aCP1x, aCP1y, aCP2x, aCP2y, aX, aY ) {
@@ -193,11 +193,11 @@ class Path extends CurvePath {
 	 * Adds an arc as an instance of {@link EllipseCurve} to the path, positioned relative
 	 * to the current point.
 	 *
-	 * @param {number} aX - The x offset of the center of the arc from {@link Path#currentPoint}.
-	 * @param {number} aY - The y offset of the center of the arc from {@link Path#currentPoint}.
-	 * @param {number} [aRadius=1] - The radius of the arc.
-	 * @param {number} [aStartAngle=0] - The start angle in radians.
-	 * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+	 * @param {float64} aX - The x offset of the center of the arc from {@link Path#currentPoint}.
+	 * @param {float64} aY - The y offset of the center of the arc from {@link Path#currentPoint}.
+	 * @param {float64} [aRadius=1] - The radius of the arc.
+	 * @param {float64} [aStartAngle=0] - The start angle in radians.
+	 * @param {float64} [aEndAngle=Math.PI*2] - The end angle in radians.
 	 * @param {boolean} [aClockwise=false] - Whether to sweep the arc clockwise or not.
 	 * @return {Path} A reference to this path.
 	 */
@@ -216,11 +216,11 @@ class Path extends CurvePath {
 	/**
 	 * Adds an absolutely positioned arc as an instance of {@link EllipseCurve} to the path.
 	 *
-	 * @param {number} [aX=0] - The x coordinate of the center of the arc.
-	 * @param {number} [aY=0] - The y coordinate of the center of the arc.
-	 * @param {number} [aRadius=1] - The radius of the arc.
-	 * @param {number} [aStartAngle=0] - The start angle in radians.
-	 * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+	 * @param {float64} [aX=0] - The x coordinate of the center of the arc.
+	 * @param {float64} [aY=0] - The y coordinate of the center of the arc.
+	 * @param {float64} [aRadius=1] - The radius of the arc.
+	 * @param {float64} [aStartAngle=0] - The start angle in radians.
+	 * @param {float64} [aEndAngle=Math.PI*2] - The end angle in radians.
 	 * @param {boolean} [aClockwise=false] - Whether to sweep the arc clockwise or not.
 	 * @return {Path} A reference to this path.
 	 */
@@ -236,14 +236,14 @@ class Path extends CurvePath {
 	 * Adds an ellipse as an instance of {@link EllipseCurve} to the path, positioned relative
 	 * to the current point
 	 *
-	 * @param {number} aX - The x offset of the center of the ellipse from {@link Path#currentPoint}.
-	 * @param {number} aY - The y offset of the center of the ellipse from {@link Path#currentPoint}.
-	 * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
-	 * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
-	 * @param {number} [aStartAngle=0] - The start angle in radians.
-	 * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+	 * @param {float64} aX - The x offset of the center of the ellipse from {@link Path#currentPoint}.
+	 * @param {float64} aY - The y offset of the center of the ellipse from {@link Path#currentPoint}.
+	 * @param {float64} [xRadius=1] - The radius of the ellipse in the x axis.
+	 * @param {float64} [yRadius=1] - The radius of the ellipse in the y axis.
+	 * @param {float64} [aStartAngle=0] - The start angle in radians.
+	 * @param {float64} [aEndAngle=Math.PI*2] - The end angle in radians.
 	 * @param {boolean} [aClockwise=false] - Whether to sweep the ellipse clockwise or not.
-	 * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+	 * @param {float64} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
 	 * @return {Path} A reference to this path.
 	 */
 	ellipse( aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation ) {
@@ -260,14 +260,14 @@ class Path extends CurvePath {
 	/**
 	 * Adds an absolutely positioned ellipse as an instance of {@link EllipseCurve} to the path.
 	 *
-	 * @param {number} [aX=0] - The x coordinate of the absolute center of the ellipse.
-	 * @param {number} [aY=0] - The y coordinate of the absolute center of the ellipse.
-	 * @param {number} [xRadius=1] - The radius of the ellipse in the x axis.
-	 * @param {number} [yRadius=1] - The radius of the ellipse in the y axis.
-	 * @param {number} [aStartAngle=0] - The start angle in radians.
-	 * @param {number} [aEndAngle=Math.PI*2] - The end angle in radians.
+	 * @param {float64} [aX=0] - The x coordinate of the absolute center of the ellipse.
+	 * @param {float64} [aY=0] - The y coordinate of the absolute center of the ellipse.
+	 * @param {float64} [xRadius=1] - The radius of the ellipse in the x axis.
+	 * @param {float64} [yRadius=1] - The radius of the ellipse in the y axis.
+	 * @param {float64} [aStartAngle=0] - The start angle in radians.
+	 * @param {float64} [aEndAngle=Math.PI*2] - The end angle in radians.
 	 * @param {boolean} [aClockwise=false] - Whether to sweep the ellipse clockwise or not.
-	 * @param {number} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
+	 * @param {float64} [aRotation=0] - The rotation angle of the ellipse in radians, counterclockwise from the positive X axis.
 	 * @return {Path} A reference to this path.
 	 */
 	absellipse( aX, aY, xRadius, yRadius, aStartAngle, aEndAngle, aClockwise, aRotation ) {

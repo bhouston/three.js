@@ -36,7 +36,7 @@ class RenderLists {
 		 * The current frame ID.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {int}
 		 */
 		this._frameId = - 1;
 
@@ -83,7 +83,7 @@ class RenderLists {
 	/**
 	 * Must be called when a new frame begins.
 	 *
-	 * @param {number} frameId - The current frame ID.
+	 * @param {float64} frameId - The current frame ID.
 	 */
 	update( frameId ) {
 

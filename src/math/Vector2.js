@@ -43,22 +43,22 @@ class Vector2 {
 	/**
 	 * Constructs a new 2D vector.
 	 *
-	 * @param {number} [x=0] - The x value of this vector.
-	 * @param {number} [y=0] - The y value of this vector.
+	 * @param {float64} [x=0] - The x value of this vector.
+	 * @param {float64} [y=0] - The y value of this vector.
 	 */
 	constructor( x = 0, y = 0 ) {
 
 		/**
 		 * The x value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.x = x;
 
 		/**
 		 * The y value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.y = y;
 
@@ -67,7 +67,9 @@ class Vector2 {
 	/**
 	 * Alias for {@link Vector2#x}.
 	 *
-	 * @type {number}
+	 * @type {float64}
+	 * @return {float64} The width component.
+	 * @ensures Object.is( result, this.x )
 	 */
 	get width() {
 
@@ -75,6 +77,11 @@ class Vector2 {
 
 	}
 
+	/**
+	 * @param {float64} value - The new width.
+	 * @ensures Object.is( this.x, value )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 */
 	set width( value ) {
 
 		this.x = value;
@@ -84,7 +91,9 @@ class Vector2 {
 	/**
 	 * Alias for {@link Vector2#y}.
 	 *
-	 * @type {number}
+	 * @type {float64}
+	 * @return {float64} The height component.
+	 * @ensures Object.is( result, this.y )
 	 */
 	get height() {
 
@@ -92,6 +101,11 @@ class Vector2 {
 
 	}
 
+	/**
+	 * @param {float64} value - The new height.
+	 * @ensures Object.is( this.y, value )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 */
 	set height( value ) {
 
 		this.y = value;
@@ -101,8 +115,8 @@ class Vector2 {
 	/**
 	 * Sets the vector components.
 	 *
-	 * @param {number} x - The value of the x component.
-	 * @param {number} y - The value of the y component.
+	 * @param {float64} x - The value of the x component.
+	 * @param {float64} y - The value of the y component.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, x )
@@ -120,7 +134,7 @@ class Vector2 {
 	/**
 	 * Sets the vector components to the same value.
 	 *
-	 * @param {number} scalar - The value to set for all vector components.
+	 * @param {float64} scalar - The value to set for all vector components.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, scalar )
@@ -138,7 +152,7 @@ class Vector2 {
 	/**
 	 * Sets the vector's x component to the given value
 	 *
-	 * @param {number} x - The value to set.
+	 * @param {float64} x - The value to set.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, x )
@@ -155,7 +169,7 @@ class Vector2 {
 	/**
 	 * Sets the vector's y component to the given value
 	 *
-	 * @param {number} y - The value to set.
+	 * @param {float64} y - The value to set.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) )
@@ -172,8 +186,8 @@ class Vector2 {
 	/**
 	 * Allows to set a vector component with an index.
 	 *
-	 * @param {number} index - The component index. `0` equals to x, `1` equals to y.
-	 * @param {number} value - The value to set.
+	 * @param {NonNegativeInteger} index - The component index. `0` equals to x, `1` equals to y.
+	 * @param {float64} value - The value to set.
 	 * @return {Vector2} A reference to this vector.
 	 * @requires index === 0 || index === 1
 	 * @ensures result === this
@@ -197,8 +211,8 @@ class Vector2 {
 	/**
 	 * Returns the value of the vector component which matches the given index.
 	 *
-	 * @param {number} index - The component index. `0` equals to x, `1` equals to y.
-	 * @return {number} A vector component value.
+	 * @param {NonNegativeInteger} index - The component index. `0` equals to x, `1` equals to y.
+	 * @return {float64} A vector component value.
 	 * @requires index === 0 || index === 1
 	 * @ensures index !== 0 || Object.is( result, this.x )
 	 * @ensures index !== 1 || Object.is( result, this.y )
@@ -270,7 +284,7 @@ class Vector2 {
 	/**
 	 * Adds the given scalar value to all components of this instance.
 	 *
-	 * @param {number} s - The scalar to add.
+	 * @param {float64} s - The scalar to add.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) + s )
@@ -308,7 +322,7 @@ class Vector2 {
 	 * Adds the given vector scaled by the given factor to this instance.
 	 *
 	 * @param {Vector2} v - The vector.
-	 * @param {number} s - The factor that scales `v`.
+	 * @param {float64} s - The factor that scales `v`.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) + old( v.x ) * s )
@@ -344,7 +358,7 @@ class Vector2 {
 	/**
 	 * Subtracts the given scalar value from all components of this instance.
 	 *
-	 * @param {number} s - The scalar to subtract.
+	 * @param {float64} s - The scalar to subtract.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) - s )
@@ -399,7 +413,7 @@ class Vector2 {
 	/**
 	 * Multiplies the given scalar value with all components of this instance.
 	 *
-	 * @param {number} scalar - The scalar to multiply.
+	 * @param {float64} scalar - The scalar to multiply.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) * scalar )
@@ -435,7 +449,7 @@ class Vector2 {
 	/**
 	 * Divides this vector by the given scalar.
 	 *
-	 * @param {number} scalar - The scalar to divide.
+	 * @param {float64} scalar - The scalar to divide.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / scalar ) )
@@ -540,8 +554,8 @@ class Vector2 {
 	 * If this vector's x or y values are less than the min value, they are
 	 * replaced by the min value.
 	 *
-	 * @param {number} minVal - The minimum value the components will be clamped to.
-	 * @param {number} maxVal - The maximum value the components will be clamped to.
+	 * @param {float64} minVal - The minimum value the components will be clamped to.
+	 * @param {float64} maxVal - The maximum value the components will be clamped to.
 	 * @return {Vector2} A reference to this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @requires minVal <= maxVal
@@ -564,8 +578,8 @@ class Vector2 {
 	 * If this vector's length is less than the min value, it is replaced by the
 	 * min value.
 	 *
-	 * @param {number} min - The minimum value the vector length will be clamped to.
-	 * @param {number} max - The maximum value the vector length will be clamped to.
+	 * @param {float64} min - The minimum value the vector length will be clamped to.
+	 * @param {float64} max - The maximum value the vector length will be clamped to.
 	 * @return {Vector2} A reference to this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @requires min <= max
@@ -671,7 +685,7 @@ class Vector2 {
 	 * Calculates the dot product of the given vector with this instance.
 	 *
 	 * @param {Vector2} v - The vector to compute the dot product with.
-	 * @return {number} The result of the dot product.
+	 * @return {float64} The result of the dot product.
 	 * @ensures Object.is( result, v.x * this.x + v.y * this.y )
 	 */
 	dot( v ) {
@@ -684,7 +698,7 @@ class Vector2 {
 	 * Calculates the cross product of this vector and the given one (in that order).
 	 *
 	 * @param {Vector2} v - The vector to compute the cross product with.
-	 * @return {number} The result of the cross product.
+	 * @return {float64} The result of the cross product.
 	 * @ensures Object.is( result, v.y * this.x - v.x * this.y )
 	 */
 	cross( v ) {
@@ -698,7 +712,7 @@ class Vector2 {
 	 * (0, 0) to (x, y). If you are comparing the lengths of vectors, you should
 	 * compare the length squared instead as it is slightly more efficient to calculate.
 	 *
-	 * @return {number} The square length of this vector.
+	 * @return {float64} The square length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, this.x * this.x + this.y * this.y )
@@ -712,7 +726,7 @@ class Vector2 {
 	/**
 	 * Computes the  Euclidean length (straight-line length) from (0, 0) to (x, y).
 	 *
-	 * @return {number} The length of this vector.
+	 * @return {float64} The length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, Math.sqrt( this.x * this.x + this.y * this.y ) )
@@ -726,7 +740,7 @@ class Vector2 {
 	/**
 	 * Computes the Manhattan length of this vector.
 	 *
-	 * @return {number} The length of this vector.
+	 * @return {float64} The length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, Math.abs( this.x ) + Math.abs( this.y ) )
@@ -756,7 +770,7 @@ class Vector2 {
 	/**
 	 * Computes the angle in radians of this vector with respect to the positive x-axis.
 	 *
-	 * @return {number} The angle in radians.
+	 * @return {float64} The angle in radians.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures Object.is( result, Math.atan2( - this.y, - this.x ) + Math.PI )
 	 */
@@ -772,7 +786,7 @@ class Vector2 {
 	 * Returns the angle between the given vector and this instance in radians.
 	 *
 	 * @param {Vector2} v - The vector to compute the angle with.
-	 * @return {number} The angle in radians.
+	 * @return {float64} The angle in radians.
 	 */
 	angleTo( v ) {
 
@@ -792,7 +806,7 @@ class Vector2 {
 	 * Computes the distance from the given vector to this instance.
 	 *
 	 * @param {Vector2} v - The vector to compute the distance to.
-	 * @return {number} The distance.
+	 * @return {float64} The distance.
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
 	 * @ensures result >= 0
@@ -810,7 +824,7 @@ class Vector2 {
 	 * the distance squared instead as it is slightly more efficient to calculate.
 	 *
 	 * @param {Vector2} v - The vector to compute the squared distance to.
-	 * @return {number} The squared distance.
+	 * @return {float64} The squared distance.
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
 	 * @ensures result >= 0
@@ -827,7 +841,7 @@ class Vector2 {
 	 * Computes the Manhattan distance from the given vector to this instance.
 	 *
 	 * @param {Vector2} v - The vector to compute the Manhattan distance to.
-	 * @return {number} The Manhattan distance.
+	 * @return {float64} The Manhattan distance.
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
 	 * @ensures result >= 0
@@ -843,7 +857,7 @@ class Vector2 {
 	 * Sets this vector to a vector with the same direction as this one, but
 	 * with the specified length.
 	 *
-	 * @param {number} length - The new length of this vector.
+	 * @param {float64} length - The new length of this vector.
 	 * @return {Vector2} A reference to this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result === this
@@ -862,7 +876,7 @@ class Vector2 {
 	 * vector, and alpha = 1 will be the given one.
 	 *
 	 * @param {Vector2} v - The vector to interpolate towards.
-	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
+	 * @param {float64} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, alpha === 0 ? old( this.x ) : alpha === 1 ? old( v.x ) : old( this.x ) + ( old( v.x ) - old( this.x ) ) * alpha )
@@ -884,7 +898,7 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v1 - The first vector.
 	 * @param {Vector2} v2 - The second vector.
-	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
+	 * @param {float64} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector2} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, alpha === 0 ? old( v1.x ) : alpha === 1 ? old( v2.x ) : old( v1.x ) + ( old( v2.x ) - old( v1.x ) ) * alpha )
@@ -917,7 +931,7 @@ class Vector2 {
 	 * value to be `array[ offset + 1 ]`.
 	 *
 	 * @param {Array<number>} array - An array holding the vector component values.
-	 * @param {number} [offset=0] - The offset into the array.
+	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector2} A reference to this vector.
 	 * @requires offset === 0
 	 * @requires array.length === 2
@@ -939,7 +953,7 @@ class Vector2 {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the vector components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The vector components.
 	 * @requires offset === 0
 	 * @requires array.length === 2
@@ -960,7 +974,7 @@ class Vector2 {
 	 * Sets the components of this vector from the given buffer attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The buffer attribute holding vector data.
-	 * @param {number} index - The index into the attribute.
+	 * @param {NonNegativeInteger} index - The index into the attribute.
 	 * @return {Vector2} A reference to this vector.
 	 */
 	fromBufferAttribute( attribute, index ) {

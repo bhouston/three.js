@@ -464,7 +464,7 @@ class Line2NodeMaterial extends NodeMaterial {
 		/**
 		 * The dash offset.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.dashOffset = 0;
@@ -506,7 +506,7 @@ class Line2NodeMaterial extends NodeMaterial {
 		 * is blended in the shader over the opaque scene, so other transparent
 		 * objects are not visible behind it.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 * @default 0
 		 */
 		this.blending = NoBlending;

@@ -171,7 +171,7 @@ class Line3 {
 
 		const t = this.closestPointToPointParameter( point, clampToLine );
 
-		return this.delta( target ).multiplyScalar( t ).add( this.start );
+		return this.at( t, target );
 
 	}
 

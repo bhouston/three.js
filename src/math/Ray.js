@@ -122,9 +122,7 @@ class Ray {
 	 */
 	closestPointToPoint( point, target ) {
 
-		target.subVectors( point, this.origin );
-
-		const directionDistance = target.dot( this.direction );
+		const directionDistance = _vector.subVectors( point, this.origin ).dot( this.direction );
 
 		if ( directionDistance < 0 ) {
 
@@ -132,7 +130,7 @@ class Ray {
 
 		}
 
-		return target.copy( this.origin ).addScaledVector( this.direction, directionDistance );
+		return this.at( directionDistance, target );
 
 	}
 
@@ -286,7 +284,7 @@ class Ray {
 
 		if ( optionalPointOnRay ) {
 
-			optionalPointOnRay.copy( this.origin ).addScaledVector( this.direction, s0 );
+			this.at( s0, optionalPointOnRay );
 
 		}
 

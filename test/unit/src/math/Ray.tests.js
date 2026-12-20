@@ -505,6 +505,29 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'closestPointToPoint with origin or direction as target', ( assert ) => {
+
+			const ray = new Ray( new Vector3( 1, 2, 3 ), new Vector3( 1, 0, 0 ) );
+			const point = new Vector3( 3, 4, 5 );
+			const expected = new Vector3( 3, 2, 3 );
+
+			const other = ray.clone();
+			ray.closestPointToPoint( point, ray.origin );
+			other.closestPointToPoint( point, other.direction );
+			assert.deepEqual( ray.origin, expected, 'Origin as target' );
+			assert.deepEqual( other.direction, expected, 'Direction as target' );
+
+		} );
+
+		QUnit.test( 'distanceSqToSegment with direction as target', ( assert ) => {
+
+			const ray = new Ray( new Vector3( 1, 2, 3 ), new Vector3( 1, 0, 0 ) );
+
+			ray.distanceSqToSegment( new Vector3( 3, 4, 2 ), new Vector3( 3, 4, 4 ), ray.direction );
+			assert.deepEqual( ray.direction, new Vector3( 3, 2, 3 ), 'Closest point on the ray' );
+
+		} );
+
 	} );
 
 } );

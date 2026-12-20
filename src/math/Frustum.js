@@ -195,6 +195,8 @@ class Frustum {
 	 *
 	 * @param {Sphere} sphere - The bounding sphere to test.
 	 * @return {boolean} Whether the bounding sphere is intersecting this frustum or not.
+	 * @requires this.planes.length === 6
+	 * @ensures result === ( ! ( this.planes[ 0 ].normal.x * sphere.center.x + this.planes[ 0 ].normal.y * sphere.center.y + this.planes[ 0 ].normal.z * sphere.center.z + this.planes[ 0 ].constant < - sphere.radius ) && ! ( this.planes[ 1 ].normal.x * sphere.center.x + this.planes[ 1 ].normal.y * sphere.center.y + this.planes[ 1 ].normal.z * sphere.center.z + this.planes[ 1 ].constant < - sphere.radius ) && ! ( this.planes[ 2 ].normal.x * sphere.center.x + this.planes[ 2 ].normal.y * sphere.center.y + this.planes[ 2 ].normal.z * sphere.center.z + this.planes[ 2 ].constant < - sphere.radius ) && ! ( this.planes[ 3 ].normal.x * sphere.center.x + this.planes[ 3 ].normal.y * sphere.center.y + this.planes[ 3 ].normal.z * sphere.center.z + this.planes[ 3 ].constant < - sphere.radius ) && ! ( this.planes[ 4 ].normal.x * sphere.center.x + this.planes[ 4 ].normal.y * sphere.center.y + this.planes[ 4 ].normal.z * sphere.center.z + this.planes[ 4 ].constant < - sphere.radius ) && ! ( this.planes[ 5 ].normal.x * sphere.center.x + this.planes[ 5 ].normal.y * sphere.center.y + this.planes[ 5 ].normal.z * sphere.center.z + this.planes[ 5 ].constant < - sphere.radius ) )
 	 */
 	intersectsSphere( sphere ) {
 
@@ -260,6 +262,8 @@ class Frustum {
 	 *
 	 * @param {Vector3} point - The point to test.
 	 * @return {boolean} Whether the point lies within this frustum or not.
+	 * @requires this.planes.length === 6
+	 * @ensures result === ( ! ( this.planes[ 0 ].normal.x * point.x + this.planes[ 0 ].normal.y * point.y + this.planes[ 0 ].normal.z * point.z + this.planes[ 0 ].constant < 0 ) && ! ( this.planes[ 1 ].normal.x * point.x + this.planes[ 1 ].normal.y * point.y + this.planes[ 1 ].normal.z * point.z + this.planes[ 1 ].constant < 0 ) && ! ( this.planes[ 2 ].normal.x * point.x + this.planes[ 2 ].normal.y * point.y + this.planes[ 2 ].normal.z * point.z + this.planes[ 2 ].constant < 0 ) && ! ( this.planes[ 3 ].normal.x * point.x + this.planes[ 3 ].normal.y * point.y + this.planes[ 3 ].normal.z * point.z + this.planes[ 3 ].constant < 0 ) && ! ( this.planes[ 4 ].normal.x * point.x + this.planes[ 4 ].normal.y * point.y + this.planes[ 4 ].normal.z * point.z + this.planes[ 4 ].constant < 0 ) && ! ( this.planes[ 5 ].normal.x * point.x + this.planes[ 5 ].normal.y * point.y + this.planes[ 5 ].normal.z * point.z + this.planes[ 5 ].constant < 0 ) )
 	 */
 	containsPoint( point ) {
 

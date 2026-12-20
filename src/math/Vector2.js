@@ -175,6 +175,10 @@ class Vector2 {
 	 * @param {number} index - The component index. `0` equals to x, `1` equals to y.
 	 * @param {number} value - The value to set.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires index === 0 || index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, index === 0 ? value : old( this.x ) )
+	 * @ensures Object.is( this.y, index === 1 ? value : old( this.y ) )
 	 */
 	setComponent( index, value ) {
 
@@ -195,6 +199,9 @@ class Vector2 {
 	 *
 	 * @param {number} index - The component index. `0` equals to x, `1` equals to y.
 	 * @return {number} A vector component value.
+	 * @requires index === 0 || index === 1
+	 * @ensures index !== 0 || Object.is( result, this.x )
+	 * @ensures index !== 1 || Object.is( result, this.y )
 	 */
 	getComponent( index ) {
 
@@ -907,6 +914,11 @@ class Vector2 {
 	 * @param {Array<number>} array - An array holding the vector component values.
 	 * @param {number} [offset=0] - The offset into the array.
 	 * @return {Vector2} A reference to this vector.
+	 * @requires offset === 0
+	 * @requires array.length === 2
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( array[ 0 ] ) )
+	 * @ensures Object.is( this.y, old( array[ 1 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -924,6 +936,11 @@ class Vector2 {
 	 * @param {Array<number>} [array=[]] - The target array holding the vector components.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The vector components.
+	 * @requires offset === 0
+	 * @requires array.length === 2
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.x ) )
+	 * @ensures Object.is( array[ 1 ], old( this.y ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

@@ -811,6 +811,8 @@ class Matrix4 {
 	 * Computes and returns the determinant of this matrix.
 	 *
 	 * @return {number} The determinant.
+	 * @requires this.elements.length === 16
+	 * @ensures Object.is( result, this.elements[ 0 ] * ( this.elements[ 7 ] * ( this.elements[ 9 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 10 ] ) - this.elements[ 11 ] * ( this.elements[ 5 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 6 ] ) + this.elements[ 15 ] * ( this.elements[ 5 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 6 ] ) ) - this.elements[ 4 ] * ( this.elements[ 3 ] * ( this.elements[ 9 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 10 ] ) - this.elements[ 11 ] * ( this.elements[ 1 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 2 ] ) + this.elements[ 15 ] * ( this.elements[ 1 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 2 ] ) ) + this.elements[ 8 ] * ( this.elements[ 3 ] * ( this.elements[ 5 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 6 ] ) - this.elements[ 7 ] * ( this.elements[ 1 ] * this.elements[ 14 ] - this.elements[ 13 ] * this.elements[ 2 ] ) + this.elements[ 15 ] * ( this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 5 ] * this.elements[ 2 ] ) ) - this.elements[ 12 ] * ( this.elements[ 3 ] * ( this.elements[ 5 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 6 ] ) - this.elements[ 7 ] * ( this.elements[ 1 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 2 ] ) + this.elements[ 11 ] * ( this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 5 ] * this.elements[ 2 ] ) ) )
 	 */
 	determinant() {
 
@@ -846,6 +848,8 @@ class Matrix4 {
 	 * Assumes the bottom row is [0, 0, 0, 1].
 	 *
 	 * @return {number} The determinant of the matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures Object.is( result, this.elements[ 0 ] * ( this.elements[ 5 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 6 ] ) - this.elements[ 4 ] * ( this.elements[ 1 ] * this.elements[ 10 ] - this.elements[ 9 ] * this.elements[ 2 ] ) + this.elements[ 8 ] * ( this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 5 ] * this.elements[ 2 ] ) )
 	 */
 	determinantAffine() {
 
@@ -1034,6 +1038,12 @@ class Matrix4 {
 	 * Gets the maximum scale value of the three axes.
 	 *
 	 * @return {number} The maximum scale.
+	 * @requires this.elements.length === 16
+	 * @requires !Number.isNaN( this.elements[ 0 ] ) && !Number.isNaN( this.elements[ 1 ] ) && !Number.isNaN( this.elements[ 2 ] )
+	 * @requires !Number.isNaN( this.elements[ 4 ] ) && !Number.isNaN( this.elements[ 5 ] ) && !Number.isNaN( this.elements[ 6 ] )
+	 * @requires !Number.isNaN( this.elements[ 8 ] ) && !Number.isNaN( this.elements[ 9 ] ) && !Number.isNaN( this.elements[ 10 ] )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( Math.max( this.elements[ 0 ] * this.elements[ 0 ] + this.elements[ 1 ] * this.elements[ 1 ] + this.elements[ 2 ] * this.elements[ 2 ], this.elements[ 4 ] * this.elements[ 4 ] + this.elements[ 5 ] * this.elements[ 5 ] + this.elements[ 6 ] * this.elements[ 6 ], this.elements[ 8 ] * this.elements[ 8 ] + this.elements[ 9 ] * this.elements[ 9 ] + this.elements[ 10 ] * this.elements[ 10 ] ) ) )
 	 */
 	getMaxScaleOnAxis() {
 
@@ -1091,6 +1101,25 @@ class Matrix4 {
 	 *
 	 * @param {number} theta - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires Number.isFinite( theta )
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], 1 )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 0 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
+	 * @ensures this.elements[ 5 ] >= -1 && this.elements[ 5 ] <= 1
+	 * @ensures this.elements[ 6 ] >= -1 && this.elements[ 6 ] <= 1
+	 * @ensures Object.is( this.elements[ 10 ], this.elements[ 5 ] )
+	 * @ensures Object.is( this.elements[ 9 ], - this.elements[ 6 ] )
 	 */
 	makeRotationX( theta ) {
 
@@ -1115,6 +1144,25 @@ class Matrix4 {
 	 *
 	 * @param {number} theta - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires Number.isFinite( theta )
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], 1 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 9 ], 0 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
+	 * @ensures this.elements[ 10 ] >= -1 && this.elements[ 10 ] <= 1
+	 * @ensures this.elements[ 8 ] >= -1 && this.elements[ 8 ] <= 1
+	 * @ensures Object.is( this.elements[ 0 ], this.elements[ 10 ] )
+	 * @ensures Object.is( this.elements[ 2 ], - this.elements[ 8 ] )
 	 */
 	makeRotationY( theta ) {
 
@@ -1139,6 +1187,25 @@ class Matrix4 {
 	 *
 	 * @param {number} theta - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires Number.isFinite( theta )
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 0 )
+	 * @ensures Object.is( this.elements[ 9 ], 0 )
+	 * @ensures Object.is( this.elements[ 10 ], 1 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
+	 * @ensures this.elements[ 0 ] >= -1 && this.elements[ 0 ] <= 1
+	 * @ensures this.elements[ 1 ] >= -1 && this.elements[ 1 ] <= 1
+	 * @ensures Object.is( this.elements[ 5 ], this.elements[ 0 ] )
+	 * @ensures Object.is( this.elements[ 4 ], - this.elements[ 1 ] )
 	 */
 	makeRotationZ( theta ) {
 
@@ -1164,6 +1231,16 @@ class Matrix4 {
 	 * @param {Vector3} axis - The normalized rotation axis.
 	 * @param {number} angle - The rotation in radians.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @requires Number.isFinite( angle )
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	makeRotationAxis( axis, angle ) {
 
@@ -1279,6 +1356,24 @@ class Matrix4 {
 	 * @param {Quaternion} quaternion - The rotation as a Quaternion.
 	 * @param {Vector3} scale - The scale vector.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], ( 1 - ( quaternion._y * ( quaternion._y + quaternion._y ) + quaternion._z * ( quaternion._z + quaternion._z ) ) ) * scale.x )
+	 * @ensures Object.is( this.elements[ 1 ], ( quaternion._x * ( quaternion._y + quaternion._y ) + quaternion._w * ( quaternion._z + quaternion._z ) ) * scale.x )
+	 * @ensures Object.is( this.elements[ 2 ], ( quaternion._x * ( quaternion._z + quaternion._z ) - quaternion._w * ( quaternion._y + quaternion._y ) ) * scale.x )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], ( quaternion._x * ( quaternion._y + quaternion._y ) - quaternion._w * ( quaternion._z + quaternion._z ) ) * scale.y )
+	 * @ensures Object.is( this.elements[ 5 ], ( 1 - ( quaternion._x * ( quaternion._x + quaternion._x ) + quaternion._z * ( quaternion._z + quaternion._z ) ) ) * scale.y )
+	 * @ensures Object.is( this.elements[ 6 ], ( quaternion._y * ( quaternion._z + quaternion._z ) + quaternion._w * ( quaternion._x + quaternion._x ) ) * scale.y )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], ( quaternion._x * ( quaternion._z + quaternion._z ) + quaternion._w * ( quaternion._y + quaternion._y ) ) * scale.z )
+	 * @ensures Object.is( this.elements[ 9 ], ( quaternion._y * ( quaternion._z + quaternion._z ) - quaternion._w * ( quaternion._x + quaternion._x ) ) * scale.z )
+	 * @ensures Object.is( this.elements[ 10 ], ( 1 - ( quaternion._x * ( quaternion._x + quaternion._x ) + quaternion._y * ( quaternion._y + quaternion._y ) ) ) * scale.z )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], position.x )
+	 * @ensures Object.is( this.elements[ 13 ], position.y )
+	 * @ensures Object.is( this.elements[ 14 ], position.z )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	compose( position, quaternion, scale ) {
 
@@ -1509,6 +1604,9 @@ class Matrix4 {
 	 *
 	 * @param {Matrix4} matrix - The matrix to test for equality.
 	 * @return {boolean} Whether this matrix is equal with the given one.
+	 * @requires this.elements.length === 16
+	 * @requires matrix.elements.length === 16
+	 * @ensures result === ( this.elements[ 0 ] === matrix.elements[ 0 ] && this.elements[ 1 ] === matrix.elements[ 1 ] && this.elements[ 2 ] === matrix.elements[ 2 ] && this.elements[ 3 ] === matrix.elements[ 3 ] && this.elements[ 4 ] === matrix.elements[ 4 ] && this.elements[ 5 ] === matrix.elements[ 5 ] && this.elements[ 6 ] === matrix.elements[ 6 ] && this.elements[ 7 ] === matrix.elements[ 7 ] && this.elements[ 8 ] === matrix.elements[ 8 ] && this.elements[ 9 ] === matrix.elements[ 9 ] && this.elements[ 10 ] === matrix.elements[ 10 ] && this.elements[ 11 ] === matrix.elements[ 11 ] && this.elements[ 12 ] === matrix.elements[ 12 ] && this.elements[ 13 ] === matrix.elements[ 13 ] && this.elements[ 14 ] === matrix.elements[ 14 ] && this.elements[ 15 ] === matrix.elements[ 15 ] )
 	 */
 	equals( matrix ) {
 
@@ -1531,6 +1629,26 @@ class Matrix4 {
 	 * @param {Array<number>} array - The matrix elements in column-major order.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires offset === 0
+	 * @requires array.length === 16
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( array[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( array[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( array[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( array[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( array[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( array[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( array[ 10 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( array[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( array[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( array[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( array[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( array[ 15 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -1551,6 +1669,26 @@ class Matrix4 {
 	 * @param {Array<number>} [array=[]] - The target array holding the matrix elements in column-major order.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The matrix elements in column-major order.
+	 * @requires offset === 0
+	 * @requires array.length === 16
+	 * @requires this.elements.length === 16
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( array[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( array[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( array[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( array[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( array[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( array[ 9 ], old( this.elements[ 9 ] ) )
+	 * @ensures Object.is( array[ 10 ], old( this.elements[ 10 ] ) )
+	 * @ensures Object.is( array[ 11 ], old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( array[ 12 ], old( this.elements[ 12 ] ) )
+	 * @ensures Object.is( array[ 13 ], old( this.elements[ 13 ] ) )
+	 * @ensures Object.is( array[ 14 ], old( this.elements[ 14 ] ) )
+	 * @ensures Object.is( array[ 15 ], old( this.elements[ 15 ] ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

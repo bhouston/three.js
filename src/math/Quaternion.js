@@ -848,6 +848,13 @@ class Quaternion {
 	 * @param {Array<number>} [array=[]] - The target array holding the quaternion components.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The quaternion components.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this._x ) )
+	 * @ensures Object.is( array[ 1 ], old( this._y ) )
+	 * @ensures Object.is( array[ 2 ], old( this._z ) )
+	 * @ensures Object.is( array[ 3 ], old( this._w ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

@@ -243,6 +243,12 @@ class Vector4 {
 	 * `2` equals to z, `3` equals to w.
 	 * @param {number} value - The value to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires index === 0 || index === 1 || index === 2 || index === 3
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, index === 0 ? value : old( this.x ) )
+	 * @ensures Object.is( this.y, index === 1 ? value : old( this.y ) )
+	 * @ensures Object.is( this.z, index === 2 ? value : old( this.z ) )
+	 * @ensures Object.is( this.w, index === 3 ? value : old( this.w ) )
 	 */
 	setComponent( index, value ) {
 
@@ -266,6 +272,11 @@ class Vector4 {
 	 * @param {number} index - The component index. `0` equals to x, `1` equals to y,
 	 * `2` equals to z, `3` equals to w.
 	 * @return {number} A vector component value.
+	 * @requires index === 0 || index === 1 || index === 2 || index === 3
+	 * @ensures index !== 0 || Object.is( result, this.x )
+	 * @ensures index !== 1 || Object.is( result, this.y )
+	 * @ensures index !== 2 || Object.is( result, this.z )
+	 * @ensures index !== 3 || Object.is( result, this.w )
 	 */
 	getComponent( index ) {
 
@@ -297,6 +308,12 @@ class Vector4 {
 	 *
 	 * @param {Vector3|Vector4} v - The vector to copy.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires v.w !== undefined
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( v.x ) )
+	 * @ensures Object.is( this.y, old( v.y ) )
+	 * @ensures Object.is( this.z, old( v.z ) )
+	 * @ensures Object.is( this.w, old( v.w ) )
 	 */
 	copy( v ) {
 
@@ -581,6 +598,12 @@ class Vector4 {
 	 *
 	 * @param {Quaternion} q - The Quaternion to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( q.w )
+	 * @ensures result === this
+	 * @ensures Object.is( this.w, 2 * Math.acos( Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
+	 * @ensures Object.is( this.x, Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) < 0.0001 ? 1 : old( q.x ) / Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
+	 * @ensures Object.is( this.y, Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) < 0.0001 ? 0 : old( q.y ) / Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
+	 * @ensures Object.is( this.z, Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) < 0.0001 ? 0 : old( q.z ) / Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
 	 */
 	setAxisAngleFromQuaternion( q ) {
 
@@ -1171,6 +1194,13 @@ class Vector4 {
 	 * @param {Array<number>} array - An array holding the vector component values.
 	 * @param {number} [offset=0] - The offset into the array.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( array[ 0 ] ) )
+	 * @ensures Object.is( this.y, old( array[ 1 ] ) )
+	 * @ensures Object.is( this.z, old( array[ 2 ] ) )
+	 * @ensures Object.is( this.w, old( array[ 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -1190,6 +1220,13 @@ class Vector4 {
 	 * @param {Array<number>} [array=[]] - The target array holding the vector components.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The vector components.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.x ) )
+	 * @ensures Object.is( array[ 1 ], old( this.y ) )
+	 * @ensures Object.is( array[ 2 ], old( this.z ) )
+	 * @ensures Object.is( array[ 3 ], old( this.w ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

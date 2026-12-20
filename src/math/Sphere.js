@@ -196,6 +196,10 @@ class Sphere {
 	 *
 	 * @param {Sphere} sphere - The sphere to test.
 	 * @return {boolean} Whether this sphere intersects with the given one or not.
+	 * @requires ! Number.isNaN( this.radius ) && ! Number.isNaN( sphere.radius )
+	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
+	 * @requires Number.isFinite( sphere.center.x ) && Number.isFinite( sphere.center.y ) && Number.isFinite( sphere.center.z )
+	 * @ensures result === ( !( this.radius < 0 || sphere.radius < 0 ) && ( sphere.center.x - this.center.x ) * ( sphere.center.x - this.center.x ) + ( sphere.center.y - this.center.y ) * ( sphere.center.y - this.center.y ) + ( sphere.center.z - this.center.z ) * ( sphere.center.z - this.center.z ) <= ( this.radius + sphere.radius ) * ( this.radius + sphere.radius ) )
 	 */
 	intersectsSphere( sphere ) {
 
@@ -224,6 +228,7 @@ class Sphere {
 	 *
 	 * @param {Plane} plane - The plane to test.
 	 * @return {boolean} Whether this sphere intersects with the given plane or not.
+	 * @ensures result === ( Math.abs( plane.normal.x * this.center.x + plane.normal.y * this.center.y + plane.normal.z * this.center.z + plane.constant ) <= this.radius )
 	 */
 	intersectsPlane( plane ) {
 
@@ -239,21 +244,26 @@ class Sphere {
 	 * @param {Vector3} point - The point to clamp.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The clamped point.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? ( old( point.x ) - old( this.center.x ) ) * ( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? 1 / Math.sqrt( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) ) : 0 ) * old( this.radius ) + old( this.center.x ) : old( point.x ) )
+	 * @ensures Object.is( target.y, ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? ( old( point.y ) - old( this.center.y ) ) * ( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? 1 / Math.sqrt( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) ) : 0 ) * old( this.radius ) + old( this.center.y ) : old( point.y ) )
+	 * @ensures Object.is( target.z, ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? ( old( point.z ) - old( this.center.z ) ) * ( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? 1 / Math.sqrt( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) ) : 0 ) * old( this.radius ) + old( this.center.z ) : old( point.z ) )
 	 */
 	clampPoint( point, target ) {
 
-		const deltaLengthSq = this.center.distanceToSquared( point );
+		// Read all inputs before writing the target, which may be the center.
+		const dx = point.x - this.center.x;
+		const dy = point.y - this.center.y;
+		const dz = point.z - this.center.z;
+		const lengthSq = dx * dx + dy * dy + dz * dz;
+		const outside = lengthSq > this.radius * this.radius;
+		const inverseLength = outside ? 1 / Math.sqrt( lengthSq ) : 0;
 
-		target.copy( point );
-
-		if ( deltaLengthSq > ( this.radius * this.radius ) ) {
-
-			target.sub( this.center ).normalize();
-			target.multiplyScalar( this.radius ).add( this.center );
-
-		}
-
-		return target;
+		return target.set(
+			outside ? dx * inverseLength * this.radius + this.center.x : point.x,
+			outside ? dy * inverseLength * this.radius + this.center.y : point.y,
+			outside ? dz * inverseLength * this.radius + this.center.z : point.z
+		);
 
 	}
 

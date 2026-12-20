@@ -940,6 +940,12 @@ class Color {
 	 * @param {Array<number>} array - An array holding the RGB values.
 	 * @param {number} [offset=0] - The offset into the array.
 	 * @return {Color} A reference to this color.
+	 * @requires offset === 0
+	 * @requires array.length === 3
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( array[ 0 ] ) )
+	 * @ensures Object.is( this.g, old( array[ 1 ] ) )
+	 * @ensures Object.is( this.b, old( array[ 2 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -958,6 +964,12 @@ class Color {
 	 * @param {Array<number>} [array=[]] - The target array holding the color components.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The color components.
+	 * @requires offset === 0
+	 * @requires array.length === 3
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.r ) )
+	 * @ensures Object.is( array[ 1 ], old( this.g ) )
+	 * @ensures Object.is( array[ 2 ], old( this.b ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

@@ -364,6 +364,8 @@ class Matrix3 {
 	 * Computes and returns the determinant of this matrix.
 	 *
 	 * @return {number} The determinant.
+	 * @requires this.elements.length === 9
+	 * @ensures Object.is( result, this.elements[ 0 ] * this.elements[ 4 ] * this.elements[ 8 ] - this.elements[ 0 ] * this.elements[ 5 ] * this.elements[ 7 ] - this.elements[ 1 ] * this.elements[ 3 ] * this.elements[ 8 ] + this.elements[ 1 ] * this.elements[ 5 ] * this.elements[ 6 ] + this.elements[ 2 ] * this.elements[ 3 ] * this.elements[ 7 ] - this.elements[ 2 ] * this.elements[ 4 ] * this.elements[ 6 ] )
 	 */
 	determinant() {
 
@@ -461,23 +463,48 @@ class Matrix3 {
 	}
 
 	/**
-	 * Transposes this matrix into the supplied array, and returns itself unchanged.
+	 * Writes the transpose into the supplied array. The matrix is unchanged
+	 * unless the supplied array is its own elements array.
 	 *
 	 * @param {Array<number>} r - An array to store the transposed matrix elements.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires r.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( r[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( r[ 1 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( r[ 2 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( r[ 3 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( r[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( r[ 5 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( r[ 6 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( r[ 7 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( r[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
 	 */
 	transposeIntoArray( r ) {
 
 		const m = this.elements;
 
+		// Preserve the lower triangle when writing into the same array.
+		const m21 = m[ 1 ], m31 = m[ 2 ], m32 = m[ 5 ];
+
 		r[ 0 ] = m[ 0 ];
 		r[ 1 ] = m[ 3 ];
 		r[ 2 ] = m[ 6 ];
-		r[ 3 ] = m[ 1 ];
+		r[ 3 ] = m21;
 		r[ 4 ] = m[ 4 ];
 		r[ 5 ] = m[ 7 ];
-		r[ 6 ] = m[ 2 ];
-		r[ 7 ] = m[ 5 ];
+		r[ 6 ] = m31;
+		r[ 7 ] = m32;
 		r[ 8 ] = m[ 8 ];
 
 		return this;
@@ -495,6 +522,12 @@ class Matrix3 {
 	 * @param {number} cx - Center x of rotation.
 	 * @param {number} cy - Center y of rotation
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires Number.isFinite( rotation )
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 1 )
 	 */
 	setUvTransform( tx, ty, sx, sy, rotation, cx, cy ) {
 
@@ -606,6 +639,18 @@ class Matrix3 {
 	 *
 	 * @param {number} theta - The rotation in radians.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires Number.isFinite( theta )
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], 0 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 1 )
+	 * @ensures this.elements[ 0 ] >= -1 && this.elements[ 0 ] <= 1
+	 * @ensures this.elements[ 1 ] >= -1 && this.elements[ 1 ] <= 1
+	 * @ensures Object.is( this.elements[ 4 ], this.elements[ 0 ] )
+	 * @ensures Object.is( this.elements[ 3 ], - this.elements[ 1 ] )
 	 */
 	makeRotation( theta ) {
 
@@ -663,6 +708,9 @@ class Matrix3 {
 	 *
 	 * @param {Matrix3} matrix - The matrix to test for equality.
 	 * @return {boolean} Whether this matrix is equal with the given one.
+	 * @requires this.elements.length === 9
+	 * @requires matrix.elements.length === 9
+	 * @ensures result === ( this.elements[ 0 ] === matrix.elements[ 0 ] && this.elements[ 1 ] === matrix.elements[ 1 ] && this.elements[ 2 ] === matrix.elements[ 2 ] && this.elements[ 3 ] === matrix.elements[ 3 ] && this.elements[ 4 ] === matrix.elements[ 4 ] && this.elements[ 5 ] === matrix.elements[ 5 ] && this.elements[ 6 ] === matrix.elements[ 6 ] && this.elements[ 7 ] === matrix.elements[ 7 ] && this.elements[ 8 ] === matrix.elements[ 8 ] )
 	 */
 	equals( matrix ) {
 
@@ -685,6 +733,19 @@ class Matrix3 {
 	 * @param {Array<number>} array - The matrix elements in column-major order.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires offset === 0
+	 * @requires array.length === 9
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( array[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( array[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( array[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( array[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( array[ 8 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -705,6 +766,19 @@ class Matrix3 {
 	 * @param {Array<number>} [array=[]] - The target array holding the matrix elements in column-major order.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The matrix elements in column-major order.
+	 * @requires offset === 0
+	 * @requires array.length === 9
+	 * @requires this.elements.length === 9
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( array[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( array[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( array[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( array[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( array[ 8 ], old( this.elements[ 8 ] ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

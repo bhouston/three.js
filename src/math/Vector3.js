@@ -80,6 +80,10 @@ class Vector3 {
 	 * @param {number} y - The value of the y component.
 	 * @param {number} z - The value of the z component.
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, x )
+	 * @ensures Object.is( this.y, y )
+	 * @ensures Object.is( this.z, z )
 	 */
 	set( x, y, z ) {
 
@@ -173,6 +177,11 @@ class Vector3 {
 	 * @param {number} index - The component index. `0` equals to x, `1` equals to y, `2` equals to z.
 	 * @param {number} value - The value to set.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires index === 0 || index === 1 || index === 2
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, index === 0 ? value : old( this.x ) )
+	 * @ensures Object.is( this.y, index === 1 ? value : old( this.y ) )
+	 * @ensures Object.is( this.z, index === 2 ? value : old( this.z ) )
 	 */
 	setComponent( index, value ) {
 
@@ -194,6 +203,10 @@ class Vector3 {
 	 *
 	 * @param {number} index - The component index. `0` equals to x, `1` equals to y, `2` equals to z.
 	 * @return {number} A vector component value.
+	 * @requires index === 0 || index === 1 || index === 2
+	 * @ensures index !== 0 || Object.is( result, this.x )
+	 * @ensures index !== 1 || Object.is( result, this.y )
+	 * @ensures index !== 2 || Object.is( result, this.z )
 	 */
 	getComponent( index ) {
 
@@ -1377,6 +1390,12 @@ class Vector3 {
 	 * @param {Array<number>} array - An array holding the vector component values.
 	 * @param {number} [offset=0] - The offset into the array.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires offset === 0
+	 * @requires array.length === 3
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( array[ 0 ] ) )
+	 * @ensures Object.is( this.y, old( array[ 1 ] ) )
+	 * @ensures Object.is( this.z, old( array[ 2 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -1395,6 +1414,12 @@ class Vector3 {
 	 * @param {Array<number>} [array=[]] - The target array holding the vector components.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The vector components.
+	 * @requires offset === 0
+	 * @requires array.length === 3
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.x ) )
+	 * @ensures Object.is( array[ 1 ], old( this.y ) )
+	 * @ensures Object.is( array[ 2 ], old( this.z ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

@@ -1,3 +1,4 @@
+import { clamp } from './MathUtils.js';
 import { Vector2 } from './Vector2.js';
 
 const _vector = /*@__PURE__*/ new Vector2();
@@ -48,7 +49,6 @@ class Box2 {
 	 * @param {Vector2} max - The upper boundary of the box.
 	 * @return {Box2} A reference to this bounding box.
 	 * @requires this.min !== this.max
-	 * @requires this.min !== max
 	 * @ensures result === this
 	 * @ensures Object.is( this.min.x, old( min.x ) )
 	 * @ensures Object.is( this.min.y, old( min.y ) )
@@ -57,8 +57,10 @@ class Box2 {
 	 */
 	set( min, max ) {
 
+		const x = max.x, y = max.y;
+
 		this.min.copy( min );
-		this.max.copy( max );
+		this.max.set( x, y );
 
 		return this;
 
@@ -120,7 +122,6 @@ class Box2 {
 	 * @param {Box2} box - The box to copy.
 	 * @return {Box2} A reference to this bounding box.
 	 * @requires this.min !== this.max
-	 * @requires this.min !== box.max
 	 * @ensures result === this
 	 * @ensures Object.is( this.min.x, old( box.min.x ) )
 	 * @ensures Object.is( this.min.y, old( box.min.y ) )
@@ -129,10 +130,7 @@ class Box2 {
 	 */
 	copy( box ) {
 
-		this.min.copy( box.min );
-		this.max.copy( box.max );
-
-		return this;
+		return this.set( box.min, box.max );
 
 	}
 
@@ -140,6 +138,10 @@ class Box2 {
 	 * Makes this box empty which means in encloses a zero space in 2D.
 	 *
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @ensures result === this
+	 * @ensures this.min.x === Infinity && this.min.y === Infinity
+	 * @ensures this.max.x === - Infinity && this.max.y === - Infinity
 	 */
 	makeEmpty() {
 
@@ -222,7 +224,6 @@ class Box2 {
 	 * @param {Vector2} vector - The vector that should expand the bounding box.
 	 * @return {Box2} A reference to this bounding box.
 	 * @requires this.min !== this.max
-	 * @requires this.min !== vector
 	 * @ensures result === this
 	 * @ensures Object.is( this.min.x, old( this.min.x ) - old( vector.x ) )
 	 * @ensures Object.is( this.min.y, old( this.min.y ) - old( vector.y ) )
@@ -231,8 +232,10 @@ class Box2 {
 	 */
 	expandByVector( vector ) {
 
+		const x = vector.x, y = vector.y;
+
 		this.min.sub( vector );
-		this.max.add( vector );
+		this.max.set( this.max.x + x, this.max.y + y );
 
 		return this;
 
@@ -335,16 +338,18 @@ class Box2 {
 	 * @param {Vector2} point - The point to clamp.
 	 * @param {Vector2} target - The target vector that is used to store the method's result.
 	 * @return {Vector2} The clamped point.
-	 * @requires target !== this.min && target !== this.max
 	 * @requires ! Number.isNaN( point.x ) && this.min.x <= this.max.x
 	 * @requires ! Number.isNaN( point.y ) && this.min.y <= this.max.y
 	 * @ensures result === target
-	 * @ensures Object.is( target.x, Math.max( this.min.x, Math.min( this.max.x, old( point.x ) ) ) )
-	 * @ensures Object.is( target.y, Math.max( this.min.y, Math.min( this.max.y, old( point.y ) ) ) )
+	 * @ensures Object.is( target.x, Math.max( old( this.min.x ), Math.min( old( this.max.x ), old( point.x ) ) ) )
+	 * @ensures Object.is( target.y, Math.max( old( this.min.y ), Math.min( old( this.max.y ), old( point.y ) ) ) )
 	 */
 	clampPoint( point, target ) {
 
-		return target.copy( point ).clamp( this.min, this.max );
+		return target.set(
+			clamp( point.x, this.min.x, this.max.x ),
+			clamp( point.y, this.min.y, this.max.y )
+		);
 
 	}
 
@@ -389,7 +394,6 @@ class Box2 {
 	 * @param {Box2} box - The bounding box that will be unioned with this instance.
 	 * @return {Box2} A reference to this bounding box.
 	 * @requires this.min !== this.max
-	 * @requires this.min !== box.max
 	 * @ensures result === this
 	 * @ensures Object.is( this.min.x, Math.min( old( this.min.x ), old( box.min.x ) ) )
 	 * @ensures Object.is( this.min.y, Math.min( old( this.min.y ), old( box.min.y ) ) )
@@ -398,8 +402,10 @@ class Box2 {
 	 */
 	union( box ) {
 
+		const x = box.max.x, y = box.max.y;
+
 		this.min.min( box.min );
-		this.max.max( box.max );
+		this.max.set( Math.max( this.max.x, x ), Math.max( this.max.y, y ) );
 
 		return this;
 
@@ -412,7 +418,6 @@ class Box2 {
 	 * @param {Vector2} offset - The offset that should be used to translate the bounding box.
 	 * @return {Box2} A reference to this bounding box.
 	 * @requires this.min !== this.max
-	 * @requires this.min !== offset
 	 * @ensures result === this
 	 * @ensures Object.is( this.min.x, old( this.min.x ) + old( offset.x ) )
 	 * @ensures Object.is( this.min.y, old( this.min.y ) + old( offset.y ) )
@@ -421,8 +426,10 @@ class Box2 {
 	 */
 	translate( offset ) {
 
+		const x = offset.x, y = offset.y;
+
 		this.min.add( offset );
-		this.max.add( offset );
+		this.max.set( this.max.x + x, this.max.y + y );
 
 		return this;
 

@@ -206,7 +206,8 @@ function smoothstep( x, min, max ) {
  * @requires min < max
  * @ensures !( x <= min ) || result === 0
  * @ensures !( x >= max ) || result === 1
- * @ensures x <= min || x >= max || Object.is( result, ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( ( ( x - min ) / ( max - min ) ) * ( ( ( x - min ) / ( max - min ) ) * 6 - 15 ) + 10 ) )
+ * @ensures Number.isNaN( result ) || ( 0 <= result && result <= 1 )
+ * @ensures x <= min || x >= max || Object.is( result, Math.max( 0, Math.min( 1, ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( ( x - min ) / ( max - min ) ) * ( ( ( x - min ) / ( max - min ) ) * ( ( ( x - min ) / ( max - min ) ) * 6 - 15 ) + 10 ) ) ) )
  */
 function smootherstep( x, min, max ) {
 
@@ -215,7 +216,8 @@ function smootherstep( x, min, max ) {
 
 	x = ( x - min ) / ( max - min );
 
-	return x * x * x * ( x * ( x * 6 - 15 ) + 10 );
+	// Rounding near the endpoints can push the polynomial outside [ 0, 1 ].
+	return Math.max( 0, Math.min( 1, x * x * x * ( x * ( x * 6 - 15 ) + 10 ) ) );
 
 }
 

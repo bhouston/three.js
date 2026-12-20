@@ -97,6 +97,14 @@ export class Matrix2 {
 	 * @param {Array<number>} array - The matrix elements in column-major order.
 	 * @param {number} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix2} A reference to this matrix.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @requires this.elements.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( array[ 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

@@ -100,17 +100,18 @@ class Plane {
 	 * @param {Vector3} normal - The normal.
 	 * @param {Vector3} point - A coplanar point.
 	 * @return {Plane} A reference to this plane.
-	 * @requires point !== this.normal
 	 * @ensures result === this
 	 * @ensures Object.is( this.normal.x, old( normal.x ) )
 	 * @ensures Object.is( this.normal.y, old( normal.y ) )
 	 * @ensures Object.is( this.normal.z, old( normal.z ) )
-	 * @ensures Object.is( this.constant, - ( point.x * this.normal.x + point.y * this.normal.y + point.z * this.normal.z ) )
+	 * @ensures Object.is( this.constant, - ( old( point.x ) * this.normal.x + old( point.y ) * this.normal.y + old( point.z ) * this.normal.z ) )
 	 */
 	setFromNormalAndCoplanarPoint( normal, point ) {
 
+		const constant = - point.dot( normal );
+
 		this.normal.copy( normal );
-		this.constant = - point.dot( this.normal );
+		this.constant = constant;
 
 		return this;
 
@@ -233,10 +234,20 @@ class Plane {
 	 * @param {Vector3} point - The point to project.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The projected point on the plane.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( point.x ) + old( this.normal.x ) * - ( old( this.normal.x ) * old( point.x ) + old( this.normal.y ) * old( point.y ) + old( this.normal.z ) * old( point.z ) + this.constant ) )
+	 * @ensures Object.is( target.y, old( point.y ) + old( this.normal.y ) * - ( old( this.normal.x ) * old( point.x ) + old( this.normal.y ) * old( point.y ) + old( this.normal.z ) * old( point.z ) + this.constant ) )
+	 * @ensures Object.is( target.z, old( point.z ) + old( this.normal.z ) * - ( old( this.normal.x ) * old( point.x ) + old( this.normal.y ) * old( point.y ) + old( this.normal.z ) * old( point.z ) + this.constant ) )
 	 */
 	projectPoint( point, target ) {
 
-		return target.copy( point ).addScaledVector( this.normal, - this.distanceToPoint( point ) );
+		const distance = this.distanceToPoint( point );
+
+		return target.set(
+			point.x + this.normal.x * - distance,
+			point.y + this.normal.y * - distance,
+			point.z + this.normal.z * - distance
+		);
 
 	}
 
@@ -287,6 +298,7 @@ class Plane {
 	 *
 	 * @param {Line3} line - The line to test.
 	 * @return {boolean} Whether the given line segment intersects with the plane or not.
+	 * @ensures result === ( ( this.normal.x * line.start.x + this.normal.y * line.start.y + this.normal.z * line.start.z + this.constant < 0 && this.normal.x * line.end.x + this.normal.y * line.end.y + this.normal.z * line.end.z + this.constant > 0 ) || ( this.normal.x * line.end.x + this.normal.y * line.end.y + this.normal.z * line.end.z + this.constant < 0 && this.normal.x * line.start.x + this.normal.y * line.start.y + this.normal.z * line.start.z + this.constant > 0 ) )
 	 */
 	intersectsLine( line ) {
 
@@ -316,6 +328,7 @@ class Plane {
 	 *
 	 * @param {Sphere} sphere - The bounding sphere to test.
 	 * @return {boolean} Whether the given bounding sphere intersects with the plane or not.
+	 * @ensures result === ( Math.abs( this.normal.x * sphere.center.x + this.normal.y * sphere.center.y + this.normal.z * sphere.center.z + this.constant ) <= sphere.radius )
 	 */
 	intersectsSphere( sphere ) {
 

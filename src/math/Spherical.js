@@ -110,6 +110,11 @@ class Spherical {
 	 *
 	 * @param {Vector3} v - The vector to set.
 	 * @return {Spherical} A reference to this spherical.
+	 * @requires !Number.isNaN( v.x ) && Number.isFinite( v.y ) && !Number.isNaN( v.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, Math.sqrt( v.x * v.x + v.y * v.y + v.z * v.z ) )
+	 * @ensures Object.is( this.theta, this.radius === 0 ? 0 : Math.atan2( v.x, v.z ) )
+	 * @ensures Object.is( this.phi, this.radius === 0 ? 0 : Math.acos( Math.max( - 1, Math.min( 1, v.y / this.radius ) ) ) )
 	 */
 	setFromVector3( v ) {
 
@@ -124,6 +129,11 @@ class Spherical {
 	 * @param {number} y - The y value.
 	 * @param {number} z - The z value.
 	 * @return {Spherical} A reference to this spherical.
+	 * @requires !Number.isNaN( x ) && Number.isFinite( y ) && !Number.isNaN( z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, Math.sqrt( x * x + y * y + z * z ) )
+	 * @ensures Object.is( this.theta, this.radius === 0 ? 0 : Math.atan2( x, z ) )
+	 * @ensures Object.is( this.phi, this.radius === 0 ? 0 : Math.acos( Math.max( - 1, Math.min( 1, y / this.radius ) ) ) )
 	 */
 	setFromCartesianCoords( x, y, z ) {
 

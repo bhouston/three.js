@@ -239,7 +239,6 @@ class Triangle {
 	 * @param {Vector3} c - The third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
 	 * @requires this.a !== this.b && this.b !== this.c && this.a !== this.c
-	 * @requires this.a !== b && this.a !== c && this.b !== c
 	 * @ensures result === this
 	 * @ensures Object.is( this.a.x, old( a.x ) )
 	 * @ensures Object.is( this.a.y, old( a.y ) )
@@ -253,9 +252,12 @@ class Triangle {
 	 */
 	set( a, b, c ) {
 
+		const bx = b.x, by = b.y, bz = b.z;
+		const cx = c.x, cy = c.y, cz = c.z;
+
 		this.a.copy( a );
-		this.b.copy( b );
-		this.c.copy( c );
+		this.b.set( bx, by, bz );
+		this.c.set( cx, cy, cz );
 
 		return this;
 
@@ -316,7 +318,6 @@ class Triangle {
 	 * @param {Triangle} triangle - The triangle to copy.
 	 * @return {Triangle} A reference to this triangle.
 	 * @requires this.a !== this.b && this.b !== this.c && this.a !== this.c
-	 * @requires this.a !== triangle.b && this.a !== triangle.c && this.b !== triangle.c
 	 * @ensures result === this
 	 * @ensures Object.is( this.a.x, old( triangle.a.x ) )
 	 * @ensures Object.is( this.a.y, old( triangle.a.y ) )
@@ -330,11 +331,7 @@ class Triangle {
 	 */
 	copy( triangle ) {
 
-		this.a.copy( triangle.a );
-		this.b.copy( triangle.b );
-		this.c.copy( triangle.c );
-
-		return this;
+		return this.set( triangle.a, triangle.b, triangle.c );
 
 	}
 
@@ -357,7 +354,6 @@ class Triangle {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The triangle's midpoint.
-	 * @requires target !== this.c
 	 * @ensures result === target
 	 * @ensures Object.is( target.x, ( old( this.a.x ) + old( this.b.x ) + old( this.c.x ) ) * ( 1 / 3 ) )
 	 * @ensures Object.is( target.y, ( old( this.a.y ) + old( this.b.y ) + old( this.c.y ) ) * ( 1 / 3 ) )
@@ -365,7 +361,11 @@ class Triangle {
 	 */
 	getMidpoint( target ) {
 
-		return target.addVectors( this.a, this.b ).add( this.c ).multiplyScalar( 1 / 3 );
+		return target.set(
+			this.a.x + this.b.x + this.c.x,
+			this.a.y + this.b.y + this.c.y,
+			this.a.z + this.b.z + this.c.z
+		).multiplyScalar( 1 / 3 );
 
 	}
 

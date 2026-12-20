@@ -21,7 +21,7 @@ class RenderContext {
 		/**
 		 * The context's ID.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.id = _id ++;
 
@@ -96,7 +96,7 @@ class RenderContext {
 		/**
 		 * The clear depth value.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.clearDepthValue = 1;
@@ -120,7 +120,7 @@ class RenderContext {
 		/**
 		 * The clear stencil value.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.clearStencilValue = 1;
@@ -188,7 +188,7 @@ class RenderContext {
 		/**
 		 * The active cube face.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.activeCubeFace = 0;
@@ -196,7 +196,7 @@ class RenderContext {
 		/**
 		 * The active mipmap level.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.activeMipmapLevel = 0;
@@ -205,7 +205,7 @@ class RenderContext {
 		 * The number of MSAA samples. This value is always `1` when
 		 * MSAA isn't used.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.sampleCount = 1;
@@ -213,7 +213,7 @@ class RenderContext {
 		/**
 		 * The active render target's width in physical pixels.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.width = 0;
@@ -221,7 +221,7 @@ class RenderContext {
 		/**
 		 * The active render target's height in physical pixels.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.height = 0;
@@ -229,7 +229,7 @@ class RenderContext {
 		/**
 		 * The occlusion query count.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.occlusionQueryCount = 0;
@@ -272,7 +272,7 @@ class RenderContext {
 	/**
 	 * Returns the cache key of this render context.
 	 *
-	 * @return {number} The cache key.
+	 * @return {float64} The cache key.
 	 */
 	getCacheKey() {
 
@@ -288,7 +288,7 @@ class RenderContext {
  * configure the correct attachments in the respective backend.
  *
  * @param {RenderContext} renderContext - The render context.
- * @return {number} The cache key.
+ * @return {float64} The cache key.
  */
 export function getCacheKey( renderContext ) {
 

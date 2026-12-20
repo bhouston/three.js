@@ -98,7 +98,7 @@ class Object3D extends EventDispatcher {
 		 * The ID of the 3D object.
 		 *
 		 * @name Object3D#id
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _object3DId ++ } );
@@ -332,7 +332,7 @@ class Object3D extends EventDispatcher {
 		 * objects will be sorted and rendered together. Sorting is from lowest to highest
 		 * render order.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.renderOrder = 0;
@@ -497,7 +497,7 @@ class Object3D extends EventDispatcher {
 	 * Sets the given rotation represented as an axis/angle couple to the 3D object.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 */
 	setRotationFromAxisAngle( axis, angle ) {
 
@@ -549,7 +549,7 @@ class Object3D extends EventDispatcher {
 	 * Rotates the 3D object along an axis in local space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateOnAxis( axis, angle ) {
@@ -571,7 +571,7 @@ class Object3D extends EventDispatcher {
 	 * parent's space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateOnWorldAxis( axis, angle ) {
@@ -591,7 +591,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Rotates the 3D object around its X axis in local space.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateX( angle ) {
@@ -603,7 +603,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Rotates the 3D object around its Y axis in local space.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateY( angle ) {
@@ -615,7 +615,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Rotates the 3D object around its Z axis in local space.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateZ( angle ) {
@@ -628,7 +628,7 @@ class Object3D extends EventDispatcher {
 	 * Translate the 3D object by a distance along the given axis in local space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
 	 * @requires this.position !== this.quaternion
 	 * @snapshot tx = 2 * ( this.quaternion.y * axis.z - this.quaternion.z * axis.y )
@@ -659,7 +659,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Translate the 3D object by a distance along its X-axis in local space.
 	 *
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
 	 * @requires this.position !== this.quaternion
 	 * @snapshot tx = 2 * ( this.quaternion.y * 0 - this.quaternion.z * 0 )
@@ -683,7 +683,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Translate the 3D object by a distance along its Y-axis in local space.
 	 *
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
 	 * @requires this.position !== this.quaternion
 	 * @snapshot tx = 2 * ( this.quaternion.y * 0 - this.quaternion.z * 1 )
@@ -707,7 +707,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Translate the 3D object by a distance along its Z-axis in local space.
 	 *
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
 	 * @requires this.position !== this.quaternion
 	 * @snapshot tx = 2 * ( this.quaternion.y * 1 - this.quaternion.z * 0 )
@@ -764,8 +764,8 @@ class Object3D extends EventDispatcher {
 	 * This method does not support objects having non-uniformly-scaled parent(s).
 	 *
 	 * @param {number|Vector3} x - The x coordinate in world space. Alternatively, a vector representing a position in world space
-	 * @param {number} [y] - The y coordinate in world space.
-	 * @param {number} [z] - The z coordinate in world space.
+	 * @param {float64} [y] - The y coordinate in world space.
+	 * @param {float64} [z] - The z coordinate in world space.
 	 */
 	lookAt( x, y, z ) {
 
@@ -987,7 +987,7 @@ class Object3D extends EventDispatcher {
 	 * Searches through the 3D object and its children, starting with the 3D object
 	 * itself, and returns the first with a matching ID.
 	 *
-	 * @param {number} id - The id.
+	 * @param {NonNegativeInteger} id - The id.
 	 * @return {Object3D|undefined} The found 3D object. Returns `undefined` if no 3D object has been found.
 	 */
 	getObjectById( id ) {

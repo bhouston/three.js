@@ -13,7 +13,7 @@ class DiscreteInterpolant extends Interpolant {
 	 *
 	 * @param {TypedArray} parameterPositions - The ascending parameter positions of the samples, e.g. keyframe times.
 	 * @param {TypedArray} sampleValues - The sample values.
-	 * @param {number} sampleSize - The sample size
+	 * @param {NonNegativeInteger} sampleSize - The sample size
 	 * @param {TypedArray} [resultBuffer] - The result buffer.
 	 */
 	constructor( parameterPositions, sampleValues, sampleSize, resultBuffer ) {
@@ -23,7 +23,7 @@ class DiscreteInterpolant extends Interpolant {
 	}
 
 	/**
-	 * @param {number} i1
+	 * @param {NonNegativeInteger} i1
 	 * @return {TypedArray} The result buffer.
 	 * @requires disjointFloat64( this.sampleValues, this.resultBuffer )
 	 * @requires this.sampleValues.length === 6

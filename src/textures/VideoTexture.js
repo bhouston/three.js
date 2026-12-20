@@ -24,14 +24,14 @@ class VideoTexture extends Texture {
 	 * Constructs a new video texture.
 	 *
 	 * @param {HTMLVideoElement} video - The video element to use as a data source for the texture.
-	 * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
-	 * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-	 * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-	 * @param {number} [magFilter=LinearFilter] - The mag filter value.
-	 * @param {number} [minFilter=LinearFilter] - The min filter value.
-	 * @param {number} [format=RGBAFormat] - The texture format.
-	 * @param {number} [type=UnsignedByteType] - The texture type.
-	 * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	 * @param {int} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+	 * @param {int} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	 * @param {int} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	 * @param {int} [magFilter=LinearFilter] - The mag filter value.
+	 * @param {int} [minFilter=LinearFilter] - The min filter value.
+	 * @param {int} [format=RGBAFormat] - The texture format.
+	 * @param {int} [type=UnsignedByteType] - The texture type.
+	 * @param {float64} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
 	 */
 	constructor( video, mapping, wrapS, wrapT, magFilter = LinearFilter, minFilter = LinearFilter, format, type, anisotropy ) {
 
@@ -62,7 +62,7 @@ class VideoTexture extends Texture {
 		 * Value of 0 represents no scheduled rVFC.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this._requestVideoFrameCallbackId = 0;
 

@@ -29,7 +29,7 @@ class SpotLightShadow extends LightShadow {
 		 * Used to focus the shadow camera. The camera's field of view is set as a
 		 * percentage of the spotlight's field-of-view. Range is `[0, 1]`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.focus = 1;
@@ -37,7 +37,7 @@ class SpotLightShadow extends LightShadow {
 		/**
 		 * Texture aspect ratio.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.aspect = 1;

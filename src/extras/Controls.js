@@ -44,7 +44,7 @@ class Controls extends EventDispatcher {
 		/**
 		 * The internal state of the controls.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default -1
 		 */
 		this.state = - 1;
@@ -103,7 +103,7 @@ class Controls extends EventDispatcher {
 	 * Controls should implement this method if they have to update their internal state
 	 * per simulation step.
 	 *
-	 * @param {number} [delta] - The time delta in seconds.
+	 * @param {float64} [delta] - The time delta in seconds.
 	 */
 	update( /* delta */ ) {}
 

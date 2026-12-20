@@ -29,11 +29,11 @@ class SpotLight extends Light {
 	 * Constructs a new spot light.
 	 *
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	 * @param {number} [intensity=1] - The light's strength/intensity measured in candela (cd).
-	 * @param {number} [distance=0] - Maximum range of the light. `0` means no limit.
-	 * @param {number} [angle=Math.PI/3] - Maximum angle of light dispersion from its direction whose upper bound is `Math.PI/2`.
-	 * @param {number} [penumbra=0] - Percent of the spotlight cone that is attenuated due to penumbra. Value range is `[0,1]`.
-	 * @param {number} [decay=2] - The exponent of the light's distance falloff.
+	 * @param {float64} [intensity=1] - The light's strength/intensity measured in candela (cd).
+	 * @param {float64} [distance=0] - Maximum range of the light. `0` means no limit.
+	 * @param {float64} [angle=Math.PI/3] - Maximum angle of light dispersion from its direction whose upper bound is `Math.PI/2`.
+	 * @param {float64} [penumbra=0] - Percent of the spotlight cone that is attenuated due to penumbra. Value range is `[0,1]`.
+	 * @param {float64} [decay=2] - The exponent of the light's distance falloff.
 	 */
 	constructor( color, intensity, distance = 0, angle = Math.PI / 3, penumbra = 0, decay = 2 ) {
 
@@ -70,7 +70,7 @@ class SpotLight extends Light {
 		/**
 		 * Maximum range of the light. `0` means no limit.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.distance = distance;
@@ -78,7 +78,7 @@ class SpotLight extends Light {
 		/**
 		 * Maximum angle of light dispersion from its direction whose upper bound is `Math.PI/2`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Math.PI/3
 		 */
 		this.angle = angle;
@@ -87,7 +87,7 @@ class SpotLight extends Light {
 		 * Percent of the spotlight cone that is attenuated due to penumbra.
 		 * Value range is `[0,1]`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.penumbra = penumbra;
@@ -97,7 +97,7 @@ class SpotLight extends Light {
 		 * default `2` gives physically correct inverse-square falloff and should not
 		 * be changed in context of physically-correct rendering.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 2
 		 */
 		this.decay = decay;
@@ -126,7 +126,7 @@ class SpotLight extends Light {
 	 * The light's power. Power is the luminous power of the light measured in lumens (lm).
 	 *  Changing the power will also change the light's intensity.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @ensures Object.is( result, this.intensity * Math.PI )
 	 */
 	get power() {
@@ -138,7 +138,7 @@ class SpotLight extends Light {
 	}
 
 	/**
-	 * @param {number} power - The luminous power in lumens.
+	 * @param {float64} power - The luminous power in lumens.
 	 * @ensures Object.is( this.intensity, power / Math.PI )
 	 */
 	set power( power ) {

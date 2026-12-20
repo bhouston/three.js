@@ -9,7 +9,7 @@ import { Uint16BufferAttribute, Uint32BufferAttribute } from '../../core/BufferA
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {number} The version.
+ * @return {float64} The version.
  */
 function getWireframeVersion( geometry ) {
 
@@ -23,7 +23,7 @@ function getWireframeVersion( geometry ) {
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {number} The ID.
+ * @return {float64} The ID.
  */
 function getWireframeId( geometry ) {
 
@@ -307,7 +307,7 @@ class Geometries extends DataMap {
 	 * Updates the given attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The attribute to update.
-	 * @param {number} type - The attribute type.
+	 * @param {int} type - The attribute type.
 	 */
 	updateAttribute( attribute, type ) {
 

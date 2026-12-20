@@ -13,7 +13,7 @@ class Earcut {
 	 *
 	 * @param {Array<number>} data - An array with 2D points.
 	 * @param {Array<number>} holeIndices - An array with indices defining holes.
-	 * @param {number} [dim=2] - The number of coordinates per vertex in the input array.
+	 * @param {float64} [dim=2] - The number of coordinates per vertex in the input array.
 	 * @return {Array<number>} An array representing the triangulated faces. Each face is defined by three consecutive numbers
 	 * representing vertex indices.
 	 */

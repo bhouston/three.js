@@ -24,7 +24,7 @@ class GPUTextureDescriptor {
 		/**
 		 * The number of mip levels the texture will contain.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.mipLevelCount = 1;
@@ -32,7 +32,7 @@ class GPUTextureDescriptor {
 		/**
 		 * The sample count of the texture.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.sampleCount = 1;

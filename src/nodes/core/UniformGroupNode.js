@@ -27,7 +27,7 @@ class UniformGroupNode extends Node {
 	 *
 	 * @param {string} name - The name of the uniform group node.
 	 * @param {boolean} [shared=false] - Whether this uniform group node is shared or not.
-	 * @param {number} [order=1] - Influences the internal sorting.
+	 * @param {float64} [order=1] - Influences the internal sorting.
 	 * @param {string|null} [updateType=null] - The update type of the uniform group node.
 	 */
 	constructor( name, shared = false, order = 1, updateType = null ) {
@@ -54,7 +54,7 @@ class UniformGroupNode extends Node {
 		 * uniform groups. Groups with a lower order are placed first. Shared groups
 		 * typically use a lower order so they precede regular per-object groups.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.order = order;
@@ -134,7 +134,7 @@ export default UniformGroupNode;
  * @tsl
  * @function
  * @param {string} name - The name of the uniform group node.
- * @param {number} [order=1] - Influences the internal sorting.
+ * @param {float64} [order=1] - Influences the internal sorting.
  * @param {string|null} [updateType=null] - The update type of the uniform group node.
  * @returns {UniformGroupNode}
  */
@@ -146,7 +146,7 @@ export const uniformGroup = ( name, order = 1, updateType = null ) => new Unifor
  * @tsl
  * @function
  * @param {string} name - The name of the uniform group node.
- * @param {number} [order=0] - Influences the internal sorting.
+ * @param {float64} [order=0] - Influences the internal sorting.
  * @param {string|null} [updateType=null] - The update type of the uniform group node.
  * @returns {UniformGroupNode}
  */

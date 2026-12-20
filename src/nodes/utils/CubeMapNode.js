@@ -210,7 +210,7 @@ function onTextureDispose( event ) {
  *
  * @private
  * @param {Texture} texture - The cube texture.
- * @param {number} mapping - The original texture mapping.
+ * @param {float64} mapping - The original texture mapping.
  */
 function mapTextureMapping( texture, mapping ) {
 

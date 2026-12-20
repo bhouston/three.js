@@ -19,7 +19,7 @@ class GPUTexelCopyBufferInfo {
 		/**
 		 * The byte offset within the buffer where the texel data begins.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.offset = 0;

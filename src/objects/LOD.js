@@ -52,7 +52,7 @@ class LOD extends Object3D {
 		 * The current LOD index.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this._currentLevel = 0;
@@ -62,7 +62,7 @@ class LOD extends Object3D {
 		 * `0` when the current level is drawn alone.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this._transitionProgress = 0;
@@ -131,8 +131,8 @@ class LOD extends Object3D {
 	 * the further away the distance, the lower the detail on the mesh.
 	 *
 	 * @param {Object3D} object - The 3D object to display at this level.
-	 * @param {number} [distance=0] - The distance at which to display this level of detail.
-	 * @param {number} [hysteresis=0] - Threshold used to avoid flickering at LOD boundaries, as a fraction of distance.
+	 * @param {float64} [distance=0] - The distance at which to display this level of detail.
+	 * @param {float64} [hysteresis=0] - Threshold used to avoid flickering at LOD boundaries, as a fraction of distance.
 	 * With {@link LOD#transition}, the band before the distance over which this level crossfades with the previous one.
 	 * @return {LOD} A reference to this instance.
 	 */
@@ -166,7 +166,7 @@ class LOD extends Object3D {
 	 * Removes the level whose distance value equals the given distance.
 	 * Returns `true` when the level has been removed. Otherwise `false`.
 	 *
-	 * @param {number} distance - Distance of the level to remove.
+	 * @param {float64} distance - Distance of the level to remove.
 	 * @return {boolean} Whether the level has been removed or not.
 	 */
 	removeLevel( distance ) {
@@ -193,7 +193,7 @@ class LOD extends Object3D {
 	/**
 	 * Returns the currently active LOD level index.
 	 *
-	 * @return {number} The current active LOD level index.
+	 * @return {float64} The current active LOD level index.
 	 * @ensures Object.is( result, this._currentLevel )
 	 */
 	getCurrentLevel() {
@@ -206,7 +206,7 @@ class LOD extends Object3D {
 	 * Returns the progress of the crossfade from the current level to the next one, from `0`
 	 * to `1`. `0` when the current level is drawn alone, see {@link LOD#transition}.
 	 *
-	 * @return {number} The progress of the transition.
+	 * @return {float64} The progress of the transition.
 	 * @ensures Object.is( result, this._transitionProgress )
 	 */
 	getTransitionProgress() {
@@ -221,7 +221,7 @@ class LOD extends Object3D {
 	 * if its object is visible) is less than or equal to the given distance, or the
 	 * first level if there is none.
 	 *
-	 * @param {number} distance - The LOD distance.
+	 * @param {float64} distance - The LOD distance.
 	 * @return {?Object3D} The found 3D object. `null` if no levels are defined.
 	 */
 	getObjectForDistance( distance ) {

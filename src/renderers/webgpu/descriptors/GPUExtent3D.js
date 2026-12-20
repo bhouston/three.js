@@ -12,7 +12,7 @@ class GPUExtent3D {
 		/**
 		 * The width of the extent.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.width = 0;
@@ -20,7 +20,7 @@ class GPUExtent3D {
 		/**
 		 * The height of the extent.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.height = 1;
@@ -28,7 +28,7 @@ class GPUExtent3D {
 		/**
 		 * The depth (for 3D textures) or number of array layers.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.depthOrArrayLayers = 1;

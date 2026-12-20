@@ -15,7 +15,7 @@ class Sphere {
 	 * Constructs a new sphere.
 	 *
 	 * @param {Vector3} [center=(0,0,0)] - The center of the sphere
-	 * @param {number} [radius=-1] - The radius of the sphere.
+	 * @param {float64} [radius=-1] - The radius of the sphere.
 	 */
 	constructor( center = new Vector3(), radius = - 1 ) {
 
@@ -38,7 +38,7 @@ class Sphere {
 		/**
 		 * The radius of the sphere.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.radius = radius;
 
@@ -48,7 +48,7 @@ class Sphere {
 	 * Sets the sphere's components by copying the given values.
 	 *
 	 * @param {Vector3} center - The center.
-	 * @param {number} radius - The radius.
+	 * @param {float64} radius - The radius.
 	 * @return {Sphere} A reference to this sphere.
 	 * @ensures result === this
 	 * @ensures Object.is( this.center.x, old( center.x ) )
@@ -180,7 +180,7 @@ class Sphere {
 	 * be negative.
 	 *
 	 * @param {Vector3} point - The point to compute the distance to.
-	 * @return {number} The distance to the point.
+	 * @return {float64} The distance to the point.
 	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
 	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
 	 * @ensures Object.is( result, Math.sqrt( ( point.x - this.center.x ) * ( point.x - this.center.x ) + ( point.y - this.center.y ) * ( point.y - this.center.y ) + ( point.z - this.center.z ) * ( point.z - this.center.z ) ) - this.radius )

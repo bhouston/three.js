@@ -115,7 +115,7 @@ class CatmullRomCurve3 extends Curve {
 	 * @param {Array<Vector3>} [points] - An array of 3D points defining the curve.
 	 * @param {boolean} [closed=false] - Whether the curve is closed or not.
 	 * @param {('centripetal'|'chordal'|'catmullrom')} [curveType='centripetal'] - The curve type.
-	 * @param {number} [tension=0.5] - Tension of the curve. Only used when `curveType` is `'catmullrom'`.
+	 * @param {float64} [tension=0.5] - Tension of the curve. Only used when `curveType` is `'catmullrom'`.
 	 */
 	constructor( points = [], closed = false, curveType = 'centripetal', tension = 0.5 ) {
 
@@ -158,7 +158,7 @@ class CatmullRomCurve3 extends Curve {
 		/**
 		 * Tension of the curve. Only used when {@link CatmullRomCurve3#curveType} is `'catmullrom'`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0.5
 		 */
 		this.tension = tension;
@@ -168,7 +168,7 @@ class CatmullRomCurve3 extends Curve {
 	/**
 	 * Returns a point on the curve.
 	 *
-	 * @param {number} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
+	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {Vector3} The position on the curve.
 	 */

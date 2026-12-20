@@ -37,9 +37,9 @@ class RTTNode extends TextureNode {
 	 * @param {?number} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
 	 * @param {?number} [height=null] - The height of the internal render target.
 	 * @param {Object} [options={}] - The options for the internal render target.
-	 * @param {number} [options.type=HalfFloatType] - The texture type.
+	 * @param {float64} [options.type=HalfFloatType] - The texture type.
 	 * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
-	 * @param {number} [options.resolutionScale=1] - The resolution scale.
+	 * @param {float64} [options.resolutionScale=1] - The resolution scale.
 	 */
 	constructor( node = null, width = null, height = null, options = {} ) {
 
@@ -112,7 +112,7 @@ class RTTNode extends TextureNode {
 		 * The resolution scale
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._resolutionScale = resolutionScale;
@@ -177,8 +177,8 @@ class RTTNode extends TextureNode {
 	/**
 	 * Sets the size of the internal render target.
 	 *
-	 * @param {number} width - The width to set.
-	 * @param {number} height - The height to set.
+	 * @param {float64} width - The width to set.
+	 * @param {float64} height - The height to set.
 	 */
 	setSize( width, height ) {
 
@@ -195,7 +195,7 @@ class RTTNode extends TextureNode {
 	 * Sets the resolution scale.
 	 * The resolution scale is a factor that is multiplied with the renderer's width and height.
 	 *
-	 * @param {number} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
+	 * @param {float64} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
 	 * @returns {RTTNode} A reference to this node.
 	 */
 	setResolutionScale( resolutionScale ) {
@@ -350,9 +350,9 @@ export default RTTNode;
  * @param {?number} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
  * @param {?number} [height=null] - The height of the internal render target.
  * @param {Object} [options={}] - The options for the internal render target.
- * @param {number} [options.type=HalfFloatType] - The texture type.
+ * @param {float64} [options.type=HalfFloatType] - The texture type.
  * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
- * @param {number} [options.resolutionScale=1] - The resolution scale.
+ * @param {float64} [options.resolutionScale=1] - The resolution scale.
  * @returns {RTTNode}
  */
 export const rtt = ( node, ...params ) => new RTTNode( nodeObject( node ), ...params );
@@ -366,9 +366,9 @@ export const rtt = ( node, ...params ) => new RTTNode( nodeObject( node ), ...pa
  * @param {?number} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
  * @param {?number} [height=null] - The height of the internal render target.
  * @param {Object} [options={}] - The options for the internal render target.
- * @param {number} [options.type=HalfFloatType] - The texture type.
+ * @param {float64} [options.type=HalfFloatType] - The texture type.
  * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
- * @param {number} [options.resolutionScale=1] - The resolution scale.
+ * @param {float64} [options.resolutionScale=1] - The resolution scale.
  * @returns {RTTNode}
  */
 export const convertToTexture = ( node, ...params ) => {

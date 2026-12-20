@@ -22,7 +22,7 @@ class LightProbe extends Light {
 	 *
 	 * @deprecated since r188.
 	 * @param {SphericalHarmonics3} [sh] - The spherical harmonics which represents encoded lighting information.
-	 * @param {number} [intensity=1] - The light's strength/intensity.
+	 * @param {float64} [intensity=1] - The light's strength/intensity.
 	 */
 	constructor( sh = new SphericalHarmonics3(), intensity = 1 ) {
 

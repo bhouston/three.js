@@ -11,7 +11,7 @@ class ReadbackBuffer extends EventDispatcher {
 	/**
 	 * Constructs a new readback buffer.
 	 *
-	 * @param {number} maxByteLength - The maximum size of the buffer to be read back.
+	 * @param {NonNegativeInteger} maxByteLength - The maximum size of the buffer to be read back.
 	 */
 	constructor( maxByteLength ) {
 
@@ -34,7 +34,7 @@ class ReadbackBuffer extends EventDispatcher {
 		/**
 		 * The maximum size of the buffer to be read back.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.maxByteLength = maxByteLength;
 

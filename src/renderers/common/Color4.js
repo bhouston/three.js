@@ -16,9 +16,9 @@ class Color4 extends Color {
 	 * string argument to this constructor.
 	 *
 	 * @param {number|string} [r=1] - The red value.
-	 * @param {number} [g=1] - The green value.
-	 * @param {number} [b=1] - The blue value.
-	 * @param {number} [a=1] - The alpha value.
+	 * @param {float64} [g=1] - The green value.
+	 * @param {float64} [b=1] - The blue value.
+	 * @param {float64} [a=1] - The alpha value.
 	 */
 	constructor( r, g, b, a = 1 ) {
 
@@ -34,9 +34,9 @@ class Color4 extends Color {
 	 * string argument to this method.
 	 *
 	 * @param {number|string|Color} r - The red value.
-	 * @param {number} [g] - The green value.
-	 * @param {number} [b] - The blue value.
-	 * @param {number} [a=1] - The alpha value.
+	 * @param {float64} [g] - The green value.
+	 * @param {float64} [b] - The blue value.
+	 * @param {float64} [a=1] - The alpha value.
 	 * @return {Color4} A reference to this object.
 	 */
 	set( r, g, b, a = 1 ) {

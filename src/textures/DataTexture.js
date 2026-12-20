@@ -17,16 +17,16 @@ class DataTexture extends Texture {
 	 * Constructs a new data texture.
 	 *
 	 * @param {?TypedArray} [data=null] - The buffer data.
-	 * @param {number} [width=1] - The width of the texture.
-	 * @param {number} [height=1] - The height of the texture.
-	 * @param {number} [format=RGBAFormat] - The texture format.
-	 * @param {number} [type=UnsignedByteType] - The texture type.
-	 * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
-	 * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-	 * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-	 * @param {number} [magFilter=NearestFilter] - The mag filter value.
-	 * @param {number} [minFilter=NearestFilter] - The min filter value.
-	 * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	 * @param {NonNegativeInteger} [width=1] - The width of the texture.
+	 * @param {NonNegativeInteger} [height=1] - The height of the texture.
+	 * @param {int} [format=RGBAFormat] - The texture format.
+	 * @param {int} [type=UnsignedByteType] - The texture type.
+	 * @param {int} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+	 * @param {int} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	 * @param {int} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	 * @param {int} [magFilter=NearestFilter] - The mag filter value.
+	 * @param {int} [minFilter=NearestFilter] - The min filter value.
+	 * @param {float64} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
 	 * @param {string} [colorSpace=NoColorSpace] - The color space.
 	 */
 	constructor( data = null, width = 1, height = 1, format, type, mapping, wrapS, wrapT, magFilter = NearestFilter, minFilter = NearestFilter, anisotropy, colorSpace ) {
@@ -75,7 +75,7 @@ class DataTexture extends Texture {
 		 *
 		 * Overwritten and set to `1` by default.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.unpackAlignment = 1;

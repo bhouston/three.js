@@ -16,8 +16,8 @@ class Fog {
 	 * Constructs a new fog.
 	 *
 	 * @param {number|Color} color - The fog's color.
-	 * @param {number} [near=1] - The minimum distance to start applying fog.
-	 * @param {number} [far=1000] - The distance at which fog reaches full density.
+	 * @param {float64} [near=1] - The minimum distance to start applying fog.
+	 * @param {float64} [far=1000] - The distance at which fog reaches full density.
 	 */
 	constructor( color, near = 1, far = 1000 ) {
 
@@ -48,7 +48,7 @@ class Fog {
 		 * The minimum distance to start applying fog. Objects that are less than
 		 * `near` units from the active camera won't be affected by fog.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.near = near;
@@ -58,7 +58,7 @@ class Fog {
 		 * than `far` units away from the active camera are rendered entirely in
 		 * the fog color.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1000
 		 */
 		this.far = far;

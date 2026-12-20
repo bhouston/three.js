@@ -41,9 +41,9 @@ const _UintArrays = { 1: Uint8Array, 2: Uint16Array, 4: Uint32Array, 8: BigUint6
  * @function
  * @param {TypedArray} array - The source array.
  * @param {TypedArray} paddedArray - The padded array of the same type.
- * @param {number} count - The number of items.
- * @param {number} itemSize - The item size of the source array.
- * @param {number} paddedItemSize - The item size of the padded array.
+ * @param {NonNegativeInteger} count - The number of items.
+ * @param {NonNegativeInteger} itemSize - The item size of the source array.
+ * @param {float64} paddedItemSize - The item size of the padded array.
  */
 function copyPaddedItems( array, paddedArray, count, itemSize, paddedItemSize ) {
 
@@ -75,8 +75,8 @@ function copyPaddedItems( array, paddedArray, count, itemSize, paddedItemSize ) 
  * @param {GPUDevice} device - The GPU device calling `writeBuffer()`.
  * @param {GPUBuffer} buffer - The GPU buffer, properly sized to a multiple of 4 bytes.
  * @param {TypedArray} array - The source array.
- * @param {number} start - The index of the first element to write.
- * @param {number} count - The number of elements to write.
+ * @param {NonNegativeInteger} start - The index of the first element to write.
+ * @param {NonNegativeInteger} count - The number of elements to write.
  */
 function writeBufferAligned( device, buffer, array, start, count ) {
 
@@ -493,8 +493,8 @@ class WebGPUAttributeUtils {
 	 * @async
 	 * @param {BufferAttribute} attribute - The storage buffer attribute to read from.
 	 * @param {?(ReadbackBuffer|ArrayBuffer)} [target=null] - The readback buffer or array buffer that receives the data. If `null`, a new array buffer is returned.
-	 * @param {number} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
-	 * @param {number} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
+	 * @param {NonNegativeInteger} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
+	 * @param {int} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
 	 * @return {Promise<ArrayBuffer|ReadbackBuffer>} A promise that resolves with the buffer data when the data are ready.
 	 */
 	async getArrayBufferAsync( attribute, target = null, offset = 0, count = - 1 ) {

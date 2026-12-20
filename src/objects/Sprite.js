@@ -113,7 +113,7 @@ class Sprite extends Object3D {
 		 * The number of instances of this sprite.
 		 * Can only be used with {@link WebGPURenderer}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.count = 1;

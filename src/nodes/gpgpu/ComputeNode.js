@@ -72,7 +72,7 @@ class ComputeNode extends Node {
 		/**
 		 * The version of the node.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = 1;
 

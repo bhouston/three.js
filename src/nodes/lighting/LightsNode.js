@@ -41,7 +41,7 @@ const sortLights = ( lights ) => {
  * Finds and returns a lighting node associated with a specific light ID.
  *
  * @private
- * @param {number} id - The ID of the light to search for.
+ * @param {float64} id - The ID of the light to search for.
  * @param {Array<LightingNode>} lightNodes - The array of lighting nodes to search within.
  * @return {?LightingNode} The matching lighting node, or null if not found.
  */
@@ -148,7 +148,7 @@ class LightsNode extends Node {
 	 * Overwrites the default {@link Node#customCacheKey} implementation by including
 	 * light data into the cache key.
 	 *
-	 * @return {number} The custom cache key.
+	 * @return {float64} The custom cache key.
 	 */
 	customCacheKey() {
 

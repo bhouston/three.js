@@ -41,7 +41,7 @@ class Uniform {
 		 * Derived uniforms will set this property to a data type specific
 		 * value.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.boundary = 0;
 
@@ -49,7 +49,7 @@ class Uniform {
 		 * The item size. Derived uniforms will set this property to a data
 		 * type specific value.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.itemSize = 0;
 
@@ -57,7 +57,7 @@ class Uniform {
 		 * This property is set by {@link UniformsGroup} and marks
 		 * the start position in the uniform buffer.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.offset = 0;
 
@@ -65,7 +65,7 @@ class Uniform {
 		 * This property is set by {@link UniformsGroup} and marks
 		 * the index position in the uniform array.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 */
 		this.index = - 1;
 
@@ -107,7 +107,7 @@ class NumberUniform extends Uniform {
 	 * Constructs a new Number uniform.
 	 *
 	 * @param {string} name - The uniform's name.
-	 * @param {number} value - The uniform's value.
+	 * @param {float64} value - The uniform's value.
 	 */
 	constructor( name, value = 0 ) {
 

@@ -89,7 +89,7 @@ class Audio extends Object3D {
 		 *
 		 * Defined via {@link Audio#setDetune}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 * @readonly
 		 */
@@ -110,7 +110,7 @@ class Audio extends Object3D {
 		 * Defines where in the audio buffer the replay should
 		 * start, in seconds.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.loopStart = 0;
@@ -119,7 +119,7 @@ class Audio extends Object3D {
 		 * Defines where in the audio buffer the replay should
 		 * stop, in seconds.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.loopEnd = 0;
@@ -128,7 +128,7 @@ class Audio extends Object3D {
 		 * An offset to the time within the audio buffer the playback
 		 * should begin, in seconds.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.offset = 0;
@@ -146,7 +146,7 @@ class Audio extends Object3D {
 		 *
 		 * Defined via {@link Audio#setPlaybackRate}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 * @default 1
 		 */
@@ -308,7 +308,7 @@ class Audio extends Object3D {
 	 *
 	 * Can only be used with compatible audio sources that allow playback control.
 	 *
-	 * @param {number} [delay=0] - The delay, in seconds, at which the audio should start playing.
+	 * @param {float64} [delay=0] - The delay, in seconds, at which the audio should start playing.
 	 * @return {Audio|undefined} A reference to this instance.
 	 */
 	play( delay = 0 ) {
@@ -394,7 +394,7 @@ class Audio extends Object3D {
 	 *
 	 * Can only be used with compatible audio sources that allow playback control.
 	 *
-	 * @param {number} [delay=0] - The delay, in seconds, at which the audio should stop playing.
+	 * @param {float64} [delay=0] - The delay, in seconds, at which the audio should stop playing.
 	 * @return {Audio|undefined} A reference to this instance.
 	 */
 	stop( delay = 0 ) {
@@ -531,7 +531,7 @@ class Audio extends Object3D {
 	/**
 	 * Defines the detuning of oscillation in cents.
 	 *
-	 * @param {number} value - The detuning of oscillation in cents.
+	 * @param {float64} value - The detuning of oscillation in cents.
 	 * @return {Audio} A reference to this instance.
 	 */
 	setDetune( value ) {
@@ -551,7 +551,7 @@ class Audio extends Object3D {
 	/**
 	 * Returns the detuning of oscillation in cents.
 	 *
-	 * @return {number} The detuning of oscillation in cents.
+	 * @return {float64} The detuning of oscillation in cents.
 	 * @ensures Object.is( result, this.detune )
 	 */
 	getDetune() {
@@ -588,7 +588,7 @@ class Audio extends Object3D {
 	 *
 	 * Can only be used with compatible audio sources that allow playback control.
 	 *
-	 * @param {number} [value] - The playback rate to set.
+	 * @param {float64} [value] - The playback rate to set.
 	 * @return {Audio|undefined} A reference to this instance.
 	 */
 	setPlaybackRate( value ) {
@@ -615,7 +615,7 @@ class Audio extends Object3D {
 	/**
 	 * Returns the current playback rate.
 
-	 * @return {number} The playback rate.
+	 * @return {float64} The playback rate.
 	 * @ensures Object.is( result, this.playbackRate )
 	 */
 	getPlaybackRate() {
@@ -688,7 +688,7 @@ class Audio extends Object3D {
 	 * start, in seconds. Only used when {@link Audio#loop} is `true` and {@link Audio#loopEnd}
 	 * is greater than this value, and applied on the next call of {@link Audio#play}.
 	 *
-	 * @param {number} value - The loop start value.
+	 * @param {float64} value - The loop start value.
 	 * @return {Audio} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.loopStart, value )
@@ -708,7 +708,7 @@ class Audio extends Object3D {
 	 * {@link Audio#loopStart}. Only used when {@link Audio#loop} is `true` and applied on the
 	 * next call of {@link Audio#play}.
 	 *
-	 * @param {number} value - The loop end value.
+	 * @param {float64} value - The loop end value.
 	 * @return {Audio} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.loopEnd, value )
@@ -737,7 +737,7 @@ class Audio extends Object3D {
 	/**
 	 * Sets the volume.
 	 *
-	 * @param {number} value - The volume to set.
+	 * @param {float64} value - The volume to set.
 	 * @return {Audio} A reference to this instance.
 	 */
 	setVolume( value ) {

@@ -27,9 +27,9 @@ class Euler {
 	/**
 	 * Constructs a new euler instance.
 	 *
-	 * @param {number} [x=0] - The angle of the x axis in radians.
-	 * @param {number} [y=0] - The angle of the y axis in radians.
-	 * @param {number} [z=0] - The angle of the z axis in radians.
+	 * @param {float64} [x=0] - The angle of the x axis in radians.
+	 * @param {float64} [y=0] - The angle of the y axis in radians.
+	 * @param {float64} [z=0] - The angle of the z axis in radians.
 	 * @param {string} [order=Euler.DEFAULT_ORDER] - A string representing the order that the rotations are applied.
 	 */
 	constructor( x = 0, y = 0, z = 0, order = Euler.DEFAULT_ORDER ) {
@@ -54,8 +54,10 @@ class Euler {
 	/**
 	 * The angle of the x axis in radians.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The x component.
+	 * @ensures Object.is( result, this._x )
 	 */
 	get x() {
 
@@ -73,8 +75,10 @@ class Euler {
 	/**
 	 * The angle of the y axis in radians.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The y component.
+	 * @ensures Object.is( result, this._y )
 	 */
 	get y() {
 
@@ -92,8 +96,10 @@ class Euler {
 	/**
 	 * The angle of the z axis in radians.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The z component.
+	 * @ensures Object.is( result, this._z )
 	 */
 	get z() {
 
@@ -135,9 +141,9 @@ class Euler {
 	/**
 	 * Sets the Euler components.
 	 *
-	 * @param {number} x - The angle of the x axis in radians.
-	 * @param {number} y - The angle of the y axis in radians.
-	 * @param {number} z - The angle of the z axis in radians.
+	 * @param {float64} x - The angle of the x axis in radians.
+	 * @param {float64} y - The angle of the y axis in radians.
+	 * @param {float64} z - The angle of the z axis in radians.
 	 * @param {string} [order] - A string representing the order that the rotations are applied.
 	 * @return {Euler} A reference to this Euler instance.
 	 * @requires preservesState( this._onChangeCallback )
@@ -427,7 +433,7 @@ class Euler {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number,number,number,string>} [array=[]] - The target array holding the Euler components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number,number,number,string>} The Euler components.
 	 */
 	toArray( array = [], offset = 0 ) {

@@ -243,7 +243,7 @@ class PassNode extends Node {
 		/**
 		 * The pass's pixel width. Will be kept automatically kept in sync with the renderer's width.
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._width = 1;
@@ -251,7 +251,7 @@ class PassNode extends Node {
 		/**
 		 * The pass's pixel height. Will be kept automatically kept in sync with the renderer's height.
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._height = 1;
@@ -465,7 +465,7 @@ class PassNode extends Node {
 		 * Scales the resolution of the internal render target.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._resolutionScale = 1;
@@ -526,7 +526,7 @@ class PassNode extends Node {
 	 * Sets the resolution scale for the pass.
 	 * The resolution scale is a factor that is multiplied with the renderer's width and height.
 	 *
-	 * @param {number} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
+	 * @param {float64} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
 	 * @return {PassNode} A reference to this pass.
 	 * @ensures result === this
 	 * @ensures Object.is( this._resolutionScale, resolutionScale )
@@ -542,7 +542,7 @@ class PassNode extends Node {
 	/**
 	 * Gets the current resolution scale of the pass.
 	 *
-	 * @return {number} The current resolution scale. A value of `1` means full resolution.
+	 * @return {float64} The current resolution scale. A value of `1` means full resolution.
 	 * @ensures Object.is( result, this._resolutionScale )
 	 */
 	getResolutionScale() {
@@ -555,7 +555,7 @@ class PassNode extends Node {
 	 * Sets the resolution for the pass.
 	 * The resolution is a factor that is multiplied with the renderer's width and height.
 	 *
-	 * @param {number} resolution - The resolution to set. A value of `1` means full resolution.
+	 * @param {float64} resolution - The resolution to set. A value of `1` means full resolution.
 	 * @return {PassNode} A reference to this pass.
 	 * @deprecated since r181. Use {@link PassNode#setResolutionScale `setResolutionScale()`} instead.
 	 */
@@ -570,7 +570,7 @@ class PassNode extends Node {
 	/**
 	 * Gets the current resolution of the pass.
 	 *
-	 * @return {number} The current resolution. A value of `1` means full resolution.
+	 * @return {float64} The current resolution. A value of `1` means full resolution.
 	 * @deprecated since r181. Use {@link PassNode#getResolutionScale `getResolutionScale()`} instead.
 	 */
 	getResolution() { // @deprecated, r181
@@ -1045,8 +1045,8 @@ class PassNode extends Node {
 	/**
 	 * Sets the size of the pass's render target in physical pixels. The size is multiplied by the resolution scale.
 	 *
-	 * @param {number} width - The width to set.
-	 * @param {number} height - The height to set.
+	 * @param {float64} width - The width to set.
+	 * @param {float64} height - The height to set.
 	 */
 	setSize( width, height ) {
 
@@ -1088,9 +1088,9 @@ class PassNode extends Node {
 	 *
 	 * @param {?(number | Vector4)} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
 	 * Instead of passing four arguments, the method also works with a single four-dimensional vector.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
-	 * @param {number} width - The width of the scissor box in logical pixel unit.
-	 * @param {number} height - The height of the scissor box in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64} width - The width of the scissor box in logical pixel unit.
+	 * @param {float64} height - The height of the scissor box in logical pixel unit.
 	 */
 	setScissor( x, y, width, height ) {
 
@@ -1122,9 +1122,9 @@ class PassNode extends Node {
 	 * with `null` as the single argument.
 	 *
 	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} width - The width of the viewport in logical pixel unit.
-	 * @param {number} height - The height of the viewport in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} width - The width of the viewport in logical pixel unit.
+	 * @param {float64} height - The height of the viewport in logical pixel unit.
 	 */
 	setViewport( x, y, width, height ) {
 

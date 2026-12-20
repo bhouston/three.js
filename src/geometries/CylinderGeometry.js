@@ -21,14 +21,14 @@ class CylinderGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new cylinder geometry.
 	 *
-	 * @param {number} [radiusTop=1] - Radius of the cylinder at the top.
-	 * @param {number} [radiusBottom=1] - Radius of the cylinder at the bottom.
-	 * @param {number} [height=1] - Height of the cylinder.
-	 * @param {number} [radialSegments=32] - Number of segmented faces around the circumference of the cylinder.
-	 * @param {number} [heightSegments=1] - Number of rows of faces along the height of the cylinder.
+	 * @param {float64} [radiusTop=1] - Radius of the cylinder at the top.
+	 * @param {float64} [radiusBottom=1] - Radius of the cylinder at the bottom.
+	 * @param {float64} [height=1] - Height of the cylinder.
+	 * @param {NonNegativeInteger} [radialSegments=32] - Number of segmented faces around the circumference of the cylinder.
+	 * @param {NonNegativeInteger} [heightSegments=1] - Number of rows of faces along the height of the cylinder.
 	 * @param {boolean} [openEnded=false] - Whether the base of the cylinder is open or capped.
-	 * @param {number} [thetaStart=0] - Start angle for first segment, in radians.
-	 * @param {number} [thetaLength=Math.PI*2] - The central angle, often called theta, of the circular sector, in radians.
+	 * @param {float64} [thetaStart=0] - Start angle for first segment, in radians.
+	 * @param {float64} [thetaLength=Math.PI*2] - The central angle, often called theta, of the circular sector, in radians.
 	 * The default value results in a complete cylinder.
 	 */
 	constructor( radiusTop = 1, radiusBottom = 1, height = 1, radialSegments = 32, heightSegments = 1, openEnded = false, thetaStart = 0, thetaLength = Math.PI * 2 ) {

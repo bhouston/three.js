@@ -40,8 +40,8 @@ class CubeCamera extends Object3D {
 	/**
 	 * Constructs a new cube camera.
 	 *
-	 * @param {number} near - The camera's near plane.
-	 * @param {number} far - The camera's far plane.
+	 * @param {float64} near - The camera's near plane.
+	 * @param {float64} far - The camera's far plane.
 	 * @param {(WebGLCubeRenderTarget|CubeRenderTarget)} renderTarget - The cube render target.
 	 */
 	constructor( near, far, renderTarget ) {
@@ -68,7 +68,7 @@ class CubeCamera extends Object3D {
 		/**
 		 * The current active mipmap level
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.activeMipmapLevel = 0;

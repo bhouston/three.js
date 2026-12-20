@@ -37,10 +37,10 @@ class ArrowHelper extends Object3D {
 	 *
 	 * @param {Vector3} [dir=(0, 0, 1)] - The (normalized) direction vector.
 	 * @param {Vector3} [origin=(0, 0, 0)] - Point at which the arrow starts.
-	 * @param {number} [length=1] - Length of the arrow in world units.
+	 * @param {float64} [length=1] - Length of the arrow in world units.
 	 * @param {(number|Color|string)} [color=0xffff00] - Color of the arrow.
-	 * @param {number} [headLength=length*0.2] - The length of the head of the arrow.
-	 * @param {number} [headWidth=headLength*0.2] - The width of the head of the arrow.
+	 * @param {float64} [headLength=length*0.2] - The length of the head of the arrow.
+	 * @param {float64} [headWidth=headLength*0.2] - The width of the head of the arrow.
 	 */
 	constructor( dir = new Vector3( 0, 0, 1 ), origin = new Vector3( 0, 0, 0 ), length = 1, color = 0xffff00, headLength = length * 0.2, headWidth = headLength * 0.2 ) {
 
@@ -115,9 +115,9 @@ class ArrowHelper extends Object3D {
 	/**
 	 * Sets the length of the helper.
 	 *
-	 * @param {number} length - Length of the arrow in world units.
-	 * @param {number} [headLength=length*0.2] - The length of the head of the arrow.
-	 * @param {number} [headWidth=headLength*0.2] - The width of the head of the arrow.
+	 * @param {float64} length - Length of the arrow in world units.
+	 * @param {float64} [headLength=length*0.2] - The length of the head of the arrow.
+	 * @param {float64} [headWidth=headLength*0.2] - The width of the head of the arrow.
 	 */
 	setLength( length, headLength = length * 0.2, headWidth = headLength * 0.2 ) {
 

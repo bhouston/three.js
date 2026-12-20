@@ -27,7 +27,7 @@ class ArrayNode extends Node {
 	 * Constructs a new array node.
 	 *
 	 * @param {?string} nodeType - The data type of the elements.
-	 * @param {number} count - Size of the array.
+	 * @param {NonNegativeInteger} count - Size of the array.
 	 * @param {?Array<Node>} [values=null] - Array default values.
 	 */
 	constructor( nodeType, count, values = null ) {
@@ -37,7 +37,7 @@ class ArrayNode extends Node {
 		/**
 		 * Array size.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.count = count;
 
@@ -63,7 +63,7 @@ class ArrayNode extends Node {
 	 * Returns the number of elements in the node array.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number} The number of elements in the node array.
+	 * @return {float64} The number of elements in the node array.
 	 * @ensures Object.is( result, this.count )
 	 */
 	getArrayCount( /*builder*/ ) {

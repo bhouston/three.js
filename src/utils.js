@@ -4,8 +4,8 @@ import { AlwaysDepth, EqualDepth, GreaterDepth, GreaterEqualDepth, LessDepth, Le
  * Finds the minimum value in an array.
  *
  * @private
- * @param {Array<number>} array - The array to search for the minimum value.
- * @return {number} The minimum value in the array, or Infinity if the array is empty.
+ * @param {Array<float64>} array - The array to search for the minimum value.
+ * @return {float64} The minimum value in the array, or Infinity if the array is empty.
  * @requires noNaN( array )
  * @ensures Object.is( result, firstMinimum( array ) )
  */
@@ -29,8 +29,8 @@ function arrayMin( array ) {
  * Finds the maximum value in an array.
  *
  * @private
- * @param {Array<number>} array - The array to search for the maximum value.
- * @return {number} The maximum value in the array, or -Infinity if the array is empty.
+ * @param {Array<float64>} array - The array to search for the maximum value.
+ * @return {float64} The maximum value in the array, or -Infinity if the array is empty.
  * @requires noNaN( array )
  * @ensures Object.is( result, firstMaximum( array ) )
  */
@@ -59,7 +59,7 @@ function arrayMax( array ) {
  * typically located at the end.
  *
  * @private
- * @param {Array<number>} array - The array to check.
+ * @param {Array<float64>} array - The array to check.
  * @return {boolean} True if the array contains values >= 65535, false otherwise.
  * @ensures result === someAtLeast( array, Uint16.MAX_VALUE )
  */
@@ -82,7 +82,7 @@ function arrayNeedsUint32( array ) {
  *
  * @private
  * @param {Array<number>} heap - The min-heap.
- * @param {number} value - The value to add.
+ * @param {float64} value - The value to add.
  */
 function minHeapPush( heap, value ) {
 
@@ -447,7 +447,7 @@ function yieldToMain() {
  * @private
  * @param {WebGL2RenderingContext} gl - The WebGL rendering context.
  * @param {WebGLSync} sync - The WebGL sync object to wait for.
- * @param {number} interval - The polling interval in milliseconds.
+ * @param {float64} interval - The polling interval in milliseconds.
  * @return {Promise<void>} A promise that resolves when the sync completes or rejects if it fails.
  */
 function probeAsync( gl, sync, interval ) {

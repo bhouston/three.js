@@ -116,7 +116,7 @@ class WebXRManager extends EventDispatcher {
 		 * Use this space for visualizing 3D objects that support the user in pointing
 		 * tasks like UI interaction.
 		 *
-		 * @param {number} index - The index of the controller.
+		 * @param {NonNegativeInteger} index - The index of the controller.
 		 * @return {Group} A group representing the `target ray` space.
 		 */
 		this.getController = function ( index ) {
@@ -146,7 +146,7 @@ class WebXRManager extends EventDispatcher {
 		 * different groups in two different coordinate spaces for the same WebXR
 		 * controller.
 		 *
-		 * @param {number} index - The index of the controller.
+		 * @param {NonNegativeInteger} index - The index of the controller.
 		 * @return {Group} A group representing the `grip` space.
 		 */
 		this.getControllerGrip = function ( index ) {
@@ -169,7 +169,7 @@ class WebXRManager extends EventDispatcher {
 		 * Use this space for visualizing the user's tracked hand. The group's `joints`
 		 * property holds a group for each hand joint.
 		 *
-		 * @param {number} index - The index of the controller.
+		 * @param {NonNegativeInteger} index - The index of the controller.
 		 * @return {Group} A group representing the `hand` space.
 		 */
 		this.getHand = function ( index ) {
@@ -283,7 +283,7 @@ class WebXRManager extends EventDispatcher {
 		 *
 		 * This method can not be used during a XR session.
 		 *
-		 * @param {number} value - The framebuffer scale factor.
+		 * @param {float64} value - The framebuffer scale factor.
 		 */
 		this.setFramebufferScaleFactor = function ( value ) {
 
@@ -786,7 +786,7 @@ class WebXRManager extends EventDispatcher {
 		/**
 		 * Sets the foveation value.
 		 *
-		 * @param {number} value - A number in the range `[0,1]` where `0` means no foveation (full resolution)
+		 * @param {float64} value - A number in the range `[0,1]` where `0` means no foveation (full resolution)
 		 * and `1` means maximum foveation (the edges render at lower resolution).
 		 */
 		this.setFoveation = function ( value ) {

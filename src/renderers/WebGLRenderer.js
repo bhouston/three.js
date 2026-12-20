@@ -283,7 +283,7 @@ class WebGLRenderer {
 		/**
 		 * Exposure level of tone mapping.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.toneMappingExposure = 1.0;
@@ -295,7 +295,7 @@ class WebGLRenderer {
 		 * of viewport dimensions. Lowering this value can result in significant performance improvements
 		 * when using {@link MeshPhysicalMaterial#transmission}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.transmissionResolutionScale = 1.0;
@@ -629,7 +629,7 @@ class WebGLRenderer {
 		/**
 		 * Returns the pixel ratio.
 		 *
-		 * @return {number} The pixel ratio.
+		 * @return {float64} The pixel ratio.
 		 */
 		this.getPixelRatio = function () {
 
@@ -640,7 +640,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the given pixel ratio and resizes the canvas if necessary.
 		 *
-		 * @param {number} value - The pixel ratio.
+		 * @param {float64} value - The pixel ratio.
 		 */
 		this.setPixelRatio = function ( value ) {
 
@@ -669,8 +669,8 @@ class WebGLRenderer {
 		 * into account, and also sets the viewport to fit that size, starting in (0,
 		 * 0). Setting `updateStyle` to false prevents any style changes to the output canvas.
 		 *
-		 * @param {number} width - The width in logical pixels.
-		 * @param {number} height - The height in logical pixels.
+		 * @param {float64} width - The width in logical pixels.
+		 * @param {float64} height - The height in logical pixels.
 		 * @param {boolean} [updateStyle=true] - Whether to update the `style` attribute of the canvas or not.
 		 */
 		this.setSize = function ( width, height, updateStyle = true ) {
@@ -726,9 +726,9 @@ class WebGLRenderer {
 		 * size.y = height * pixelRatio;
 		 * ```
 		 *
-		 * @param {number} width - The width in logical pixels.
-		 * @param {number} height - The height in logical pixels.
-		 * @param {number} pixelRatio - The pixel ratio.
+		 * @param {float64} width - The width in logical pixels.
+		 * @param {float64} height - The height in logical pixels.
+		 * @param {FiniteNumber} pixelRatio - The pixel ratio.
 		 */
 		this.setDrawingBufferSize = function ( width, height, pixelRatio ) {
 
@@ -812,9 +812,9 @@ class WebGLRenderer {
 		 *
 		 * @param {number | Vector4} x - The horizontal coordinate for the lower left corner of the viewport origin in logical pixel unit.
 		 * Or alternatively a four-component vector specifying all the parameters of the viewport.
-		 * @param {number} y - The vertical coordinate for the lower left corner of the viewport origin  in logical pixel unit.
-		 * @param {number} width - The width of the viewport in logical pixel unit.
-		 * @param {number} height - The height of the viewport in logical pixel unit.
+		 * @param {float64} y - The vertical coordinate for the lower left corner of the viewport origin  in logical pixel unit.
+		 * @param {float64} width - The width of the viewport in logical pixel unit.
+		 * @param {float64} height - The height of the viewport in logical pixel unit.
 		 */
 		this.setViewport = function ( x, y, width, height ) {
 
@@ -849,9 +849,9 @@ class WebGLRenderer {
 		 *
 		 * @param {number | Vector4} x - The horizontal coordinate for the lower left corner of the scissor region origin in logical pixel unit.
 		 * Or alternatively a four-component vector specifying all the parameters of the scissor region.
-		 * @param {number} y - The vertical coordinate for the lower left corner of the scissor region origin  in logical pixel unit.
-		 * @param {number} width - The width of the scissor region in logical pixel unit.
-		 * @param {number} height - The height of the scissor region in logical pixel unit.
+		 * @param {float64} y - The vertical coordinate for the lower left corner of the scissor region origin  in logical pixel unit.
+		 * @param {float64} width - The width of the scissor region in logical pixel unit.
+		 * @param {float64} height - The height of the scissor region in logical pixel unit.
 		 */
 		this.setScissor = function ( x, y, width, height ) {
 
@@ -935,7 +935,7 @@ class WebGLRenderer {
 		 * Sets the clear color and alpha.
 		 *
 		 * @param {(number|Color|string)} color - The clear color.
-		 * @param {number} [alpha=1] - The clear alpha.
+		 * @param {float64} [alpha=1] - The clear alpha.
 		 */
 		this.setClearColor = function () {
 
@@ -946,7 +946,7 @@ class WebGLRenderer {
 		/**
 		 * Returns the clear alpha. Ranges within `[0,1]`.
 		 *
-		 * @return {number} The clear alpha.
+		 * @return {float64} The clear alpha.
 		 */
 		this.getClearAlpha = function () {
 
@@ -957,7 +957,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the clear alpha.
 		 *
-		 * @param {number} alpha - The clear alpha.
+		 * @param {float64} alpha - The clear alpha.
 		 */
 		this.setClearAlpha = function () {
 
@@ -2900,7 +2900,7 @@ class WebGLRenderer {
 		/**
 		 * Returns the active cube face.
 		 *
-		 * @return {number} The active cube face.
+		 * @return {float64} The active cube face.
 		 */
 		this.getActiveCubeFace = function () {
 
@@ -2911,7 +2911,7 @@ class WebGLRenderer {
 		/**
 		 * Returns the active mipmap level.
 		 *
-		 * @return {number} The active mipmap level.
+		 * @return {float64} The active mipmap level.
 		 */
 		this.getActiveMipmapLevel = function () {
 
@@ -2964,9 +2964,9 @@ class WebGLRenderer {
 		 *
 		 * @param {?WebGLRenderTarget} renderTarget - The render target to set. When `null` is given,
 		 * the canvas is set as the active render target instead.
-		 * @param {number} [activeCubeFace=0] - The active cube face when using a cube render target.
+		 * @param {float64} [activeCubeFace=0] - The active cube face when using a cube render target.
 		 * Indicates the z layer to render in to when using 3D or array render targets.
-		 * @param {number} [activeMipmapLevel=0] - The active mipmap level.
+		 * @param {NonNegativeInteger} [activeMipmapLevel=0] - The active mipmap level.
 		 */
 		this.setRenderTarget = function ( renderTarget, activeCubeFace = 0, activeMipmapLevel = 0 ) {
 
@@ -3159,13 +3159,13 @@ class WebGLRenderer {
 		 * of the copy region is relative to the lower left corner of the render target.
 		 *
 		 * @param {WebGLRenderTarget} renderTarget - The render target to read from.
-		 * @param {number} x - The `x` coordinate of the copy region's origin.
-		 * @param {number} y - The `y` coordinate of the copy region's origin.
-		 * @param {number} width - The width of the copy region.
-		 * @param {number} height - The height of the copy region.
+		 * @param {float64} x - The `x` coordinate of the copy region's origin.
+		 * @param {float64} y - The `y` coordinate of the copy region's origin.
+		 * @param {NonNegativeInteger} width - The width of the copy region.
+		 * @param {NonNegativeInteger} height - The height of the copy region.
 		 * @param {TypedArray} buffer - The result buffer.
-		 * @param {number} [activeCubeFaceIndex] - The active cube face index.
-		 * @param {number} [textureIndex=0] - The texture index of an MRT render target.
+		 * @param {float64} [activeCubeFaceIndex] - The active cube face index.
+		 * @param {NonNegativeInteger} [textureIndex=0] - The texture index of an MRT render target.
 		 */
 		this.readRenderTargetPixels = function ( renderTarget, x, y, width, height, buffer, activeCubeFaceIndex, textureIndex = 0 ) {
 
@@ -3244,13 +3244,13 @@ class WebGLRenderer {
 		 *
 		 * @async
 		 * @param {WebGLRenderTarget} renderTarget - The render target to read from.
-		 * @param {number} x - The `x` coordinate of the copy region's origin.
-		 * @param {number} y - The `y` coordinate of the copy region's origin.
-		 * @param {number} width - The width of the copy region.
-		 * @param {number} height - The height of the copy region.
+		 * @param {float64} x - The `x` coordinate of the copy region's origin.
+		 * @param {float64} y - The `y` coordinate of the copy region's origin.
+		 * @param {NonNegativeInteger} width - The width of the copy region.
+		 * @param {NonNegativeInteger} height - The height of the copy region.
 		 * @param {TypedArray} buffer - The result buffer.
-		 * @param {number} [activeCubeFaceIndex] - The active cube face index.
-		 * @param {number} [textureIndex=0] - The texture index of an MRT render target.
+		 * @param {float64} [activeCubeFaceIndex] - The active cube face index.
+		 * @param {NonNegativeInteger} [textureIndex=0] - The texture index of an MRT render target.
 		 * @return {Promise<TypedArray>} A Promise that resolves when the read has been finished. The resolve provides the read data as a typed array.
 		 */
 		this.readRenderTargetPixelsAsync = async function ( renderTarget, x, y, width, height, buffer, activeCubeFaceIndex, textureIndex = 0 ) {
@@ -3342,7 +3342,7 @@ class WebGLRenderer {
 		 *
 		 * @param {FramebufferTexture} texture - The texture.
 		 * @param {?Vector2} [position=null] - The start position of the copy operation.
-		 * @param {number} [level=0] - The mip level. The default represents the base mip.
+		 * @param {float64} [level=0] - The mip level. The default represents the base mip.
 		 */
 		this.copyFramebufferToTexture = function ( texture, position = null, level = 0 ) {
 
@@ -3374,7 +3374,7 @@ class WebGLRenderer {
 		 * @param {Texture} dstTexture - The destination texture.
 		 * @param {?(Box2|Box3)} [srcRegion=null] - A bounding box which describes the source region. Can be two or three-dimensional.
 		 * @param {?(Vector2|Vector3)} [dstPosition=null] - A vector that represents the origin of the destination region. Can be two or three-dimensional.
-		 * @param {number} [srcLevel=0] - The source mipmap level to copy.
+		 * @param {NonNegativeInteger} [srcLevel=0] - The source mipmap level to copy.
 		 * @param {?number} [dstLevel=0] - The destination mipmap level.
 		 */
 		this.copyTextureToTexture = function ( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
@@ -3748,7 +3748,7 @@ class WebGLRenderer {
  * It is ignored when a reversed depth buffer is in use.
  * @property {boolean} [reversedDepthBuffer=false] Whether to use a reverse depth buffer. Requires the `EXT_clip_control` extension.
  * This is a more faster and accurate version than logarithmic depth buffer.
- * @property {number} [outputBufferType=UnsignedByteType] Defines the type of the output buffer. Use `HalfFloatType` for HDR rendering with tone mapping and post-processing support.
+ * @property {int} [outputBufferType=UnsignedByteType] Defines the type of the output buffer. Use `HalfFloatType` for HDR rendering with tone mapping and post-processing support.
  **/
 
 /**
@@ -3759,15 +3759,15 @@ class WebGLRenderer {
  * @property {Function} getMaxPrecision - Returns the maximum available precision for vertex and fragment shaders.
  * @property {boolean} logarithmicDepthBuffer - `true` if `logarithmicDepthBuffer` was set to `true` in the constructor
  * and no reversed depth buffer is in use.
- * @property {number} maxAttributes - The number of shader attributes that can be used by the vertex shader.
- * @property {number} maxCubemapSize - The maximum width or height of a cube map face.
- * @property {number} maxFragmentUniforms - The number of uniform vectors (vec4) that can be used by a fragment shader.
- * @property {number} maxSamples - Maximum number of samples in context of Multisample anti-aliasing (MSAA).
- * @property {number} maxTextures - The maximum number of textures that can be used by a shader.
- * @property {number} maxTextureSize - The maximum width or height of a texture.
- * @property {number} maxVaryings - The number of varying vectors that can used by shaders.
- * @property {number} maxVertexTextures - The number of textures that can be used in a vertex shader.
- * @property {number} maxVertexUniforms - The maximum number of uniform vectors (vec4) that can be used in a vertex shader.
+ * @property {NonNegativeInteger} maxAttributes - The number of shader attributes that can be used by the vertex shader.
+ * @property {NonNegativeInteger} maxCubemapSize - The maximum width or height of a cube map face.
+ * @property {NonNegativeInteger} maxFragmentUniforms - The number of uniform vectors (vec4) that can be used by a fragment shader.
+ * @property {NonNegativeInteger} maxSamples - Maximum number of samples in context of Multisample anti-aliasing (MSAA).
+ * @property {NonNegativeInteger} maxTextures - The maximum number of textures that can be used by a shader.
+ * @property {NonNegativeInteger} maxTextureSize - The maximum width or height of a texture.
+ * @property {NonNegativeInteger} maxVaryings - The number of varying vectors that can used by shaders.
+ * @property {NonNegativeInteger} maxVertexTextures - The number of textures that can be used in a vertex shader.
+ * @property {NonNegativeInteger} maxVertexUniforms - The maximum number of uniform vectors (vec4) that can be used in a vertex shader.
  * @property {string} precision - The shader precision currently being used by the renderer.
  * @property {boolean} reversedDepthBuffer - `true` if `reversedDepthBuffer` was set to `true` in the constructor
  * and the rendering context supports `EXT_clip_control`.
@@ -3777,19 +3777,19 @@ class WebGLRenderer {
  * WebGLRenderer Info Memory
  *
  * @typedef {Object} WebGLRenderer~InfoMemory
- * @property {number} geometries - The number of active geometries.
- * @property {number} textures - The number of active textures.
+ * @property {NonNegativeInteger} geometries - The number of active geometries.
+ * @property {NonNegativeInteger} textures - The number of active textures.
  **/
 
 /**
  * WebGLRenderer Info Render
  *
  * @typedef {Object} WebGLRenderer~InfoRender
- * @property {number} frame - The frame ID.
- * @property {number} calls - The number of draw calls per frame.
- * @property {number} triangles - The number of rendered triangles primitives per frame.
- * @property {number} points - The number of rendered points primitives per frame.
- * @property {number} lines - The number of rendered lines primitives per frame.
+ * @property {NonNegativeInteger} frame - The frame ID.
+ * @property {NonNegativeInteger} calls - The number of draw calls per frame.
+ * @property {float64} triangles - The number of rendered triangles primitives per frame.
+ * @property {NonNegativeInteger} points - The number of rendered points primitives per frame.
+ * @property {float64} lines - The number of rendered lines primitives per frame.
  **/
 
 /**

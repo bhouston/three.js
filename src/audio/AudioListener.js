@@ -63,7 +63,7 @@ class AudioListener extends Object3D {
 		/**
 		 * Time delta values required for `linearRampToValueAtTime()` usage.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 * @readonly
 		 */
@@ -162,7 +162,7 @@ class AudioListener extends Object3D {
 	 * Sets the applications master volume. This volume setting affects
 	 * all audio nodes in the scene.
 	 *
-	 * @param {number} value - The master volume to set.
+	 * @param {float64} value - The master volume to set.
 	 * @return {AudioListener} A reference to this listener.
 	 */
 	setMasterVolume( value ) {

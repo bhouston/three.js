@@ -24,7 +24,7 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 	 * Creates a new WebGPU timestamp query pool.
 	 *
 	 * @param {GPUDevice} device - The WebGPU device to create queries on.
-	 * @param {number} [maxQueries=4096] - Maximum number of queries of a query set.
+	 * @param {NonNegativeInteger} [maxQueries=4096] - Maximum number of queries of a query set.
 	 */
 	constructor( device, maxQueries = 4096 ) {
 
@@ -41,7 +41,7 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 		/**
 		 * How many queries of the current query set are allocated.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.currentQueryIndex = 0;

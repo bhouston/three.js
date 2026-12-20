@@ -59,7 +59,7 @@ class StandardDrawingPipeline {
 		 * The number of render bundles being recorded in the current projection.
 		 *
 		 * @protected
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._bundleDepth = 0;
@@ -158,8 +158,8 @@ class StandardDrawingPipeline {
 	 * @param {Object3D} object - The 3D object.
 	 * @param {BufferGeometry} geometry - The 3D object's geometry.
 	 * @param {Material} material - The 3D object's material.
-	 * @param {number} groupOrder - The current group order.
-	 * @param {number} z - The 3D object's depth value (z value in clip space).
+	 * @param {float64} groupOrder - The current group order.
+	 * @param {float64} z - The 3D object's depth value (z value in clip space).
 	 * @param {?Object} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The current clipping context.
 	 */
@@ -175,7 +175,7 @@ class StandardDrawingPipeline {
 	 *
 	 * @param {Object3D} object - The 3D object to process (usually a scene).
 	 * @param {Camera} camera - The camera the object should be rendered with.
-	 * @param {number} groupOrder - The group order is derived from the `renderOrder` of groups and is used to group 3D objects within groups.
+	 * @param {float64} groupOrder - The group order is derived from the `renderOrder` of groups and is used to group 3D objects within groups.
 	 * @param {RenderList} renderList - The current render list.
 	 * @param {ClippingContext} clippingContext - The current clipping context.
 	 */

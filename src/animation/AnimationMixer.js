@@ -31,7 +31,7 @@ class AnimationMixer extends EventDispatcher {
 		/**
 		 * The global mixer time (in seconds; starting with `0` on the mixer's creation).
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.time = 0;
@@ -43,7 +43,7 @@ class AnimationMixer extends EventDispatcher {
 		 * possibility to pause/unpause all actions that are controlled by this
 		 * mixer.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.timeScale = 1.0;
@@ -670,7 +670,7 @@ class AnimationMixer extends EventDispatcher {
 	 * This is usually done in the render loop by passing the delta
 	 * time from {@link Timer}.
 	 *
-	 * @param {number} deltaTime - The delta time in seconds.
+	 * @param {float64} deltaTime - The delta time in seconds.
 	 * @return {AnimationMixer} A reference to this animation mixer.
 	 */
 	update( deltaTime ) {
@@ -716,7 +716,7 @@ class AnimationMixer extends EventDispatcher {
 	 * This is useful when you need to jump to an exact time in an animation. The
 	 * input parameter will be scaled by {@link AnimationMixer#timeScale}
 	 *
-	 * @param {number} time - The time to set in seconds.
+	 * @param {float64} time - The time to set in seconds.
 	 * @return {AnimationMixer} A reference to this animation mixer.
 	 */
 	setTime( time ) {

@@ -44,7 +44,7 @@ class WebGLUtils {
 	 * The method currently supports the conversion of texture formats
 	 * and types.
 	 *
-	 * @param {number} p - The three.js constant.
+	 * @param {float64} p - The three.js constant.
 	 * @param {string} [colorSpace=NoColorSpace] - The color space.
 	 * @return {?number} The corresponding WebGL constant.
 	 */

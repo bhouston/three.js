@@ -35,7 +35,7 @@ class DirectionalLight extends Light {
 	 * Constructs a new directional light.
 	 *
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	 * @param {number} [intensity=1] - The light's strength/intensity.
+	 * @param {float64} [intensity=1] - The light's strength/intensity.
 	 */
 	constructor( color, intensity ) {
 

@@ -168,7 +168,7 @@ class NodeMaterialObserver {
 		/**
 		 * Holds the current render ID from the node frame.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.renderId = 0;
@@ -587,7 +587,7 @@ class NodeMaterialObserver {
 	 * property for monitoring.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {number} version - The texture version to record.
+	 * @param {float64} version - The texture version to record.
 	 * @return {Object} An object for monitoring the texture property.
 	 */
 	getTexturePropertyData( texture, version ) {
@@ -677,7 +677,7 @@ class NodeMaterialObserver {
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 * @param {Array<Object>} lightsData - The lights data of the current material lights.
-	 * @param {number} renderId - The current render ID.
+	 * @param {float64} renderId - The current render ID.
 	 * @return {boolean} Whether the given render object is equal to its cached state or not.
 	 */
 	equals( renderObject, lightsData, renderId ) {
@@ -1030,7 +1030,7 @@ class NodeMaterialObserver {
 	 * Returns the lights for the given lights node and render ID.
 	 *
 	 * @param {LightsNode} lightsNode - The lights node.
-	 * @param {number} renderId - The render ID.
+	 * @param {float64} renderId - The render ID.
 	 * @return {Array<Object>} The lights for the given lights node and render ID.
 	 */
 	getLights( lightsNode, renderId ) {
@@ -1090,7 +1090,7 @@ class NodeMaterialObserver {
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 * @param {NodeFrame} nodeFrame - The current node frame.
-	 * @return {number} The refresh type, see {@link RenderObjectRefreshType}.
+	 * @return {float64} The refresh type, see {@link RenderObjectRefreshType}.
 	 */
 	needsRefresh( renderObject, nodeFrame ) {
 

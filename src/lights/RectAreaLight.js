@@ -31,9 +31,9 @@ class RectAreaLight extends Light {
 	 * Constructs a new area light.
 	 *
 	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
-	 * @param {number} [intensity=1] - The light's strength/intensity measured in nits (cd/m²).
-	 * @param {number} [width=10] - The width of the light.
-	 * @param {number} [height=10] - The height of the light.
+	 * @param {float64} [intensity=1] - The light's strength/intensity measured in nits (cd/m²).
+	 * @param {float64} [width=10] - The width of the light.
+	 * @param {float64} [height=10] - The height of the light.
 	 */
 	constructor( color, intensity, width = 10, height = 10 ) {
 
@@ -53,7 +53,7 @@ class RectAreaLight extends Light {
 		/**
 		 * The width of the light.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 10
 		 */
 		this.width = width;
@@ -61,7 +61,7 @@ class RectAreaLight extends Light {
 		/**
 		 * The height of the light.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 10
 		 */
 		this.height = height;
@@ -72,7 +72,7 @@ class RectAreaLight extends Light {
 	 * The light's power. Power is the luminous power of the light measured in lumens (lm).
 	 * Changing the power will also change the light's intensity.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @snapshot initialProduct = this.intensity * this.width
 	 * @ensures Object.is( result, Number.isFinite( initialProduct ) || ! Number.isFinite( this.intensity ) || ! Number.isFinite( this.width ) ? initialProduct * this.height * Math.PI : this.intensity * ( this.width * this.height ) * Math.PI )
 	 */
@@ -89,7 +89,7 @@ class RectAreaLight extends Light {
 	}
 
 	/**
-	 * @param {number} power - The luminous power in lumens.
+	 * @param {float64} power - The luminous power in lumens.
 	 * @snapshot initialScale = this.width * this.height * Math.PI
 	 * @ensures Object.is( this.intensity, Number.isFinite( initialScale ) || ! Number.isFinite( power ) || ! Number.isFinite( this.width ) || ! Number.isFinite( this.height ) ? power / initialScale : power / Math.PI / this.width / this.height )
 	 * @ensures Object.is( this.width, old( this.width ) )

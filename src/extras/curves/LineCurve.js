@@ -48,7 +48,7 @@ class LineCurve extends Curve {
 	/**
 	 * Returns a point on the line.
 	 *
-	 * @param {number} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
+	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
 	 * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {Vector2} The position on the line.
 	 */

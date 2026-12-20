@@ -44,30 +44,30 @@ class Vector3 {
 	/**
 	 * Constructs a new 3D vector.
 	 *
-	 * @param {number} [x=0] - The x value of this vector.
-	 * @param {number} [y=0] - The y value of this vector.
-	 * @param {number} [z=0] - The z value of this vector.
+	 * @param {float64} [x=0] - The x value of this vector.
+	 * @param {float64} [y=0] - The y value of this vector.
+	 * @param {float64} [z=0] - The z value of this vector.
 	 */
 	constructor( x = 0, y = 0, z = 0 ) {
 
 		/**
 		 * The x value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.x = x;
 
 		/**
 		 * The y value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.y = y;
 
 		/**
 		 * The z value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.z = z;
 
@@ -76,9 +76,9 @@ class Vector3 {
 	/**
 	 * Sets the vector components.
 	 *
-	 * @param {number} x - The value of the x component.
-	 * @param {number} y - The value of the y component.
-	 * @param {number} z - The value of the z component.
+	 * @param {float64} x - The value of the x component.
+	 * @param {float64} y - The value of the y component.
+	 * @param {float64} z - The value of the z component.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, x )
@@ -100,7 +100,7 @@ class Vector3 {
 	/**
 	 * Sets the vector components to the same value.
 	 *
-	 * @param {number} scalar - The value to set for all vector components.
+	 * @param {float64} scalar - The value to set for all vector components.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, scalar )
@@ -120,7 +120,7 @@ class Vector3 {
 	/**
 	 * Sets the vector's x component to the given value.
 	 *
-	 * @param {number} x - The value to set.
+	 * @param {float64} x - The value to set.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, x )
@@ -138,7 +138,7 @@ class Vector3 {
 	/**
 	 * Sets the vector's y component to the given value.
 	 *
-	 * @param {number} y - The value to set.
+	 * @param {float64} y - The value to set.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) )
@@ -156,7 +156,7 @@ class Vector3 {
 	/**
 	 * Sets the vector's z component to the given value.
 	 *
-	 * @param {number} z - The value to set.
+	 * @param {float64} z - The value to set.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) )
@@ -174,8 +174,8 @@ class Vector3 {
 	/**
 	 * Allows to set a vector component with an index.
 	 *
-	 * @param {number} index - The component index. `0` equals to x, `1` equals to y, `2` equals to z.
-	 * @param {number} value - The value to set.
+	 * @param {NonNegativeInteger} index - The component index. `0` equals to x, `1` equals to y, `2` equals to z.
+	 * @param {float64} value - The value to set.
 	 * @return {Vector3} A reference to this vector.
 	 * @requires index === 0 || index === 1 || index === 2
 	 * @ensures result === this
@@ -201,8 +201,8 @@ class Vector3 {
 	/**
 	 * Returns the value of the vector component which matches the given index.
 	 *
-	 * @param {number} index - The component index. `0` equals to x, `1` equals to y, `2` equals to z.
-	 * @return {number} A vector component value.
+	 * @param {NonNegativeInteger} index - The component index. `0` equals to x, `1` equals to y, `2` equals to z.
+	 * @return {float64} A vector component value.
 	 * @requires index === 0 || index === 1 || index === 2
 	 * @ensures index !== 0 || Object.is( result, this.x )
 	 * @ensures index !== 1 || Object.is( result, this.y )
@@ -282,7 +282,7 @@ class Vector3 {
 	/**
 	 * Adds the given scalar value to all components of this instance.
 	 *
-	 * @param {number} s - The scalar to add.
+	 * @param {float64} s - The scalar to add.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) + s )
@@ -324,7 +324,7 @@ class Vector3 {
 	 * Adds the given vector scaled by the given factor to this instance.
 	 *
 	 * @param {Vector3|Vector4} v - The vector.
-	 * @param {number} s - The factor that scales `v`.
+	 * @param {float64} s - The factor that scales `v`.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) + old( v.x ) * s )
@@ -364,7 +364,7 @@ class Vector3 {
 	/**
 	 * Subtracts the given scalar value from all components of this instance.
 	 *
-	 * @param {number} s - The scalar to subtract.
+	 * @param {float64} s - The scalar to subtract.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) - s )
@@ -425,7 +425,7 @@ class Vector3 {
 	/**
 	 * Multiplies the given scalar value with all components of this instance.
 	 *
-	 * @param {number} scalar - The scalar to multiply.
+	 * @param {float64} scalar - The scalar to multiply.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) * scalar )
@@ -479,7 +479,7 @@ class Vector3 {
 	 * Applies a rotation specified by an axis and an angle to this vector.
 	 *
 	 * @param {Vector3} axis - A normalized vector representing the rotation axis.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Vector3} A reference to this vector.
 	 */
 	applyAxisAngle( axis, angle ) {
@@ -671,7 +671,7 @@ class Vector3 {
 	/**
 	 * Divides this vector by the given scalar.
 	 *
-	 * @param {number} scalar - The scalar to divide.
+	 * @param {float64} scalar - The scalar to divide.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / scalar ) )
@@ -760,8 +760,8 @@ class Vector3 {
 	 * If this vector's x, y or z values are less than the min value, they are
 	 * replaced by the min value.
 	 *
-	 * @param {number} minVal - The minimum value the components will be clamped to.
-	 * @param {number} maxVal - The maximum value the components will be clamped to.
+	 * @param {float64} minVal - The minimum value the components will be clamped to.
+	 * @param {float64} maxVal - The maximum value the components will be clamped to.
 	 * @return {Vector3} A reference to this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
 	 * @requires minVal <= maxVal
@@ -786,8 +786,8 @@ class Vector3 {
 	 * If this vector's length is less than the min value, it is replaced by the
 	 * min value.
 	 *
-	 * @param {number} min - The minimum value the vector length will be clamped to.
-	 * @param {number} max - The maximum value the vector length will be clamped to.
+	 * @param {float64} min - The minimum value the vector length will be clamped to.
+	 * @param {float64} max - The maximum value the vector length will be clamped to.
 	 * @return {Vector3} A reference to this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
 	 * @requires min <= max
@@ -904,7 +904,7 @@ class Vector3 {
 	 * Calculates the dot product of the given vector with this instance.
 	 *
 	 * @param {Vector3} v - The vector to compute the dot product with.
-	 * @return {number} The result of the dot product.
+	 * @return {float64} The result of the dot product.
 	 * @ensures Object.is( result, v.x * this.x + v.y * this.y + v.z * this.z )
 	 */
 	dot( v ) {
@@ -918,7 +918,7 @@ class Vector3 {
 	 * (0, 0, 0) to (x, y, z). If you are comparing the lengths of vectors, you should
 	 * compare the length squared instead as it is slightly more efficient to calculate.
 	 *
-	 * @return {number} The square length of this vector.
+	 * @return {float64} The square length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, this.x * this.x + this.y * this.y + this.z * this.z )
@@ -932,7 +932,7 @@ class Vector3 {
 	/**
 	 * Computes the  Euclidean length (straight-line length) from (0, 0, 0) to (x, y, z).
 	 *
-	 * @return {number} The length of this vector.
+	 * @return {float64} The length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, Math.sqrt( this.x * this.x + this.y * this.y + this.z * this.z ) )
@@ -946,7 +946,7 @@ class Vector3 {
 	/**
 	 * Computes the Manhattan length of this vector.
 	 *
-	 * @return {number} The length of this vector.
+	 * @return {float64} The length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, Math.abs( this.x ) + Math.abs( this.y ) + Math.abs( this.z ) )
@@ -978,7 +978,7 @@ class Vector3 {
 	 * Sets this vector to a vector with the same direction as this one, but
 	 * with the specified length.
 	 *
-	 * @param {number} length - The new length of this vector.
+	 * @param {float64} length - The new length of this vector.
 	 * @return {Vector3} A reference to this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
 	 * @ensures result === this
@@ -998,7 +998,7 @@ class Vector3 {
 	 * vector, and alpha = 1 will be the given one.
 	 *
 	 * @param {Vector3} v - The vector to interpolate towards.
-	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
+	 * @param {float64} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, alpha === 0 ? old( this.x ) : alpha === 1 ? old( v.x ) : old( this.x ) + ( old( v.x ) - old( this.x ) ) * alpha )
@@ -1022,7 +1022,7 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v1 - The first vector.
 	 * @param {Vector3} v2 - The second vector.
-	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
+	 * @param {float64} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, alpha === 0 ? old( v1.x ) : alpha === 1 ? old( v2.x ) : old( v1.x ) + ( old( v2.x ) - old( v1.x ) ) * alpha )
@@ -1141,7 +1141,7 @@ class Vector3 {
 	 * Returns the angle between the given vector and this instance in radians.
 	 *
 	 * @param {Vector3} v - The vector to compute the angle with.
-	 * @return {number} The angle in radians.
+	 * @return {float64} The angle in radians.
 	 */
 	angleTo( v ) {
 
@@ -1161,7 +1161,7 @@ class Vector3 {
 	 * Computes the distance from the given vector to this instance.
 	 *
 	 * @param {Vector3} v - The vector to compute the distance to.
-	 * @return {number} The distance.
+	 * @return {float64} The distance.
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y ) && Number.isFinite( this.z )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y ) && Number.isFinite( v.z )
 	 * @ensures result >= 0
@@ -1179,7 +1179,7 @@ class Vector3 {
 	 * the distance squared instead as it is slightly more efficient to calculate.
 	 *
 	 * @param {Vector3} v - The vector to compute the squared distance to.
-	 * @return {number} The squared distance.
+	 * @return {float64} The squared distance.
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y ) && Number.isFinite( this.z )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y ) && Number.isFinite( v.z )
 	 * @ensures result >= 0
@@ -1197,7 +1197,7 @@ class Vector3 {
 	 * Computes the Manhattan distance from the given vector to this instance.
 	 *
 	 * @param {Vector3} v - The vector to compute the Manhattan distance to.
-	 * @return {number} The Manhattan distance.
+	 * @return {float64} The Manhattan distance.
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y ) && Number.isFinite( this.z )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y ) && Number.isFinite( v.z )
 	 * @ensures result >= 0
@@ -1230,12 +1230,10 @@ class Vector3 {
 	/**
 	 * Sets the vector components from the given spherical coordinates.
 	 *
-	 * @param {number} radius - The radius.
-	 * @param {number} phi - The phi angle in radians.
-	 * @param {number} theta - The theta angle in radians.
+	 * @param {float64} radius - The radius.
+	 * @param {FiniteNumber} phi - The phi angle in radians.
+	 * @param {FiniteNumber} theta - The theta angle in radians.
 	 * @return {Vector3} A reference to this vector.
-	 * @requires Number.isFinite( theta )
-	 * @requires Number.isFinite( phi )
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, Math.sin( phi ) * radius * Math.sin( theta ) )
 	 * @ensures Object.is( this.y, Math.cos( phi ) * radius )
@@ -1273,11 +1271,10 @@ class Vector3 {
 	/**
 	 * Sets the vector components from the given cylindrical coordinates.
 	 *
-	 * @param {number} radius - The radius.
-	 * @param {number} theta - The theta angle in radians.
-	 * @param {number} y - The y value.
+	 * @param {float64} radius - The radius.
+	 * @param {FiniteNumber} theta - The theta angle in radians.
+	 * @param {float64} y - The y value.
 	 * @return {Vector3} A reference to this vector.
-	 * @requires Number.isFinite( theta )
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, radius * Math.sin( theta ) )
 	 * @ensures Object.is( this.y, y )
@@ -1342,7 +1339,7 @@ class Vector3 {
 	 * Sets the vector components from the specified matrix column.
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
-	 * @param {number} index - The column index.
+	 * @param {NonNegativeInteger} index - The column index.
 	 * @return {Vector3} A reference to this vector.
 	 */
 	setFromMatrixColumn( m, index ) {
@@ -1355,7 +1352,7 @@ class Vector3 {
 	 * Sets the vector components from the specified matrix column.
 	 *
 	 * @param {Matrix3} m - The 3x3 matrix.
-	 * @param {number} index - The column index.
+	 * @param {NonNegativeInteger} index - The column index.
 	 * @return {Vector3} A reference to this vector.
 	 */
 	setFromMatrix3Column( m, index ) {
@@ -1423,7 +1420,7 @@ class Vector3 {
 	 * and z value to be `array[ offset + 2 ]`.
 	 *
 	 * @param {Array<number>} array - An array holding the vector component values.
-	 * @param {number} [offset=0] - The offset into the array.
+	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector3} A reference to this vector.
 	 * @requires offset === 0
 	 * @requires array.length === 3
@@ -1447,7 +1444,7 @@ class Vector3 {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the vector components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The vector components.
 	 * @requires offset === 0
 	 * @requires array.length === 3
@@ -1470,7 +1467,7 @@ class Vector3 {
 	 * Sets the components of this vector from the given buffer attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The buffer attribute holding vector data.
-	 * @param {number} index - The index into the attribute.
+	 * @param {NonNegativeInteger} index - The index into the attribute.
 	 * @return {Vector3} A reference to this vector.
 	 */
 	fromBufferAttribute( attribute, index ) {

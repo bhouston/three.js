@@ -21,12 +21,12 @@ class RingGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new ring geometry.
 	 *
-	 * @param {number} [innerRadius=0.5] - The inner radius of the ring.
-	 * @param {number} [outerRadius=1] - The outer radius of the ring.
-	 * @param {number} [thetaSegments=32] - Number of segments. A higher number means the ring will be more round. Minimum is `3`.
-	 * @param {number} [phiSegments=1] - Number of segments per ring segment. Minimum is `1`.
-	 * @param {number} [thetaStart=0] - Starting angle in radians.
-	 * @param {number} [thetaLength=Math.PI*2] - Central angle in radians.
+	 * @param {float64} [innerRadius=0.5] - The inner radius of the ring.
+	 * @param {float64} [outerRadius=1] - The outer radius of the ring.
+	 * @param {NonNegativeInteger} [thetaSegments=32] - Number of segments. A higher number means the ring will be more round. Minimum is `3`.
+	 * @param {NonNegativeInteger} [phiSegments=1] - Number of segments per ring segment. Minimum is `1`.
+	 * @param {float64} [thetaStart=0] - Starting angle in radians.
+	 * @param {float64} [thetaLength=Math.PI*2] - Central angle in radians.
 	 */
 	constructor( innerRadius = 0.5, outerRadius = 1, thetaSegments = 32, phiSegments = 1, thetaStart = 0, thetaLength = Math.PI * 2 ) {
 

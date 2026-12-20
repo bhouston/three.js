@@ -22,12 +22,12 @@ class TorusKnotGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new torus knot geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the torus knot.
-	 * @param {number} [tube=0.4] - Radius of the tube.
-	 * @param {number} [tubularSegments=64] - The number of tubular segments.
-	 * @param {number} [radialSegments=8] - The number of radial segments.
-	 * @param {number} [p=2] - This value determines, how many times the geometry winds around its axis of rotational symmetry.
-	 * @param {number} [q=3] - This value determines, how many times the geometry winds around a circle in the interior of the torus.
+	 * @param {float64} [radius=1] - Radius of the torus knot.
+	 * @param {float64} [tube=0.4] - Radius of the tube.
+	 * @param {NonNegativeInteger} [tubularSegments=64] - The number of tubular segments.
+	 * @param {NonNegativeInteger} [radialSegments=8] - The number of radial segments.
+	 * @param {float64} [p=2] - This value determines, how many times the geometry winds around its axis of rotational symmetry.
+	 * @param {float64} [q=3] - This value determines, how many times the geometry winds around a circle in the interior of the torus.
 	 */
 	constructor( radius = 1, tube = 0.4, tubularSegments = 64, radialSegments = 8, p = 2, q = 3 ) {
 

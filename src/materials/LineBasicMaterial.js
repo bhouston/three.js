@@ -66,7 +66,7 @@ class LineBasicMaterial extends Material {
 		 * ignore this setting and always render line primitives with a
 		 * width of one pixel.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.linewidth = 1;

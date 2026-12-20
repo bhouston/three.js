@@ -9,7 +9,7 @@ const _emptyArray = /*@__PURE__*/ Object.freeze( [] );
  * @function
  * @param {Object} a - The first render item.
  * @param {Object} b - The second render item.
- * @return {number} A numeric value which defines the sort order.
+ * @return {float64} A numeric value which defines the sort order.
  */
 function painterSortStable( a, b ) {
 
@@ -40,7 +40,7 @@ function painterSortStable( a, b ) {
  * @function
  * @param {Object} a - The first render item.
  * @param {Object} b - The second render item.
- * @return {number} A numeric value which defines the sort order.
+ * @return {float64} A numeric value which defines the sort order.
  */
 function reversePainterSortStable( a, b ) {
 
@@ -112,7 +112,7 @@ class RenderList {
 		/**
 		 * The current render items index.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.renderItemsIndex = 0;
@@ -187,7 +187,7 @@ class RenderList {
 		/**
 		 * How many objects perform occlusion query tests.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.occlusionQueryCount = 0;
@@ -195,7 +195,7 @@ class RenderList {
 		/**
 		 * The ID of the frame the render list was last used in.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 * @default -1
 		 */
 		this.frameId = - 1;
@@ -248,8 +248,8 @@ class RenderList {
 	 * @param {Object3D} object - The 3D object.
 	 * @param {BufferGeometry} geometry - The 3D object's geometry.
 	 * @param {Material} material - The 3D object's material.
-	 * @param {number} groupOrder - The current group order.
-	 * @param {number} z - Th 3D object's depth value (z value in clip space).
+	 * @param {float64} groupOrder - The current group order.
+	 * @param {float64} z - Th 3D object's depth value (z value in clip space).
 	 * @param {?number} group - {?Object} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The current clipping context.
 	 * @return {Object} The render item.
@@ -301,8 +301,8 @@ class RenderList {
 	 * @param {Object3D} object - The 3D object.
 	 * @param {BufferGeometry} geometry - The 3D object's geometry.
 	 * @param {Material} material - The 3D object's material.
-	 * @param {number} groupOrder - The current group order.
-	 * @param {number} z - Th 3D object's depth value (z value in clip space).
+	 * @param {float64} groupOrder - The current group order.
+	 * @param {float64} z - Th 3D object's depth value (z value in clip space).
 	 * @param {?number} group - {?Object} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The current clipping context.
 	 */
@@ -344,8 +344,8 @@ class RenderList {
 	 * @param {Object3D} object - The 3D object.
 	 * @param {BufferGeometry} geometry - The 3D object's geometry.
 	 * @param {Material} material - The 3D object's material.
-	 * @param {number} groupOrder - The current group order.
-	 * @param {number} z - Th 3D object's depth value (z value in clip space).
+	 * @param {float64} groupOrder - The current group order.
+	 * @param {float64} z - Th 3D object's depth value (z value in clip space).
 	 * @param {?number} group - {?Object} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The current clipping context.
 	 */

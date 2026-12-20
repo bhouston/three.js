@@ -227,7 +227,7 @@ class SphericalHarmonics3 {
 	 * {@link SphericalHarmonics3#scale} at once.
 	 *
 	 * @param {SphericalHarmonics3} sh - The SH to add.
-	 * @param {number} s - The scale factor.
+	 * @param {float64} s - The scale factor.
 	 * @return {SphericalHarmonics3} A reference to this spherical harmonics.
 	 */
 	addScaledSH( sh, s ) {
@@ -245,7 +245,7 @@ class SphericalHarmonics3 {
 	/**
 	 * Scales this SH by the given scale factor.
 	 *
-	 * @param {number} s - The scale factor.
+	 * @param {float64} s - The scale factor.
 	 * @return {SphericalHarmonics3} A reference to this spherical harmonics.
 	 * @requires this.coefficients.length === 9
 	 * @requires this.coefficients[ 1 ] !== this.coefficients[ 0 ]
@@ -330,7 +330,7 @@ class SphericalHarmonics3 {
 	 * alpha factor.
 	 *
 	 * @param {SphericalHarmonics3} sh - The SH to interpolate with.
-	 * @param {number} alpha - The alpha factor.
+	 * @param {float64} alpha - The alpha factor.
 	 * @return {SphericalHarmonics3} A reference to this spherical harmonics.
 	 */
 	lerp( sh, alpha ) {
@@ -397,7 +397,7 @@ class SphericalHarmonics3 {
 	 * Sets the SH coefficients of this instance from the given array.
 	 *
 	 * @param {Array<number>} array - An array holding the SH coefficients.
-	 * @param {number} [offset=0] - The array offset where to start copying.
+	 * @param {NonNegativeInteger} [offset=0] - The array offset where to start copying.
 	 * @return {SphericalHarmonics3} A reference to this spherical harmonics.
 	 */
 	fromArray( array, offset = 0 ) {
@@ -419,7 +419,7 @@ class SphericalHarmonics3 {
 	 * array. The coefficients are represented as numbers.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array.
-	 * @param {number} [offset=0] - The array offset where to start copying.
+	 * @param {NonNegativeInteger} [offset=0] - The array offset where to start copying.
 	 * @return {Array<number>} An array with flat SH coefficients.
 	 */
 	toArray( array = [], offset = 0 ) {

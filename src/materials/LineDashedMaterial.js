@@ -51,7 +51,7 @@ class LineDashedMaterial extends LineBasicMaterial {
 		 * Scales the line distances before dashing. Values greater than `1`
 		 * make dashes and gaps shorter.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.scale = 1;
@@ -59,7 +59,7 @@ class LineDashedMaterial extends LineBasicMaterial {
 		/**
 		 * The length of each dash.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 3
 		 */
 		this.dashSize = 3;
@@ -67,7 +67,7 @@ class LineDashedMaterial extends LineBasicMaterial {
 		/**
 		 * The size of the gap.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.gapSize = 1;

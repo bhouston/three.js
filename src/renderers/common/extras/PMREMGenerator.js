@@ -71,11 +71,11 @@ class PMREMGenerator {
 	 * GGX filtering.
 	 *
 	 * @param {Scene} scene - The scene to be captured.
-	 * @param {number} [sigma=0] - The blur radius in radians.
-	 * @param {number} [near=0.1] - The near plane distance.
-	 * @param {number} [far=100] - The far plane distance.
+	 * @param {float64} [sigma=0] - The blur radius in radians.
+	 * @param {float64} [near=0.1] - The near plane distance.
+	 * @param {float64} [far=100] - The far plane distance.
 	 * @param {Object} [options={}] - The configuration options.
-	 * @param {number} [options.size=256] - The texture size of the PMREM, rounded down to a power of two and at least 256.
+	 * @param {float64} [options.size=256] - The texture size of the PMREM, rounded down to a power of two and at least 256.
 	 * @param {Vector3} [options.position=origin] - The position of the internal cube camera that renders the scene.
 	 * @param {?CubeRenderTarget} [options.renderTarget=null] - A PMREM previously returned by this generator to reuse. Its size must match the PMREM being generated.
 	 * @return {CubeRenderTarget} The resulting PMREM.
@@ -151,11 +151,11 @@ class PMREMGenerator {
 	 *
 	 * @deprecated
 	 * @param {Scene} scene - The scene to be captured.
-	 * @param {number} [sigma=0] - The blur radius in radians.
-	 * @param {number} [near=0.1] - The near plane distance.
-	 * @param {number} [far=100] - The far plane distance.
+	 * @param {float64} [sigma=0] - The blur radius in radians.
+	 * @param {float64} [near=0.1] - The near plane distance.
+	 * @param {float64} [far=100] - The far plane distance.
 	 * @param {Object} [options={}] - The configuration options.
-	 * @param {number} [options.size=256] - The texture size of the PMREM, rounded down to a power of two and at least 256.
+	 * @param {float64} [options.size=256] - The texture size of the PMREM, rounded down to a power of two and at least 256.
 	 * @param {Vector3} [options.position=origin] - The position of the internal cube camera that renders the scene.
 	 * @param {?CubeRenderTarget} [options.renderTarget=null] - A PMREM previously returned by this generator to reuse. Its size must match the PMREM being generated.
 	 * @return {Promise<CubeRenderTarget>} A Promise that resolves with the PMREM.
@@ -296,9 +296,9 @@ class PMREMGenerator {
 	 * Returns the roughness a mip level of a PMREM has been prefiltered for.
 	 * The inverse mapping is used by the renderers when sampling a PMREM.
 	 *
-	 * @param {number} lod - The mip level.
-	 * @param {number} maxLod - The last mip level of the PMREM.
-	 * @return {number} The roughness.
+	 * @param {float64} lod - The mip level.
+	 * @param {float64} maxLod - The last mip level of the PMREM.
+	 * @return {float64} The roughness.
 	 */
 	static lodToRoughness( lod, maxLod ) {
 
@@ -437,7 +437,7 @@ class PMREMGenerator {
 	 *
 	 * @private
 	 * @param {CubeRenderTarget} pmremTarget - The PMREM.
-	 * @param {number} sigma - The blur radius in radians.
+	 * @param {float64} sigma - The blur radius in radians.
 	 */
 	_blur( pmremTarget, sigma ) {
 

@@ -22,7 +22,7 @@ class Layers {
 		 * A bit mask storing which of the 32 layers this layers object is currently
 		 * a member of.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.mask = 1 | 0;
 
@@ -31,7 +31,7 @@ class Layers {
 	/**
 	 * Sets membership to the given layer, and remove membership all other layers.
 	 *
-	 * @param {number} layer - The layer to set.
+	 * @param {NonNegativeInteger} layer - The layer to set.
 	 * @ensures this.mask === ( ( 1 << layer ) >>> 0 )
 	 * @ensures this.mask !== 0
 	 */
@@ -44,7 +44,7 @@ class Layers {
 	/**
 	 * Adds membership of the given layer.
 	 *
-	 * @param {number} layer - The layer to enable.
+	 * @param {NonNegativeInteger} layer - The layer to enable.
 	 * @ensures ( this.mask & ( 1 << layer ) ) !== 0
 	 * @ensures ( ( this.mask ^ old( this.mask ) ) & ~ ( 1 << layer ) ) === 0
 	 */
@@ -67,7 +67,7 @@ class Layers {
 	/**
 	 * Toggles the membership of the given layer.
 	 *
-	 * @param {number} layer - The layer to toggle.
+	 * @param {NonNegativeInteger} layer - The layer to toggle.
 	 * @ensures ( this.mask ^ old( this.mask ) ) === ( 1 << layer )
 	 */
 	toggle( layer ) {
@@ -79,7 +79,7 @@ class Layers {
 	/**
 	 * Removes membership of the given layer.
 	 *
-	 * @param {number} layer - The layer to disable.
+	 * @param {NonNegativeInteger} layer - The layer to disable.
 	 * @ensures ( this.mask & ( 1 << layer ) ) === 0
 	 * @ensures ( ( this.mask ^ old( this.mask ) ) & ~ ( 1 << layer ) ) === 0
 	 */
@@ -116,7 +116,7 @@ class Layers {
 	/**
 	 * Returns `true` if the given layer is enabled.
 	 *
-	 * @param {number} layer - The layer to test.
+	 * @param {NonNegativeInteger} layer - The layer to test.
 	 * @return {boolean } Whether the given layer is enabled or not.
 	 * @ensures result === ( ( this.mask | ( 1 << layer ) ) === ( this.mask | 0 ) )
 	 */

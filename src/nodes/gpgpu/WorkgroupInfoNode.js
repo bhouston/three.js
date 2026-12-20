@@ -21,7 +21,7 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {string} scope - The address space the buffer is scoped to. Currently only `'Workgroup'` is used.
 	 * @param {string} bufferType - The data type of a 'workgroup' scoped buffer element.
-	 * @param {number} [bufferCount=0] - The number of elements in the buffer.
+	 * @param {NonNegativeInteger} [bufferCount=0] - The number of elements in the buffer.
 	 */
 	constructor( scope, bufferType, bufferCount = 0 ) {
 
@@ -37,7 +37,7 @@ class WorkgroupInfoNode extends Node {
 		/**
 		 * The buffer count.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.bufferCount = bufferCount;
@@ -207,7 +207,7 @@ export default WorkgroupInfoNode;
  * @tsl
  * @function
  * @param {string} type - The data type of a 'workgroup' scoped buffer element.
- * @param {number} [count=0] - The number of elements in the buffer.
+ * @param {NonNegativeInteger} [count=0] - The number of elements in the buffer.
  * @returns {WorkgroupInfoNode}
  */
 export const workgroupArray = ( type, count ) => new WorkgroupInfoNode( 'Workgroup', type, count );

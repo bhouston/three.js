@@ -22,7 +22,7 @@ class AnimationClip {
 	 * will automatically be created by loaders when importing animated 3D assets.
 	 *
 	 * @param {string} [name=''] - The clip's name.
-	 * @param {number} [duration=-1] - The clip's duration in seconds. If a negative value is passed,
+	 * @param {float64} [duration=-1] - The clip's duration in seconds. If a negative value is passed,
 	 * the duration will be calculated from the passed keyframes.
 	 * @param {Array<KeyframeTrack>} [tracks=[]] - An array of keyframe tracks.
 	 * @param {(NormalAnimationBlendMode|AdditiveAnimationBlendMode)} [blendMode=NormalAnimationBlendMode] - Defines how the animation
@@ -47,7 +47,7 @@ class AnimationClip {
 		/**
 		 * The clip's duration in seconds.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.duration = duration;
 
@@ -155,7 +155,7 @@ class AnimationClip {
 	 * @static
 	 * @param {string} name - The name of the animation clip.
 	 * @param {Array<Object>} morphTargetSequence - A sequence of morph targets.
-	 * @param {number} fps - The Frames-Per-Second value.
+	 * @param {float64} fps - The Frames-Per-Second value.
 	 * @param {boolean} noLoop - Whether the clip should be no loop or not.
 	 * @return {AnimationClip} The new animation clip.
 	 */
@@ -245,7 +245,7 @@ class AnimationClip {
 	 *
 	 * @static
 	 * @param {Array<Object>} morphTargets - A sequence of morph targets.
-	 * @param {number} fps - The Frames-Per-Second value.
+	 * @param {float64} fps - The Frames-Per-Second value.
 	 * @param {boolean} noLoop - Whether the clip should be no loop or not.
 	 * @return {Array<AnimationClip>} An array of new animation clips.
 	 */

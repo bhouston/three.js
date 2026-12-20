@@ -794,11 +794,11 @@ class WebGPUTextureUtils {
 	 *
 	 * @async
 	 * @param {Texture} texture - The texture to copy.
-	 * @param {number} x - The x coordinate of the copy origin.
-	 * @param {number} y - The y coordinate of the copy origin.
-	 * @param {number} width - The width of the copy.
-	 * @param {number} height - The height of the copy.
-	 * @param {number} faceIndex - The cube face, depth slice or array layer index.
+	 * @param {float64} x - The x coordinate of the copy origin.
+	 * @param {float64} y - The y coordinate of the copy origin.
+	 * @param {NonNegativeInteger} width - The width of the copy.
+	 * @param {NonNegativeInteger} height - The height of the copy.
+	 * @param {NonNegativeInteger} faceIndex - The cube face, depth slice or array layer index.
 	 * @return {Promise<TypedArray>} A Promise that resolves with a typed array when the copy operation has finished.
 	 */
 	async copyTextureToBuffer( texture, x, y, width, height, faceIndex ) {
@@ -989,10 +989,10 @@ class WebGPUTextureUtils {
 	 * @param {HTMLImageElement|ImageBitmap|HTMLCanvasElement} image - The image data.
 	 * @param {GPUTexture} textureGPU - The GPU texture.
 	 * @param {Object} textureDescriptorGPU - The GPU texture descriptor.
-	 * @param {number} originDepth - The origin depth.
+	 * @param {float64} originDepth - The origin depth.
 	 * @param {boolean} flipY - Whether to flip texture data along their vertical axis or not.
 	 * @param {boolean} premultiplyAlpha - Whether the texture should have its RGB channels premultiplied by the alpha channel or not.
-	 * @param {number} [mipLevel=0] - The mip level where the data should be copied to.
+	 * @param {NonNegativeInteger} [mipLevel=0] - The mip level where the data should be copied to.
 	 */
 	_copyImageToTexture( image, textureGPU, textureDescriptorGPU, originDepth, flipY, premultiplyAlpha, mipLevel = 0 ) {
 
@@ -1074,7 +1074,7 @@ class WebGPUTextureUtils {
 	 * @private
 	 * @param {GPUTexture} textureGPU - The GPU texture object.
 	 * @param {Object} textureDescriptorGPU - The texture descriptor.
-	 * @param {number} [originDepth=0] - The origin depth.
+	 * @param {float64} [originDepth=0] - The origin depth.
 	 */
 	_flipY( textureGPU, textureDescriptorGPU, originDepth = 0 ) {
 
@@ -1089,10 +1089,10 @@ class WebGPUTextureUtils {
 	 * @param {Object} image - An object defining the image buffer data.
 	 * @param {GPUTexture} textureGPU - The GPU texture.
 	 * @param {Object} textureDescriptorGPU - The GPU texture descriptor.
-	 * @param {number} originDepth - The origin depth.
+	 * @param {float64} originDepth - The origin depth.
 	 * @param {boolean} flipY - Whether to flip texture data along their vertical axis or not.
-	 * @param {number} [depth=0] - The depth offset when copying array or 3D texture data.
-	 * @param {number} [mipLevel=0] - The mip level where the data should be copied to.
+	 * @param {NonNegativeInteger} [depth=0] - The depth offset when copying array or 3D texture data.
+	 * @param {NonNegativeInteger} [mipLevel=0] - The mip level where the data should be copied to.
 	 */
 	_copyBufferToTexture( image, textureGPU, textureDescriptorGPU, originDepth, flipY, depth = 0, mipLevel = 0 ) {
 
@@ -1143,7 +1143,7 @@ class WebGPUTextureUtils {
 	 * @param {GPUTexture} textureGPU - The GPU texture.
 	 * @param {Object} textureDescriptorGPU - The GPU texture descriptor.
 	 * @param {?Set<number>} [layerUpdates=null] - The layer indices to update.
-	 * @param {number} [faceIndex=-1] - The cube face the mipmaps belong to. Only relevant for compressed cube maps.
+	 * @param {int} [faceIndex=-1] - The cube face the mipmaps belong to. Only relevant for compressed cube maps.
 	 */
 	_copyCompressedBufferToTexture( mipmaps, textureGPU, textureDescriptorGPU, layerUpdates = null, faceIndex = - 1 ) {
 
@@ -1244,7 +1244,7 @@ class WebGPUTextureUtils {
 	 * Converts the three.js uv wrapping constants to GPU address mode constants.
 	 *
 	 * @private
-	 * @param {number} value - The three.js constant defining a uv wrapping mode.
+	 * @param {float64} value - The three.js constant defining a uv wrapping mode.
 	 * @return {string} The GPU address mode.
 	 */
 	_convertAddressMode( value ) {
@@ -1269,7 +1269,7 @@ class WebGPUTextureUtils {
 	 * Converts the three.js filter constants to GPU filter constants.
 	 *
 	 * @private
-	 * @param {number} value - The three.js constant defining a filter mode.
+	 * @param {float64} value - The three.js constant defining a filter mode.
 	 * @return {string} The GPU filter mode.
 	 */
 	_convertFilterMode( value ) {
@@ -1292,7 +1292,7 @@ class WebGPUTextureUtils {
 	 * axis from the combined three.js constant rather than the within-level axis.
 	 *
 	 * @private
-	 * @param {number} value - The three.js constant defining a filter mode.
+	 * @param {float64} value - The three.js constant defining a filter mode.
 	 * @return {string} The GPU mipmap filter mode.
 	 */
 	_convertMipmapFilterMode( value ) {
@@ -1312,7 +1312,7 @@ class WebGPUTextureUtils {
 	 *
 	 * @private
 	 * @param {string} format - The GPU texture format.
-	 * @return {number} The bytes-per-texel.
+	 * @return {float64} The bytes-per-texel.
 	 */
 	_getBytesPerTexel( format ) {
 

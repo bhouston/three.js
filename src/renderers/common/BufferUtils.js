@@ -5,8 +5,8 @@ import { GPU_CHUNK_BYTES } from './Constants.js';
  * It rounds the length up to the next chunk boundary, leaving aligned lengths unchanged.
  *
  * @function
- * @param {number} floatLength - The buffer length.
- * @return {number} The padded length.
+ * @param {uint32} floatLength - The buffer length.
+ * @return {NonNegativeInteger} The padded length.
  * @requires uintRange( floatLength, Uint32.MAX_VALUE )
  * @ensures result >= floatLength
  * @ensures result < floatLength + 16
@@ -26,9 +26,9 @@ function getFloatLength( floatLength ) {
  * For a byte count, supply the length of each vector in bytes.
  *
  * @function
- * @param {number} count - The number of vectors.
- * @param {number} [vectorLength=4] - The length of one vector in the desired unit.
- * @return {number} The padded length.
+ * @param {uint32} count - The number of vectors.
+ * @param {uint32} [vectorLength=4] - The length of one vector in the desired unit.
+ * @return {NonNegativeInteger} The padded length.
  * @requires uintRange( count, 4000000 )
  * @requires uintRange( vectorLength, 1024 )
  * @ensures result >= count * ( vectorLength + ( 4 - vectorLength % 4 ) % 4 )
@@ -52,8 +52,8 @@ function getVectorLength( count, vectorLength = 4 ) {
  * matches a predefined stride (in this case `4`).
  *
  * @function
- * @param {number} vectorLength - The length of one vector in the desired unit.
- * @return {number} The padded length.
+ * @param {uint32} vectorLength - The length of one vector in the desired unit.
+ * @return {NonNegativeInteger} The padded length.
  * @requires uintRange( vectorLength, Uint32.MAX_VALUE )
  * @ensures result >= vectorLength
  * @ensures result < vectorLength + 4

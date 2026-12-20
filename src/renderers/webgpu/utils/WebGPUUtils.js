@@ -243,8 +243,8 @@ class WebGPUUtils {
 	 *
 	 * That is required since WebGPU only supports either 1 or 4.
 	 *
-	 * @param {number} sampleCount - The input sample count.
-	 * @return {number} The (potentially updated) output sample count.
+	 * @param {float64} sampleCount - The input sample count.
+	 * @return {uint8} The (potentially updated) output sample count.
 	 * @ensures result === 1 || result === 4
 	 * @ensures ( sampleCount >= 4 ) === ( result === 4 )
 	 */
@@ -258,7 +258,7 @@ class WebGPUUtils {
 	 * Returns the sample count of the given render context.
 	 *
 	 * @param {RenderContext} renderContext - The render context.
-	 * @return {number} The sample count.
+	 * @return {float64} The sample count.
 	 */
 	getSampleCountRenderContext( renderContext ) {
 

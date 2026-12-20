@@ -32,7 +32,7 @@ class GPURenderBundleEncoderDescriptor {
 		/**
 		 * The number of samples per pixel the bundle is compatible with.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.sampleCount = 1;

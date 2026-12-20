@@ -13,17 +13,17 @@ class DepthTexture extends Texture {
 	/**
 	 * Constructs a new depth texture.
 	 *
-	 * @param {number} width - The width of the texture.
-	 * @param {number} height - The height of the texture.
-	 * @param {number} [type=UnsignedIntType] - The texture type.
-	 * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
-	 * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-	 * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-	 * @param {number} [magFilter=NearestFilter] - The mag filter value.
-	 * @param {number} [minFilter=NearestFilter] - The min filter value.
-	 * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
-	 * @param {number} [format=DepthFormat] - The texture format.
-	 * @param {number} [depth=1] - The depth of the texture.
+	 * @param {NonNegativeInteger} width - The width of the texture.
+	 * @param {NonNegativeInteger} height - The height of the texture.
+	 * @param {int} [type=UnsignedIntType] - The texture type.
+	 * @param {int} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+	 * @param {int} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	 * @param {int} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	 * @param {int} [magFilter=NearestFilter] - The mag filter value.
+	 * @param {int} [minFilter=NearestFilter] - The min filter value.
+	 * @param {float64} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	 * @param {int} [format=DepthFormat] - The texture format.
+	 * @param {NonNegativeInteger} [depth=1] - The depth of the texture.
 	 */
 	constructor( width, height, type = UnsignedIntType, mapping, wrapS, wrapT, magFilter = NearestFilter, minFilter = NearestFilter, anisotropy, format = DepthFormat, depth = 1 ) {
 

@@ -6,7 +6,7 @@ import { AlphaFormat, RedFormat, RedIntegerFormat, RGFormat, RGIntegerFormat, RG
  * the texture. Akin to CSS `object-fit: contain`
  *
  * @param {Texture} texture - The texture.
- * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
+ * @param {float64} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
  * @return {Texture} The updated texture.
  */
 function contain( texture, aspect ) {
@@ -41,7 +41,7 @@ function contain( texture, aspect ) {
  * Akin to CSS `object-fit: cover`.
  *
  * @param {Texture} texture - The texture.
- * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
+ * @param {float64} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
  * @return {Texture} The updated texture.
  */
 function cover( texture, aspect ) {
@@ -91,11 +91,11 @@ function fill( texture ) {
 /**
  * Determines how many bytes must be used to represent the texture.
  *
- * @param {number} width - The width of the texture.
- * @param {number} height - The height of the texture.
- * @param {number} format - The texture's format.
- * @param {number} type - The texture's type.
- * @return {number} The byte length.
+ * @param {NonNegativeInteger} width - The width of the texture.
+ * @param {NonNegativeInteger} height - The height of the texture.
+ * @param {uint32} format - The texture's format.
+ * @param {uint32} type - The texture's type.
+ * @return {float64} The byte length.
  */
 function getByteLength( width, height, format, type ) {
 
@@ -241,7 +241,7 @@ class TextureUtils {
 	 * the texture. Akin to CSS `object-fit: contain`
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
+	 * @param {float64} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
 	 * @return {Texture} The updated texture.
 	 */
 	static contain( texture, aspect ) {
@@ -256,7 +256,7 @@ class TextureUtils {
 	 * Akin to CSS `object-fit: cover`.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {number} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
+	 * @param {float64} aspect - The aspect ratio (width / height) of the surface the texture is displayed on.
 	 * @return {Texture} The updated texture.
 	 */
 	static cover( texture, aspect ) {
@@ -280,11 +280,11 @@ class TextureUtils {
 	/**
 	 * Determines how many bytes must be used to represent the texture.
 	 *
-	 * @param {number} width - The width of the texture.
-	 * @param {number} height - The height of the texture.
-	 * @param {number} format - The texture's format.
-	 * @param {number} type - The texture's type.
-	 * @return {number} The byte length.
+	 * @param {NonNegativeInteger} width - The width of the texture.
+	 * @param {NonNegativeInteger} height - The height of the texture.
+	 * @param {uint32} format - The texture's format.
+	 * @param {uint32} type - The texture's type.
+	 * @return {float64} The byte length.
 	 */
 	static getByteLength( width, height, format, type ) {
 

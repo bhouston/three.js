@@ -108,7 +108,7 @@ class Animation {
 	/**
 	 * Finishes the current frame and starts a new one.
 	 *
-	 * @param {number} [deltaTime] - The delta time in seconds. If not defined, the elapsed time since the last frame update is used.
+	 * @param {FiniteNumber} [deltaTime] - The delta time in seconds. If not defined, the elapsed time since the last frame update is used.
 	 */
 	updateFrame( deltaTime ) {
 

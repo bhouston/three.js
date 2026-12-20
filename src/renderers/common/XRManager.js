@@ -310,7 +310,7 @@ class XRManager extends EventDispatcher {
 		 * The framebuffer scale factor.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._framebufferScaleFactor = 1;
@@ -319,7 +319,7 @@ class XRManager extends EventDispatcher {
 		 * The foveation factor.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this._foveation = 1.0;
@@ -427,7 +427,7 @@ class XRManager extends EventDispatcher {
 	 * of a XR controller in target ray space. The requested controller is defined
 	 * by the given index.
 	 *
-	 * @param {number} index - The index of the XR controller.
+	 * @param {NonNegativeInteger} index - The index of the XR controller.
 	 * @return {Group} A group that represents the controller's transformation.
 	 */
 	getController( index ) {
@@ -443,7 +443,7 @@ class XRManager extends EventDispatcher {
 	 * of a XR controller in grip space. The requested controller is defined
 	 * by the given index.
 	 *
-	 * @param {number} index - The index of the XR controller.
+	 * @param {NonNegativeInteger} index - The index of the XR controller.
 	 * @return {Group} A group that represents the controller's transformation.
 	 */
 	getControllerGrip( index ) {
@@ -459,7 +459,7 @@ class XRManager extends EventDispatcher {
 	 * of a XR controller in hand space. The requested controller is defined
 	 * by the given index.
 	 *
-	 * @param {number} index - The index of the XR controller.
+	 * @param {NonNegativeInteger} index - The index of the XR controller.
 	 * @return {Group} A group that represents the controller's transformation.
 	 */
 	getHand( index ) {
@@ -484,7 +484,7 @@ class XRManager extends EventDispatcher {
 	/**
 	 * Sets the foveation value.
 	 *
-	 * @param {number} foveation - A number in the range `[0,1]` where `0` means no foveation (full resolution)
+	 * @param {float64} foveation - A number in the range `[0,1]` where `0` means no foveation (full resolution)
 	 * and `1` means maximum foveation (the edges render at lower resolution).
 	 */
 	setFoveation( foveation ) {
@@ -508,7 +508,7 @@ class XRManager extends EventDispatcher {
 	/**
 	 * Returns the framebuffer scale factor.
 	 *
-	 * @return {number} The framebuffer scale factor.
+	 * @return {float64} The framebuffer scale factor.
 	 * @ensures Object.is( result, this._framebufferScaleFactor )
 	 */
 	getFramebufferScaleFactor() {
@@ -522,7 +522,7 @@ class XRManager extends EventDispatcher {
 	 *
 	 * This method can not be used during a XR session.
 	 *
-	 * @param {number} factor - The framebuffer scale factor.
+	 * @param {float64} factor - The framebuffer scale factor.
 	 */
 	setFramebufferScaleFactor( factor ) {
 
@@ -950,16 +950,16 @@ class XRManager extends EventDispatcher {
 	 * This method can be used in XR applications to create a quadratic layer that presents a separate
 	 * rendered scene.
 	 *
-	 * @param {number} width - The width of the layer plane in world units.
-	 * @param {number} height - The height of the layer plane in world units.
+	 * @param {float64} width - The width of the layer plane in world units.
+	 * @param {float64} height - The height of the layer plane in world units.
 	 * @param {Vector3} translation - The position/translation of the layer plane in world units.
 	 * @param {Quaternion} quaternion - The orientation of the layer plane expressed as a quaternion.
-	 * @param {number} pixelwidth - The width of the layer's render target in pixels.
-	 * @param {number} pixelheight - The height of the layer's render target in pixels.
+	 * @param {NonNegativeInteger} pixelwidth - The width of the layer's render target in pixels.
+	 * @param {NonNegativeInteger} pixelheight - The height of the layer's render target in pixels.
 	 * @param {Function} rendercall - A callback function that renders the layer. Similar to code in
 	 * the default animation loop, this method can be used to update/transform 3D object in the layer's scene.
 	 * @param {Object} [attributes={}] - Allows to configure the layer's render target.
-	 * @param {number} [attributes.samples] - The scene MSAA sample count. Defaults to the renderer's sample count.
+	 * @param {float64} [attributes.samples] - The scene MSAA sample count. Defaults to the renderer's sample count.
 	 * @return {Mesh} A mesh representing the quadratic XR layer. This mesh should be added to the XR scene.
 	 */
 	createQuadLayer( width, height, translation, quaternion, pixelwidth, pixelheight, rendercall, attributes = {} ) {
@@ -1044,17 +1044,17 @@ class XRManager extends EventDispatcher {
 	 * This method can be used in XR applications to create a cylindrical layer that presents a separate
 	 * rendered scene.
 	 *
-	 * @param {number} radius - The radius of the cylinder in world units.
-	 * @param {number} centralAngle - The central angle of the cylinder in radians.
-	 * @param {number} aspectratio - The aspect ratio.
+	 * @param {float64} radius - The radius of the cylinder in world units.
+	 * @param {float64} centralAngle - The central angle of the cylinder in radians.
+	 * @param {float64} aspectratio - The aspect ratio.
 	 * @param {Vector3} translation - The position/translation of the layer plane in world units.
 	 * @param {Quaternion} quaternion - The orientation of the layer plane expressed as a quaternion.
-	 * @param {number} pixelwidth - The width of the layer's render target in pixels.
-	 * @param {number} pixelheight - The height of the layer's render target in pixels.
+	 * @param {NonNegativeInteger} pixelwidth - The width of the layer's render target in pixels.
+	 * @param {NonNegativeInteger} pixelheight - The height of the layer's render target in pixels.
 	 * @param {Function} rendercall - A callback function that renders the layer. Similar to code in
 	 * the default animation loop, this method can be used to update/transform 3D object in the layer's scene.
 	 * @param {Object} [attributes={}] - Allows to configure the layer's render target.
-	 * @param {number} [attributes.samples] - The scene MSAA sample count. Defaults to the renderer's sample count.
+	 * @param {float64} [attributes.samples] - The scene MSAA sample count. Defaults to the renderer's sample count.
 	 * @return {Mesh} A mesh representing the cylindrical XR layer. This mesh should be added to the XR scene.
 	 */
 	createCylinderLayer( radius, centralAngle, aspectratio, translation, quaternion, pixelwidth, pixelheight, rendercall, attributes = {} ) {
@@ -1505,7 +1505,7 @@ class XRManager extends EventDispatcher {
 	 * Returns a WebXR controller for the given controller index.
 	 *
 	 * @private
-	 * @param {number} index - The controller index.
+	 * @param {NonNegativeInteger} index - The controller index.
 	 * @return {WebXRController} The XR controller.
 	 */
 	_getController( index ) {

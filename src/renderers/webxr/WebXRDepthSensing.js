@@ -59,14 +59,14 @@ class WebXRDepthSensing {
 		/**
 		 * The depth near value.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.depthNear = 0;
 
 		/**
 		 * The depth near far.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.depthFar = 0;
 

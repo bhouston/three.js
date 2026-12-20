@@ -21,10 +21,10 @@ class Quaternion {
 	/**
 	 * Constructs a new quaternion.
 	 *
-	 * @param {number} [x=0] - The x value of this quaternion.
-	 * @param {number} [y=0] - The y value of this quaternion.
-	 * @param {number} [z=0] - The z value of this quaternion.
-	 * @param {number} [w=1] - The w value of this quaternion.
+	 * @param {float64} [x=0] - The x value of this quaternion.
+	 * @param {float64} [y=0] - The y value of this quaternion.
+	 * @param {float64} [z=0] - The z value of this quaternion.
+	 * @param {float64} [w=1] - The w value of this quaternion.
 	 */
 	constructor( x = 0, y = 0, z = 0, w = 1 ) {
 
@@ -49,12 +49,12 @@ class Quaternion {
 	 * quaternion data are managed in flat arrays.
 	 *
 	 * @param {Array<number>} dst - The destination array.
-	 * @param {number} dstOffset - An offset into the destination array.
+	 * @param {NonNegativeInteger} dstOffset - An offset into the destination array.
 	 * @param {Array<number>} src0 - The source array of the first quaternion.
-	 * @param {number} srcOffset0 - An offset into the first source array.
+	 * @param {NonNegativeInteger} srcOffset0 - An offset into the first source array.
 	 * @param {Array<number>} src1 -  The source array of the second quaternion.
-	 * @param {number} srcOffset1 - An offset into the second source array.
-	 * @param {number} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
+	 * @param {NonNegativeInteger} srcOffset1 - An offset into the second source array.
+	 * @param {float64} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
 	 * @see {@link Quaternion#slerp}
 	 */
 	static slerpFlat( dst, dstOffset, src0, srcOffset0, src1, srcOffset1, t ) {
@@ -133,11 +133,11 @@ class Quaternion {
 	 * in flat arrays.
 	 *
 	 * @param {Array<number>} dst - The destination array.
-	 * @param {number} dstOffset - An offset into the destination array.
+	 * @param {NonNegativeInteger} dstOffset - An offset into the destination array.
 	 * @param {Array<number>} src0 - The source array of the first quaternion.
-	 * @param {number} srcOffset0 - An offset into the first source array.
+	 * @param {NonNegativeInteger} srcOffset0 - An offset into the first source array.
 	 * @param {Array<number>} src1 -  The source array of the second quaternion.
-	 * @param {number} srcOffset1 - An offset into the second source array.
+	 * @param {NonNegativeInteger} srcOffset1 - An offset into the second source array.
 	 * @return {Array<number>} The destination array.
 	 * @see {@link Quaternion#multiplyQuaternions}.
 	 */
@@ -165,8 +165,10 @@ class Quaternion {
 	/**
 	 * The x value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The x component.
+	 * @ensures Object.is( result, this._x )
 	 */
 	get x() {
 
@@ -184,8 +186,10 @@ class Quaternion {
 	/**
 	 * The y value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The y component.
+	 * @ensures Object.is( result, this._y )
 	 */
 	get y() {
 
@@ -203,8 +207,10 @@ class Quaternion {
 	/**
 	 * The z value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The z component.
+	 * @ensures Object.is( result, this._z )
 	 */
 	get z() {
 
@@ -222,8 +228,10 @@ class Quaternion {
 	/**
 	 * The w value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 1
+	 * @return {float64} The w component.
+	 * @ensures Object.is( result, this._w )
 	 */
 	get w() {
 
@@ -241,10 +249,10 @@ class Quaternion {
 	/**
 	 * Sets the quaternion components.
 	 *
-	 * @param {number} x - The x value of this quaternion.
-	 * @param {number} y - The y value of this quaternion.
-	 * @param {number} z - The z value of this quaternion.
-	 * @param {number} w - The w value of this quaternion.
+	 * @param {float64} x - The x value of this quaternion.
+	 * @param {float64} y - The y value of this quaternion.
+	 * @param {float64} z - The z value of this quaternion.
+	 * @param {float64} w - The w value of this quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
 	 * @requires preservesState( this._onChangeCallback )
 	 * @ensures result === this
@@ -384,7 +392,7 @@ class Quaternion {
 	 * Sets this quaternion from the given axis and angle.
 	 *
 	 * @param {Vector3} axis - The normalized axis.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Quaternion} A reference to this quaternion.
 	 * @requires preservesState( this._onChangeCallback )
 	 * @requires -Float64.MAX_VALUE <= angle / 2 && angle / 2 <= Float64.MAX_VALUE
@@ -526,7 +534,7 @@ class Quaternion {
 	 * Returns the angle between this quaternion and the given one in radians.
 	 *
 	 * @param {Quaternion} q - The quaternion to compute the angle with.
-	 * @return {number} The angle in radians.
+	 * @return {float64} The angle in radians.
 	 * @requires !Number.isNaN( this._x * q._x + this._y * q._y + this._z * q._z + this._w * q._w )
 	 * @ensures Object.is( result, 2 * Math.acos( Math.abs( Math.max( - 1, Math.min( 1, this._x * q._x + this._y * q._y + this._z * q._z + this._w * q._w ) ) ) ) )
 	 */
@@ -541,7 +549,7 @@ class Quaternion {
 	 * The method ensures that the final quaternion will not overshoot `q`.
 	 *
 	 * @param {Quaternion} q - The target quaternion.
-	 * @param {number} step - The angular step in radians.
+	 * @param {float64} step - The angular step in radians.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	rotateTowards( q, step ) {
@@ -623,7 +631,7 @@ class Quaternion {
 	 * Calculates the dot product of this quaternion and the given one.
 	 *
 	 * @param {Quaternion} v - The quaternion to compute the dot product with.
-	 * @return {number} The result of the dot product.
+	 * @return {float64} The result of the dot product.
 	 * @ensures Object.is( result, v._x * this._x + v._y * this._y + v._z * this._z + v._w * this._w )
 	 */
 	dot( v ) {
@@ -638,7 +646,7 @@ class Quaternion {
 	 * lengths of two quaternions, as this is a slightly more efficient calculation than
 	 * {@link Quaternion#length}.
 	 *
-	 * @return {number} The squared Euclidean length.
+	 * @return {float64} The squared Euclidean length.
 	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w )
@@ -653,7 +661,7 @@ class Quaternion {
 	 * Computes the Euclidean length (straight-line length) of this quaternion,
 	 * considered as a 4 dimensional vector.
 	 *
-	 * @return {number} The Euclidean length.
+	 * @return {float64} The Euclidean length.
 	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
 	 * @ensures result >= 0
 	 * @ensures Object.is( result, Math.sqrt( this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w ) )
@@ -775,7 +783,7 @@ class Quaternion {
 	 * Performs a spherical linear interpolation between this quaternion and the target quaternion.
 	 *
 	 * @param {Quaternion} qb - The target quaternion.
-	 * @param {number} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
+	 * @param {float64} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	slerp( qb, t ) {
@@ -837,7 +845,7 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} qa - The source quaternion.
 	 * @param {Quaternion} qb - The target quaternion.
-	 * @param {number} t - The interpolation factor in the closed interval `[0, 1]`.
+	 * @param {float64} t - The interpolation factor in the closed interval `[0, 1]`.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	slerpQuaternions( qa, qb, t ) {
@@ -890,7 +898,7 @@ class Quaternion {
 	 * Sets this quaternion's components from the given array.
 	 *
 	 * @param {Array<number>} array - An array holding the quaternion component values.
-	 * @param {number} [offset=0] - The offset into the array.
+	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Quaternion} A reference to this quaternion.
 	 * @requires preservesState( this._onChangeCallback )
 	 * @requires offset === 0
@@ -919,7 +927,7 @@ class Quaternion {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the quaternion components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The quaternion components.
 	 * @requires offset === 0
 	 * @requires array.length === 4
@@ -944,7 +952,7 @@ class Quaternion {
 	 * Sets the components of this quaternion from the given buffer attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The buffer attribute holding quaternion data.
-	 * @param {number} index - The index into the attribute.
+	 * @param {NonNegativeInteger} index - The index into the attribute.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	fromBufferAttribute( attribute, index ) {

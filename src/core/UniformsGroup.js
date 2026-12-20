@@ -34,7 +34,7 @@ class UniformsGroup extends EventDispatcher {
 		 * The ID of the uniforms group.
 		 *
 		 * @name UniformsGroup#id
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _id ++ } );
@@ -111,8 +111,12 @@ class UniformsGroup extends EventDispatcher {
 	/**
 	 * Sets the usage of this uniforms group.
 	 *
-	 * @param {(StaticDrawUsage|DynamicDrawUsage|StreamDrawUsage|StaticReadUsage|DynamicReadUsage|StreamReadUsage|StaticCopyUsage|DynamicCopyUsage|StreamCopyUsage)} value - The usage to set.
+	 * @param {uint32} value - One of StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage, StaticReadUsage, DynamicReadUsage, StreamReadUsage, StaticCopyUsage, DynamicCopyUsage, StreamCopyUsage.
 	 * @return {UniformsGroup} A reference to this uniforms group.
+	 * @requires ( value >= 35040 && value <= 35042 ) || ( value >= 35044 && value <= 35046 ) || ( value >= 35048 && value <= 35050 )
+	 * @writes this.usage
+	 * @ensures result === this
+	 * @ensures this.usage === value
 	 */
 	setUsage( value ) {
 

@@ -37,14 +37,14 @@ class Texture extends EventDispatcher {
 	 * Constructs a new texture.
 	 *
 	 * @param {?Object} [image=Texture.DEFAULT_IMAGE] - The image holding the texture data.
-	 * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
-	 * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-	 * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-	 * @param {number} [magFilter=LinearFilter] - The mag filter value.
-	 * @param {number} [minFilter=LinearMipmapLinearFilter] - The min filter value.
-	 * @param {number} [format=RGBAFormat] - The texture format.
-	 * @param {number} [type=UnsignedByteType] - The texture type.
-	 * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	 * @param {int} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+	 * @param {int} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	 * @param {int} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	 * @param {int} [magFilter=LinearFilter] - The mag filter value.
+	 * @param {int} [minFilter=LinearMipmapLinearFilter] - The min filter value.
+	 * @param {int} [format=RGBAFormat] - The texture format.
+	 * @param {int} [type=UnsignedByteType] - The texture type.
+	 * @param {float64} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
 	 * @param {string} [colorSpace=NoColorSpace] - The color space.
 	 */
 	constructor( image = Texture.DEFAULT_IMAGE, mapping = Texture.DEFAULT_MAPPING, wrapS = ClampToEdgeWrapping, wrapT = ClampToEdgeWrapping, magFilter = LinearFilter, minFilter = LinearMipmapLinearFilter, format = RGBAFormat, type = UnsignedByteType, anisotropy = Texture.DEFAULT_ANISOTROPY, colorSpace = NoColorSpace ) {
@@ -64,7 +64,7 @@ class Texture extends EventDispatcher {
 		 * The ID of the texture.
 		 *
 		 * @name Texture#id
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _textureId ++ } );
@@ -114,7 +114,7 @@ class Texture extends EventDispatcher {
 		 * Lets you select the uv attribute to map the texture to. `0` for `uv`,
 		 * `1` for `uv1`, `2` for `uv2` and `3` for `uv3`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.channel = 0;
@@ -159,7 +159,7 @@ class Texture extends EventDispatcher {
 		 * gives a less blurry result than a basic mipmap, at the cost of more
 		 * texture samples being used.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Texture.DEFAULT_ANISOTROPY
 		 */
 		this.anisotropy = anisotropy;
@@ -167,7 +167,7 @@ class Texture extends EventDispatcher {
 		/**
 		 * The format of the texture.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default RGBAFormat
 		 */
 		this.format = format;
@@ -186,7 +186,7 @@ class Texture extends EventDispatcher {
 		/**
 		 * The data type of the texture.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default UnsignedByteType
 		 */
 		this.type = type;
@@ -224,7 +224,7 @@ class Texture extends EventDispatcher {
 		 * How much the texture is rotated around the center point, in radians.
 		 * Positive values are counter-clockwise.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.rotation = 0;
@@ -300,7 +300,7 @@ class Texture extends EventDispatcher {
 		 * The allowable values are `1` (byte-alignment), `2` (rows aligned to even-numbered bytes),
 		 * `4` (word-alignment), and `8` (rows start on double-word boundaries).
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 4
 		 */
 		this.unpackAlignment = 4;	// valid values: 1, 2, 4, 8 (see https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glPixelStorei.xhtml)
@@ -332,7 +332,7 @@ class Texture extends EventDispatcher {
 		/**
 		 * This starts at `0` and counts how many times {@link Texture#needsUpdate} is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 * @default 0
 		 */
@@ -377,7 +377,7 @@ class Texture extends EventDispatcher {
 		 * Counts how many times {@link Texture#needsPMREMUpdate} was set to `true`. Used
 		 * by the renderer to detect when the PMREM of this texture must be regenerated.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 * @default 0
 		 */
@@ -468,8 +468,8 @@ class Texture extends EventDispatcher {
 	 * Each range must stay within a single row of the texture. To update several rows, add one
 	 * range per row. Update ranges are only supported in `WebGLRenderer`.
 	 *
-	 * @param {number} start - Index of the first array element to update.
-	 * @param {number} count - The number of array elements to update.
+	 * @param {float64} start - Index of the first array element to update.
+	 * @param {float64} count - The number of array elements to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
 	 * @ensures appended( this.updateRanges, { start, count } )
@@ -840,7 +840,7 @@ Texture.DEFAULT_IMAGE = null;
  * The default mapping for all textures.
  *
  * @static
- * @type {number}
+ * @type {int}
  * @default UVMapping
  */
 Texture.DEFAULT_MAPPING = UVMapping;
@@ -849,7 +849,7 @@ Texture.DEFAULT_MAPPING = UVMapping;
  * The default anisotropy value for all textures.
  *
  * @static
- * @type {number}
+ * @type {float64}
  * @default 1
  */
 Texture.DEFAULT_ANISOTROPY = 1;

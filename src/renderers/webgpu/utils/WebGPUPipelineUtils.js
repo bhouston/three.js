@@ -54,7 +54,7 @@ class WebGPUPipelineUtils {
 	 *
 	 * @private
 	 * @param {RenderContext} renderContext - The render context.
-	 * @return {number} The sample count.
+	 * @return {float64} The sample count.
 	 */
 	_getSampleCount( renderContext ) {
 
@@ -663,9 +663,9 @@ class WebGPUPipelineUtils {
 	 * WebGL ignores the factors for these operations, so they are set to `one`.
 	 *
 	 * @private
-	 * @param {number} blendSrc - source blend factor.
-	 * @param {number} blendDst - destination blend factor.
-	 * @param {number} blendEquation - blend equation.
+	 * @param {int} blendSrc - source blend factor.
+	 * @param {int} blendDst - destination blend factor.
+	 * @param {int} blendEquation - blend equation.
 	 * @return {Object} The blend component.
 	 */
 	_getBlendComponent( blendSrc, blendDst, blendEquation ) {
@@ -685,7 +685,7 @@ class WebGPUPipelineUtils {
 	 * Returns the GPU blend factor which is required for the pipeline creation.
 	 *
 	 * @private
-	 * @param {number} blend - The blend factor as a three.js constant.
+	 * @param {float64} blend - The blend factor as a three.js constant.
 	 * @return {string} The GPU blend factor.
 	 */
 	_getBlendFactor( blend ) {
@@ -817,7 +817,7 @@ class WebGPUPipelineUtils {
 	 * Returns the GPU stencil operation which is required for the pipeline creation.
 	 *
 	 * @private
-	 * @param {number} op - A three.js constant defining the stencil operation.
+	 * @param {float64} op - A three.js constant defining the stencil operation.
 	 * @return {string} The GPU stencil operation.
 	 */
 	_getStencilOperation( op ) {
@@ -871,7 +871,7 @@ class WebGPUPipelineUtils {
 	 * Returns the GPU blend operation which is required for the pipeline creation.
 	 *
 	 * @private
-	 * @param {number} blendEquation - A three.js constant defining the blend equation.
+	 * @param {int} blendEquation - A three.js constant defining the blend equation.
 	 * @return {string} The GPU blend operation.
 	 */
 	_getBlendOperation( blendEquation ) {
@@ -950,7 +950,7 @@ class WebGPUPipelineUtils {
 	 *
 	 * @private
 	 * @param {Material} material - The material.
-	 * @return {number} The GPU color write mask.
+	 * @return {float64} The GPU color write mask.
 	 */
 	_getColorWriteMask( material ) {
 

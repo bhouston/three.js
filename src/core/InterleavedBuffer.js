@@ -13,7 +13,7 @@ class InterleavedBuffer {
 	 * Constructs a new interleaved buffer.
 	 *
 	 * @param {TypedArray} array - A typed array with a shared buffer storing attribute data.
-	 * @param {number} stride - The number of typed-array elements per vertex.
+	 * @param {NonNegativeInteger} stride - The number of typed-array elements per vertex.
 	 */
 	constructor( array, stride ) {
 
@@ -36,7 +36,7 @@ class InterleavedBuffer {
 		/**
 		 * The number of typed-array elements per vertex.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.stride = stride;
 
@@ -44,7 +44,7 @@ class InterleavedBuffer {
 		 * The number of items (vertices) stored in the buffer, computed by dividing
 		 * the `array` length by the `stride`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @readonly
 		 */
 		this.count = array !== undefined ? array.length / stride : 0;
@@ -71,7 +71,7 @@ class InterleavedBuffer {
 		/**
 		 * A version number, incremented every time the `needsUpdate` is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.version = 0;
 
@@ -108,8 +108,12 @@ class InterleavedBuffer {
 	/**
 	 * Sets the usage of this interleaved buffer.
 	 *
-	 * @param {(StaticDrawUsage|DynamicDrawUsage|StreamDrawUsage|StaticReadUsage|DynamicReadUsage|StreamReadUsage|StaticCopyUsage|DynamicCopyUsage|StreamCopyUsage)} value - The usage to set.
+	 * @param {uint32} value - One of StaticDrawUsage, DynamicDrawUsage, StreamDrawUsage, StaticReadUsage, DynamicReadUsage, StreamReadUsage, StaticCopyUsage, DynamicCopyUsage, StreamCopyUsage.
 	 * @return {InterleavedBuffer} A reference to this interleaved buffer.
+	 * @requires ( value >= 35040 && value <= 35042 ) || ( value >= 35044 && value <= 35046 ) || ( value >= 35048 && value <= 35050 )
+	 * @writes this.usage
+	 * @ensures result === this
+	 * @ensures this.usage === value
 	 */
 	setUsage( value ) {
 
@@ -123,8 +127,8 @@ class InterleavedBuffer {
 	 * Adds a range of data in the data array to be updated on the GPU. The ranges are
 	 * applied with the next upload triggered via `needsUpdate` and cleared afterwards.
 	 *
-	 * @param {number} start - The index into the array (in elements, not items) at which to start the update.
-	 * @param {number} count - The number of components to update.
+	 * @param {float64} start - The index into the array (in elements, not items) at which to start the update.
+	 * @param {float64} count - The number of components to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
 	 * @ensures appended( this.updateRanges, { start, count } )
@@ -168,9 +172,9 @@ class InterleavedBuffer {
 	 * and destination position in the attribute buffers are represented by the
 	 * given indices.
 	 *
-	 * @param {number} index1 - The destination index into this interleaved buffer.
+	 * @param {NonNegativeInteger} index1 - The destination index into this interleaved buffer.
 	 * @param {InterleavedBuffer} interleavedBuffer - The interleaved buffer to copy from.
-	 * @param {number} index2 - The source index into the given interleaved buffer.
+	 * @param {NonNegativeInteger} index2 - The source index into the given interleaved buffer.
 	 * @return {InterleavedBuffer} A reference to this instance.
 	 */
 	copyAt( index1, interleavedBuffer, index2 ) {
@@ -192,7 +196,7 @@ class InterleavedBuffer {
 	 * Sets the given array data in the interleaved buffer.
 	 *
 	 * @param {(TypedArray|Array)} value - The array data to set.
-	 * @param {number} [offset=0] - The offset in this interleaved buffer's array.
+	 * @param {NonNegativeInteger} [offset=0] - The offset in this interleaved buffer's array.
 	 * @return {InterleavedBuffer} A reference to this instance.
 	 */
 	set( value, offset = 0 ) {

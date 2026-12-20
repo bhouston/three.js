@@ -21,7 +21,7 @@ class StorageInstancedBufferAttribute extends InstancedBufferAttribute {
 	 *
 	 * @param {number|TypedArray} count - The item count. It is also valid to pass a typed array as an argument.
 	 * `typeClass` is then ignored but `itemSize` is still required.
-	 * @param {number} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {TypedArray.constructor} [typeClass=Float32Array] - A typed array constructor.
 	 */
 	constructor( count, itemSize, typeClass = Float32Array ) {

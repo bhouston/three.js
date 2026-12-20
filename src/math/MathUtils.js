@@ -35,10 +35,10 @@ function generateUUID() {
 /**
  * Clamps the given value between min and max.
  *
- * @param {number} value - The value to clamp.
- * @param {number} min - The min value.
- * @param {number} max - The max value.
- * @return {number} The clamped value.
+ * @param {float64} value - The value to clamp.
+ * @param {float64} min - The min value.
+ * @param {float64} max - The max value.
+ * @return {float64} The clamped value.
  * @requires !Number.isNaN( value ) && min <= max
  * @ensures min <= result && result <= max
  * @ensures value >= min || result === min
@@ -55,9 +55,9 @@ function clamp( value, min, max ) {
  * Computes the Euclidean modulo of the given parameters that
  * is `( ( n % m ) + m ) % m`.
  *
- * @param {number} n - The first parameter.
- * @param {number} m - The second parameter.
- * @return {number} The Euclidean modulo.
+ * @param {float64} n - The first parameter.
+ * @param {float64} m - The second parameter.
+ * @return {float64} The Euclidean modulo.
  */
 function euclideanModulo( n, m ) {
 
@@ -71,12 +71,12 @@ function euclideanModulo( n, m ) {
  * Performs a linear mapping from range `<a1, a2>` to range `<b1, b2>`
  * for the given value. `a2` must be greater than `a1`.
  *
- * @param {number} x - The value to be mapped.
- * @param {number} a1 - Minimum value for range A.
- * @param {number} a2 - Maximum value for range A.
- * @param {number} b1 - Minimum value for range B.
- * @param {number} b2 - Maximum value for range B.
- * @return {number} The mapped value.
+ * @param {float64} x - The value to be mapped.
+ * @param {float64} a1 - Minimum value for range A.
+ * @param {float64} a2 - Maximum value for range A.
+ * @param {float64} b1 - Minimum value for range B.
+ * @param {float64} b2 - Maximum value for range B.
+ * @return {float64} The mapped value.
  * @requires a1 < a2
  * @ensures x !== a1 || Object.is( result, b1 )
  * @ensures x !== a2 || Object.is( result, b2 )
@@ -96,10 +96,10 @@ function mapLinear( x, a1, a2, b1, b2 ) {
  * end point. The result is not clamped, so values outside of the range produce
  * factors outside of the closed interval `[0, 1]`.
  *
- * @param {number} x - The start point
- * @param {number} y - The end point.
- * @param {number} value - A value between start and end.
- * @return {number} The interpolation factor.
+ * @param {float64} x - The start point
+ * @param {float64} y - The end point.
+ * @param {float64} value - A value between start and end.
+ * @return {float64} The interpolation factor.
  * @ensures x !== y || result === 0
  * @ensures x === y || value !== x || result === 0
  * @ensures x === y || value !== y || Object.is( result, 1 )
@@ -120,13 +120,12 @@ function inverseLerp( x, y, value ) {
  * Returns a value linearly interpolated from two known points based on the given interval -
  * `t = 0` will return `x` and `t = 1` will return `y`.
  *
- * @param {number} x - The start point
- * @param {number} y - The end point.
- * @param {number} t - The interpolation factor in the closed interval `[0, 1]`.
- * @return {number} The interpolated value.
- * @requires Number.isFinite( x ) && Number.isFinite( y )
- * @ensures t !== 0 || result === x
- * @ensures t !== 1 || result === y
+ * @param {FiniteNumber} x - The start point
+ * @param {FiniteNumber} y - The end point.
+ * @param {float64} t - The interpolation factor in the closed interval `[0, 1]`.
+ * @return {float64} The interpolated value.
+ * @ensures t !== 0.0 || result === x
+ * @ensures t !== 1.0 || result === y
  * @ensures Object.is( result, x * ( 1 - t ) + y * t )
  */
 function lerp( x, y, t ) {
@@ -140,12 +139,12 @@ function lerp( x, y, t ) {
  * time to maintain frame rate independent movement. For details, see
  * [Frame rate independent damping using lerp](http://www.rorydriscoll.com/2016/03/07/frame-rate-independent-damping-using-lerp/).
  *
- * @param {number} x - The current point.
- * @param {number} y - The target point.
- * @param {number} lambda - A higher lambda value will make the movement more sudden,
+ * @param {float64} x - The current point.
+ * @param {float64} y - The target point.
+ * @param {float64} lambda - A higher lambda value will make the movement more sudden,
  * and a lower value will make the movement more gradual.
- * @param {number} dt - Delta time in seconds.
- * @return {number} The interpolated value.
+ * @param {float64} dt - Delta time in seconds.
+ * @return {float64} The interpolated value.
  */
 function damp( x, y, lambda, dt ) {
 
@@ -156,9 +155,9 @@ function damp( x, y, lambda, dt ) {
 /**
  * Returns a value that alternates between `0` and the given `length` parameter.
  *
- * @param {number} x - The value to pingpong.
- * @param {number} [length=1] - The positive value the function will pingpong to.
- * @return {number} The alternated value.
+ * @param {float64} x - The value to pingpong.
+ * @param {float64} [length=1] - The positive value the function will pingpong to.
+ * @return {float64} The alternated value.
  */
 function pingpong( x, length = 1 ) {
 
@@ -175,10 +174,10 @@ function pingpong( x, length = 1 ) {
  *
  * See [Smoothstep](http://en.wikipedia.org/wiki/Smoothstep) for more details.
  *
- * @param {number} x - The value to evaluate based on its position between `min` and `max`.
- * @param {number} min - The min value. Any `x` value below `min` will be `0`. `min` must be lower than `max`.
- * @param {number} max - The max value. Any `x` value above `max` will be `1`. `max` must be greater than `min`.
- * @return {number} The alternated value.
+ * @param {float64} x - The value to evaluate based on its position between `min` and `max`.
+ * @param {float64} min - The min value. Any `x` value below `min` will be `0`. `min` must be lower than `max`.
+ * @param {float64} max - The max value. Any `x` value above `max` will be `1`. `max` must be greater than `min`.
+ * @return {float64} The alternated value.
  * @requires min < max
  * @ensures !( x <= min ) || result === 0
  * @ensures !( x >= max ) || result === 1
@@ -199,10 +198,10 @@ function smoothstep( x, min, max ) {
  * A [variation on smoothstep](https://en.wikipedia.org/wiki/Smoothstep#Variations)
  * that has zero 1st and 2nd order derivatives at `x=0` and `x=1`.
  *
- * @param {number} x - The value to evaluate based on its position between `min` and `max`.
- * @param {number} min - The min value. Any `x` value below `min` will be `0`. `min` must be lower than `max`.
- * @param {number} max - The max value. Any `x` value above `max` will be `1`. `max` must be greater than `min`.
- * @return {number} The alternated value.
+ * @param {float64} x - The value to evaluate based on its position between `min` and `max`.
+ * @param {float64} min - The min value. Any `x` value below `min` will be `0`. `min` must be lower than `max`.
+ * @param {float64} max - The max value. Any `x` value above `max` will be `1`. `max` must be greater than `min`.
+ * @return {float64} The alternated value.
  * @requires min < max
  * @ensures !( x <= min ) || result === 0
  * @ensures !( x >= max ) || result === 1
@@ -224,9 +223,9 @@ function smootherstep( x, min, max ) {
 /**
  * Returns a random integer from `<low, high>` interval.
  *
- * @param {number} low - The lower value boundary.
- * @param {number} high - The upper value boundary
- * @return {number} A random integer.
+ * @param {int} low - The lower value boundary.
+ * @param {int} high - The upper value boundary
+ * @return {float64} A random integer.
  */
 function randInt( low, high ) {
 
@@ -237,9 +236,9 @@ function randInt( low, high ) {
 /**
  * Returns a random float from `<low, high>` interval.
  *
- * @param {number} low - The lower value boundary.
- * @param {number} high - The upper value boundary
- * @return {number} A random float.
+ * @param {float64} low - The lower value boundary.
+ * @param {float64} high - The upper value boundary
+ * @return {float64} A random float.
  */
 function randFloat( low, high ) {
 
@@ -250,8 +249,8 @@ function randFloat( low, high ) {
 /**
  * Returns a random float from `<-range/2, range/2>` interval.
  *
- * @param {number} range - Defines the value range.
- * @return {number} A random float.
+ * @param {float64} range - Defines the value range.
+ * @return {float64} A random float.
  */
 function randFloatSpread( range ) {
 
@@ -262,8 +261,8 @@ function randFloatSpread( range ) {
 /**
  * Returns a deterministic pseudo-random float in the interval `[0, 1]`.
  *
- * @param {number} [s] - The integer seed.
- * @return {number} A random float.
+ * @param {int} [s] - The integer seed.
+ * @return {float64} A random float.
  */
 function seededRandom( s ) {
 
@@ -284,8 +283,8 @@ function seededRandom( s ) {
 /**
  * Converts degrees to radians.
  *
- * @param {number} degrees - A value in degrees.
- * @return {number} The converted value in radians.
+ * @param {float64} degrees - A value in degrees.
+ * @return {float64} The converted value in radians.
  * @ensures Object.is( result, degrees * ( Math.PI / 180 ) )
  * @ensures degrees !== 180 || result === Math.PI
  * @ensures degrees !== 0 || Object.is( result, degrees )
@@ -299,8 +298,8 @@ function degToRad( degrees ) {
 /**
  * Converts radians to degrees.
  *
- * @param {number} radians - A value in radians.
- * @return {number} The converted value in degrees.
+ * @param {float64} radians - A value in radians.
+ * @return {float64} The converted value in degrees.
  * @ensures Object.is( result, radians * ( 180 / Math.PI ) )
  * @ensures radians !== Math.PI || result === 180
  * @ensures radians !== 0 || Object.is( result, radians )
@@ -314,7 +313,7 @@ function radToDeg( radians ) {
 /**
  * Returns `true` if the given integer is a power of two.
  *
- * @param {number} value - The value to check.
+ * @param {float64} value - The value to check.
  * @return {boolean} Whether the given integer is a power of two or not.
  */
 function isPowerOfTwo( value ) {
@@ -326,8 +325,8 @@ function isPowerOfTwo( value ) {
 /**
  * Returns the smallest power of two that is greater than or equal to the given number.
  *
- * @param {number} value - The value to find a POT for. Must be greater than `0`.
- * @return {number} The smallest power of two that is greater than or equal to the given number.
+ * @param {float64} value - The value to find a POT for. Must be greater than `0`.
+ * @return {float64} The smallest power of two that is greater than or equal to the given number.
  */
 function ceilPowerOfTwo( value ) {
 
@@ -338,8 +337,8 @@ function ceilPowerOfTwo( value ) {
 /**
  * Returns the largest power of two that is less than or equal to the given number.
  *
- * @param {number} value - The value to find a POT for. Must be greater than `0`.
- * @return {number} The largest power of two that is less than or equal to the given number.
+ * @param {float64} value - The value to find a POT for. Must be greater than `0`.
+ * @return {float64} The largest power of two that is less than or equal to the given number.
  */
 function floorPowerOfTwo( value ) {
 
@@ -355,9 +354,9 @@ function floorPowerOfTwo( value ) {
  * rotation by angle `a` is applied first, then by angle `b`, then by angle `c`.
  *
  * @param {Quaternion} q - The quaternion to set.
- * @param {number} a - The rotation applied to the first axis, in radians.
- * @param {number} b - The rotation applied to the second axis, in radians.
- * @param {number} c - The rotation applied to the third axis, in radians.
+ * @param {float64} a - The rotation applied to the first axis, in radians.
+ * @param {float64} b - The rotation applied to the second axis, in radians.
+ * @param {float64} c - The rotation applied to the third axis, in radians.
  * @param {('XYX'|'XZX'|'YXY'|'YZY'|'ZXZ'|'ZYZ')} order - A string specifying the axes order.
  */
 function setQuaternionFromProperEuler( q, a, b, c, order ) {
@@ -457,9 +456,9 @@ function getNormalizationScale( array ) {
 /**
  * Denormalizes the given value according to the given typed array.
  *
- * @param {number} value - The value to denormalize.
+ * @param {float64} value - The value to denormalize.
  * @param {TypedArray} array - The typed array that defines the data type of the value.
- * @return {number} The denormalized (float) value in the range `[0,1]` or `[-1,1]`
+ * @return {float64} The denormalized (float) value in the range `[0,1]` or `[-1,1]`
  */
 function denormalize( value, array ) {
 
@@ -476,9 +475,9 @@ function denormalize( value, array ) {
 /**
  * Normalizes the given value according to the given typed array.
  *
- * @param {number} value - The float value in the range `[0,1]` or `[-1,1]` to normalize.
+ * @param {float64} value - The float value in the range `[0,1]` or `[-1,1]` to normalize.
  * @param {TypedArray} array - The typed array that defines the data type of the value.
- * @return {number} The normalized value.
+ * @return {float64} The normalized value.
  */
 function normalize( value, array ) {
 
@@ -514,10 +513,10 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} value - The value to clamp.
-	 * @param {number} min - The min value.
-	 * @param {number} max - The max value.
-	 * @return {number} The clamped value.
+	 * @param {float64} value - The value to clamp.
+	 * @param {float64} min - The min value.
+	 * @param {float64} max - The max value.
+	 * @return {float64} The clamped value.
 	 */
 	clamp: clamp,
 	/**
@@ -526,9 +525,9 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} n - The first parameter.
-	 * @param {number} m - The second parameter.
-	 * @return {number} The Euclidean modulo.
+	 * @param {float64} n - The first parameter.
+	 * @param {float64} m - The second parameter.
+	 * @return {float64} The Euclidean modulo.
 	 */
 	euclideanModulo: euclideanModulo,
 	/**
@@ -537,12 +536,12 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The value to be mapped.
-	 * @param {number} a1 - Minimum value for range A.
-	 * @param {number} a2 - Maximum value for range A.
-	 * @param {number} b1 - Minimum value for range B.
-	 * @param {number} b2 - Maximum value for range B.
-	 * @return {number} The mapped value.
+	 * @param {float64} x - The value to be mapped.
+	 * @param {float64} a1 - Minimum value for range A.
+	 * @param {float64} a2 - Maximum value for range A.
+	 * @param {float64} b1 - Minimum value for range B.
+	 * @param {float64} b2 - Maximum value for range B.
+	 * @return {float64} The mapped value.
 	 */
 	mapLinear: mapLinear,
 	/**
@@ -552,10 +551,10 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The start point
-	 * @param {number} y - The end point.
-	 * @param {number} value - A value between start and end.
-	 * @return {number} The interpolation factor.
+	 * @param {float64} x - The start point
+	 * @param {float64} y - The end point.
+	 * @param {float64} value - A value between start and end.
+	 * @return {float64} The interpolation factor.
 	 */
 	inverseLerp: inverseLerp,
 	/**
@@ -564,10 +563,10 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The start point
-	 * @param {number} y - The end point.
-	 * @param {number} t - The interpolation factor in the closed interval `[0, 1]`.
-	 * @return {number} The interpolated value.
+	 * @param {float64} x - The start point
+	 * @param {float64} y - The end point.
+	 * @param {float64} t - The interpolation factor in the closed interval `[0, 1]`.
+	 * @return {float64} The interpolated value.
 	 */
 	lerp: lerp,
 	/**
@@ -577,12 +576,12 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The current point.
-	 * @param {number} y - The target point.
-	 * @param {number} lambda - A higher lambda value will make the movement more sudden,
+	 * @param {float64} x - The current point.
+	 * @param {float64} y - The target point.
+	 * @param {float64} lambda - A higher lambda value will make the movement more sudden,
 	 * and a lower value will make the movement more gradual.
-	 * @param {number} dt - Delta time in seconds.
-	 * @return {number} The interpolated value.
+	 * @param {float64} dt - Delta time in seconds.
+	 * @return {float64} The interpolated value.
 	 */
 	damp: damp,
 	/**
@@ -590,9 +589,9 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The value to pingpong.
-	 * @param {number} [length=1] - The positive value the function will pingpong to.
-	 * @return {number} The alternated value.
+	 * @param {float64} x - The value to pingpong.
+	 * @param {float64} [length=1] - The positive value the function will pingpong to.
+	 * @return {float64} The alternated value.
 	 */
 	pingpong: pingpong,
 	/**
@@ -604,10 +603,10 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The value to evaluate based on its position between min and max.
-	 * @param {number} min - The min value. Any x value below min will be `0`.
-	 * @param {number} max - The max value. Any x value above max will be `1`.
-	 * @return {number} The alternated value.
+	 * @param {float64} x - The value to evaluate based on its position between min and max.
+	 * @param {float64} min - The min value. Any x value below min will be `0`.
+	 * @param {float64} max - The max value. Any x value above max will be `1`.
+	 * @return {float64} The alternated value.
 	 */
 	smoothstep: smoothstep,
 	/**
@@ -616,10 +615,10 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} x - The value to evaluate based on its position between min and max.
-	 * @param {number} min - The min value. Any x value below min will be `0`.
-	 * @param {number} max - The max value. Any x value above max will be `1`.
-	 * @return {number} The alternated value.
+	 * @param {float64} x - The value to evaluate based on its position between min and max.
+	 * @param {float64} min - The min value. Any x value below min will be `0`.
+	 * @param {float64} max - The max value. Any x value above max will be `1`.
+	 * @return {float64} The alternated value.
 	 */
 	smootherstep: smootherstep,
 	/**
@@ -627,9 +626,9 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} low - The lower value boundary.
-	 * @param {number} high - The upper value boundary
-	 * @return {number} A random integer.
+	 * @param {int} low - The lower value boundary.
+	 * @param {int} high - The upper value boundary
+	 * @return {float64} A random integer.
 	 */
 	randInt: randInt,
 	/**
@@ -637,9 +636,9 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} low - The lower value boundary.
-	 * @param {number} high - The upper value boundary
-	 * @return {number} A random float.
+	 * @param {float64} low - The lower value boundary.
+	 * @param {float64} high - The upper value boundary
+	 * @return {float64} A random float.
 	 */
 	randFloat: randFloat,
 	/**
@@ -647,8 +646,8 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} range - Defines the value range.
-	 * @return {number} A random float.
+	 * @param {float64} range - Defines the value range.
+	 * @return {float64} A random float.
 	 */
 	randFloatSpread: randFloatSpread,
 	/**
@@ -656,8 +655,8 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} [s] - The integer seed.
-	 * @return {number} A random float.
+	 * @param {int} [s] - The integer seed.
+	 * @return {float64} A random float.
 	 */
 	seededRandom: seededRandom,
 	/**
@@ -665,8 +664,8 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} degrees - A value in degrees.
-	 * @return {number} The converted value in radians.
+	 * @param {float64} degrees - A value in degrees.
+	 * @return {float64} The converted value in radians.
 	 */
 	degToRad: degToRad,
 	/**
@@ -674,8 +673,8 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} radians - A value in radians.
-	 * @return {number} The converted value in degrees.
+	 * @param {float64} radians - A value in radians.
+	 * @return {float64} The converted value in degrees.
 	 */
 	radToDeg: radToDeg,
 	/**
@@ -683,7 +682,7 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} value - The value to check.
+	 * @param {float64} value - The value to check.
 	 * @return {boolean} Whether the given number is a power of two or not.
 	 */
 	isPowerOfTwo: isPowerOfTwo,
@@ -692,8 +691,8 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} value - The value to find a POT for.
-	 * @return {number} The smallest power of two that is greater than or equal to the given number.
+	 * @param {float64} value - The value to find a POT for.
+	 * @return {float64} The smallest power of two that is greater than or equal to the given number.
 	 */
 	ceilPowerOfTwo: ceilPowerOfTwo,
 	/**
@@ -701,8 +700,8 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} value - The value to find a POT for.
-	 * @return {number} The largest power of two that is less than or equal to the given number.
+	 * @param {float64} value - The value to find a POT for.
+	 * @return {float64} The largest power of two that is less than or equal to the given number.
 	 */
 	floorPowerOfTwo: floorPowerOfTwo,
 	/**
@@ -715,9 +714,9 @@ const MathUtils = {
 	 * @static
 	 * @method
 	 * @param {Quaternion} q - The quaternion to set.
-	 * @param {number} a - The rotation applied to the first axis, in radians.
-	 * @param {number} b - The rotation applied to the second axis, in radians.
-	 * @param {number} c - The rotation applied to the third axis, in radians.
+	 * @param {float64} a - The rotation applied to the first axis, in radians.
+	 * @param {float64} b - The rotation applied to the second axis, in radians.
+	 * @param {float64} c - The rotation applied to the third axis, in radians.
 	 * @param {('XYX'|'XZX'|'YXY'|'YZY'|'ZXZ'|'ZYZ')} order - A string specifying the axes order.
 	 */
 	setQuaternionFromProperEuler: setQuaternionFromProperEuler,
@@ -726,9 +725,9 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} value - The float value in the range `[0,1]` to normalize.
+	 * @param {float64} value - The float value in the range `[0,1]` to normalize.
 	 * @param {TypedArray} array - The typed array that defines the data type of the value.
-	 * @return {number} The normalize value.
+	 * @return {float64} The normalize value.
 	 */
 	normalize: normalize,
 	/**
@@ -736,9 +735,9 @@ const MathUtils = {
 	 *
 	 * @static
 	 * @method
-	 * @param {number} value - The value to denormalize.
+	 * @param {float64} value - The value to denormalize.
 	 * @param {TypedArray} array - The typed array that defines the data type of the value.
-	 * @return {number} The denormalize (float) value in the range `[0,1]`.
+	 * @return {float64} The denormalize (float) value in the range `[0,1]`.
 	 */
 	denormalize: denormalize
 };

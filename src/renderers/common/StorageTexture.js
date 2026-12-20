@@ -15,8 +15,8 @@ class StorageTexture extends Texture {
 	/**
 	 * Constructs a new storage texture.
 	 *
-	 * @param {number} [width=1] - The storage texture's width.
-	 * @param {number} [height=1] - The storage texture's height.
+	 * @param {NonNegativeInteger} [width=1] - The storage texture's width.
+	 * @param {NonNegativeInteger} [height=1] - The storage texture's height.
 	 */
 	constructor( width = 1, height = 1 ) {
 
@@ -32,14 +32,14 @@ class StorageTexture extends Texture {
 		/**
 		 * The default `magFilter` for storage textures is `THREE.LinearFilter`.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 */
 		this.magFilter = LinearFilter;
 
 		/**
 		 * The default `minFilter` for storage textures is `THREE.LinearFilter`.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 */
 		this.minFilter = LinearFilter;
 
@@ -56,8 +56,8 @@ class StorageTexture extends Texture {
 	/**
 	 * Sets the size of the storage texture.
 	 *
-	 * @param {number} width - The new width of the storage texture.
-	 * @param {number} height - The new height of the storage texture.
+	 * @param {NonNegativeInteger} width - The new width of the storage texture.
+	 * @param {NonNegativeInteger} height - The new height of the storage texture.
 	 */
 	setSize( width, height ) {
 

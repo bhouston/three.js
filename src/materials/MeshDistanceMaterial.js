@@ -89,7 +89,7 @@ class MeshDistanceMaterial extends Material {
 		 * displacement, and white is maximum displacement). Without a displacement
 		 * map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.displacementScale = 1;
@@ -99,7 +99,7 @@ class MeshDistanceMaterial extends Material {
 		 * The bias is added to the scaled sample of the displacement map.
 		 * Without a displacement map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.displacementBias = 0;

@@ -47,7 +47,7 @@ class VolumeNodeMaterial extends NodeMaterial {
 		 * volume, the diagonal of its bounding box. Shorter rays take fewer steps at
 		 * the same distance between samples.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 25
 		 */
 		this.steps = 25;

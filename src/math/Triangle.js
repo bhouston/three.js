@@ -187,9 +187,9 @@ class Triangle {
 	 * Computes the value barycentrically interpolated for the given attribute and indices.
 	 *
 	 * @param {BufferAttribute} attr - The attribute to interpolate.
-	 * @param {number} i1 - Index of first vertex.
-	 * @param {number} i2 - Index of second vertex.
-	 * @param {number} i3 - Index of third vertex.
+	 * @param {NonNegativeInteger} i1 - Index of first vertex.
+	 * @param {NonNegativeInteger} i2 - Index of second vertex.
+	 * @param {NonNegativeInteger} i3 - Index of third vertex.
 	 * @param {Vector3} barycoord - The barycoordinate value to use to interpolate.
 	 * @param {(Vector2|Vector3|Vector4)} target - The target vector that is used to store the method's result.
 	 * @return {(Vector2|Vector3|Vector4)} The interpolated attribute value.
@@ -269,9 +269,9 @@ class Triangle {
 	 * Sets the triangle's vertices by copying the given array values.
 	 *
 	 * @param {Array<Vector3>} points - An array with 3D points.
-	 * @param {number} i0 - The array index representing the first corner of the triangle.
-	 * @param {number} i1 - The array index representing the second corner of the triangle.
-	 * @param {number} i2 - The array index representing the third corner of the triangle.
+	 * @param {NonNegativeInteger} i0 - The array index representing the first corner of the triangle.
+	 * @param {NonNegativeInteger} i1 - The array index representing the second corner of the triangle.
+	 * @param {NonNegativeInteger} i2 - The array index representing the third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
 	 */
 	setFromPointsAndIndices( points, i0, i1, i2 ) {
@@ -288,9 +288,9 @@ class Triangle {
 	 * Sets the triangle's vertices by copying the given attribute values.
 	 *
 	 * @param {BufferAttribute} attribute - A buffer attribute with 3D points data.
-	 * @param {number} i0 - The attribute index representing the first corner of the triangle.
-	 * @param {number} i1 - The attribute index representing the second corner of the triangle.
-	 * @param {number} i2 - The attribute index representing the third corner of the triangle.
+	 * @param {NonNegativeInteger} i0 - The attribute index representing the first corner of the triangle.
+	 * @param {NonNegativeInteger} i1 - The attribute index representing the second corner of the triangle.
+	 * @param {NonNegativeInteger} i2 - The attribute index representing the third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
 	 */
 	setFromAttributeAndIndices( attribute, i0, i1, i2 ) {
@@ -340,7 +340,7 @@ class Triangle {
 	/**
 	 * Computes the area of the triangle.
 	 *
-	 * @return {number} The triangle's area.
+	 * @return {float64} The triangle's area.
 	 * @requires ! Number.isNaN( ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) )
 	 * @requires ! Number.isNaN( ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) )
 	 * @requires ! Number.isNaN( ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) )

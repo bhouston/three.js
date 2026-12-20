@@ -31,7 +31,7 @@ class HemisphereLightHelper extends Object3D {
 	 * Constructs a new hemisphere light helper.
 	 *
 	 * @param {HemisphereLight} light - The light to be visualized.
-	 * @param {number} [size=1] - The size of the mesh used to visualize the light.
+	 * @param {float64} [size=1] - The size of the mesh used to visualize the light.
 	 * @param {number|Color|string} [color] - The helper's color. If not set, the helper will take
 	 * the color of the light.
 	 */

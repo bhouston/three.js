@@ -712,8 +712,8 @@ class NodeBuilder {
 	 * Factory method for creating an instance of {@link RenderTarget} with the given
 	 * dimensions and options.
 	 *
-	 * @param {number} width - The width of the render target.
-	 * @param {number} height - The height of the render target.
+	 * @param {NonNegativeInteger} width - The width of the render target.
+	 * @param {NonNegativeInteger} height - The height of the render target.
 	 * @param {Object} options - The options of the render target.
 	 * @return {RenderTarget} The render target.
 	 */
@@ -727,7 +727,7 @@ class NodeBuilder {
 	 * Factory method for creating an instance of {@link CubeRenderTarget} with the given
 	 * dimensions and options.
 	 *
-	 * @param {number} size - The size of the cube render target.
+	 * @param {float64} size - The size of the cube render target.
 	 * @param {Object} options - The options of the cube render target.
 	 * @return {CubeRenderTarget} The cube render target.
 	 */
@@ -752,7 +752,7 @@ class NodeBuilder {
 	/**
 	 * Returns the type of the color output based on the renderer's render target.
 	 *
-	 * @param {number} [index=0] - The index of the render target texture.
+	 * @param {NonNegativeInteger} [index=0] - The index of the render target texture.
 	 * @return {string} The type.
 	 */
 	getOutputType( index = 0 ) {
@@ -1052,7 +1052,7 @@ class NodeBuilder {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {number} The maximum number of bytes available for uniform buffers.
+	 * @return {float64} The maximum number of bytes available for uniform buffers.
 	 */
 	getUniformBufferLimit() {
 
@@ -1446,7 +1446,7 @@ class NodeBuilder {
 	 * Calling this method increases the usage count for the given node by one.
 	 *
 	 * @param {Node} node - The node to increase the usage count for.
-	 * @return {number} The updated usage count.
+	 * @return {float64} The updated usage count.
 	 */
 	increaseUsage( node ) {
 
@@ -1950,7 +1950,7 @@ class NodeBuilder {
 	/**
 	 * Returns the data type for the given the length and component type.
 	 *
-	 * @param {number} length - The length.
+	 * @param {float64} length - The length.
 	 * @param {string} [componentType='float'] - The component type.
 	 * @return {string} The type.
 	 */
@@ -2030,7 +2030,7 @@ class NodeBuilder {
 	 * Returns the length for the given data type.
 	 *
 	 * @param {string} type - The data type.
-	 * @return {number} The length.
+	 * @return {float64} The length.
 	 */
 	getTypeLength( type ) {
 

@@ -134,7 +134,7 @@ class Textures extends DataMap {
 	 * it updates the texture states representing the attachments of the framebuffer.
 	 *
 	 * @param {RenderTarget} renderTarget - The render target to update.
-	 * @param {number} [activeMipmapLevel=0] - The active mipmap level.
+	 * @param {NonNegativeInteger} [activeMipmapLevel=0] - The active mipmap level.
 	 */
 	updateRenderTarget( renderTarget, activeMipmapLevel = 0 ) {
 
@@ -283,7 +283,7 @@ class Textures extends DataMap {
 	 *
 	 * @param {Texture} texture - The texture to update.
 	 * @param {Object} [options={}] - The options.
-	 * @return {number} The current texture generation.
+	 * @return {float64} The current texture generation.
 	 */
 	updateTexture( texture, options = {} ) {
 
@@ -613,9 +613,9 @@ class Textures extends DataMap {
 	 * Computes the number of mipmap levels for the given texture.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {number} width - The texture's width.
-	 * @param {number} height - The texture's height.
-	 * @return {number} The number of mipmap levels.
+	 * @param {NonNegativeInteger} width - The texture's width.
+	 * @param {NonNegativeInteger} height - The texture's height.
+	 * @return {float64} The number of mipmap levels.
 	 */
 	getMipLevels( texture, width, height ) {
 

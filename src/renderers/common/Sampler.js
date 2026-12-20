@@ -29,7 +29,7 @@ class Sampler extends Binding {
 		/**
 		 * The binding's version.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 */
 		this.version = - 1;
 

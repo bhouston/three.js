@@ -895,15 +895,15 @@ function toJSON( shapes, options, data ) {
  * Represents the `options` type of the geometry's constructor.
  *
  * @typedef {Object} ExtrudeGeometry~Options
- * @property {number} [curveSegments=12] - Number of points on the curves.
- * @property {number} [steps=1] - Number of points used for subdividing segments along the depth of the extruded spline.
- * @property {number} [depth=1] - Depth to extrude the shape.
+ * @property {NonNegativeInteger} [curveSegments=12] - Number of points on the curves.
+ * @property {NonNegativeInteger} [steps=1] - Number of points used for subdividing segments along the depth of the extruded spline.
+ * @property {float64} [depth=1] - Depth to extrude the shape.
  * @property {boolean} [bevelEnabled=true] - Whether to beveling to the shape or not.
- * @property {number} [bevelThickness=0.2] - How far the bevel extends along the extrusion axis, below `z = 0`
+ * @property {float64} [bevelThickness=0.2] - How far the bevel extends along the extrusion axis, below `z = 0`
  * and beyond `depth`. With bevels enabled, the total thickness is `depth + 2 * bevelThickness`.
- * @property {number} [bevelSize=bevelThickness-0.1] - Distance from the shape outline that the bevel extends.
- * @property {number} [bevelOffset=0] - Distance from the shape outline that the bevel starts.
- * @property {number} [bevelSegments=3] - Number of bevel layers.
+ * @property {float64} [bevelSize=bevelThickness-0.1] - Distance from the shape outline that the bevel extends.
+ * @property {float64} [bevelOffset=0] - Distance from the shape outline that the bevel starts.
+ * @property {NonNegativeInteger} [bevelSegments=3] - Number of bevel layers.
  * @property {?Curve} [extrudePath=null] - A 3D spline path along which the shape should be extruded. Bevels not supported for path extrusion.
  * @property {Object} [UVGenerator] - An object that provides UV generator functions for custom UV generation.
  **/

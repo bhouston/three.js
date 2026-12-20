@@ -16,7 +16,7 @@ class NodeCache {
 		/**
 		 * The id of the cache.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.id = _id ++;

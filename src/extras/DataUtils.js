@@ -146,8 +146,8 @@ function _generateTables() {
  * an integer in the range `[0, 65535]`, e.g. for a `Uint16Array` used with
  * `HalfFloatType`. Values are clamped to `[-65504, 65504]`.
  *
- * @param {number} val - A single precision floating point value.
- * @return {number} The FP16 bit pattern.
+ * @param {float64} val - A value clamped and rounded to single precision before encoding.
+ * @return {uint32} The FP16 bit pattern.
  */
 function toHalfFloat( val ) {
 
@@ -166,8 +166,8 @@ function toHalfFloat( val ) {
  * Returns a single precision floating point value (FP32) from the given half
  * precision floating point value (FP16).
  *
- * @param {number} val - A FP16 bit pattern, e.g. an element of a `Uint16Array`.
- * @return {number} The FP32 value.
+ * @param {uint32} val - A FP16 bit pattern, e.g. an element of a `Uint16Array`.
+ * @return {float32} The FP32 value.
  */
 function fromHalfFloat( val ) {
 
@@ -190,8 +190,8 @@ class DataUtils {
 	 * an integer in the range `[0, 65535]`, e.g. for a `Uint16Array` used with
 	 * `HalfFloatType`. Values are clamped to `[-65504, 65504]`.
 	 *
-	 * @param {number} val - A single precision floating point value.
-	 * @return {number} The FP16 bit pattern.
+	 * @param {float64} val - A value clamped and rounded to single precision before encoding.
+	 * @return {uint32} The FP16 bit pattern.
 	 */
 	static toHalfFloat( val ) {
 
@@ -203,8 +203,8 @@ class DataUtils {
 	 * Returns a single precision floating point value (FP32) from the given half
 	 * precision floating point value (FP16).
 	 *
-	 * @param {number} val - A FP16 bit pattern, e.g. an element of a `Uint16Array`.
-	 * @return {number} The FP32 value.
+	 * @param {uint32} val - A FP16 bit pattern, e.g. an element of a `Uint16Array`.
+	 * @return {float32} The FP32 value.
 	 */
 	static fromHalfFloat( val ) {
 

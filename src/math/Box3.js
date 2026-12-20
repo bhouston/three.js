@@ -136,13 +136,24 @@ class Box3 {
 	 * @param {Vector3} center - The center of the box.
 	 * @param {Vector3} size - The x, y and z dimensions of the box.
 	 * @return {Box3} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( center.x ) - old( size.x ) * 0.5 )
+	 * @ensures Object.is( this.min.y, old( center.y ) - old( size.y ) * 0.5 )
+	 * @ensures Object.is( this.min.z, old( center.z ) - old( size.z ) * 0.5 )
+	 * @ensures Object.is( this.max.x, old( center.x ) + old( size.x ) * 0.5 )
+	 * @ensures Object.is( this.max.y, old( center.y ) + old( size.y ) * 0.5 )
+	 * @ensures Object.is( this.max.z, old( center.z ) + old( size.z ) * 0.5 )
 	 */
 	setFromCenterAndSize( center, size ) {
 
-		const halfSize = _vector.copy( size ).multiplyScalar( 0.5 );
+		const halfSize = _v0.copy( size ).multiplyScalar( 0.5 );
 
-		this.min.copy( center ).sub( halfSize );
-		this.max.copy( center ).add( halfSize );
+		// The center may also be one of the two bounds.
+		const x = center.x, y = center.y, z = center.z;
+
+		this.min.set( x, y, z ).sub( halfSize );
+		this.max.set( x, y, z ).add( halfSize );
 
 		return this;
 
@@ -665,10 +676,16 @@ class Box3 {
 	 *
 	 * @param {Vector3} point - The point to compute the distance to.
 	 * @return {number} The euclidean distance.
+	 * @requires Number.isFinite( this.min.x ) && Number.isFinite( this.min.y ) && Number.isFinite( this.min.z )
+	 * @requires Number.isFinite( this.max.x ) && Number.isFinite( this.max.y ) && Number.isFinite( this.max.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @requires this.min.x <= this.max.x && this.min.y <= this.max.y && this.min.z <= this.max.z
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( ( Math.max( this.min.x, Math.min( this.max.x, point.x ) ) - point.x ) * ( Math.max( this.min.x, Math.min( this.max.x, point.x ) ) - point.x ) + ( Math.max( this.min.y, Math.min( this.max.y, point.y ) ) - point.y ) * ( Math.max( this.min.y, Math.min( this.max.y, point.y ) ) - point.y ) + ( Math.max( this.min.z, Math.min( this.max.z, point.z ) ) - point.z ) * ( Math.max( this.min.z, Math.min( this.max.z, point.z ) ) - point.z ) ) )
 	 */
 	distanceToPoint( point ) {
 
-		return this.clampPoint( point, _vector ).distanceTo( point );
+		return this.clampPoint( point, _v0 ).distanceTo( point );
 
 	}
 
@@ -857,6 +874,7 @@ const _box = /*@__PURE__*/ new Box3();
 
 // triangle centered vertices
 
+/** @scratch */
 const _v0 = /*@__PURE__*/ new Vector3();
 const _v1 = /*@__PURE__*/ new Vector3();
 const _v2 = /*@__PURE__*/ new Vector3();

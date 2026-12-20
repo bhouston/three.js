@@ -1,5 +1,6 @@
 import { Vector3 } from './Vector3.js';
 
+/** @scratch */
 const _vector = /*@__PURE__*/ new Vector3();
 const _segCenter = /*@__PURE__*/ new Vector3();
 const _segDir = /*@__PURE__*/ new Vector3();
@@ -135,6 +136,10 @@ class Ray {
 	 *
 	 * @param {number} t - The distance along the ray to interpolate.
 	 * @return {Ray} A reference to this ray.
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( this.origin.x ) + old( this.direction.x ) * t )
+	 * @ensures Object.is( this.origin.y, old( this.origin.y ) + old( this.direction.y ) * t )
+	 * @ensures Object.is( this.origin.z, old( this.origin.z ) + old( this.direction.z ) * t )
 	 */
 	recast( t ) {
 

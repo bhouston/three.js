@@ -1,7 +1,9 @@
 import { Vector3 } from './Vector3.js';
 import { Vector4 } from './Vector4.js';
 
+/** @scratch */
 const _v0 = /*@__PURE__*/ new Vector3();
+/** @scratch */
 const _v1 = /*@__PURE__*/ new Vector3();
 const _v2 = /*@__PURE__*/ new Vector3();
 const _v3 = /*@__PURE__*/ new Vector3();
@@ -339,6 +341,10 @@ class Triangle {
 	 * Computes the area of the triangle.
 	 *
 	 * @return {number} The triangle's area.
+	 * @requires ! Number.isNaN( ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) )
+	 * @requires ! Number.isNaN( ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) )
+	 * @requires ! Number.isNaN( ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) )
+	 * @ensures Object.is( result, Math.sqrt( ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) * ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) + ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) * ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) + ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) * ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) ) * 0.5 )
 	 */
 	getArea() {
 

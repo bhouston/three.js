@@ -1,6 +1,7 @@
 import { clamp } from './MathUtils.js';
 import { Vector2 } from './Vector2.js';
 
+/** @scratch */
 const _vector = /*@__PURE__*/ new Vector2();
 
 /**
@@ -94,12 +95,21 @@ class Box2 {
 	 * @param {Vector2} center - The center of the box.
 	 * @param {Vector2} size - The x and y dimensions of the box.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, old( center.x ) - old( size.x ) * 0.5 )
+	 * @ensures Object.is( this.min.y, old( center.y ) - old( size.y ) * 0.5 )
+	 * @ensures Object.is( this.max.x, old( center.x ) + old( size.x ) * 0.5 )
+	 * @ensures Object.is( this.max.y, old( center.y ) + old( size.y ) * 0.5 )
 	 */
 	setFromCenterAndSize( center, size ) {
 
 		const halfSize = _vector.copy( size ).multiplyScalar( 0.5 );
-		this.min.copy( center ).sub( halfSize );
-		this.max.copy( center ).add( halfSize );
+		// The center may also be one of the two bounds.
+		const x = center.x, y = center.y;
+
+		this.min.set( x, y ).sub( halfSize );
+		this.max.set( x, y ).add( halfSize );
 
 		return this;
 
@@ -359,6 +369,12 @@ class Box2 {
 	 *
 	 * @param {Vector2} point - The point to compute the distance to.
 	 * @return {number} The euclidean distance.
+	 * @requires Number.isFinite( this.min.x ) && Number.isFinite( this.min.y )
+	 * @requires Number.isFinite( this.max.x ) && Number.isFinite( this.max.y )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y )
+	 * @requires this.min.x <= this.max.x && this.min.y <= this.max.y
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( ( Math.max( this.min.x, Math.min( this.max.x, point.x ) ) - point.x ) * ( Math.max( this.min.x, Math.min( this.max.x, point.x ) ) - point.x ) + ( Math.max( this.min.y, Math.min( this.max.y, point.y ) ) - point.y ) * ( Math.max( this.min.y, Math.min( this.max.y, point.y ) ) - point.y ) ) )
 	 */
 	distanceToPoint( point ) {
 
@@ -374,11 +390,28 @@ class Box2 {
 	 *
 	 * @param {Box2} box - The bounding box to intersect with.
 	 * @return {Box2} A reference to this bounding box.
+	 * @requires this.min !== this.max
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y )
+	 * @requires !Number.isNaN( box.min.x ) && !Number.isNaN( box.min.y )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y )
+	 * @requires !Number.isNaN( box.max.x ) && !Number.isNaN( box.max.y )
+	 * @snapshot minX = Math.max( this.min.x, box.min.x )
+	 * @snapshot minY = Math.max( this.min.y, box.min.y )
+	 * @snapshot maxX = Math.min( this.max.x, box.max.x )
+	 * @snapshot maxY = Math.min( this.max.y, box.max.y )
+	 * @snapshot empty = maxX < minX || maxY < minY
+	 * @ensures result === this
+	 * @ensures Object.is( this.min.x, empty ? Infinity : minX )
+	 * @ensures Object.is( this.min.y, empty ? Infinity : minY )
+	 * @ensures Object.is( this.max.x, empty ? - Infinity : maxX )
+	 * @ensures Object.is( this.max.y, empty ? - Infinity : maxY )
 	 */
 	intersect( box ) {
 
+		const x = box.max.x, y = box.max.y;
+
 		this.min.max( box.min );
-		this.max.min( box.max );
+		this.max.set( Math.min( this.max.x, x ), Math.min( this.max.y, y ) );
 
 		if ( this.isEmpty() ) this.makeEmpty();
 

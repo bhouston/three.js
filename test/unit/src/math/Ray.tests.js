@@ -89,6 +89,15 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at with direction as target', ( assert ) => {
+
+			const ray = new Ray( new Vector3( 1, 2, 3 ), new Vector3( 1, 0, 0 ) );
+
+			ray.at( 2, ray.direction );
+			assert.deepEqual( ray.direction, new Vector3( 3, 2, 3 ), 'The direction is set to the point along the ray.' );
+
+		} );
+
 		QUnit.test( 'lookAt', ( assert ) => {
 
 			const a = new Ray( two3.clone(), one3.clone() );

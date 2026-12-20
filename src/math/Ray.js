@@ -77,7 +77,11 @@ class Ray {
 	 */
 	at( t, target ) {
 
-		return target.copy( this.origin ).addScaledVector( this.direction, t );
+		return target.set(
+			this.origin.x + this.direction.x * t,
+			this.origin.y + this.direction.y * t,
+			this.origin.z + this.direction.z * t
+		);
 
 	}
 

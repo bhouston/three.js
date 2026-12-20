@@ -78,6 +78,18 @@ class BezierInterpolant extends Interpolant {
 
 }
 
+/**
+ * @param {number} s
+ * @param {number} p0
+ * @param {number} p1
+ * @param {number} p2
+ * @param {number} p3
+ * @return {number}
+ * @requires Number.isFinite( p0 ) && Number.isFinite( p1 ) && Number.isFinite( p2 ) && Number.isFinite( p3 )
+ * @ensures Object.is( result, ( 1 - s ) * ( 1 - s ) * ( 1 - s ) * p0 + 3 * ( 1 - s ) * ( 1 - s ) * s * p1 + 3 * ( 1 - s ) * s * s * p2 + s * s * s * p3 )
+ * @ensures s !== 0 || result === p0
+ * @ensures s !== 1 || result === p3
+ */
 function cubicBezier( s, p0, p1, p2, p3 ) {
 
 	const k = 1 - s;
@@ -86,7 +98,22 @@ function cubicBezier( s, p0, p1, p2, p3 ) {
 
 }
 
+/**
+ * @param {number} s
+ * @param {number} p0
+ * @param {number} p1
+ * @param {number} p2
+ * @param {number} p3
+ * @return {number}
+ * @ensures s !== 0 || Object.is( result, 3 * ( p1 - p0 ) )
+ * @ensures s !== 1 || Object.is( result, 3 * ( p3 - p2 ) )
+ * @ensures s === 0 || s === 1 || Object.is( result, 3 * ( 1 - s ) * ( 1 - s ) * ( p1 - p0 ) + 6 * ( 1 - s ) * s * ( p2 - p1 ) + 3 * s * s * ( p3 - p2 ) )
+ */
 function cubicBezierSlope( s, p0, p1, p2, p3 ) {
+
+	// Differences at the opposite endpoint can overflow even for finite inputs.
+	if ( s === 0 ) return 3 * ( p1 - p0 );
+	if ( s === 1 ) return 3 * ( p3 - p2 );
 
 	const k = 1 - s;
 

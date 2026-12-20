@@ -61,7 +61,7 @@ function arrayMax( array ) {
  * @private
  * @param {Array<number>} array - The array to check.
  * @return {boolean} True if the array contains values >= 65535, false otherwise.
- * @ensures result === someAtLeast( array, 65535 )
+ * @ensures result === someAtLeast( array, Uint16.MAX_VALUE )
  */
 function arrayNeedsUint32( array ) {
 

@@ -387,7 +387,7 @@ class Quaternion {
 	 * @param {number} angle - The angle in radians.
 	 * @return {Quaternion} A reference to this quaternion.
 	 * @requires preservesState( this._onChangeCallback )
-	 * @requires -1.7976931348623157e308 <= angle / 2 && angle / 2 <= 1.7976931348623157e308
+	 * @requires -Float64.MAX_VALUE <= angle / 2 && angle / 2 <= Float64.MAX_VALUE
 	 * @ensures result === this
 	 * @ensures Object.is( this._x, old( axis.x ) * Math.sin( angle / 2 ) )
 	 * @ensures Object.is( this._y, old( axis.y ) * Math.sin( angle / 2 ) )

@@ -128,6 +128,12 @@ class GLBufferAttribute {
 	 * @param {number} type - The native data type (e.g. `gl.FLOAT`).
 	 * @param {number} elementSize - The corresponding size (in bytes) for the given `type` parameter.
 	 * @return {GLBufferAttribute} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures Object.is( this.type, type )
+	 * @ensures Object.is( this.elementSize, elementSize )
+	 * @ensures Object.is( this.itemSize, old( this.itemSize ) )
+	 * @ensures Object.is( this.count, old( this.count ) )
+	 * @ensures Object.is( this.version, old( this.version ) )
 	 */
 	setType( type, elementSize ) {
 
@@ -143,6 +149,12 @@ class GLBufferAttribute {
 	 *
 	 * @param {number} itemSize - The item size.
 	 * @return {GLBufferAttribute} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures Object.is( this.type, old( this.type ) )
+	 * @ensures Object.is( this.elementSize, old( this.elementSize ) )
+	 * @ensures Object.is( this.itemSize, itemSize )
+	 * @ensures Object.is( this.count, old( this.count ) )
+	 * @ensures Object.is( this.version, old( this.version ) )
 	 */
 	setItemSize( itemSize ) {
 
@@ -157,6 +169,12 @@ class GLBufferAttribute {
 	 *
 	 * @param {number} count - The count.
 	 * @return {GLBufferAttribute} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures Object.is( this.type, old( this.type ) )
+	 * @ensures Object.is( this.elementSize, old( this.elementSize ) )
+	 * @ensures Object.is( this.itemSize, old( this.itemSize ) )
+	 * @ensures Object.is( this.count, count )
+	 * @ensures Object.is( this.version, old( this.version ) )
 	 */
 	setCount( count ) {
 

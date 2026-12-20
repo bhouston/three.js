@@ -17,6 +17,7 @@ class AnimationAction {
 	constructor( mixer, clip, localRoot = null, blendMode = clip.blendMode ) {
 
 		this._mixer = mixer;
+		/** @type {AnimationClip} */
 		this._clip = clip;
 		this._localRoot = localRoot;
 
@@ -434,6 +435,11 @@ class AnimationAction {
 	 *
 	 * @param {number} duration - The duration to set.
 	 * @return {AnimationAction} A reference to this animation action.
+	 * @requires this._timeScaleInterpolant === null
+	 * @requires this._restoreTimeScale === null
+	 * @ensures result === this
+	 * @ensures Object.is( this.timeScale, old( this._clip.duration ) / duration )
+	 * @ensures Object.is( this.time, old( this.time ) )
 	 */
 	setDuration( duration ) {
 

@@ -306,6 +306,7 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @type {number}
 	 * @readonly
+	 * @ensures Object.is( result, this._maxInstanceCount )
 	 */
 	get maxInstanceCount() {
 
@@ -330,6 +331,7 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @type {number}
 	 * @readonly
+	 * @ensures Object.is( result, this._maxVertexCount - this._nextVertexStart )
 	 */
 	get unusedVertexCount() {
 
@@ -342,6 +344,7 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @type {number}
 	 * @readonly
+	 * @ensures Object.is( result, this._maxIndexCount - this._nextIndexStart )
 	 */
 	get unusedIndexCount() {
 

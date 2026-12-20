@@ -194,6 +194,7 @@ class LOD extends Object3D {
 	 * Returns the currently active LOD level index.
 	 *
 	 * @return {number} The current active LOD level index.
+	 * @ensures Object.is( result, this._currentLevel )
 	 */
 	getCurrentLevel() {
 
@@ -206,6 +207,7 @@ class LOD extends Object3D {
 	 * to `1`. `0` when the current level is drawn alone, see {@link LOD#transition}.
 	 *
 	 * @return {number} The progress of the transition.
+	 * @ensures Object.is( result, this._transitionProgress )
 	 */
 	getTransitionProgress() {
 

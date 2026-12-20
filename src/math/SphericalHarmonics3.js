@@ -80,6 +80,11 @@ class SphericalHarmonics3 {
 	 * @param {Vector3} normal - The normal vector (assumed to be unit length)
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The radiance.
+	 * @requires this.coefficients.length === 9
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.coefficients[ 0 ].x ) * ( 0.282095 ) + old( this.coefficients[ 1 ].x ) * ( 0.488603 * old( normal.y ) ) + old( this.coefficients[ 2 ].x ) * ( 0.488603 * old( normal.z ) ) + old( this.coefficients[ 3 ].x ) * ( 0.488603 * old( normal.x ) ) + old( this.coefficients[ 4 ].x ) * ( 1.092548 * ( old( normal.x ) * old( normal.y ) ) ) + old( this.coefficients[ 5 ].x ) * ( 1.092548 * ( old( normal.y ) * old( normal.z ) ) ) + old( this.coefficients[ 6 ].x ) * ( 0.315392 * ( 3 * old( normal.z ) * old( normal.z ) - 1 ) ) + old( this.coefficients[ 7 ].x ) * ( 1.092548 * ( old( normal.x ) * old( normal.z ) ) ) + old( this.coefficients[ 8 ].x ) * ( 0.546274 * ( old( normal.x ) * old( normal.x ) - old( normal.y ) * old( normal.y ) ) ) )
+	 * @ensures Object.is( target.y, old( this.coefficients[ 0 ].y ) * ( 0.282095 ) + old( this.coefficients[ 1 ].y ) * ( 0.488603 * old( normal.y ) ) + old( this.coefficients[ 2 ].y ) * ( 0.488603 * old( normal.z ) ) + old( this.coefficients[ 3 ].y ) * ( 0.488603 * old( normal.x ) ) + old( this.coefficients[ 4 ].y ) * ( 1.092548 * ( old( normal.x ) * old( normal.y ) ) ) + old( this.coefficients[ 5 ].y ) * ( 1.092548 * ( old( normal.y ) * old( normal.z ) ) ) + old( this.coefficients[ 6 ].y ) * ( 0.315392 * ( 3 * old( normal.z ) * old( normal.z ) - 1 ) ) + old( this.coefficients[ 7 ].y ) * ( 1.092548 * ( old( normal.x ) * old( normal.z ) ) ) + old( this.coefficients[ 8 ].y ) * ( 0.546274 * ( old( normal.x ) * old( normal.x ) - old( normal.y ) * old( normal.y ) ) ) )
+	 * @ensures Object.is( target.z, old( this.coefficients[ 0 ].z ) * ( 0.282095 ) + old( this.coefficients[ 1 ].z ) * ( 0.488603 * old( normal.y ) ) + old( this.coefficients[ 2 ].z ) * ( 0.488603 * old( normal.z ) ) + old( this.coefficients[ 3 ].z ) * ( 0.488603 * old( normal.x ) ) + old( this.coefficients[ 4 ].z ) * ( 1.092548 * ( old( normal.x ) * old( normal.y ) ) ) + old( this.coefficients[ 5 ].z ) * ( 1.092548 * ( old( normal.y ) * old( normal.z ) ) ) + old( this.coefficients[ 6 ].z ) * ( 0.315392 * ( 3 * old( normal.z ) * old( normal.z ) - 1 ) ) + old( this.coefficients[ 7 ].z ) * ( 1.092548 * ( old( normal.x ) * old( normal.z ) ) ) + old( this.coefficients[ 8 ].z ) * ( 0.546274 * ( old( normal.x ) * old( normal.x ) - old( normal.y ) * old( normal.y ) ) ) )
 	 */
 	getAt( normal, target ) {
 
@@ -90,21 +95,32 @@ class SphericalHarmonics3 {
 		const coeff = this.coefficients;
 
 		// band 0
-		target.copy( coeff[ 0 ] ).multiplyScalar( 0.282095 );
+		const w0 = 0.282095;
 
 		// band 1
-		target.addScaledVector( coeff[ 1 ], 0.488603 * y );
-		target.addScaledVector( coeff[ 2 ], 0.488603 * z );
-		target.addScaledVector( coeff[ 3 ], 0.488603 * x );
+		const w1 = 0.488603 * y;
+		const w2 = 0.488603 * z;
+		const w3 = 0.488603 * x;
 
 		// band 2
-		target.addScaledVector( coeff[ 4 ], 1.092548 * ( x * y ) );
-		target.addScaledVector( coeff[ 5 ], 1.092548 * ( y * z ) );
-		target.addScaledVector( coeff[ 6 ], 0.315392 * ( 3.0 * z * z - 1.0 ) );
-		target.addScaledVector( coeff[ 7 ], 1.092548 * ( x * z ) );
-		target.addScaledVector( coeff[ 8 ], 0.546274 * ( x * x - y * y ) );
+		const w4 = 1.092548 * ( x * y );
+		const w5 = 1.092548 * ( y * z );
+		const w6 = 0.315392 * ( 3.0 * z * z - 1.0 );
+		const w7 = 1.092548 * ( x * z );
+		const w8 = 0.546274 * ( x * x - y * y );
 
-		return target;
+		// The target can be any of the nine coefficients.
+		return target.set(
+			coeff[ 0 ].x * w0 + coeff[ 1 ].x * w1 + coeff[ 2 ].x * w2 +
+			coeff[ 3 ].x * w3 + coeff[ 4 ].x * w4 + coeff[ 5 ].x * w5 +
+			coeff[ 6 ].x * w6 + coeff[ 7 ].x * w7 + coeff[ 8 ].x * w8,
+			coeff[ 0 ].y * w0 + coeff[ 1 ].y * w1 + coeff[ 2 ].y * w2 +
+			coeff[ 3 ].y * w3 + coeff[ 4 ].y * w4 + coeff[ 5 ].y * w5 +
+			coeff[ 6 ].y * w6 + coeff[ 7 ].y * w7 + coeff[ 8 ].y * w8,
+			coeff[ 0 ].z * w0 + coeff[ 1 ].z * w1 + coeff[ 2 ].z * w2 +
+			coeff[ 3 ].z * w3 + coeff[ 4 ].z * w4 + coeff[ 5 ].z * w5 +
+			coeff[ 6 ].z * w6 + coeff[ 7 ].z * w7 + coeff[ 8 ].z * w8
+		);
 
 	}
 
@@ -115,6 +131,11 @@ class SphericalHarmonics3 {
 	 * @param {Vector3} normal - The normal vector (assumed to be unit length)
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The irradiance.
+	 * @requires this.coefficients.length === 9
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.coefficients[ 0 ].x ) * ( 0.886227 ) + old( this.coefficients[ 1 ].x ) * ( 2 * 0.511664 * old( normal.y ) ) + old( this.coefficients[ 2 ].x ) * ( 2 * 0.511664 * old( normal.z ) ) + old( this.coefficients[ 3 ].x ) * ( 2 * 0.511664 * old( normal.x ) ) + old( this.coefficients[ 4 ].x ) * ( 2 * 0.429043 * old( normal.x ) * old( normal.y ) ) + old( this.coefficients[ 5 ].x ) * ( 2 * 0.429043 * old( normal.y ) * old( normal.z ) ) + old( this.coefficients[ 6 ].x ) * ( 0.743125 * old( normal.z ) * old( normal.z ) - 0.247708 ) + old( this.coefficients[ 7 ].x ) * ( 2 * 0.429043 * old( normal.x ) * old( normal.z ) ) + old( this.coefficients[ 8 ].x ) * ( 0.429043 * ( old( normal.x ) * old( normal.x ) - old( normal.y ) * old( normal.y ) ) ) )
+	 * @ensures Object.is( target.y, old( this.coefficients[ 0 ].y ) * ( 0.886227 ) + old( this.coefficients[ 1 ].y ) * ( 2 * 0.511664 * old( normal.y ) ) + old( this.coefficients[ 2 ].y ) * ( 2 * 0.511664 * old( normal.z ) ) + old( this.coefficients[ 3 ].y ) * ( 2 * 0.511664 * old( normal.x ) ) + old( this.coefficients[ 4 ].y ) * ( 2 * 0.429043 * old( normal.x ) * old( normal.y ) ) + old( this.coefficients[ 5 ].y ) * ( 2 * 0.429043 * old( normal.y ) * old( normal.z ) ) + old( this.coefficients[ 6 ].y ) * ( 0.743125 * old( normal.z ) * old( normal.z ) - 0.247708 ) + old( this.coefficients[ 7 ].y ) * ( 2 * 0.429043 * old( normal.x ) * old( normal.z ) ) + old( this.coefficients[ 8 ].y ) * ( 0.429043 * ( old( normal.x ) * old( normal.x ) - old( normal.y ) * old( normal.y ) ) ) )
+	 * @ensures Object.is( target.z, old( this.coefficients[ 0 ].z ) * ( 0.886227 ) + old( this.coefficients[ 1 ].z ) * ( 2 * 0.511664 * old( normal.y ) ) + old( this.coefficients[ 2 ].z ) * ( 2 * 0.511664 * old( normal.z ) ) + old( this.coefficients[ 3 ].z ) * ( 2 * 0.511664 * old( normal.x ) ) + old( this.coefficients[ 4 ].z ) * ( 2 * 0.429043 * old( normal.x ) * old( normal.y ) ) + old( this.coefficients[ 5 ].z ) * ( 2 * 0.429043 * old( normal.y ) * old( normal.z ) ) + old( this.coefficients[ 6 ].z ) * ( 0.743125 * old( normal.z ) * old( normal.z ) - 0.247708 ) + old( this.coefficients[ 7 ].z ) * ( 2 * 0.429043 * old( normal.x ) * old( normal.z ) ) + old( this.coefficients[ 8 ].z ) * ( 0.429043 * ( old( normal.x ) * old( normal.x ) - old( normal.y ) * old( normal.y ) ) ) )
 	 */
 	getIrradianceAt( normal, target ) {
 
@@ -125,21 +146,32 @@ class SphericalHarmonics3 {
 		const coeff = this.coefficients;
 
 		// band 0
-		target.copy( coeff[ 0 ] ).multiplyScalar( 0.886227 ); // π * 0.282095
+		const w0 = 0.886227; // π * 0.282095
 
 		// band 1
-		target.addScaledVector( coeff[ 1 ], 2.0 * 0.511664 * y ); // ( 2 * π / 3 ) * 0.488603
-		target.addScaledVector( coeff[ 2 ], 2.0 * 0.511664 * z );
-		target.addScaledVector( coeff[ 3 ], 2.0 * 0.511664 * x );
+		const w1 = 2.0 * 0.511664 * y; // ( 2 * π / 3 ) * 0.488603
+		const w2 = 2.0 * 0.511664 * z;
+		const w3 = 2.0 * 0.511664 * x;
 
 		// band 2
-		target.addScaledVector( coeff[ 4 ], 2.0 * 0.429043 * x * y ); // ( π / 4 ) * 1.092548
-		target.addScaledVector( coeff[ 5 ], 2.0 * 0.429043 * y * z );
-		target.addScaledVector( coeff[ 6 ], 0.743125 * z * z - 0.247708 ); // ( π / 4 ) * 0.315392 * 3
-		target.addScaledVector( coeff[ 7 ], 2.0 * 0.429043 * x * z );
-		target.addScaledVector( coeff[ 8 ], 0.429043 * ( x * x - y * y ) ); // ( π / 4 ) * 0.546274
+		const w4 = 2.0 * 0.429043 * x * y; // ( π / 4 ) * 1.092548
+		const w5 = 2.0 * 0.429043 * y * z;
+		const w6 = 0.743125 * z * z - 0.247708; // ( π / 4 ) * 0.315392 * 3
+		const w7 = 2.0 * 0.429043 * x * z;
+		const w8 = 0.429043 * ( x * x - y * y ); // ( π / 4 ) * 0.546274
 
-		return target;
+		// The target can be any of the nine coefficients.
+		return target.set(
+			coeff[ 0 ].x * w0 + coeff[ 1 ].x * w1 + coeff[ 2 ].x * w2 +
+			coeff[ 3 ].x * w3 + coeff[ 4 ].x * w4 + coeff[ 5 ].x * w5 +
+			coeff[ 6 ].x * w6 + coeff[ 7 ].x * w7 + coeff[ 8 ].x * w8,
+			coeff[ 0 ].y * w0 + coeff[ 1 ].y * w1 + coeff[ 2 ].y * w2 +
+			coeff[ 3 ].y * w3 + coeff[ 4 ].y * w4 + coeff[ 5 ].y * w5 +
+			coeff[ 6 ].y * w6 + coeff[ 7 ].y * w7 + coeff[ 8 ].y * w8,
+			coeff[ 0 ].z * w0 + coeff[ 1 ].z * w1 + coeff[ 2 ].z * w2 +
+			coeff[ 3 ].z * w3 + coeff[ 4 ].z * w4 + coeff[ 5 ].z * w5 +
+			coeff[ 6 ].z * w6 + coeff[ 7 ].z * w7 + coeff[ 8 ].z * w8
+		);
 
 	}
 
@@ -224,6 +256,9 @@ class SphericalHarmonics3 {
 	 *
 	 * @param {SphericalHarmonics3} sh - The spherical harmonics to test for equality.
 	 * @return {boolean} Whether this spherical harmonics is equal with the given one.
+	 * @requires this.coefficients.length === 9
+	 * @requires sh.coefficients.length === 9
+	 * @ensures result === ( this.coefficients[ 0 ].x === sh.coefficients[ 0 ].x && this.coefficients[ 0 ].y === sh.coefficients[ 0 ].y && this.coefficients[ 0 ].z === sh.coefficients[ 0 ].z && this.coefficients[ 1 ].x === sh.coefficients[ 1 ].x && this.coefficients[ 1 ].y === sh.coefficients[ 1 ].y && this.coefficients[ 1 ].z === sh.coefficients[ 1 ].z && this.coefficients[ 2 ].x === sh.coefficients[ 2 ].x && this.coefficients[ 2 ].y === sh.coefficients[ 2 ].y && this.coefficients[ 2 ].z === sh.coefficients[ 2 ].z && this.coefficients[ 3 ].x === sh.coefficients[ 3 ].x && this.coefficients[ 3 ].y === sh.coefficients[ 3 ].y && this.coefficients[ 3 ].z === sh.coefficients[ 3 ].z && this.coefficients[ 4 ].x === sh.coefficients[ 4 ].x && this.coefficients[ 4 ].y === sh.coefficients[ 4 ].y && this.coefficients[ 4 ].z === sh.coefficients[ 4 ].z && this.coefficients[ 5 ].x === sh.coefficients[ 5 ].x && this.coefficients[ 5 ].y === sh.coefficients[ 5 ].y && this.coefficients[ 5 ].z === sh.coefficients[ 5 ].z && this.coefficients[ 6 ].x === sh.coefficients[ 6 ].x && this.coefficients[ 6 ].y === sh.coefficients[ 6 ].y && this.coefficients[ 6 ].z === sh.coefficients[ 6 ].z && this.coefficients[ 7 ].x === sh.coefficients[ 7 ].x && this.coefficients[ 7 ].y === sh.coefficients[ 7 ].y && this.coefficients[ 7 ].z === sh.coefficients[ 7 ].z && this.coefficients[ 8 ].x === sh.coefficients[ 8 ].x && this.coefficients[ 8 ].y === sh.coefficients[ 8 ].y && this.coefficients[ 8 ].z === sh.coefficients[ 8 ].z )
 	 */
 	equals( sh ) {
 

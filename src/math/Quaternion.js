@@ -508,6 +508,8 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} q - The quaternion to compute the angle with.
 	 * @return {number} The angle in radians.
+	 * @requires !Number.isNaN( this._x * q._x + this._y * q._y + this._z * q._z + this._w * q._w )
+	 * @ensures Object.is( result, 2 * Math.acos( Math.abs( Math.max( - 1, Math.min( 1, this._x * q._x + this._y * q._y + this._z * q._z + this._w * q._w ) ) ) ) )
 	 */
 	angleTo( q ) {
 

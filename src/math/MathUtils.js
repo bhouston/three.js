@@ -286,6 +286,9 @@ function seededRandom( s ) {
  *
  * @param {number} degrees - A value in degrees.
  * @return {number} The converted value in radians.
+ * @ensures Object.is( result, degrees * ( Math.PI / 180 ) )
+ * @ensures degrees !== 180 || result === Math.PI
+ * @ensures degrees !== 0 || Object.is( result, degrees )
  */
 function degToRad( degrees ) {
 
@@ -298,6 +301,9 @@ function degToRad( degrees ) {
  *
  * @param {number} radians - A value in radians.
  * @return {number} The converted value in degrees.
+ * @ensures Object.is( result, radians * ( 180 / Math.PI ) )
+ * @ensures radians !== Math.PI || result === 180
+ * @ensures radians !== 0 || Object.is( result, radians )
  */
 function radToDeg( radians ) {
 

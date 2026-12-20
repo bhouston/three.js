@@ -528,6 +528,12 @@ class Matrix3 {
 	 * @ensures Object.is( this.elements[ 2 ], 0 )
 	 * @ensures Object.is( this.elements[ 5 ], 0 )
 	 * @ensures Object.is( this.elements[ 8 ], 1 )
+	 * @ensures Object.is( this.elements[ 0 ], sx * Math.cos( rotation ) )
+	 * @ensures Object.is( this.elements[ 1 ], - sy * Math.sin( rotation ) )
+	 * @ensures Object.is( this.elements[ 3 ], sx * Math.sin( rotation ) )
+	 * @ensures Object.is( this.elements[ 4 ], sy * Math.cos( rotation ) )
+	 * @ensures Object.is( this.elements[ 6 ], - sx * ( Math.cos( rotation ) * cx + Math.sin( rotation ) * cy ) + cx + tx )
+	 * @ensures Object.is( this.elements[ 7 ], - sy * ( - Math.sin( rotation ) * cx + Math.cos( rotation ) * cy ) + cy + ty )
 	 */
 	setUvTransform( tx, ty, sx, sy, rotation, cx, cy ) {
 
@@ -651,6 +657,8 @@ class Matrix3 {
 	 * @ensures this.elements[ 1 ] >= -1 && this.elements[ 1 ] <= 1
 	 * @ensures Object.is( this.elements[ 4 ], this.elements[ 0 ] )
 	 * @ensures Object.is( this.elements[ 3 ], - this.elements[ 1 ] )
+	 * @ensures Object.is( this.elements[ 0 ], Math.cos( theta ) )
+	 * @ensures Object.is( this.elements[ 1 ], Math.sin( theta ) )
 	 */
 	makeRotation( theta ) {
 
@@ -746,6 +754,15 @@ class Matrix3 {
 	 * @ensures Object.is( this.elements[ 6 ], old( array[ 6 ] ) )
 	 * @ensures Object.is( this.elements[ 7 ], old( array[ 7 ] ) )
 	 * @ensures Object.is( this.elements[ 8 ], old( array[ 8 ] ) )
+	 * @ensures Object.is( array[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( array[ 4 ], old( array[ 4 ] ) )
+	 * @ensures Object.is( array[ 5 ], old( array[ 5 ] ) )
+	 * @ensures Object.is( array[ 6 ], old( array[ 6 ] ) )
+	 * @ensures Object.is( array[ 7 ], old( array[ 7 ] ) )
+	 * @ensures Object.is( array[ 8 ], old( array[ 8 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -779,6 +796,15 @@ class Matrix3 {
 	 * @ensures Object.is( array[ 6 ], old( this.elements[ 6 ] ) )
 	 * @ensures Object.is( array[ 7 ], old( this.elements[ 7 ] ) )
 	 * @ensures Object.is( array[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

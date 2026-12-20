@@ -1120,6 +1120,8 @@ class Matrix4 {
 	 * @ensures this.elements[ 6 ] >= -1 && this.elements[ 6 ] <= 1
 	 * @ensures Object.is( this.elements[ 10 ], this.elements[ 5 ] )
 	 * @ensures Object.is( this.elements[ 9 ], - this.elements[ 6 ] )
+	 * @ensures Object.is( this.elements[ 5 ], Math.cos( theta ) )
+	 * @ensures Object.is( this.elements[ 6 ], Math.sin( theta ) )
 	 */
 	makeRotationX( theta ) {
 
@@ -1163,6 +1165,8 @@ class Matrix4 {
 	 * @ensures this.elements[ 8 ] >= -1 && this.elements[ 8 ] <= 1
 	 * @ensures Object.is( this.elements[ 0 ], this.elements[ 10 ] )
 	 * @ensures Object.is( this.elements[ 2 ], - this.elements[ 8 ] )
+	 * @ensures Object.is( this.elements[ 10 ], Math.cos( theta ) )
+	 * @ensures Object.is( this.elements[ 8 ], Math.sin( theta ) )
 	 */
 	makeRotationY( theta ) {
 
@@ -1206,6 +1210,8 @@ class Matrix4 {
 	 * @ensures this.elements[ 1 ] >= -1 && this.elements[ 1 ] <= 1
 	 * @ensures Object.is( this.elements[ 5 ], this.elements[ 0 ] )
 	 * @ensures Object.is( this.elements[ 4 ], - this.elements[ 1 ] )
+	 * @ensures Object.is( this.elements[ 0 ], Math.cos( theta ) )
+	 * @ensures Object.is( this.elements[ 1 ], Math.sin( theta ) )
 	 */
 	makeRotationZ( theta ) {
 
@@ -1241,6 +1247,15 @@ class Matrix4 {
 	 * @ensures Object.is( this.elements[ 13 ], 0 )
 	 * @ensures Object.is( this.elements[ 14 ], 0 )
 	 * @ensures Object.is( this.elements[ 15 ], 1 )
+	 * @ensures Object.is( this.elements[ 0 ], ( 1 - Math.cos( angle ) ) * old( axis.x ) * old( axis.x ) + Math.cos( angle ) )
+	 * @ensures Object.is( this.elements[ 1 ], ( 1 - Math.cos( angle ) ) * old( axis.x ) * old( axis.y ) + Math.sin( angle ) * old( axis.z ) )
+	 * @ensures Object.is( this.elements[ 2 ], ( 1 - Math.cos( angle ) ) * old( axis.x ) * old( axis.z ) - Math.sin( angle ) * old( axis.y ) )
+	 * @ensures Object.is( this.elements[ 4 ], ( 1 - Math.cos( angle ) ) * old( axis.x ) * old( axis.y ) - Math.sin( angle ) * old( axis.z ) )
+	 * @ensures Object.is( this.elements[ 5 ], ( 1 - Math.cos( angle ) ) * old( axis.y ) * old( axis.y ) + Math.cos( angle ) )
+	 * @ensures Object.is( this.elements[ 6 ], ( 1 - Math.cos( angle ) ) * old( axis.y ) * old( axis.z ) + Math.sin( angle ) * old( axis.x ) )
+	 * @ensures Object.is( this.elements[ 8 ], ( 1 - Math.cos( angle ) ) * old( axis.x ) * old( axis.z ) + Math.sin( angle ) * old( axis.y ) )
+	 * @ensures Object.is( this.elements[ 9 ], ( 1 - Math.cos( angle ) ) * old( axis.y ) * old( axis.z ) - Math.sin( angle ) * old( axis.x ) )
+	 * @ensures Object.is( this.elements[ 10 ], ( 1 - Math.cos( angle ) ) * old( axis.z ) * old( axis.z ) + Math.cos( angle ) )
 	 */
 	makeRotationAxis( axis, angle ) {
 
@@ -1649,6 +1664,22 @@ class Matrix4 {
 	 * @ensures Object.is( this.elements[ 13 ], old( array[ 13 ] ) )
 	 * @ensures Object.is( this.elements[ 14 ], old( array[ 14 ] ) )
 	 * @ensures Object.is( this.elements[ 15 ], old( array[ 15 ] ) )
+	 * @ensures Object.is( array[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( array[ 4 ], old( array[ 4 ] ) )
+	 * @ensures Object.is( array[ 5 ], old( array[ 5 ] ) )
+	 * @ensures Object.is( array[ 6 ], old( array[ 6 ] ) )
+	 * @ensures Object.is( array[ 7 ], old( array[ 7 ] ) )
+	 * @ensures Object.is( array[ 8 ], old( array[ 8 ] ) )
+	 * @ensures Object.is( array[ 9 ], old( array[ 9 ] ) )
+	 * @ensures Object.is( array[ 10 ], old( array[ 10 ] ) )
+	 * @ensures Object.is( array[ 11 ], old( array[ 11 ] ) )
+	 * @ensures Object.is( array[ 12 ], old( array[ 12 ] ) )
+	 * @ensures Object.is( array[ 13 ], old( array[ 13 ] ) )
+	 * @ensures Object.is( array[ 14 ], old( array[ 14 ] ) )
+	 * @ensures Object.is( array[ 15 ], old( array[ 15 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -1689,6 +1720,22 @@ class Matrix4 {
 	 * @ensures Object.is( array[ 13 ], old( this.elements[ 13 ] ) )
 	 * @ensures Object.is( array[ 14 ], old( this.elements[ 14 ] ) )
 	 * @ensures Object.is( array[ 15 ], old( this.elements[ 15 ] ) )
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 9 ], old( this.elements[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 10 ], old( this.elements[ 10 ] ) )
+	 * @ensures Object.is( this.elements[ 11 ], old( this.elements[ 11 ] ) )
+	 * @ensures Object.is( this.elements[ 12 ], old( this.elements[ 12 ] ) )
+	 * @ensures Object.is( this.elements[ 13 ], old( this.elements[ 13 ] ) )
+	 * @ensures Object.is( this.elements[ 14 ], old( this.elements[ 14 ] ) )
+	 * @ensures Object.is( this.elements[ 15 ], old( this.elements[ 15 ] ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

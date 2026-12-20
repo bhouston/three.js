@@ -105,6 +105,10 @@ export class Matrix2 {
 	 * @ensures Object.is( this.elements[ 1 ], old( array[ 1 ] ) )
 	 * @ensures Object.is( this.elements[ 2 ], old( array[ 2 ] ) )
 	 * @ensures Object.is( this.elements[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( array[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( array[ 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

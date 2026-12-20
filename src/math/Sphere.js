@@ -295,6 +295,15 @@ class Sphere {
 	 *
 	 * @param {Matrix4} matrix - The transformation matrix.
 	 * @return {Sphere} A reference to this sphere.
+	 * @requires matrix.elements.length === 16
+	 * @requires !Number.isNaN( matrix.elements[ 0 ] ) && !Number.isNaN( matrix.elements[ 1 ] ) && !Number.isNaN( matrix.elements[ 2 ] )
+	 * @requires !Number.isNaN( matrix.elements[ 4 ] ) && !Number.isNaN( matrix.elements[ 5 ] ) && !Number.isNaN( matrix.elements[ 6 ] )
+	 * @requires !Number.isNaN( matrix.elements[ 8 ] ) && !Number.isNaN( matrix.elements[ 9 ] ) && !Number.isNaN( matrix.elements[ 10 ] )
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, ( old( this.center.x ) * matrix.elements[ 0 ] + old( this.center.y ) * matrix.elements[ 4 ] + old( this.center.z ) * matrix.elements[ 8 ] + matrix.elements[ 12 ] ) * ( 1 / ( old( this.center.x ) * matrix.elements[ 3 ] + old( this.center.y ) * matrix.elements[ 7 ] + old( this.center.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.center.y, ( old( this.center.x ) * matrix.elements[ 1 ] + old( this.center.y ) * matrix.elements[ 5 ] + old( this.center.z ) * matrix.elements[ 9 ] + matrix.elements[ 13 ] ) * ( 1 / ( old( this.center.x ) * matrix.elements[ 3 ] + old( this.center.y ) * matrix.elements[ 7 ] + old( this.center.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.center.z, ( old( this.center.x ) * matrix.elements[ 2 ] + old( this.center.y ) * matrix.elements[ 6 ] + old( this.center.z ) * matrix.elements[ 10 ] + matrix.elements[ 14 ] ) * ( 1 / ( old( this.center.x ) * matrix.elements[ 3 ] + old( this.center.y ) * matrix.elements[ 7 ] + old( this.center.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) * Math.sqrt( Math.max( matrix.elements[ 0 ] * matrix.elements[ 0 ] + matrix.elements[ 1 ] * matrix.elements[ 1 ] + matrix.elements[ 2 ] * matrix.elements[ 2 ], matrix.elements[ 4 ] * matrix.elements[ 4 ] + matrix.elements[ 5 ] * matrix.elements[ 5 ] + matrix.elements[ 6 ] * matrix.elements[ 6 ], matrix.elements[ 8 ] * matrix.elements[ 8 ] + matrix.elements[ 9 ] * matrix.elements[ 9 ] + matrix.elements[ 10 ] * matrix.elements[ 10 ] ) ) )
 	 */
 	applyMatrix4( matrix ) {
 

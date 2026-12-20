@@ -556,7 +556,7 @@ class VirtualShadowNode extends ShadowBaseNode {
 
 			If( page.isInside, () => {
 
-				entry.assign( this.pool.tableNode.element( page.slot ) );
+				entry.assign( this.pool.getEntry( page.slot ) );
 
 			} );
 
@@ -703,7 +703,7 @@ class VirtualShadowNode extends ShadowBaseNode {
 	}
 
 	/**
-	 * Marks the page of a world position. Called when building the compute shader of the pool.
+	 * Marks the page of a world position. Called when building the page marking shader of the pool.
 	 *
 	 * @param {Node<vec3>} position - The world position.
 	 * @param {Node<vec3>} normal - The world normal.

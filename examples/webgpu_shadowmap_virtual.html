@@ -309,7 +309,7 @@
 						If( this._showTable.equal( 1 ).and( isInside( tableCoord ) ), () => {
 
 							const page = ivec2( tableCoord.mul( LEVEL_PAGES ) ).add( ivec2( this._origin ) ).bitAnd( ivec2( LEVEL_PAGES - 1 ) ).toConst();
-							const entry = pool.tableNode.element( this._baseLevel.mul( LEVEL_SLOTS ).add( page.y.mul( LEVEL_PAGES ) ).add( page.x ) ).toConst();
+							const entry = pool.getEntry( this._baseLevel.mul( LEVEL_SLOTS ).add( page.y.mul( LEVEL_PAGES ) ).add( page.x ) ).toConst();
 
 							color.rgb.assign( entry.equal( uint( 0 ) ).select( vec3( 0.02 ), isFresh( entry ).select( FRESH, CACHED ) ) );
 
@@ -329,7 +329,7 @@
 
 				timer.connect( document );
 
-				renderer = new THREE.WebGPURenderer();
+				renderer = new THREE.WebGPURenderer( { forceWebGL: new URLSearchParams( location.search ).has( 'webgl' ) } );
 				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
@@ -367,10 +367,10 @@
 
 				// lights
 
-				const isWebGPU = renderer.backend.isWebGPUBackend === true;
+				const supportsVirtual = renderer.backend.isWebGPUBackend === true || renderer.getContext().getExtension( 'EXT_color_buffer_float' ) !== null;
 				let prePass;
 
-				if ( isWebGPU ) {
+				if ( supportsVirtual ) {
 
 					prePass = pass( scene, camera, { type: THREE.UnsignedByteType } );
 					prePass.name = 'Pre-Pass';
@@ -415,7 +415,7 @@
 				gui.add( params, 'resolutionScale', 0.5, 1, 0.25 ).name( 'Resolution Scale' ).onChange( ( value ) => {
 
 					scenePass.setResolutionScale( value );
-					if ( isWebGPU ) prePass.setResolutionScale( value );
+					if ( supportsVirtual ) prePass.setResolutionScale( value );
 
 				} );
 				gui.add( params, 'cameraPath' ).name( 'Camera Path' ).onChange( () => {
@@ -426,7 +426,7 @@
 				} ).listen();
 				gui.add( params, 'animate' ).name( 'Animate Objects' );
 
-				if ( isWebGPU ) {
+				if ( supportsVirtual ) {
 
 					const debug = gui.addFolder( 'Debug' );
 					debug.add( params, 'overlay', { 'None': 'none', 'Page State': 'state', 'Level': 'level', 'Texels per Pixel': 'density', 'Page Borders': 'borders', 'Lights': 'lights' } ).name( 'Overlay' ).onChange( updateDebug );

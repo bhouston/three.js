@@ -46,6 +46,7 @@ class Euler {
 		this._x = x;
 		this._y = y;
 		this._z = z;
+		/** @type {string} */
 		this._order = order;
 
 	}
@@ -139,6 +140,12 @@ class Euler {
 	 * @param {number} z - The angle of the z axis in radians.
 	 * @param {string} [order] - A string representing the order that the rotations are applied.
 	 * @return {Euler} A reference to this Euler instance.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, x )
+	 * @ensures Object.is( this._y, y )
+	 * @ensures Object.is( this._z, z )
+	 * @ensures this._order === order
 	 */
 	set( x, y, z, order = this._order ) {
 
@@ -169,6 +176,12 @@ class Euler {
 	 *
 	 * @param {Euler} euler - The Euler instance to copy.
 	 * @return {Euler} A reference to this Euler instance.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( euler._x ) )
+	 * @ensures Object.is( this._y, old( euler._y ) )
+	 * @ensures Object.is( this._z, old( euler._z ) )
+	 * @ensures this._order === old( euler._order )
 	 */
 	copy( euler ) {
 
@@ -344,6 +357,12 @@ class Euler {
 	 * @param {Vector3} v - The vector.
 	 * @param {string} [order] - A string representing the order that the rotations are applied.
 	 * @return {Euler} A reference to this Euler instance.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( v.x ) )
+	 * @ensures Object.is( this._y, old( v.y ) )
+	 * @ensures Object.is( this._z, old( v.z ) )
+	 * @ensures this._order === order
 	 */
 	setFromVector3( v, order = this._order ) {
 
@@ -374,6 +393,7 @@ class Euler {
 	 *
 	 * @param {Euler} euler - The Euler instance to test for equality.
 	 * @return {boolean} Whether this Euler instance is equal with the given one.
+	 * @ensures result === ( this._x === euler._x && this._y === euler._y && this._z === euler._z && this._order === euler._order )
 	 */
 	equals( euler ) {
 

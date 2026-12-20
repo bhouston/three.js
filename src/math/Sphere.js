@@ -223,16 +223,14 @@ class Sphere {
 
 		const deltaLengthSq = this.center.distanceToSquared( point );
 
-		target.copy( point );
-
 		if ( deltaLengthSq > ( this.radius * this.radius ) ) {
 
-			target.sub( this.center ).normalize();
-			target.multiplyScalar( this.radius ).add( this.center );
+			_v1.subVectors( point, this.center ).normalize().multiplyScalar( this.radius );
+			return target.addVectors( this.center, _v1 );
 
 		}
 
-		return target;
+		return target.copy( point );
 
 	}
 

@@ -660,6 +660,17 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'clampPoint with a bound as target', ( assert ) => {
+
+			const box = new Box3( new Vector3( 1, 2, 3 ), new Vector3( 5, 6, 7 ) );
+
+			box.clampPoint( new Vector3(), box.min );
+			assert.deepEqual( box.min, new Vector3( 1, 2, 3 ), 'Minimum as target' );
+			box.clampPoint( new Vector3().setScalar( 10 ), box.max );
+			assert.deepEqual( box.max, new Vector3( 5, 6, 7 ), 'Maximum as target' );
+
+		} );
+
 	} );
 
 } );

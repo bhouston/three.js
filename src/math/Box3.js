@@ -1,3 +1,4 @@
+import { clamp } from './MathUtils.js';
 import { Vector3 } from './Vector3.js';
 
 /**
@@ -586,7 +587,11 @@ class Box3 {
 	 */
 	clampPoint( point, target ) {
 
-		return target.copy( point ).clamp( this.min, this.max );
+		return target.set(
+			clamp( point.x, this.min.x, this.max.x ),
+			clamp( point.y, this.min.y, this.max.y ),
+			clamp( point.z, this.min.z, this.max.z )
+		);
 
 	}
 

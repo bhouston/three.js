@@ -150,19 +150,13 @@ class OBB {
 		v1.subVectors( point, this.center );
 		this.rotation.extractBasis( xAxis, yAxis, zAxis );
 
-		// start at the center position of the OBB
+		const x = MathUtils.clamp( v1.dot( xAxis ), - halfSize.x, halfSize.x );
+		const y = MathUtils.clamp( v1.dot( yAxis ), - halfSize.y, halfSize.y );
+		const z = MathUtils.clamp( v1.dot( zAxis ), - halfSize.z, halfSize.z );
 
 		target.copy( this.center );
-
-		// project the target onto the OBB axes and walk towards that point
-
-		const x = MathUtils.clamp( v1.dot( xAxis ), - halfSize.x, halfSize.x );
 		target.add( xAxis.multiplyScalar( x ) );
-
-		const y = MathUtils.clamp( v1.dot( yAxis ), - halfSize.y, halfSize.y );
 		target.add( yAxis.multiplyScalar( y ) );
-
-		const z = MathUtils.clamp( v1.dot( zAxis ), - halfSize.z, halfSize.z );
 		target.add( zAxis.multiplyScalar( z ) );
 
 		return target;

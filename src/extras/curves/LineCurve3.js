@@ -62,8 +62,7 @@ class LineCurve3 extends Curve {
 
 		} else {
 
-			point.copy( this.v2 ).sub( this.v1 );
-			point.multiplyScalar( t ).add( this.v1 );
+			point.lerpVectors( this.v1, this.v2, t );
 
 		}
 

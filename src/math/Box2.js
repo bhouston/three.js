@@ -1,3 +1,4 @@
+import { clamp } from './MathUtils.js';
 import { Vector2 } from './Vector2.js';
 
 const _vector = /*@__PURE__*/ new Vector2();
@@ -294,7 +295,10 @@ class Box2 {
 	 */
 	clampPoint( point, target ) {
 
-		return target.copy( point ).clamp( this.min, this.max );
+		return target.set(
+			clamp( point.x, this.min.x, this.max.x ),
+			clamp( point.y, this.min.y, this.max.y )
+		);
 
 	}
 

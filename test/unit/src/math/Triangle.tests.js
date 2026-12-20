@@ -331,6 +331,53 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'getMidpoint with c as target', ( assert ) => {
+
+			const triangle = new Triangle( new Vector3( 1, 2, 3 ), new Vector3( 4, 2, 3 ), new Vector3( 1, 5, 3 ) );
+
+			triangle.getMidpoint( triangle.c );
+			assert.deepEqual( triangle.c, new Vector3( 2, 3, 3 ), 'Centroid' );
+
+		} );
+
+		QUnit.test( 'getNormal with a vertex as target', ( assert ) => {
+
+			const triangle = new Triangle( new Vector3( 1, 2, 3 ), new Vector3( 4, 2, 3 ), new Vector3( 1, 5, 3 ) );
+			const expected = new Vector3( 0, 0, 1 );
+
+			triangle.getNormal( triangle.a );
+			assert.deepEqual( triangle.a, expected, 'First vertex' );
+			triangle.a.set( 1, 2, 3 );
+			triangle.getNormal( triangle.b );
+			assert.deepEqual( triangle.b, expected, 'Second vertex' );
+
+		} );
+
+		QUnit.test( 'getInterpolation with a value as target', ( assert ) => {
+
+			const triangle = new Triangle( new Vector3( 1, 2, 3 ), new Vector3( 4, 2, 3 ), new Vector3( 1, 5, 3 ) );
+			const point = new Vector3( 2, 3, 3 );
+
+			for ( const key of [ 'a', 'b', 'c' ] ) {
+
+				const t = triangle.clone();
+				t.getInterpolation( point, t.a, t.b, t.c, t[ key ] );
+				assert.ok( t[ key ].distanceTo( point ) < 1e-10, 'Vertex ' + key );
+
+			}
+
+		} );
+
+		QUnit.test( 'getInterpolatedAttribute with barycoord as target', ( assert ) => {
+
+			const attr = new BufferAttribute( new Float32Array( [ 1, 2, 3, 4, 5, 6, 7, 8, 9 ] ), 3 );
+			const weights = new Vector3( 0.25, 0.25, 0.5 );
+
+			Triangle.getInterpolatedAttribute( attr, 0, 1, 2, weights, weights );
+			assert.deepEqual( weights, new Vector3( 4.75, 5.75, 6.75 ), 'Weighted average' );
+
+		} );
+
 	} );
 
 } );

@@ -311,6 +311,15 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'clampPoint with center as target', ( assert ) => {
+
+			const sphere = new Sphere( new Vector3( 1, 2, 3 ), 2 );
+
+			sphere.clampPoint( new Vector3( 5, 2, 3 ), sphere.center );
+			assert.deepEqual( sphere.center, new Vector3( 3, 2, 3 ), 'The point lies on the sphere.' );
+
+		} );
+
 	} );
 
 } );

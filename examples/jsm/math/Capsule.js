@@ -99,7 +99,7 @@ class Capsule {
 	 */
 	getCenter( target ) {
 
-		return target.copy( this.end ).add( this.start ).multiplyScalar( 0.5 );
+		return target.addVectors( this.end, this.start ).multiplyScalar( 0.5 );
 
 	}
 

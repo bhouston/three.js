@@ -202,7 +202,13 @@ class Plane {
 	 */
 	projectPoint( point, target ) {
 
-		return target.copy( point ).addScaledVector( this.normal, - this.distanceToPoint( point ) );
+		const distance = this.distanceToPoint( point );
+
+		return target.set(
+			point.x - this.normal.x * distance,
+			point.y - this.normal.y * distance,
+			point.z - this.normal.z * distance
+		);
 
 	}
 

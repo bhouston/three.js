@@ -333,6 +333,15 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'projectPoint with normal as target', ( assert ) => {
+
+			const plane = new Plane( new Vector3( 0, 1, 0 ), - 2 );
+
+			plane.projectPoint( new Vector3( 3, 4, 5 ), plane.normal );
+			assert.deepEqual( plane.normal, new Vector3( 3, 2, 5 ), 'The point lies on the plane.' );
+
+		} );
+
 	} );
 
 } );

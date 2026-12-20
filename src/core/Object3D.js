@@ -10,6 +10,7 @@ import { error, warnOnce } from '../utils.js';
 
 let _object3DId = 0;
 
+/** @scratch */
 const _v1 = /*@__PURE__*/ new Vector3();
 const _q1 = /*@__PURE__*/ new Quaternion();
 const _m1 = /*@__PURE__*/ new Matrix4();
@@ -19,8 +20,11 @@ const _position = /*@__PURE__*/ new Vector3();
 const _scale = /*@__PURE__*/ new Vector3();
 const _quaternion = /*@__PURE__*/ new Quaternion();
 
+/** @fixedXYZ */
 const _xAxis = /*@__PURE__*/ new Vector3( 1, 0, 0 );
+/** @fixedXYZ */
 const _yAxis = /*@__PURE__*/ new Vector3( 0, 1, 0 );
+/** @fixedXYZ */
 const _zAxis = /*@__PURE__*/ new Vector3( 0, 0, 1 );
 
 /**
@@ -626,6 +630,18 @@ class Object3D extends EventDispatcher {
 	 * @param {Vector3} axis - The (normalized) axis vector.
 	 * @param {number} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * axis.z - this.quaternion.z * axis.y )
+	 * @snapshot ty = 2 * ( this.quaternion.z * axis.x - this.quaternion.x * axis.z )
+	 * @snapshot tz = 2 * ( this.quaternion.x * axis.y - this.quaternion.y * axis.x )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( old( axis.x ) + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( old( axis.y ) + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( old( axis.z ) + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateOnAxis( axis, distance ) {
 
@@ -645,6 +661,18 @@ class Object3D extends EventDispatcher {
 	 *
 	 * @param {number} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * 0 - this.quaternion.z * 0 )
+	 * @snapshot ty = 2 * ( this.quaternion.z * 1 - this.quaternion.x * 0 )
+	 * @snapshot tz = 2 * ( this.quaternion.x * 0 - this.quaternion.y * 1 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( 1 + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( 0 + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( 0 + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateX( distance ) {
 
@@ -657,6 +685,18 @@ class Object3D extends EventDispatcher {
 	 *
 	 * @param {number} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * 0 - this.quaternion.z * 1 )
+	 * @snapshot ty = 2 * ( this.quaternion.z * 0 - this.quaternion.x * 0 )
+	 * @snapshot tz = 2 * ( this.quaternion.x * 1 - this.quaternion.y * 0 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( 0 + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( 1 + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( 0 + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateY( distance ) {
 
@@ -669,6 +709,18 @@ class Object3D extends EventDispatcher {
 	 *
 	 * @param {number} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * 1 - this.quaternion.z * 0 )
+	 * @snapshot ty = 2 * ( this.quaternion.z * 0 - this.quaternion.x * 1 )
+	 * @snapshot tz = 2 * ( this.quaternion.x * 0 - this.quaternion.y * 0 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( 0 + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( 0 + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( 1 + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateZ( distance ) {
 

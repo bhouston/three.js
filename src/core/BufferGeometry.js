@@ -362,6 +362,9 @@ class BufferGeometry extends EventDispatcher {
 	 * @param {number} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
 	 * @param {number} count - For non-indexed BufferGeometry, `count` is the number of vertices to render.
 	 * For indexed BufferGeometry, `count` is the number of indices to render.
+	 * @returns {void}
+	 * @ensures Object.is( this.drawRange.start, start )
+	 * @ensures Object.is( this.drawRange.count, count )
 	 */
 	setDrawRange( start, count ) {
 

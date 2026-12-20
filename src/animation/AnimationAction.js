@@ -448,6 +448,11 @@ class AnimationAction {
 	 *
 	 * @param {AnimationAction} action - The action to sync with.
 	 * @return {AnimationAction} A reference to this animation action.
+	 * @requires this._timeScaleInterpolant === null
+	 * @requires this._restoreTimeScale === null
+	 * @ensures result === this
+	 * @ensures Object.is( this.time, old( action.time ) )
+	 * @ensures Object.is( this.timeScale, old( action.timeScale ) )
 	 */
 	syncWith( action ) {
 
@@ -512,6 +517,11 @@ class AnimationAction {
 	 * Stops any scheduled warping which is applied to this action.
 	 *
 	 * @return {AnimationAction} A reference to this animation action.
+	 * @requires this._timeScaleInterpolant === null
+	 * @requires this._restoreTimeScale === null
+	 * @ensures result === this
+	 * @ensures Object.is( this.timeScale, old( this.timeScale ) )
+	 * @ensures Object.is( this.time, old( this.time ) )
 	 */
 	stopWarping() {
 

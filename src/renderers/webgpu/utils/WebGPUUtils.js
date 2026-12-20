@@ -245,6 +245,8 @@ class WebGPUUtils {
 	 *
 	 * @param {number} sampleCount - The input sample count.
 	 * @return {number} The (potentially updated) output sample count.
+	 * @ensures result === 1 || result === 4
+	 * @ensures ( sampleCount >= 4 ) === ( result === 4 )
 	 */
 	getSampleCount( sampleCount ) {
 

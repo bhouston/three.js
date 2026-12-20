@@ -757,6 +757,7 @@ class Node extends EventDispatcher {
 	 * Generate a custom cache key for this node.
 	 *
 	 * @return {number} The cache key of the node.
+	 * @ensures Object.is( result, this.id )
 	 */
 	customCacheKey() {
 

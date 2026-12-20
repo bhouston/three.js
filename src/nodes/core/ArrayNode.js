@@ -64,6 +64,7 @@ class ArrayNode extends Node {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {number} The number of elements in the node array.
+	 * @ensures Object.is( result, this.count )
 	 */
 	getArrayCount( /*builder*/ ) {
 

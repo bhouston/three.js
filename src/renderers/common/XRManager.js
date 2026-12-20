@@ -509,6 +509,7 @@ class XRManager extends EventDispatcher {
 	 * Returns the framebuffer scale factor.
 	 *
 	 * @return {number} The framebuffer scale factor.
+	 * @ensures Object.is( result, this._framebufferScaleFactor )
 	 */
 	getFramebufferScaleFactor() {
 

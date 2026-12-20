@@ -159,6 +159,13 @@ class Spherical {
 	 * Returns a new spherical with copied values from this instance.
 	 *
 	 * @return {Spherical} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result.radius, old( this.radius ) )
+	 * @ensures Object.is( result.theta, old( this.theta ) )
+	 * @ensures Object.is( result.phi, old( this.phi ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) )
+	 * @ensures Object.is( this.theta, old( this.theta ) )
+	 * @ensures Object.is( this.phi, old( this.phi ) )
 	 */
 	clone() {
 

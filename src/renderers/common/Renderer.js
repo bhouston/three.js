@@ -1659,6 +1659,7 @@ class Renderer {
 	 * Returns the output buffer type.
 	 *
 	 * @return {number} The output buffer type.
+	 * @ensures Object.is( result, this._outputBufferType )
 	 */
 	getOutputBufferType() {
 
@@ -2422,6 +2423,7 @@ class Renderer {
 	 * Returns the active cube face.
 	 *
 	 * @return {number} The active cube face.
+	 * @ensures Object.is( result, this._activeCubeFace )
 	 */
 	getActiveCubeFace() {
 
@@ -2433,6 +2435,7 @@ class Renderer {
 	 * Returns the active mipmap level.
 	 *
 	 * @return {number} The active mipmap level.
+	 * @ensures Object.is( result, this._activeMipmapLevel )
 	 */
 	getActiveMipmapLevel() {
 
@@ -2785,6 +2788,7 @@ class Renderer {
 	 * Returns the clear alpha.
 	 *
 	 * @return {number} The clear alpha.
+	 * @ensures Object.is( result, this._clearColor.a )
 	 */
 	getClearAlpha() {
 
@@ -2831,6 +2835,7 @@ class Renderer {
 	 * Returns the clear stencil.
 	 *
 	 * @return {number} The clear stencil.
+	 * @ensures Object.is( result, this._clearStencil )
 	 */
 	getClearStencil() {
 

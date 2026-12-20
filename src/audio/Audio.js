@@ -552,6 +552,7 @@ class Audio extends Object3D {
 	 * Returns the detuning of oscillation in cents.
 	 *
 	 * @return {number} The detuning of oscillation in cents.
+	 * @ensures Object.is( result, this.detune )
 	 */
 	getDetune() {
 
@@ -615,6 +616,7 @@ class Audio extends Object3D {
 	 * Returns the current playback rate.
 
 	 * @return {number} The playback rate.
+	 * @ensures Object.is( result, this.playbackRate )
 	 */
 	getPlaybackRate() {
 
@@ -688,6 +690,9 @@ class Audio extends Object3D {
 	 *
 	 * @param {number} value - The loop start value.
 	 * @return {Audio} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures Object.is( this.loopStart, value )
+	 * @ensures Object.is( this.loopEnd, old( this.loopEnd ) )
 	 */
 	setLoopStart( value ) {
 
@@ -705,6 +710,9 @@ class Audio extends Object3D {
 	 *
 	 * @param {number} value - The loop end value.
 	 * @return {Audio} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures Object.is( this.loopEnd, value )
+	 * @ensures Object.is( this.loopStart, old( this.loopStart ) )
 	 */
 	setLoopEnd( value ) {
 

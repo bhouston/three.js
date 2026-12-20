@@ -903,15 +903,15 @@ class Vector3 {
 	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
-	 * @ensures Object.is( this.x, old( this.x ) + ( old( v.x ) - old( this.x ) ) * alpha )
-	 * @ensures Object.is( this.y, old( this.y ) + ( old( v.y ) - old( this.y ) ) * alpha )
-	 * @ensures Object.is( this.z, old( this.z ) + ( old( v.z ) - old( this.z ) ) * alpha )
+	 * @ensures Object.is( this.x, alpha === 0 ? old( this.x ) : alpha === 1 ? old( v.x ) : old( this.x ) + ( old( v.x ) - old( this.x ) ) * alpha )
+	 * @ensures Object.is( this.y, alpha === 0 ? old( this.y ) : alpha === 1 ? old( v.y ) : old( this.y ) + ( old( v.y ) - old( this.y ) ) * alpha )
+	 * @ensures Object.is( this.z, alpha === 0 ? old( this.z ) : alpha === 1 ? old( v.z ) : old( this.z ) + ( old( v.z ) - old( this.z ) ) * alpha )
 	 */
 	lerp( v, alpha ) {
 
-		this.x += ( v.x - this.x ) * alpha;
-		this.y += ( v.y - this.y ) * alpha;
-		this.z += ( v.z - this.z ) * alpha;
+		this.x = alpha === 0 ? this.x : alpha === 1 ? v.x : this.x + ( v.x - this.x ) * alpha;
+		this.y = alpha === 0 ? this.y : alpha === 1 ? v.y : this.y + ( v.y - this.y ) * alpha;
+		this.z = alpha === 0 ? this.z : alpha === 1 ? v.z : this.z + ( v.z - this.z ) * alpha;
 
 		return this;
 
@@ -927,15 +927,15 @@ class Vector3 {
 	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector3} A reference to this vector.
 	 * @ensures result === this
-	 * @ensures Object.is( this.x, old( v1.x ) + ( old( v2.x ) - old( v1.x ) ) * alpha )
-	 * @ensures Object.is( this.y, old( v1.y ) + ( old( v2.y ) - old( v1.y ) ) * alpha )
-	 * @ensures Object.is( this.z, old( v1.z ) + ( old( v2.z ) - old( v1.z ) ) * alpha )
+	 * @ensures Object.is( this.x, alpha === 0 ? old( v1.x ) : alpha === 1 ? old( v2.x ) : old( v1.x ) + ( old( v2.x ) - old( v1.x ) ) * alpha )
+	 * @ensures Object.is( this.y, alpha === 0 ? old( v1.y ) : alpha === 1 ? old( v2.y ) : old( v1.y ) + ( old( v2.y ) - old( v1.y ) ) * alpha )
+	 * @ensures Object.is( this.z, alpha === 0 ? old( v1.z ) : alpha === 1 ? old( v2.z ) : old( v1.z ) + ( old( v2.z ) - old( v1.z ) ) * alpha )
 	 */
 	lerpVectors( v1, v2, alpha ) {
 
-		this.x = v1.x + ( v2.x - v1.x ) * alpha;
-		this.y = v1.y + ( v2.y - v1.y ) * alpha;
-		this.z = v1.z + ( v2.z - v1.z ) * alpha;
+		this.x = alpha === 0 ? v1.x : alpha === 1 ? v2.x : v1.x + ( v2.x - v1.x ) * alpha;
+		this.y = alpha === 0 ? v1.y : alpha === 1 ? v2.y : v1.y + ( v2.y - v1.y ) * alpha;
+		this.z = alpha === 0 ? v1.z : alpha === 1 ? v2.z : v1.z + ( v2.z - v1.z ) * alpha;
 
 		return this;
 

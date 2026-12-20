@@ -78,9 +78,14 @@ function euclideanModulo( n, m ) {
  * @param {number} b2 - Maximum value for range B.
  * @return {number} The mapped value.
  * @requires a1 < a2
- * @ensures Object.is( result, b1 + ( b2 - b1 ) * ( x - a1 ) / ( a2 - a1 ) )
+ * @ensures x !== a1 || Object.is( result, b1 )
+ * @ensures x !== a2 || Object.is( result, b2 )
+ * @ensures x === a1 || x === a2 || Object.is( result, b1 + ( b2 - b1 ) * ( x - a1 ) / ( a2 - a1 ) )
  */
 function mapLinear( x, a1, a2, b1, b2 ) {
+
+	if ( x === a1 ) return b1;
+	if ( x === a2 ) return b2;
 
 	return b1 + ( x - a1 ) * ( b2 - b1 ) / ( a2 - a1 );
 
@@ -96,21 +101,18 @@ function mapLinear( x, a1, a2, b1, b2 ) {
  * @param {number} value - A value between start and end.
  * @return {number} The interpolation factor.
  * @ensures x !== y || result === 0
- * @ensures x === y || Object.is( result, ( value - x ) / ( y - x ) )
+ * @ensures x === y || value !== x || result === 0
+ * @ensures x === y || value !== y || Object.is( result, 1 )
+ * @ensures x === y || value === x || value === y || Object.is( result, ( value - x ) / ( y - x ) )
  */
 function inverseLerp( x, y, value ) {
 
 	// https://www.gamedev.net/tutorials/programming/general-and-gameplay-programming/inverse-lerp-a-super-useful-yet-often-overlooked-function-r5230/
 
-	if ( x !== y ) {
+	if ( x === y || value === x ) return 0;
+	if ( value === y ) return 1;
 
-		return ( value - x ) / ( y - x );
-
-	} else {
-
-		return 0;
-
-	}
+	return ( value - x ) / ( y - x );
 
 }
 

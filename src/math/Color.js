@@ -808,15 +808,15 @@ class Color {
 	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
 	 * @ensures result === this
-	 * @ensures Object.is( this.r, old( this.r ) + ( old( color.r ) - old( this.r ) ) * alpha )
-	 * @ensures Object.is( this.g, old( this.g ) + ( old( color.g ) - old( this.g ) ) * alpha )
-	 * @ensures Object.is( this.b, old( this.b ) + ( old( color.b ) - old( this.b ) ) * alpha )
+	 * @ensures Object.is( this.r, alpha === 0 ? old( this.r ) : alpha === 1 ? old( color.r ) : old( this.r ) + ( old( color.r ) - old( this.r ) ) * alpha )
+	 * @ensures Object.is( this.g, alpha === 0 ? old( this.g ) : alpha === 1 ? old( color.g ) : old( this.g ) + ( old( color.g ) - old( this.g ) ) * alpha )
+	 * @ensures Object.is( this.b, alpha === 0 ? old( this.b ) : alpha === 1 ? old( color.b ) : old( this.b ) + ( old( color.b ) - old( this.b ) ) * alpha )
 	 */
 	lerp( color, alpha ) {
 
-		this.r += ( color.r - this.r ) * alpha;
-		this.g += ( color.g - this.g ) * alpha;
-		this.b += ( color.b - this.b ) * alpha;
+		this.r = alpha === 0 ? this.r : alpha === 1 ? color.r : this.r + ( color.r - this.r ) * alpha;
+		this.g = alpha === 0 ? this.g : alpha === 1 ? color.g : this.g + ( color.g - this.g ) * alpha;
+		this.b = alpha === 0 ? this.b : alpha === 1 ? color.b : this.b + ( color.b - this.b ) * alpha;
 
 		return this;
 
@@ -832,15 +832,15 @@ class Color {
 	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
 	 * @ensures result === this
-	 * @ensures Object.is( this.r, old( color1.r ) + ( old( color2.r ) - old( color1.r ) ) * alpha )
-	 * @ensures Object.is( this.g, old( color1.g ) + ( old( color2.g ) - old( color1.g ) ) * alpha )
-	 * @ensures Object.is( this.b, old( color1.b ) + ( old( color2.b ) - old( color1.b ) ) * alpha )
+	 * @ensures Object.is( this.r, alpha === 0 ? old( color1.r ) : alpha === 1 ? old( color2.r ) : old( color1.r ) + ( old( color2.r ) - old( color1.r ) ) * alpha )
+	 * @ensures Object.is( this.g, alpha === 0 ? old( color1.g ) : alpha === 1 ? old( color2.g ) : old( color1.g ) + ( old( color2.g ) - old( color1.g ) ) * alpha )
+	 * @ensures Object.is( this.b, alpha === 0 ? old( color1.b ) : alpha === 1 ? old( color2.b ) : old( color1.b ) + ( old( color2.b ) - old( color1.b ) ) * alpha )
 	 */
 	lerpColors( color1, color2, alpha ) {
 
-		this.r = color1.r + ( color2.r - color1.r ) * alpha;
-		this.g = color1.g + ( color2.g - color1.g ) * alpha;
-		this.b = color1.b + ( color2.b - color1.b ) * alpha;
+		this.r = alpha === 0 ? color1.r : alpha === 1 ? color2.r : color1.r + ( color2.r - color1.r ) * alpha;
+		this.g = alpha === 0 ? color1.g : alpha === 1 ? color2.g : color1.g + ( color2.g - color1.g ) * alpha;
+		this.b = alpha === 0 ? color1.b : alpha === 1 ? color2.b : color1.b + ( color2.b - color1.b ) * alpha;
 
 		return this;
 

@@ -37,6 +37,9 @@ export default QUnit.module( 'Maths', () => {
 
 		QUnit.test( 'mapLinear', ( assert ) => {
 
+			assert.strictEqual( MathUtils.mapLinear( 1, 0, 1, 1e16, 1 ), 1, 'Avoid cancellation at the end' );
+			assert.strictEqual( MathUtils.mapLinear( 0, 0, 1, - 1e308, 1e308 ), - 1e308, 'Avoid overflow at the start' );
+
 			assert.strictEqual( MathUtils.mapLinear( 0.5, 0, 1, 0, 10 ), 5, 'Value within range' );
 			assert.strictEqual( MathUtils.mapLinear( 0.0, 0, 1, 0, 10 ), 0, 'Value equal to lower boundary' );
 			assert.strictEqual( MathUtils.mapLinear( 1.0, 0, 1, 0, 10 ), 10, 'Value equal to upper boundary' );
@@ -44,6 +47,8 @@ export default QUnit.module( 'Maths', () => {
 		} );
 
 		QUnit.test( 'inverseLerp', ( assert ) => {
+
+			assert.strictEqual( MathUtils.inverseLerp( - 1e308, 1e308, 1e308 ), 1, 'Avoid infinity divided by infinity' );
 
 			assert.strictEqual( MathUtils.inverseLerp( 1, 2, 1.5 ), 0.5, '50% Percentage' );
 			assert.strictEqual( MathUtils.inverseLerp( 1, 2, 2 ), 1, '100% Percentage' );

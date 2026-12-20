@@ -439,6 +439,18 @@ export default QUnit.module( 'Maths', () => {
 
 		QUnit.test( 'lerp', ( assert ) => {
 
+			const start = new Color().setScalar( 1e16 );
+			const end = new Color().setScalar( 1 );
+			const target = new Color();
+
+			assert.ok( start.clone().lerp( end, 1 ).equals( end ), 'Avoid cancellation at the end' );
+			assert.ok( target.lerpColors( start, end, 1 ).equals( end ), 'Return the exact second input' );
+
+			start.setScalar( - 1e308 );
+			end.setScalar( 1e308 );
+			assert.ok( start.clone().lerp( end, 0 ).equals( start ), 'Avoid overflow at the start' );
+			assert.ok( target.lerpColors( start, end, 0 ).equals( start ), 'Return the exact first input' );
+
 			ColorManagement.enabled = false; // TODO: Update and enable.
 
 			const c = new Color();

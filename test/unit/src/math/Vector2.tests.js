@@ -433,6 +433,18 @@ export default QUnit.module( 'Maths', () => {
 
 		QUnit.test( 'lerp/clone', ( assert ) => {
 
+			const start = new Vector2().setScalar( 1e16 );
+			const end = new Vector2().setScalar( 1 );
+			const target = new Vector2();
+
+			assert.ok( start.clone().lerp( end, 1 ).equals( end ), 'Avoid cancellation at the end' );
+			assert.ok( target.lerpVectors( start, end, 1 ).equals( end ), 'Return the exact second input' );
+
+			start.setScalar( - 1e308 );
+			end.setScalar( 1e308 );
+			assert.ok( start.clone().lerp( end, 0 ).equals( start ), 'Avoid overflow at the start' );
+			assert.ok( target.lerpVectors( start, end, 0 ).equals( start ), 'Return the exact first input' );
+
 			const a = new Vector2( x, 0 );
 			const b = new Vector2( 0, - y );
 

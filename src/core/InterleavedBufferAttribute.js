@@ -555,30 +555,16 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x and y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
-	 * @requires float64View( this.data.array )
-	 * @requires this.data.array.length === 12
-	 * @requires this.data.stride === 6
-	 * @requires this.offset === 1
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 2, index )
+	 * @requires completeRow( this.data.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.data.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
-	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
-	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
-	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
-	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
-	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
-	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
-	 * @ensures Object.is( this.data.array[ 7 ], x )
-	 * @ensures Object.is( this.data.array[ 8 ], y )
-	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
-	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
-	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
+	 * @ensures writesRow( this.data.array, x, y )
 	 */
 	setXY( index, x, y ) {
 
@@ -601,31 +587,17 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x, y and z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
-	 * @param {number} z - The value for the z component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
+	 * @param {float64} z - The value for the z component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
-	 * @requires float64View( this.data.array )
-	 * @requires this.data.array.length === 12
-	 * @requires this.data.stride === 6
-	 * @requires this.offset === 1
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 3, index )
+	 * @requires completeRow( this.data.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.data.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
-	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
-	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
-	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
-	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
-	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
-	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
-	 * @ensures Object.is( this.data.array[ 7 ], x )
-	 * @ensures Object.is( this.data.array[ 8 ], y )
-	 * @ensures Object.is( this.data.array[ 9 ], z )
-	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
-	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
+	 * @ensures writesRow( this.data.array, x, y, z )
 	 */
 	setXYZ( index, x, y, z ) {
 
@@ -650,32 +622,18 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x, y, z and w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
-	 * @param {number} z - The value for the z component to set.
-	 * @param {number} w - The value for the w component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
+	 * @param {float64} z - The value for the z component to set.
+	 * @param {float64} w - The value for the w component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
-	 * @requires float64View( this.data.array )
-	 * @requires this.data.array.length === 12
-	 * @requires this.data.stride === 6
-	 * @requires this.offset === 1
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 4, index )
+	 * @requires completeRow( this.data.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.data.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
-	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
-	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
-	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
-	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
-	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
-	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
-	 * @ensures Object.is( this.data.array[ 7 ], x )
-	 * @ensures Object.is( this.data.array[ 8 ], y )
-	 * @ensures Object.is( this.data.array[ 9 ], z )
-	 * @ensures Object.is( this.data.array[ 10 ], w )
-	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
+	 * @ensures writesRow( this.data.array, x, y, z, w )
 	 */
 	setXYZW( index, x, y, z, w ) {
 

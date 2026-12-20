@@ -140,7 +140,8 @@ class NodeManager extends DataMap {
 	 * Returns the cache key for the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
-	 * @return {number} The cache key.
+	 * @return {float64} The cache key.
+	 * @ensures Object.is( result, renderObject.initialCacheKey )
 	 */
 	getForRenderCacheKey( renderObject ) {
 

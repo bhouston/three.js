@@ -258,9 +258,14 @@ class AnimationAction {
 	/**
 	 * Configures the loop settings for this action.
 	 *
-	 * @param {(LoopRepeat|LoopOnce|LoopPingPong)} mode - The loop mode.
-	 * @param {number} repetitions - The number of repetitions.
+	 * @param {int} mode - The loop mode (LoopRepeat, LoopOnce or LoopPingPong).
+	 * @param {float64} repetitions - The number of repetitions.
 	 * @return {AnimationAction} A reference to this animation action.
+	 * @requires mode === 2200 || mode === 2201 || mode === 2202
+	 * @writes this.loop, this.repetitions
+	 * @ensures result === this
+	 * @ensures this.loop === mode
+	 * @ensures Object.is( this.repetitions, repetitions )
 	 */
 	setLoop( mode, repetitions ) {
 

@@ -119,7 +119,7 @@ class RenderOutputNode extends Node {
 	/**
 	 * Gets the tone mapping type.
 	 *
-	 * @returns {number} The tone mapping type.
+	 * @returns {?number} The tone mapping type, or null to use the renderer setting.
 	 */
 	getToneMapping() {
 

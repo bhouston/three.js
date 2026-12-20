@@ -588,7 +588,7 @@ class Renderer {
 		 * The clear depth value.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this._clearDepth = 1;
@@ -597,7 +597,7 @@ class Renderer {
 		 * The clear stencil value.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this._clearStencil = 0;
@@ -2823,7 +2823,10 @@ class Renderer {
 	 * Defines the clear depth in the conventional range where `1` represents the far plane.
 	 * The value is inverted automatically when a reversed depth buffer is in use.
 	 *
-	 * @param {number} depth - The clear depth.
+	 * @param {NormalizedFloat} depth - The clear depth.
+	 * @return {void}
+	 * @writes this._clearDepth
+	 * @ensures Object.is( this._clearDepth, depth )
 	 */
 	setClearDepth( depth ) {
 
@@ -2834,7 +2837,7 @@ class Renderer {
 	/**
 	 * Returns the clear stencil.
 	 *
-	 * @return {number} The clear stencil.
+	 * @return {float64} The clear stencil.
 	 * @ensures Object.is( result, this._clearStencil )
 	 */
 	getClearStencil() {
@@ -2846,7 +2849,10 @@ class Renderer {
 	/**
 	 * Defines the clear stencil.
 	 *
-	 * @param {number} stencil - The clear stencil.
+	 * @param {uint8} stencil - The clear stencil.
+	 * @return {void}
+	 * @writes this._clearStencil
+	 * @ensures Object.is( this._clearStencil, stencil )
 	 */
 	setClearStencil( stencil ) {
 

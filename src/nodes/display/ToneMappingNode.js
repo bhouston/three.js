@@ -22,7 +22,7 @@ class ToneMappingNode extends Node {
 	/**
 	 * Constructs a new tone mapping node.
 	 *
-	 * @param {number} toneMapping - The tone mapping type.
+	 * @param {float64} toneMapping - The tone mapping type.
 	 * @param {Node} exposureNode - The tone mapping exposure.
 	 * @param {Node} [colorNode=null] - The color node to process.
 	 */
@@ -34,7 +34,7 @@ class ToneMappingNode extends Node {
 		 * The tone mapping type.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this._toneMapping = toneMapping;
 
@@ -71,7 +71,7 @@ class ToneMappingNode extends Node {
 	/**
 	 * Sets the tone mapping type.
 	 *
-	 * @param {number} value - The tone mapping type.
+	 * @param {float64} value - The tone mapping type.
 	 * @return {ToneMappingNode} A reference to this node.
 	 * @ensures result === this
 	 * @ensures Object.is( this._toneMapping, value )
@@ -87,7 +87,8 @@ class ToneMappingNode extends Node {
 	/**
 	 * Gets the tone mapping type.
 	 *
-	 * @returns {number} The tone mapping type.
+	 * @returns {float64} The tone mapping type.
+	 * @ensures Object.is( result, this._toneMapping )
 	 */
 	getToneMapping() {
 

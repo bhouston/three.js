@@ -470,6 +470,9 @@ class Texture extends EventDispatcher {
 	 *
 	 * @param {number} start - Index of the first array element to update.
 	 * @param {number} count - The number of array elements to update.
+	 * @requires writableRanges( this.updateRanges )
+	 * @requires this.updateRanges.length < 4294967295
+	 * @ensures appendedRange( this.updateRanges, start, count )
 	 */
 	addUpdateRange( start, count ) {
 
@@ -479,6 +482,8 @@ class Texture extends EventDispatcher {
 
 	/**
 	 * Clears the update ranges.
+	 * @requires writableRanges( this.updateRanges )
+	 * @ensures this.updateRanges.length === 0
 	 */
 	clearUpdateRanges() {
 

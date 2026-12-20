@@ -2,11 +2,15 @@ import { GPU_CHUNK_BYTES } from './Constants.js';
 
 /**
  * This function is usually called with the length in bytes of an array buffer.
- * It returns an padded value which ensure chunk size alignment according to STD140 layout.
+ * It rounds the length up to the next chunk boundary, leaving aligned lengths unchanged.
  *
  * @function
  * @param {number} floatLength - The buffer length.
  * @return {number} The padded length.
+ * @requires uintRange( floatLength, 4294967295 )
+ * @ensures result >= floatLength
+ * @ensures result < floatLength + 16
+ * @ensures result % 16 === 0
  */
 function getFloatLength( floatLength ) {
 
@@ -17,13 +21,21 @@ function getFloatLength( floatLength ) {
 }
 
 /**
- * Given the count of vectors and their vector length, this function computes
- * a total length in bytes with buffer alignment according to STD140 layout.
+ * Rounds each vector length up to a multiple of four, then rounds the total
+ * up to a multiple of sixteen. The result uses the same unit as the input.
+ * For a byte count, supply the length of each vector in bytes.
  *
  * @function
  * @param {number} count - The number of vectors.
- * @param {number} [vectorLength=4] - The vector length.
+ * @param {number} [vectorLength=4] - The length of one vector in the desired unit.
  * @return {number} The padded length.
+ * @requires uintRange( count, 4000000 )
+ * @requires uintRange( vectorLength, 1024 )
+ * @ensures result >= count * ( vectorLength + ( 4 - vectorLength % 4 ) % 4 )
+ * @ensures result < count * ( vectorLength + ( 4 - vectorLength % 4 ) % 4 ) + 16
+ * @ensures result >= count * vectorLength
+ * @ensures result < count * ( vectorLength + 3 ) + 16
+ * @ensures result % 16 === 0
  */
 function getVectorLength( count, vectorLength = 4 ) {
 
@@ -40,8 +52,12 @@ function getVectorLength( count, vectorLength = 4 ) {
  * matches a predefined stride (in this case `4`).
  *
  * @function
- * @param {number} vectorLength - The vector length.
+ * @param {number} vectorLength - The length of one vector in the desired unit.
  * @return {number} The padded length.
+ * @requires uintRange( vectorLength, 4294967295 )
+ * @ensures result >= vectorLength
+ * @ensures result < vectorLength + 4
+ * @ensures result % 4 === 0
  */
 function getStrideLength( vectorLength ) {
 

@@ -189,6 +189,27 @@ class InterleavedBufferAttribute {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} component - The component index.
 	 * @return {number} The returned value.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @requires component === 2
+	 * @ensures Object.is( result, old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getComponent( index, component ) {
 
@@ -207,6 +228,27 @@ class InterleavedBufferAttribute {
 	 * @param {number} component - The component index.
 	 * @param {number} value - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @requires component === 2
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], value )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setComponent( index, component, value ) {
 
@@ -224,6 +266,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} x - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], x )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setX( index, x ) {
 
@@ -241,6 +303,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} y - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], y )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setY( index, y ) {
 
@@ -258,6 +340,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} z - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], z )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setZ( index, z ) {
 
@@ -275,6 +377,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} index - The index into the buffer attribute.
 	 * @param {number} w - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], w )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setW( index, w ) {
 
@@ -291,6 +413,26 @@ class InterleavedBufferAttribute {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The x component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getX( index ) {
 
@@ -307,6 +449,26 @@ class InterleavedBufferAttribute {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The y component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getY( index ) {
 
@@ -323,6 +485,26 @@ class InterleavedBufferAttribute {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The z component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getZ( index ) {
 
@@ -339,6 +521,26 @@ class InterleavedBufferAttribute {
 	 *
 	 * @param {number} index - The index into the buffer attribute.
 	 * @return {number} The w component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getW( index ) {
 
@@ -357,6 +559,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} x - The value for the x component to set.
 	 * @param {number} y - The value for the y component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], x )
+	 * @ensures Object.is( this.data.array[ 8 ], y )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setXY( index, x, y ) {
 
@@ -384,6 +606,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} y - The value for the y component to set.
 	 * @param {number} z - The value for the z component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], x )
+	 * @ensures Object.is( this.data.array[ 8 ], y )
+	 * @ensures Object.is( this.data.array[ 9 ], z )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setXYZ( index, x, y, z ) {
 
@@ -414,6 +656,26 @@ class InterleavedBufferAttribute {
 	 * @param {number} z - The value for the z component to set.
 	 * @param {number} w - The value for the w component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures result === this
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], x )
+	 * @ensures Object.is( this.data.array[ 8 ], y )
+	 * @ensures Object.is( this.data.array[ 9 ], z )
+	 * @ensures Object.is( this.data.array[ 10 ], w )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	setXYZW( index, x, y, z, w ) {
 

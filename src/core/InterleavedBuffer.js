@@ -125,6 +125,9 @@ class InterleavedBuffer {
 	 *
 	 * @param {number} start - The index into the array (in elements, not items) at which to start the update.
 	 * @param {number} count - The number of components to update.
+	 * @requires writableRanges( this.updateRanges )
+	 * @requires this.updateRanges.length < 4294967295
+	 * @ensures appendedRange( this.updateRanges, start, count )
 	 */
 	addUpdateRange( start, count ) {
 
@@ -134,6 +137,8 @@ class InterleavedBuffer {
 
 	/**
 	 * Clears the update ranges.
+	 * @requires writableRanges( this.updateRanges )
+	 * @ensures this.updateRanges.length === 0
 	 */
 	clearUpdateRanges() {
 

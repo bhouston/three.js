@@ -185,6 +185,11 @@ class Box2 {
 	 *
 	 * @param {Vector2} target - The target vector that is used to store the method's result.
 	 * @return {Vector2} The center point.
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y )
+	 * @ensures result === target
+	 * @ensures Object.is( result.x, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) ) ? 0 : ( old( this.min.x ) + old( this.max.x ) ) * 0.5 )
+	 * @ensures Object.is( result.y, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) ) ? 0 : ( old( this.min.y ) + old( this.max.y ) ) * 0.5 )
 	 */
 	getCenter( target ) {
 
@@ -197,6 +202,11 @@ class Box2 {
 	 *
 	 * @param {Vector2} target - The target vector that is used to store the method's result.
 	 * @return {Vector2} The size.
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y )
+	 * @ensures result === target
+	 * @ensures Object.is( result.x, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) ) ? 0 : old( this.max.x ) - old( this.min.x ) )
+	 * @ensures Object.is( result.y, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) ) ? 0 : old( this.max.y ) - old( this.min.y ) )
 	 */
 	getSize( target ) {
 

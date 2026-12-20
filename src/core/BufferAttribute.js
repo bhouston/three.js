@@ -188,7 +188,7 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {number} count - The number of components to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
-	 * @ensures appendedRange( this.updateRanges, start, count )
+	 * @ensures appended( this.updateRanges, { start, count } )
 	 */
 	addUpdateRange( start, count ) {
 

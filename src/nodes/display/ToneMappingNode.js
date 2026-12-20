@@ -73,6 +73,8 @@ class ToneMappingNode extends Node {
 	 *
 	 * @param {number} value - The tone mapping type.
 	 * @return {ToneMappingNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures Object.is( this._toneMapping, value )
 	 */
 	setToneMapping( value ) {
 

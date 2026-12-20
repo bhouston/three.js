@@ -84,6 +84,7 @@ class ReferenceBufferAttributeNode extends BufferAttributeNode {
 	 * Overwritten since the node has no attribute data of its own.
 	 *
 	 * @return {number} The hash.
+	 * @ensures Object.is( result, this.id )
 	 */
 	getHash() {
 

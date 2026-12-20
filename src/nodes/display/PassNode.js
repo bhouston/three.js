@@ -528,6 +528,8 @@ class PassNode extends Node {
 	 *
 	 * @param {number} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
 	 * @return {PassNode} A reference to this pass.
+	 * @ensures result === this
+	 * @ensures Object.is( this._resolutionScale, resolutionScale )
 	 */
 	setResolutionScale( resolutionScale ) {
 
@@ -541,6 +543,7 @@ class PassNode extends Node {
 	 * Gets the current resolution scale of the pass.
 	 *
 	 * @return {number} The current resolution scale. A value of `1` means full resolution.
+	 * @ensures Object.is( result, this._resolutionScale )
 	 */
 	getResolutionScale() {
 

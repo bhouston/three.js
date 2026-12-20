@@ -154,6 +154,8 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {number} level - The mip level.
 	 * @return {StorageTextureNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures Object.is( this.mipLevel, level )
 	 */
 	setMipLevel( level ) {
 

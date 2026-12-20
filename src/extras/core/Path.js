@@ -83,6 +83,9 @@ class Path extends CurvePath {
 	 * @param {number} x - The x coordinate.
 	 * @param {number} y - The y coordinate.
 	 * @return {Path} A reference to this path.
+	 * @ensures result === this
+	 * @ensures Object.is( this.currentPoint.x, x )
+	 * @ensures Object.is( this.currentPoint.y, y )
 	 */
 	moveTo( x, y ) {
 

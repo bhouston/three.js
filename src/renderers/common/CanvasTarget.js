@@ -95,6 +95,7 @@ class CanvasTarget extends EventDispatcher {
 	 * Returns the pixel ratio.
 	 *
 	 * @return {number} The pixel ratio.
+	 * @ensures Object.is( result, this._pixelRatio )
 	 */
 	getPixelRatio() {
 

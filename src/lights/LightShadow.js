@@ -198,6 +198,7 @@ class LightShadow {
 	 * to be rendered for this shadow.
 	 *
 	 * @return {number} The viewport count.
+	 * @ensures Object.is( result, this._viewportCount )
 	 */
 	getViewportCount() {
 

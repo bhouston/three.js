@@ -602,6 +602,7 @@ class Quaternion {
 	 * @return {number} The squared Euclidean length.
 	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w )
 	 */
 	lengthSq() {
 
@@ -616,6 +617,7 @@ class Quaternion {
 	 * @return {number} The Euclidean length.
 	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w ) )
 	 */
 	length() {
 

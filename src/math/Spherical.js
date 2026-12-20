@@ -49,6 +49,10 @@ class Spherical {
 	 * @param {number} phi - The polar angle.
 	 * @param {number} theta - The azimuthal angle.
 	 * @return {Spherical} A reference to this spherical.
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, radius )
+	 * @ensures Object.is( this.phi, phi )
+	 * @ensures Object.is( this.theta, theta )
 	 */
 	set( radius, phi, theta ) {
 
@@ -65,6 +69,10 @@ class Spherical {
 	 *
 	 * @param {Spherical} other - The spherical to copy.
 	 * @return {Spherical} A reference to this spherical.
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, old( other.radius ) )
+	 * @ensures Object.is( this.phi, old( other.phi ) )
+	 * @ensures Object.is( this.theta, old( other.theta ) )
 	 */
 	copy( other ) {
 

@@ -183,6 +183,10 @@ class Color {
 	 *
 	 * @param {number} scalar - The scalar value.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, scalar )
+	 * @ensures Object.is( this.g, scalar )
+	 * @ensures Object.is( this.b, scalar )
 	 */
 	setScalar( scalar ) {
 
@@ -459,6 +463,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to copy.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( color.r ) )
+	 * @ensures Object.is( this.g, old( color.g ) )
+	 * @ensures Object.is( this.b, old( color.b ) )
 	 */
 	copy( color ) {
 
@@ -674,6 +682,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to add.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) + old( color.r ) )
+	 * @ensures Object.is( this.g, old( this.g ) + old( color.g ) )
+	 * @ensures Object.is( this.b, old( this.b ) + old( color.b ) )
 	 */
 	add( color ) {
 
@@ -691,6 +703,10 @@ class Color {
 	 * @param {Color} color1 - The first color.
 	 * @param {Color} color2 - The second color.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( color1.r ) + old( color2.r ) )
+	 * @ensures Object.is( this.g, old( color1.g ) + old( color2.g ) )
+	 * @ensures Object.is( this.b, old( color1.b ) + old( color2.b ) )
 	 */
 	addColors( color1, color2 ) {
 
@@ -707,6 +723,10 @@ class Color {
 	 *
 	 * @param {number} s - The scalar to add.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) + s )
+	 * @ensures Object.is( this.g, old( this.g ) + s )
+	 * @ensures Object.is( this.b, old( this.b ) + s )
 	 */
 	addScalar( s ) {
 
@@ -724,6 +744,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to subtract.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, Math.max( 0, old( this.r ) - old( color.r ) ) )
+	 * @ensures Object.is( this.g, Math.max( 0, old( this.g ) - old( color.g ) ) )
+	 * @ensures Object.is( this.b, Math.max( 0, old( this.b ) - old( color.b ) ) )
 	 */
 	sub( color ) {
 
@@ -740,6 +764,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to multiply.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) * old( color.r ) )
+	 * @ensures Object.is( this.g, old( this.g ) * old( color.g ) )
+	 * @ensures Object.is( this.b, old( this.b ) * old( color.b ) )
 	 */
 	multiply( color ) {
 
@@ -756,6 +784,10 @@ class Color {
 	 *
 	 * @param {number} s - The scalar to multiply.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) * s )
+	 * @ensures Object.is( this.g, old( this.g ) * s )
+	 * @ensures Object.is( this.b, old( this.b ) * s )
 	 */
 	multiplyScalar( s ) {
 
@@ -775,6 +807,10 @@ class Color {
 	 * @param {Color} color - The color to converge on.
 	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) + ( old( color.r ) - old( this.r ) ) * alpha )
+	 * @ensures Object.is( this.g, old( this.g ) + ( old( color.g ) - old( this.g ) ) * alpha )
+	 * @ensures Object.is( this.b, old( this.b ) + ( old( color.b ) - old( this.b ) ) * alpha )
 	 */
 	lerp( color, alpha ) {
 
@@ -795,6 +831,10 @@ class Color {
 	 * @param {Color} color2 - The second color.
 	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( color1.r ) + ( old( color2.r ) - old( color1.r ) ) * alpha )
+	 * @ensures Object.is( this.g, old( color1.g ) + ( old( color2.g ) - old( color1.g ) ) * alpha )
+	 * @ensures Object.is( this.b, old( color1.b ) + ( old( color2.b ) - old( color1.b ) ) * alpha )
 	 */
 	lerpColors( color1, color2, alpha ) {
 
@@ -842,6 +882,10 @@ class Color {
 	 *
 	 * @param {Vector3} v - The vector to set.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( v.x ) )
+	 * @ensures Object.is( this.g, old( v.y ) )
+	 * @ensures Object.is( this.b, old( v.z ) )
 	 */
 	setFromVector3( v ) {
 

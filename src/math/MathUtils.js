@@ -77,6 +77,8 @@ function euclideanModulo( n, m ) {
  * @param {number} b1 - Minimum value for range B.
  * @param {number} b2 - Maximum value for range B.
  * @return {number} The mapped value.
+ * @requires a1 < a2
+ * @ensures Object.is( result, b1 + ( b2 - b1 ) * ( x - a1 ) / ( a2 - a1 ) )
  */
 function mapLinear( x, a1, a2, b1, b2 ) {
 
@@ -94,6 +96,7 @@ function mapLinear( x, a1, a2, b1, b2 ) {
  * @param {number} value - A value between start and end.
  * @return {number} The interpolation factor.
  * @ensures x !== y || result === 0
+ * @ensures x === y || Object.is( result, ( value - x ) / ( y - x ) )
  */
 function inverseLerp( x, y, value ) {
 
@@ -119,6 +122,10 @@ function inverseLerp( x, y, value ) {
  * @param {number} y - The end point.
  * @param {number} t - The interpolation factor in the closed interval `[0, 1]`.
  * @return {number} The interpolated value.
+ * @requires Number.isFinite( x ) && Number.isFinite( y )
+ * @ensures t !== 0 || result === x
+ * @ensures t !== 1 || result === y
+ * @ensures Object.is( result, x * ( 1 - t ) + y * t )
  */
 function lerp( x, y, t ) {
 

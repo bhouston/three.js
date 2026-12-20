@@ -104,6 +104,9 @@ class Vector2 {
 	 * @param {number} x - The value of the x component.
 	 * @param {number} y - The value of the y component.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, x )
+	 * @ensures Object.is( this.y, y )
 	 */
 	set( x, y ) {
 
@@ -119,6 +122,9 @@ class Vector2 {
 	 *
 	 * @param {number} scalar - The value to set for all vector components.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, scalar )
+	 * @ensures Object.is( this.y, scalar )
 	 */
 	setScalar( scalar ) {
 
@@ -134,6 +140,9 @@ class Vector2 {
 	 *
 	 * @param {number} x - The value to set.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, x )
+	 * @ensures Object.is( this.y, old( this.y ) )
 	 */
 	setX( x ) {
 
@@ -148,6 +157,9 @@ class Vector2 {
 	 *
 	 * @param {number} y - The value to set.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, y )
 	 */
 	setY( y ) {
 
@@ -212,6 +224,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to copy.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( v.x ) )
+	 * @ensures Object.is( this.y, old( v.y ) )
 	 */
 	copy( v ) {
 
@@ -227,6 +242,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to add.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) + old( v.y ) )
 	 */
 	add( v ) {
 
@@ -242,6 +260,9 @@ class Vector2 {
 	 *
 	 * @param {number} s - The scalar to add.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + s )
+	 * @ensures Object.is( this.y, old( this.y ) + s )
 	 */
 	addScalar( s ) {
 
@@ -258,6 +279,9 @@ class Vector2 {
 	 * @param {Vector2} a - The first vector.
 	 * @param {Vector2} b - The second vector.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( a.x ) + old( b.x ) )
+	 * @ensures Object.is( this.y, old( a.y ) + old( b.y ) )
 	 */
 	addVectors( a, b ) {
 
@@ -274,6 +298,9 @@ class Vector2 {
 	 * @param {Vector2} v - The vector.
 	 * @param {number} s - The factor that scales `v`.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + old( v.x ) * s )
+	 * @ensures Object.is( this.y, old( this.y ) + old( v.y ) * s )
 	 */
 	addScaledVector( v, s ) {
 
@@ -289,6 +316,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to subtract.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) - old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) - old( v.y ) )
 	 */
 	sub( v ) {
 
@@ -304,6 +334,9 @@ class Vector2 {
 	 *
 	 * @param {number} s - The scalar to subtract.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) - s )
+	 * @ensures Object.is( this.y, old( this.y ) - s )
 	 */
 	subScalar( s ) {
 
@@ -320,6 +353,9 @@ class Vector2 {
 	 * @param {Vector2} a - The first vector.
 	 * @param {Vector2} b - The second vector.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( a.x ) - old( b.x ) )
+	 * @ensures Object.is( this.y, old( a.y ) - old( b.y ) )
 	 */
 	subVectors( a, b ) {
 
@@ -335,6 +371,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to multiply.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) * old( v.y ) )
 	 */
 	multiply( v ) {
 
@@ -350,6 +389,9 @@ class Vector2 {
 	 *
 	 * @param {number} scalar - The scalar to multiply.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * scalar )
+	 * @ensures Object.is( this.y, old( this.y ) * scalar )
 	 */
 	multiplyScalar( scalar ) {
 
@@ -365,6 +407,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to divide.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) / old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) / old( v.y ) )
 	 */
 	divide( v ) {
 
@@ -412,6 +457,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.min( old( this.x ), old( v.x ) ) )
+	 * @ensures Object.is( this.y, Math.min( old( this.y ), old( v.y ) ) )
 	 */
 	min( v ) {
 
@@ -428,6 +476,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( old( this.x ), old( v.x ) ) )
+	 * @ensures Object.is( this.y, Math.max( old( this.y ), old( v.y ) ) )
 	 */
 	max( v ) {
 
@@ -557,6 +608,9 @@ class Vector2 {
 	 * Inverts this vector - i.e. sets x = -x and y = -y.
 	 *
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, - old( this.x ) )
+	 * @ensures Object.is( this.y, - old( this.y ) )
 	 */
 	negate() {
 
@@ -601,6 +655,7 @@ class Vector2 {
 	 * @return {number} The square length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, this.x * this.x + this.y * this.y )
 	 */
 	lengthSq() {
 
@@ -614,6 +669,7 @@ class Vector2 {
 	 * @return {number} The length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( this.x * this.x + this.y * this.y ) )
 	 */
 	length() {
 
@@ -627,6 +683,7 @@ class Vector2 {
 	 * @return {number} The length of this vector.
 	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.abs( this.x ) + Math.abs( this.y ) )
 	 */
 	manhattanLength() {
 
@@ -701,6 +758,7 @@ class Vector2 {
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, ( this.x - v.x ) * ( this.x - v.x ) + ( this.y - v.y ) * ( this.y - v.y ) )
 	 */
 	distanceToSquared( v ) {
 
@@ -717,6 +775,7 @@ class Vector2 {
 	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
 	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
 	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.abs( this.x - v.x ) + Math.abs( this.y - v.y ) )
 	 */
 	manhattanDistanceTo( v ) {
 
@@ -745,6 +804,9 @@ class Vector2 {
 	 * @param {Vector2} v - The vector to interpolate towards.
 	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + ( old( v.x ) - old( this.x ) ) * alpha )
+	 * @ensures Object.is( this.y, old( this.y ) + ( old( v.y ) - old( this.y ) ) * alpha )
 	 */
 	lerp( v, alpha ) {
 
@@ -764,6 +826,9 @@ class Vector2 {
 	 * @param {Vector2} v2 - The second vector.
 	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( v1.x ) + ( old( v2.x ) - old( v1.x ) ) * alpha )
+	 * @ensures Object.is( this.y, old( v1.y ) + ( old( v2.y ) - old( v1.y ) ) * alpha )
 	 */
 	lerpVectors( v1, v2, alpha ) {
 

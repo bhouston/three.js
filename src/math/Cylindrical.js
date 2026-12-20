@@ -46,6 +46,10 @@ class Cylindrical {
 	 * @param {number} theta - The theta angle.
 	 * @param {number} y - The height value.
 	 * @return {Cylindrical} A reference to this cylindrical.
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, radius )
+	 * @ensures Object.is( this.theta, theta )
+	 * @ensures Object.is( this.y, y )
 	 */
 	set( radius, theta, y ) {
 
@@ -62,6 +66,10 @@ class Cylindrical {
 	 *
 	 * @param {Cylindrical} other - The cylindrical to copy.
 	 * @return {Cylindrical} A reference to this cylindrical.
+	 * @ensures result === this
+	 * @ensures Object.is( this.radius, old( other.radius ) )
+	 * @ensures Object.is( this.theta, old( other.theta ) )
+	 * @ensures Object.is( this.y, old( other.y ) )
 	 */
 	copy( other ) {
 

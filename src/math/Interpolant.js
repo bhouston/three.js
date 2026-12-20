@@ -265,6 +265,15 @@ class Interpolant {
 	 *
 	 * @param {number} index - An index into the sample value buffer.
 	 * @return {TypedArray} The result buffer.
+	 * @requires disjointFloat64( this.sampleValues, this.resultBuffer )
+	 * @requires this.sampleValues.length === 6
+	 * @requires this.resultBuffer.length === 3
+	 * @requires this.valueSize === 3
+	 * @requires index === 0
+	 * @ensures result === this.resultBuffer
+	 * @ensures Object.is( result[ 0 ], this.sampleValues[ 0 ] )
+	 * @ensures Object.is( result[ 1 ], this.sampleValues[ 1 ] )
+	 * @ensures Object.is( result[ 2 ], this.sampleValues[ 2 ] )
 	 */
 	copySampleValue_( index ) {
 

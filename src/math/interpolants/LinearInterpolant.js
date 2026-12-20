@@ -21,6 +21,24 @@ class LinearInterpolant extends Interpolant {
 
 	}
 
+	/**
+	 * @param {number} i1
+	 * @param {number} t0
+	 * @param {number} t
+	 * @param {number} t1
+	 * @return {TypedArray} The result buffer.
+	 * @requires disjointFloat64( this.sampleValues, this.resultBuffer )
+	 * @requires this.sampleValues.length === 6
+	 * @requires this.resultBuffer.length === 3
+	 * @requires this.valueSize === 3
+	 * @requires i1 === 1
+	 * @snapshot span = t1 - t0
+	 * @snapshot weight = Number.isFinite( span ) ? ( t - t0 ) / span : ( t * 0.5 - t0 * 0.5 ) / ( t1 * 0.5 - t0 * 0.5 )
+	 * @ensures result === this.resultBuffer
+	 * @ensures Object.is( result[ 0 ], this.sampleValues[ 0 ] * ( 1 - weight ) + this.sampleValues[ 3 ] * weight )
+	 * @ensures Object.is( result[ 1 ], this.sampleValues[ 1 ] * ( 1 - weight ) + this.sampleValues[ 4 ] * weight )
+	 * @ensures Object.is( result[ 2 ], this.sampleValues[ 2 ] * ( 1 - weight ) + this.sampleValues[ 5 ] * weight )
+	 */
 	interpolate_( i1, t0, t, t1 ) {
 
 		const result = this.resultBuffer,
@@ -30,7 +48,9 @@ class LinearInterpolant extends Interpolant {
 			offset1 = i1 * stride,
 			offset0 = offset1 - stride,
 
-			weight1 = ( t - t0 ) / ( t1 - t0 ),
+			// Halve the time coordinates when the difference of finite endpoints overflows.
+			span = t1 - t0,
+			weight1 = Number.isFinite( span ) ? ( t - t0 ) / span : ( t * 0.5 - t0 * 0.5 ) / ( t1 * 0.5 - t0 * 0.5 ),
 			weight0 = 1 - weight1;
 
 		for ( let i = 0; i !== stride; ++ i ) {

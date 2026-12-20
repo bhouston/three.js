@@ -120,6 +120,20 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at and closestPointToPoint can write to the start point', ( assert ) => {
+
+			const line = new Line3( new Vector3( 1, 2, 3 ), new Vector3( 5, 6, 7 ) );
+			const midpoint = new Vector3( 3, 4, 5 );
+
+			assert.strictEqual( line.at( 0.5, line.start ), line.start );
+			assert.ok( line.start.equals( midpoint ) );
+
+			line.start.set( 1, 2, 3 );
+			line.closestPointToPoint( midpoint, true, line.start );
+			assert.ok( line.start.equals( midpoint ) );
+
+		} );
+
 		QUnit.test( 'at', ( assert ) => {
 
 			const a = new Line3( one3.clone(), new Vector3( 1, 1, 2 ) );

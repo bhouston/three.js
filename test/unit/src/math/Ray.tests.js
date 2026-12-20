@@ -75,6 +75,25 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at and closestPointToPoint can write to ray components', ( assert ) => {
+
+			const ray = new Ray( new Vector3( 1, 2, 3 ), new Vector3( 0, 1, 0 ) );
+			const expected = new Vector3( 1, 4, 3 );
+			const point = new Vector3( 3, 4, 5 );
+
+			assert.strictEqual( ray.at( 2, ray.direction ), ray.direction );
+			assert.ok( ray.direction.equals( expected ) );
+
+			ray.direction.set( 0, 1, 0 );
+			ray.closestPointToPoint( point, ray.direction );
+			assert.ok( ray.direction.equals( expected ) );
+
+			ray.direction.set( 0, 1, 0 );
+			ray.closestPointToPoint( point, ray.origin );
+			assert.ok( ray.origin.equals( expected ) );
+
+		} );
+
 		QUnit.test( 'at', ( assert ) => {
 
 			const a = new Ray( one3.clone(), new Vector3( 0, 0, 1 ) );

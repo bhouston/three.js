@@ -136,6 +136,15 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at with start as target', ( assert ) => {
+
+			const line = new Line3( new Vector3( 1, 2, 3 ), new Vector3( 5, 6, 7 ) );
+
+			line.at( 0.5, line.start );
+			assert.deepEqual( line.start, new Vector3( 3, 4, 5 ), 'The start point is set to the midpoint.' );
+
+		} );
+
 		QUnit.test( 'closestPointToPoint/closestPointToPointParameter', ( assert ) => {
 
 			const a = new Line3( one3.clone(), new Vector3( 1, 1, 2 ) );

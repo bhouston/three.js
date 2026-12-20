@@ -254,6 +254,12 @@ class Box3 {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The center point.
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y ) && !Number.isNaN( this.min.z )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y ) && !Number.isNaN( this.max.z )
+	 * @ensures result === target
+	 * @ensures Object.is( result.x, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) || old( this.max.z ) < old( this.min.z ) ) ? 0 : ( old( this.min.x ) + old( this.max.x ) ) * 0.5 )
+	 * @ensures Object.is( result.y, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) || old( this.max.z ) < old( this.min.z ) ) ? 0 : ( old( this.min.y ) + old( this.max.y ) ) * 0.5 )
+	 * @ensures Object.is( result.z, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) || old( this.max.z ) < old( this.min.z ) ) ? 0 : ( old( this.min.z ) + old( this.max.z ) ) * 0.5 )
 	 */
 	getCenter( target ) {
 
@@ -266,6 +272,12 @@ class Box3 {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The size.
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y ) && !Number.isNaN( this.min.z )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y ) && !Number.isNaN( this.max.z )
+	 * @ensures result === target
+	 * @ensures Object.is( result.x, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) || old( this.max.z ) < old( this.min.z ) ) ? 0 : old( this.max.x ) - old( this.min.x ) )
+	 * @ensures Object.is( result.y, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) || old( this.max.z ) < old( this.min.z ) ) ? 0 : old( this.max.y ) - old( this.min.y ) )
+	 * @ensures Object.is( result.z, ( old( this.max.x ) < old( this.min.x ) || old( this.max.y ) < old( this.min.y ) || old( this.max.z ) < old( this.min.z ) ) ? 0 : old( this.max.z ) - old( this.min.z ) )
 	 */
 	getSize( target ) {
 

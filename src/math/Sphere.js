@@ -122,6 +122,8 @@ class Sphere {
 	 * considered to be empty.
 	 *
 	 * @return {boolean} Whether this sphere is empty or not.
+	 * @requires !Number.isNaN( this.radius )
+	 * @ensures result === !( this.radius >= 0 )
 	 */
 	isEmpty() {
 

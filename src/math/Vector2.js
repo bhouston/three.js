@@ -572,6 +572,7 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to compute the dot product with.
 	 * @return {number} The result of the dot product.
+	 * @ensures Object.is( result, v.x * this.x + v.y * this.y )
 	 */
 	dot( v ) {
 
@@ -584,6 +585,7 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to compute the cross product with.
 	 * @return {number} The result of the cross product.
+	 * @ensures Object.is( result, v.y * this.x - v.x * this.y )
 	 */
 	cross( v ) {
 
@@ -597,6 +599,8 @@ class Vector2 {
 	 * compare the length squared instead as it is slightly more efficient to calculate.
 	 *
 	 * @return {number} The square length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @ensures result >= 0
 	 */
 	lengthSq() {
 
@@ -608,6 +612,8 @@ class Vector2 {
 	 * Computes the  Euclidean length (straight-line length) from (0, 0) to (x, y).
 	 *
 	 * @return {number} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @ensures result >= 0
 	 */
 	length() {
 
@@ -619,6 +625,8 @@ class Vector2 {
 	 * Computes the Manhattan length of this vector.
 	 *
 	 * @return {number} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y )
+	 * @ensures result >= 0
 	 */
 	manhattanLength() {
 
@@ -690,6 +698,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to compute the squared distance to.
 	 * @return {number} The squared distance.
+	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
+	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
+	 * @ensures result >= 0
 	 */
 	distanceToSquared( v ) {
 
@@ -703,6 +714,9 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to compute the Manhattan distance to.
 	 * @return {number} The Manhattan distance.
+	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
+	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
+	 * @ensures result >= 0
 	 */
 	manhattanDistanceTo( v ) {
 
@@ -765,6 +779,7 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to test for equality.
 	 * @return {boolean} Whether this vector is equal with the given one.
+	 * @ensures result === ( this.x === v.x && this.y === v.y )
 	 */
 	equals( v ) {
 

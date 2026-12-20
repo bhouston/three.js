@@ -877,6 +877,7 @@ class Color {
 	 *
 	 * @param {Color} c - The color to test for equality.
 	 * @return {boolean} Whether this bounding color is equal with the given one.
+	 * @ensures result === ( this.r === c.r && this.g === c.g && this.b === c.b )
 	 */
 	equals( c ) {
 

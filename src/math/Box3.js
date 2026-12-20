@@ -206,6 +206,9 @@ class Box3 {
 	 * point, the one both bounds share.
 	 *
 	 * @return {boolean} Whether this box is empty or not.
+	 * @requires !Number.isNaN( this.min.x ) && !Number.isNaN( this.min.y ) && !Number.isNaN( this.min.z )
+	 * @requires !Number.isNaN( this.max.x ) && !Number.isNaN( this.max.y ) && !Number.isNaN( this.max.z )
+	 * @ensures result === !( this.min.x <= this.max.x && this.min.y <= this.max.y && this.min.z <= this.max.z )
 	 */
 	isEmpty() {
 
@@ -389,6 +392,7 @@ class Box3 {
 	 *
 	 * @param {Vector3} point - The point to test.
 	 * @return {boolean} Whether the bounding box contains the given point or not.
+	 * @ensures result === ( this.min.x <= point.x && point.x <= this.max.x && this.min.y <= point.y && point.y <= this.max.y && this.min.z <= point.z && point.z <= this.max.z )
 	 */
 	containsPoint( point ) {
 
@@ -404,6 +408,7 @@ class Box3 {
 	 *
 	 * @param {Box3} box - The bounding box to test.
 	 * @return {boolean} Whether the bounding box contains the given bounding box or not.
+	 * @ensures result === ( box.min.x >= this.min.x && box.max.x <= this.max.x && box.min.y >= this.min.y && box.max.y <= this.max.y && box.min.z >= this.min.z && box.max.z <= this.max.z )
 	 */
 	containsBox( box ) {
 
@@ -438,6 +443,9 @@ class Box3 {
 	 *
 	 * @param {Box3} box - The bounding box to test.
 	 * @return {boolean} Whether the given bounding box intersects with this bounding box.
+	 * @requires this.min.x <= this.max.x && this.min.y <= this.max.y && this.min.z <= this.max.z
+	 * @requires box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z
+	 * @ensures result === !( this.max.x < box.min.x || box.max.x < this.min.x || this.max.y < box.min.y || box.max.y < this.min.y || this.max.z < box.min.z || box.max.z < this.min.z )
 	 */
 	intersectsBox( box ) {
 

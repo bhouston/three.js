@@ -585,6 +585,7 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} v - The quaternion to compute the dot product with.
 	 * @return {number} The result of the dot product.
+	 * @ensures Object.is( result, v._x * this._x + v._y * this._y + v._z * this._z + v._w * this._w )
 	 */
 	dot( v ) {
 
@@ -599,6 +600,8 @@ class Quaternion {
 	 * {@link Quaternion#length}.
 	 *
 	 * @return {number} The squared Euclidean length.
+	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
+	 * @ensures result >= 0
 	 */
 	lengthSq() {
 
@@ -611,6 +614,8 @@ class Quaternion {
 	 * considered as a 4 dimensional vector.
 	 *
 	 * @return {number} The Euclidean length.
+	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
+	 * @ensures result >= 0
 	 */
 	length() {
 
@@ -806,6 +811,7 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} quaternion - The quaternion to test for equality.
 	 * @return {boolean} Whether this quaternion is equal with the given one.
+	 * @ensures result === ( this._x === quaternion._x && this._y === quaternion._y && this._z === quaternion._z && this._w === quaternion._w )
 	 */
 	equals( quaternion ) {
 

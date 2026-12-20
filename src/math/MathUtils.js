@@ -39,6 +39,11 @@ function generateUUID() {
  * @param {number} min - The min value.
  * @param {number} max - The max value.
  * @return {number} The clamped value.
+ * @requires !Number.isNaN( value ) && min <= max
+ * @ensures min <= result && result <= max
+ * @ensures value >= min || result === min
+ * @ensures value <= max || result === max
+ * @ensures value < min || value > max || result === value
  */
 function clamp( value, min, max ) {
 
@@ -88,6 +93,7 @@ function mapLinear( x, a1, a2, b1, b2 ) {
  * @param {number} y - The end point.
  * @param {number} value - A value between start and end.
  * @return {number} The interpolation factor.
+ * @ensures x !== y || result === 0
  */
 function inverseLerp( x, y, value ) {
 

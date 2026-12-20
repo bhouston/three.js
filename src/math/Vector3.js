@@ -741,6 +741,7 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to compute the dot product with.
 	 * @return {number} The result of the dot product.
+	 * @ensures Object.is( result, v.x * this.x + v.y * this.y + v.z * this.z )
 	 */
 	dot( v ) {
 
@@ -754,6 +755,8 @@ class Vector3 {
 	 * compare the length squared instead as it is slightly more efficient to calculate.
 	 *
 	 * @return {number} The square length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @ensures result >= 0
 	 */
 	lengthSq() {
 
@@ -765,6 +768,8 @@ class Vector3 {
 	 * Computes the  Euclidean length (straight-line length) from (0, 0, 0) to (x, y, z).
 	 *
 	 * @return {number} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @ensures result >= 0
 	 */
 	length() {
 
@@ -776,6 +781,8 @@ class Vector3 {
 	 * Computes the Manhattan length of this vector.
 	 *
 	 * @return {number} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @ensures result >= 0
 	 */
 	manhattanLength() {
 
@@ -964,6 +971,9 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to compute the squared distance to.
 	 * @return {number} The squared distance.
+	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y ) && Number.isFinite( this.z )
+	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y ) && Number.isFinite( v.z )
+	 * @ensures result >= 0
 	 */
 	distanceToSquared( v ) {
 
@@ -978,6 +988,9 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to compute the Manhattan distance to.
 	 * @return {number} The Manhattan distance.
+	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y ) && Number.isFinite( this.z )
+	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y ) && Number.isFinite( v.z )
+	 * @ensures result >= 0
 	 */
 	manhattanDistanceTo( v ) {
 
@@ -1151,6 +1164,7 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to test for equality.
 	 * @return {boolean} Whether this vector is equal with the given one.
+	 * @ensures result === ( this.x === v.x && this.y === v.y && this.z === v.z )
 	 */
 	equals( v ) {
 

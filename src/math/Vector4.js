@@ -858,6 +858,7 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to compute the dot product with.
 	 * @return {number} The result of the dot product.
+	 * @ensures Object.is( result, v.x * this.x + v.y * this.y + v.z * this.z + v.w * this.w )
 	 */
 	dot( v ) {
 
@@ -871,6 +872,8 @@ class Vector4 {
 	 * compare the length squared instead as it is slightly more efficient to calculate.
 	 *
 	 * @return {number} The square length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result >= 0
 	 */
 	lengthSq() {
 
@@ -882,6 +885,8 @@ class Vector4 {
 	 * Computes the  Euclidean length (straight-line length) from (0, 0, 0, 0) to (x, y, z, w).
 	 *
 	 * @return {number} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result >= 0
 	 */
 	length() {
 
@@ -893,6 +898,8 @@ class Vector4 {
 	 * Computes the Manhattan length of this vector.
 	 *
 	 * @return {number} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result >= 0
 	 */
 	manhattanLength() {
 
@@ -971,6 +978,7 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to test for equality.
 	 * @return {boolean} Whether this vector is equal with the given one.
+	 * @ensures result === ( this.x === v.x && this.y === v.y && this.z === v.z && this.w === v.w )
 	 */
 	equals( v ) {
 

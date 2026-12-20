@@ -219,6 +219,11 @@ class Vector2 {
 	 * Returns a new vector with copied values from this instance.
 	 *
 	 * @return {Vector2} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result.x, old( this.x ) )
+	 * @ensures Object.is( result.y, old( this.y ) )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
 	 */
 	clone() {
 

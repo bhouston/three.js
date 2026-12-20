@@ -155,6 +155,11 @@ class Ray {
 	 * @param {Vector3} point - A point in 3D space to get the closet location on the ray for.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The closest point on this ray.
+	 * @snapshot t = ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, t < 0 ? old( this.origin.x ) : old( this.origin.x ) + old( this.direction.x ) * t )
+	 * @ensures Object.is( target.y, t < 0 ? old( this.origin.y ) : old( this.origin.y ) + old( this.direction.y ) * t )
+	 * @ensures Object.is( target.z, t < 0 ? old( this.origin.z ) : old( this.origin.z ) + old( this.direction.z ) * t )
 	 */
 	closestPointToPoint( point, target ) {
 
@@ -449,6 +454,9 @@ class Ray {
 	 *
 	 * @param {Plane} plane - The plane to intersect.
 	 * @return {boolean} Whether this ray intersects with the given plane or not.
+	 * @snapshot distance = plane.normal.x * this.origin.x + plane.normal.y * this.origin.y + plane.normal.z * this.origin.z + plane.constant
+	 * @snapshot slope = plane.normal.x * this.direction.x + plane.normal.y * this.direction.y + plane.normal.z * this.direction.z
+	 * @ensures result === ( distance === 0 || slope * distance < 0 )
 	 */
 	intersectsPlane( plane ) {
 

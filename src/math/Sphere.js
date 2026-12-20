@@ -272,6 +272,15 @@ class Sphere {
 	 *
 	 * @param {Box3} target - The target box that is used to store the method's result.
 	 * @return {Box3} The bounding box that encloses this sphere.
+	 * @requires target.min !== target.max
+	 * @requires !Number.isNaN( this.radius )
+	 * @ensures result === target
+	 * @ensures Object.is( target.min.x, old( this.radius ) < 0 ? Infinity : old( this.center.x ) - old( this.radius ) )
+	 * @ensures Object.is( target.min.y, old( this.radius ) < 0 ? Infinity : old( this.center.y ) - old( this.radius ) )
+	 * @ensures Object.is( target.min.z, old( this.radius ) < 0 ? Infinity : old( this.center.z ) - old( this.radius ) )
+	 * @ensures Object.is( target.max.x, old( this.radius ) < 0 ? - Infinity : old( this.center.x ) + old( this.radius ) )
+	 * @ensures Object.is( target.max.y, old( this.radius ) < 0 ? - Infinity : old( this.center.y ) + old( this.radius ) )
+	 * @ensures Object.is( target.max.z, old( this.radius ) < 0 ? - Infinity : old( this.center.z ) + old( this.radius ) )
 	 */
 	getBoundingBox( target ) {
 

@@ -225,6 +225,13 @@ class Vector3 {
 	 * Returns a new vector with copied values from this instance.
 	 *
 	 * @return {Vector3} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result.x, old( this.x ) )
+	 * @ensures Object.is( result.y, old( this.y ) )
+	 * @ensures Object.is( result.z, old( this.z ) )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) )
 	 */
 	clone() {
 
@@ -1119,6 +1126,11 @@ class Vector3 {
 	 *
 	 * @param {Vector3} normal - The (normalized) normal vector.
 	 * @return {Vector3} A reference to this vector.
+	 * @snapshot factor = 2 * ( this.x * normal.x + this.y * normal.y + this.z * normal.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) - old( normal.x ) * factor )
+	 * @ensures Object.is( this.y, old( this.y ) - old( normal.y ) * factor )
+	 * @ensures Object.is( this.z, old( this.z ) - old( normal.z ) * factor )
 	 */
 	reflect( normal ) {
 
@@ -1518,6 +1530,7 @@ class Vector3 {
 
 }
 
+/** @scratch */
 const _vector = /*@__PURE__*/ new Vector3();
 const _quaternion = /*@__PURE__*/ new Quaternion();
 

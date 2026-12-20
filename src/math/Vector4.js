@@ -296,6 +296,15 @@ class Vector4 {
 	 * Returns a new vector with copied values from this instance.
 	 *
 	 * @return {Vector4} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result.x, old( this.x ) )
+	 * @ensures Object.is( result.y, old( this.y ) )
+	 * @ensures Object.is( result.z, old( this.z ) )
+	 * @ensures Object.is( result.w, old( this.w ) )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) )
 	 */
 	clone() {
 

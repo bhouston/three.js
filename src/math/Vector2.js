@@ -425,6 +425,9 @@ class Vector2 {
 	 *
 	 * @param {number} scalar - The scalar to divide.
 	 * @return {Vector2} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / scalar ) )
 	 */
 	divideScalar( scalar ) {
 
@@ -741,6 +744,10 @@ class Vector2 {
 	 *
 	 * @param {Vector2} v - The vector to compute the distance to.
 	 * @return {number} The distance.
+	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y )
+	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( ( this.x - v.x ) * ( this.x - v.x ) + ( this.y - v.y ) * ( this.y - v.y ) ) )
 	 */
 	distanceTo( v ) {
 

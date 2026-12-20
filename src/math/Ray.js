@@ -43,11 +43,22 @@ class Ray {
 	 * @param {Vector3} origin - The origin.
 	 * @param {Vector3} direction - The direction.
 	 * @return {Ray} A reference to this ray.
+	 * @requires this.origin !== this.direction
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( origin.x ) )
+	 * @ensures Object.is( this.origin.y, old( origin.y ) )
+	 * @ensures Object.is( this.origin.z, old( origin.z ) )
+	 * @ensures Object.is( this.direction.x, old( direction.x ) )
+	 * @ensures Object.is( this.direction.y, old( direction.y ) )
+	 * @ensures Object.is( this.direction.z, old( direction.z ) )
 	 */
 	set( origin, direction ) {
 
+		// The second input can be the first destination.
+		const x = direction.x, y = direction.y, z = direction.z;
+
 		this.origin.copy( origin );
-		this.direction.copy( direction );
+		this.direction.set( x, y, z );
 
 		return this;
 
@@ -58,13 +69,18 @@ class Ray {
 	 *
 	 * @param {Ray} ray - The ray to copy.
 	 * @return {Ray} A reference to this ray.
+	 * @requires this.origin !== this.direction
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( ray.origin.x ) )
+	 * @ensures Object.is( this.origin.y, old( ray.origin.y ) )
+	 * @ensures Object.is( this.origin.z, old( ray.origin.z ) )
+	 * @ensures Object.is( this.direction.x, old( ray.direction.x ) )
+	 * @ensures Object.is( this.direction.y, old( ray.direction.y ) )
+	 * @ensures Object.is( this.direction.z, old( ray.direction.z ) )
 	 */
 	copy( ray ) {
 
-		this.origin.copy( ray.origin );
-		this.direction.copy( ray.direction );
-
-		return this;
+		return this.set( ray.origin, ray.direction );
 
 	}
 
@@ -74,6 +90,10 @@ class Ray {
 	 * @param {number} t - The distance along the ray to retrieve a position for.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} A position on the ray.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.origin.x ) + old( this.direction.x ) * t )
+	 * @ensures Object.is( target.y, old( this.origin.y ) + old( this.direction.y ) * t )
+	 * @ensures Object.is( target.z, old( this.origin.z ) + old( this.direction.z ) * t )
 	 */
 	at( t, target ) {
 

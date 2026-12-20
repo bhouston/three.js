@@ -45,11 +45,22 @@ class Line3 {
 	 * @param {Vector3} start - The start point.
 	 * @param {Vector3} end - The end point.
 	 * @return {Line3} A reference to this line segment.
+	 * @requires this.start !== this.end
+	 * @ensures result === this
+	 * @ensures Object.is( this.start.x, old( start.x ) )
+	 * @ensures Object.is( this.start.y, old( start.y ) )
+	 * @ensures Object.is( this.start.z, old( start.z ) )
+	 * @ensures Object.is( this.end.x, old( end.x ) )
+	 * @ensures Object.is( this.end.y, old( end.y ) )
+	 * @ensures Object.is( this.end.z, old( end.z ) )
 	 */
 	set( start, end ) {
 
+		// The second input can be the first destination.
+		const x = end.x, y = end.y, z = end.z;
+
 		this.start.copy( start );
-		this.end.copy( end );
+		this.end.set( x, y, z );
 
 		return this;
 
@@ -60,13 +71,18 @@ class Line3 {
 	 *
 	 * @param {Line3} line - The line segment to copy.
 	 * @return {Line3} A reference to this line segment.
+	 * @requires this.start !== this.end
+	 * @ensures result === this
+	 * @ensures Object.is( this.start.x, old( line.start.x ) )
+	 * @ensures Object.is( this.start.y, old( line.start.y ) )
+	 * @ensures Object.is( this.start.z, old( line.start.z ) )
+	 * @ensures Object.is( this.end.x, old( line.end.x ) )
+	 * @ensures Object.is( this.end.y, old( line.end.y ) )
+	 * @ensures Object.is( this.end.z, old( line.end.z ) )
 	 */
 	copy( line ) {
 
-		this.start.copy( line.start );
-		this.end.copy( line.end );
-
-		return this;
+		return this.set( line.start, line.end );
 
 	}
 
@@ -75,6 +91,10 @@ class Line3 {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The center point.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( this.start.x ) + old( this.end.x ) ) * 0.5 )
+	 * @ensures Object.is( target.y, ( old( this.start.y ) + old( this.end.y ) ) * 0.5 )
+	 * @ensures Object.is( target.z, ( old( this.start.z ) + old( this.end.z ) ) * 0.5 )
 	 */
 	getCenter( target ) {
 
@@ -87,6 +107,10 @@ class Line3 {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The delta vector.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.end.x ) - old( this.start.x ) )
+	 * @ensures Object.is( target.y, old( this.end.y ) - old( this.start.y ) )
+	 * @ensures Object.is( target.z, old( this.end.z ) - old( this.start.z ) )
 	 */
 	delta( target ) {
 
@@ -98,6 +122,10 @@ class Line3 {
 	 * Returns the squared Euclidean distance between the line' start and end point.
 	 *
 	 * @return {number} The squared Euclidean distance.
+	 * @requires Number.isFinite( this.start.x ) && Number.isFinite( this.start.y ) && Number.isFinite( this.start.z )
+	 * @requires Number.isFinite( this.end.x ) && Number.isFinite( this.end.y ) && Number.isFinite( this.end.z )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, ( this.start.x - this.end.x ) * ( this.start.x - this.end.x ) + ( this.start.y - this.end.y ) * ( this.start.y - this.end.y ) + ( this.start.z - this.end.z ) * ( this.start.z - this.end.z ) )
 	 */
 	distanceSq() {
 
@@ -109,6 +137,10 @@ class Line3 {
 	 * Returns the Euclidean distance between the line' start and end point.
 	 *
 	 * @return {number} The Euclidean distance.
+	 * @requires Number.isFinite( this.start.x ) && Number.isFinite( this.start.y ) && Number.isFinite( this.start.z )
+	 * @requires Number.isFinite( this.end.x ) && Number.isFinite( this.end.y ) && Number.isFinite( this.end.z )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( ( this.start.x - this.end.x ) * ( this.start.x - this.end.x ) + ( this.start.y - this.end.y ) * ( this.start.y - this.end.y ) + ( this.start.z - this.end.z ) * ( this.start.z - this.end.z ) ) )
 	 */
 	distance() {
 
@@ -122,6 +154,10 @@ class Line3 {
 	 * @param {number} t - A value between `[0,1]` to represent a position along the line segment.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The point along the line segment.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, t === 0 ? old( this.start.x ) : t === 1 ? old( this.end.x ) : old( this.start.x ) + ( old( this.end.x ) - old( this.start.x ) ) * t )
+	 * @ensures Object.is( target.y, t === 0 ? old( this.start.y ) : t === 1 ? old( this.end.y ) : old( this.start.y ) + ( old( this.end.y ) - old( this.start.y ) ) * t )
+	 * @ensures Object.is( target.z, t === 0 ? old( this.start.z ) : t === 1 ? old( this.end.z ) : old( this.start.z ) + ( old( this.end.z ) - old( this.start.z ) ) * t )
 	 */
 	at( t, target ) {
 

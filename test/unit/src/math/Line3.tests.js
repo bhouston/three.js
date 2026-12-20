@@ -134,6 +134,23 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'set and copy preserve shared inputs', ( assert ) => {
+
+			const xAxis = new Vector3( 1, 0, 0 );
+			const yAxis = new Vector3( 0, 1, 0 );
+			const line = new Line3( xAxis.clone(), yAxis.clone() );
+
+			line.set( line.end, line.start );
+			assert.ok( line.start.equals( yAxis ) );
+			assert.ok( line.end.equals( xAxis ) );
+
+			line.set( xAxis, yAxis );
+			line.copy( new Line3( line.end, line.start ) );
+			assert.ok( line.start.equals( yAxis ) );
+			assert.ok( line.end.equals( xAxis ) );
+
+		} );
+
 		QUnit.test( 'at', ( assert ) => {
 
 			const a = new Line3( one3.clone(), new Vector3( 1, 1, 2 ) );

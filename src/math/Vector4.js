@@ -557,6 +557,11 @@ class Vector4 {
 	 *
 	 * @param {number} scalar - The scalar to divide.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / scalar ) )
 	 */
 	divideScalar( scalar ) {
 

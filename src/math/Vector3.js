@@ -623,6 +623,10 @@ class Vector3 {
 	 *
 	 * @param {number} scalar - The scalar to divide.
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / scalar ) )
 	 */
 	divideScalar( scalar ) {
 
@@ -947,6 +951,10 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to compute the cross product with.
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.y ) * old( v.z ) - old( this.z ) * old( v.y ) )
+	 * @ensures Object.is( this.y, old( this.z ) * old( v.x ) - old( this.x ) * old( v.z ) )
+	 * @ensures Object.is( this.z, old( this.x ) * old( v.y ) - old( this.y ) * old( v.x ) )
 	 */
 	cross( v ) {
 
@@ -1048,6 +1056,10 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to compute the distance to.
 	 * @return {number} The distance.
+	 * @requires Number.isFinite( this.x ) && Number.isFinite( this.y ) && Number.isFinite( this.z )
+	 * @requires Number.isFinite( v.x ) && Number.isFinite( v.y ) && Number.isFinite( v.z )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( ( this.x - v.x ) * ( this.x - v.x ) + ( this.y - v.y ) * ( this.y - v.y ) + ( this.z - v.z ) * ( this.z - v.z ) ) )
 	 */
 	distanceTo( v ) {
 

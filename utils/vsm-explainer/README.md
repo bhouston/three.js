@@ -23,23 +23,24 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The opener takes up to seven seconds of footage. Preview writes three stills per segment. The full render writes out/virtual-shadow-maps-v5.mp4 and out/virtual-shadow-maps-v5.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The opener takes up to seven seconds of footage. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v6.mp4 and out/virtual-shadow-maps-v6.srt. Captions are already on screen.
 
 ## Review points
 
 | Time | Topic |
 | --- | --- |
-| 0:00 | The sidewalk and the light's view |
-| 0:28 | A thin shadow falling between samples |
-| 0:41 | One 4096 × 4096 sun map |
-| 0:52 | Three schematic slices, then the demo's four 2048 × 2048 cascades |
-| 1:07 | Camera slices and overlapping light-space bounds using CSMHelper |
-| 1:44 | Early research and Unreal Engine 5 |
-| 2:02 | Tiles, page requests and the page table |
-| 2:50 | Page boundaries, sun levels and the shared pool |
-| 3:18 | Matched railing comparison |
-| 3:30 | Basic filter frame times with a stationary camera |
-| 3:41 | Wipe from four cascades to a virtual map on the same rooftop shadow |
+| 0:00 | What virtual shadow maps fix, then the narrated agenda |
+| 0:34 | The sidewalk and the light's view |
+| 1:01 | A thin shadow falling between samples |
+| 1:15 | One 4096 × 4096 sun map |
+| 1:27 | Three schematic slices, then the demo's four 2048 × 2048 cascades |
+| 1:42 | Camera slices and overlapping light-space bounds using CSMHelper |
+| 2:20 | Early research and Unreal Engine 5 |
+| 2:39 | Tiles, page requests and the page table |
+| 3:27 | Page boundaries, sun levels and the shared pool |
+| 3:56 | Matched railing comparison |
+| 4:08 | Basic filter frame times with a stationary camera |
+| 4:24 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
 
 The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
 

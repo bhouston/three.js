@@ -5,7 +5,9 @@
 	"speed": 1.08,
 	"say": { "4.08": "four point zero eight", "3.57": "three point five seven", "three.js": "three J S", "2001": "two thousand one", "2007": "two thousand seven", "16,384": "sixteen thousand three hundred and eighty four", "4,096": "four thousand and ninety six" },
 	"segments": [
-		{ "id": "open", "text": "Imagine standing on this sidewalk. How do you know if you’re in the sun?" },
+		{ "id": "open", "text": "Shadows in real-time graphics have a resolution problem. The bigger the world, the blurrier its shadows get. Virtual shadow maps fix that, by spending shadow detail only where the camera can see it. Here’s one railing, with a single shadow map, and with a virtual one." },
+		{ "id": "road", "text": "In this video, we’ll build up to them one step at a time. First, how a shadow map works. Then, why it runs out of resolution. Next, the standard fix, called cascaded shadow maps. Then the virtual shadow map itself. And finally, how it runs inside three.js." },
+		{ "id": "imagine", "text": "Imagine standing on this sidewalk. How do you know if you’re in the sun?" },
 		{ "id": "ray", "text": "Look toward it. If a building gets in the way, you’re in shadow." },
 		{ "id": "map", "text": "A computer can answer that question for the whole street at once. First it looks from the light, and records the distance to the first thing it sees in each direction. That picture of distances is a shadow map. Now take a point on the sidewalk. If it’s farther away than the distance stored in the map, something blocked the light." },
 		{ "id": "scale", "text": "Here’s the catch. Like any digital picture, a shadow map has a grid of pixels. Spread that same grid over a whole city, and each pixel covers a bigger patch of ground. A thin shadow might fall between samples and disappear." },
@@ -21,7 +23,7 @@
 		{ "id": "debug", "text": "Back on our street, these lines show the actual page boundaries. For sunlight, the renderer uses several levels of detail centered around the camera. So a page can cover a small patch nearby, or a much larger area in the distance." },
 		{ "id": "cache", "text": "The sun and the street lamps share a pool of 4,096 slots. Once a page is drawn, we can reuse it while its shadows stay the same. Moving objects mean extra work. And if the pool fills up, the renderer can drop to a coarser level." },
 		{ "id": "compare", "text": "Let’s go back to the railing. Here are the four cascades. And here’s the virtual shadow map. Follow the edges of those narrow shadows. The steps are much smaller. How much time does that extra detail cost?" },
-		{ "id": "timing", "text": "With the camera still and the Basic filter, this scene took 4.08 milliseconds per frame with four cascades, and 3.57 milliseconds with virtual shadow maps." },
-		{ "id": "end", "text": "The payoff is detail. We can walk right up to the railing and still see the gaps between the bars, without storing the entire city at that resolution." }
+		{ "id": "timing", "text": "With the camera still and the Basic filter, this scene took 4.08 milliseconds per frame with four cascades, and 3.57 milliseconds with virtual shadow maps. So here, the extra detail came at no cost. But remember, that’s with nothing moving." },
+		{ "id": "end", "text": "The payoff is detail. We can walk right up to the railing and still see the gaps between the bars, without storing the entire city at that resolution. So that’s the path we took: one shadow map, then cascades, then pages drawn only where the camera looks. Thank you for watching." }
 	]
 }

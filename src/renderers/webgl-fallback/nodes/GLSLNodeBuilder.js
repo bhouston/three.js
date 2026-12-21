@@ -1586,6 +1586,7 @@ ${ flowData.code }
 	 * Whether to flip texture data along its vertical axis or not.
 	 *
 	 * @return {boolean} Returns always `true` in context of GLSL.
+	 * @ensures result === true
 	 */
 	isFlipY() {
 

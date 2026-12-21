@@ -182,6 +182,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {boolean} Whether temporary caching is allowed.
+	 * @ensures result === true
 	 */
 	isCacheable( /*builder*/ ) {
 
@@ -196,6 +197,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {boolean} Whether this node is dead code.
+	 * @ensures result === false
 	 */
 	isDeadCode( /*builder*/ ) {
 
@@ -290,6 +292,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @private
 	 * @return {boolean} Whether `build()` declares the assignable node.
+	 * @ensures result === true
 	 */
 	_declaresAssignable() {
 
@@ -372,6 +375,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @private
 	 * @return {boolean} Whether the generated value is a variable of the function scope.
+	 * @ensures result === false
 	 */
 	_isFunctionScope() {
 

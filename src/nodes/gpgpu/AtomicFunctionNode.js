@@ -63,6 +63,12 @@ class AtomicFunctionNode extends Node {
 
 	}
 
+	/**
+	 * Each atomic operation must observe the current value of the variable.
+	 *
+	 * @return {boolean} Always `false`.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;

@@ -77,6 +77,8 @@ class Timer {
 	 *
 	 * @return {float64} The time delta in second.
 	 * @ensures Object.is( result, this._delta / 1000 )
+	 * @ensures implies( this._delta === 0, Object.is( result, this._delta ) )
+	 * @ensures implies( this._delta === 1000, result === 1 )
 	 */
 	getDelta() {
 
@@ -89,6 +91,8 @@ class Timer {
 	 *
 	 * @return {float64} The elapsed time in second.
 	 * @ensures Object.is( result, this._elapsed / 1000 )
+	 * @ensures implies( this._elapsed === 0, Object.is( result, this._elapsed ) )
+	 * @ensures implies( this._elapsed === 1000, result === 1 )
 	 */
 	getElapsed() {
 

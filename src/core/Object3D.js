@@ -1143,6 +1143,7 @@ class Object3D extends EventDispatcher {
 	 *
 	 * @param {Frustum|FrustumArray} frustum - The frustum to test.
 	 * @return {boolean} Whether this 3D object intersects the given frustum or not.
+	 * @ensures result === true
 	 */
 	intersectsFrustum( /* frustum */ ) {
 

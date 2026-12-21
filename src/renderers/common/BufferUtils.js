@@ -11,6 +11,7 @@ import { GPU_CHUNK_BYTES } from './Constants.js';
  * @ensures result >= floatLength
  * @ensures result < floatLength + 16
  * @ensures result % 16 === 0
+ * @ensures result <= Uint32.MAX_VALUE + 1
  */
 function getFloatLength( floatLength ) {
 
@@ -36,6 +37,7 @@ function getFloatLength( floatLength ) {
  * @ensures result >= count * vectorLength
  * @ensures result < count * ( vectorLength + 3 ) + 16
  * @ensures result % 16 === 0
+ * @ensures result <= Uint32.MAX_VALUE
  */
 function getVectorLength( count, vectorLength = 4 ) {
 
@@ -58,6 +60,7 @@ function getVectorLength( count, vectorLength = 4 ) {
  * @ensures result >= vectorLength
  * @ensures result < vectorLength + 4
  * @ensures result % 4 === 0
+ * @ensures result <= Uint32.MAX_VALUE + 1
  */
 function getStrideLength( vectorLength ) {
 

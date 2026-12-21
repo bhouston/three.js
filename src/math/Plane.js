@@ -1,7 +1,9 @@
 import { Matrix3 } from './Matrix3.js';
 import { Vector3 } from './Vector3.js';
 
+/** @scratch */
 const _vector1 = /*@__PURE__*/ new Vector3();
+/** @scratch */
 const _vector2 = /*@__PURE__*/ new Vector3();
 const _normalMatrix = /*@__PURE__*/ new Matrix3();
 
@@ -126,6 +128,18 @@ class Plane {
 	 * @param {Vector3} b - The second coplanar point.
 	 * @param {Vector3} c - The third coplanar point.
 	 * @return {Plane} A reference to this plane.
+	 * @snapshot nx = ( c.y - b.y ) * ( a.z - b.z ) - ( c.z - b.z ) * ( a.y - b.y )
+	 * @snapshot ny = ( c.z - b.z ) * ( a.x - b.x ) - ( c.x - b.x ) * ( a.z - b.z )
+	 * @snapshot nz = ( c.x - b.x ) * ( a.y - b.y ) - ( c.y - b.y ) * ( a.x - b.x )
+	 * @requires !Number.isNaN( ( c.y - b.y ) * ( a.z - b.z ) - ( c.z - b.z ) * ( a.y - b.y ) )
+	 * @requires !Number.isNaN( ( c.z - b.z ) * ( a.x - b.x ) - ( c.x - b.x ) * ( a.z - b.z ) )
+	 * @requires !Number.isNaN( ( c.x - b.x ) * ( a.y - b.y ) - ( c.y - b.y ) * ( a.x - b.x ) )
+	 * @snapshot scale = 1 / ( Math.sqrt( nx * nx + ny * ny + nz * nz ) || 1 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.normal.x, nx * scale )
+	 * @ensures Object.is( this.normal.y, ny * scale )
+	 * @ensures Object.is( this.normal.z, nz * scale )
+	 * @ensures Object.is( this.constant, - ( old( a.x ) * this.normal.x + old( a.y ) * this.normal.y + old( a.z ) * this.normal.z ) )
 	 */
 	setFromCoplanarPoints( a, b, c ) {
 

@@ -206,6 +206,7 @@ class PerspectiveCamera extends Camera {
 	 * @return {float64} The film width.
 	 * @ensures ! ( this.aspect >= 1 ) || Object.is( result, this.filmGauge )
 	 * @ensures Object.is( result, this.filmGauge * Math.min( this.aspect, 1 ) )
+	 * @ensures implies( this.aspect === 0.5 && this.filmGauge === 35, result === 17.5 )
 	 */
 	getFilmWidth() {
 
@@ -221,6 +222,7 @@ class PerspectiveCamera extends Camera {
 	 * @return {float64} The film height.
 	 * @ensures ! ( this.aspect <= 1 ) || Object.is( result, this.filmGauge )
 	 * @ensures Object.is( result, this.filmGauge / Math.max( this.aspect, 1 ) )
+	 * @ensures implies( this.aspect === 2 && this.filmGauge === 35, result === 17.5 )
 	 */
 	getFilmHeight() {
 

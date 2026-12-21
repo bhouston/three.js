@@ -1348,6 +1348,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 * @return {boolean} Whether the render pipeline requires an update or not.
+	 * @ensures result === false
 	 */
 	needsRenderUpdate( /*renderObject*/ ) {
 

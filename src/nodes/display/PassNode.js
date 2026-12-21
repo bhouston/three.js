@@ -68,6 +68,10 @@ class PassTextureNode extends TextureNode {
 
 	}
 
+	/**
+	 * @return {boolean} Always `true` to allow caching the texture sample in a temporary variable.
+	 * @ensures result === true
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return true;

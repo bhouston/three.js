@@ -205,6 +205,11 @@ function fetchAttributeLocations( gl, program ) {
 
 }
 
+/**
+ * @param {string} string - A shader source line.
+ * @return {boolean} Whether to keep the line, including whitespace-only lines.
+ * @ensures result === ( string.length > 0 )
+ */
 function filterEmptyLine( string ) {
 
 	return string !== '';

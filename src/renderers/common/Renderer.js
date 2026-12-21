@@ -2555,6 +2555,7 @@ class Renderer {
 	 * Returns the pixel ratio.
 	 *
 	 * @return {float64} The pixel ratio.
+	 * @ensures Object.is( result, this._canvasTarget._pixelRatio )
 	 */
 	getPixelRatio() {
 
@@ -2567,6 +2568,10 @@ class Renderer {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The drawing buffer size.
+	 * @writes target.x, target.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, Math.floor( old( this._canvasTarget._width ) * old( this._canvasTarget._pixelRatio ) ) )
+	 * @ensures Object.is( target.y, Math.floor( old( this._canvasTarget._height ) * old( this._canvasTarget._pixelRatio ) ) )
 	 */
 	getDrawingBufferSize( target ) {
 
@@ -2579,6 +2584,10 @@ class Renderer {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The renderer's size in logical pixels.
+	 * @writes target.x, target.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._canvasTarget._width ) )
+	 * @ensures Object.is( target.y, old( this._canvasTarget._height ) )
 	 */
 	getSize( target ) {
 
@@ -2664,6 +2673,16 @@ class Renderer {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The scissor rectangle.
+	 * @writes target.x, target.y, target.width, target.height
+	 * @snapshot x = this._canvasTarget._scissor.x
+	 * @snapshot y = this._canvasTarget._scissor.y
+	 * @snapshot width = this._canvasTarget._scissor.width
+	 * @snapshot height = this._canvasTarget._scissor.height
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, x )
+	 * @ensures Object.is( target.y, y )
+	 * @ensures Object.is( target.width, width )
+	 * @ensures Object.is( target.height, height )
 	 */
 	getScissor( target ) {
 
@@ -2735,6 +2754,12 @@ class Renderer {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The viewport definition.
+	 * @writes target.x, target.y, target.z, target.w
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._canvasTarget._viewport.x ) )
+	 * @ensures Object.is( target.y, old( this._canvasTarget._viewport.y ) )
+	 * @ensures Object.is( target.z, old( this._canvasTarget._viewport.z ) )
+	 * @ensures Object.is( target.w, old( this._canvasTarget._viewport.w ) )
 	 */
 	getViewport( target ) {
 

@@ -210,6 +210,16 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The scissor rectangle.
+	 * @writes target.x, target.y, target.width, target.height
+	 * @snapshot x = this._scissor.x
+	 * @snapshot y = this._scissor.y
+	 * @snapshot width = this._scissor.width
+	 * @snapshot height = this._scissor.height
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, x )
+	 * @ensures Object.is( target.y, y )
+	 * @ensures Object.is( target.width, width )
+	 * @ensures Object.is( target.height, height )
 	 */
 	getScissor( target ) {
 
@@ -278,6 +288,12 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The viewport definition.
+	 * @writes target.x, target.y, target.z, target.w
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._viewport.x ) )
+	 * @ensures Object.is( target.y, old( this._viewport.y ) )
+	 * @ensures Object.is( target.z, old( this._viewport.z ) )
+	 * @ensures Object.is( target.w, old( this._viewport.w ) )
 	 */
 	getViewport( target ) {
 

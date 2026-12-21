@@ -115,6 +115,7 @@ class Buffer extends Binding {
 	 *
 	 * @return {boolean} Whether the buffer has been updated and must be
 	 * uploaded to the GPU.
+	 * @ensures result === true
 	 */
 	update() {
 

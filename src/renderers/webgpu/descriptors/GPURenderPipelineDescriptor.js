@@ -116,6 +116,10 @@ class GPUMultisampleState {
 
 	/**
 	 * Resets the state to its default values.
+	 * @return {void}
+	 * @ensures this.count === 1
+	 * @ensures this.mask === 4294967295
+	 * @ensures this.alphaToCoverageEnabled === false
 	 */
 	reset() {
 

@@ -132,6 +132,10 @@ class Loader {
 	 *
 	 * @param {string} crossOrigin - The `crossOrigin` value.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures this.crossOrigin === crossOrigin
+	 * @ensures this.path === old( this.path )
+	 * @ensures this.resourcePath === old( this.resourcePath )
 	 */
 	setCrossOrigin( crossOrigin ) {
 
@@ -150,6 +154,11 @@ class Loader {
 	 *
 	 * @param {boolean} value - The `withCredentials` value.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures this.withCredentials === value
+	 * @ensures this.crossOrigin === old( this.crossOrigin )
+	 * @ensures this.path === old( this.path )
+	 * @ensures this.resourcePath === old( this.resourcePath )
 	 */
 	setWithCredentials( value ) {
 
@@ -163,6 +172,10 @@ class Loader {
 	 *
 	 * @param {string} path - The base path.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures this.path === path
+	 * @ensures this.crossOrigin === old( this.crossOrigin )
+	 * @ensures this.resourcePath === old( this.resourcePath )
 	 */
 	setPath( path ) {
 
@@ -176,6 +189,10 @@ class Loader {
 	 *
 	 * @param {string} resourcePath - The resource path.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures this.resourcePath === resourcePath
+	 * @ensures this.crossOrigin === old( this.crossOrigin )
+	 * @ensures this.path === old( this.path )
 	 */
 	setResourcePath( resourcePath ) {
 

@@ -37,6 +37,10 @@ class GPUExtent3D {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @return {void}
+	 * @ensures this.width === 0
+	 * @ensures this.height === 1
+	 * @ensures this.depthOrArrayLayers === 1
 	 */
 	reset() {
 

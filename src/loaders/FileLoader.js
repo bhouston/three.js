@@ -341,6 +341,8 @@ class FileLoader extends Loader {
 	 *
 	 * @param {string} value - The mime type.
 	 * @return {FileLoader} A reference to this file loader.
+	 * @ensures result === this
+	 * @ensures this.mimeType === value
 	 */
 	setMimeType( value ) {
 

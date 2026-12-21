@@ -17,7 +17,7 @@ const scenePath = '/examples/webgpu_shadowmap_virtual.html';
 const html = ( await readFile( join( root, scenePath ), 'utf8' ) )
 	.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' )
 	.replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' )
-	.replace( 'THREE.BasicShadowMap', 'THREE.PCFShadowMap' )
+	.replace( 'THREE.BasicShadowMap', process.argv.includes( '--timing' ) ? 'THREE.BasicShadowMap' : 'THREE.PCFShadowMap' )
 	.replace( 'resolutionScale: 0.75', 'resolutionScale: 1' )
 	.replace( 'controls.autoRotate = true', 'controls.autoRotate = false' )
 	.replace( 'renderer.setAnimationLoop( animate );', `
@@ -81,6 +81,7 @@ try {
 	console.log( hardware );
 	if ( ! /apple/i.test( hardware[ 0 ] ) || hardware[ 3 ] ) throw new Error( 'Expected Apple GPU' );
 
+	const state = process.argv.includes( '--state' );
 	const wide = t => ( { eye: [ - 3.8 + t * 0.7, 4.5 - t * 1.2, 12 - 7 * t ], target: [ 1.2, 3.3 - t, - 4 - 7 * t ] } );
 	const close = { eye: [ - 6.25, 1, - 11.5 ], target: [ - 6.85, 0.22, - 13 ] };
 	async function shot( name, view, options = {} ) {
@@ -98,23 +99,22 @@ try {
 
 	}
 
-	if ( process.argv.includes( '--roof' ) ) {
+	if ( process.argv.includes( '--timing' ) ) {
+
+		await shot( 'timing', { eye: [ - 5, 5, 10 ], target: [ 0, 4, 4 ] }, { frames: 60 } );
+
+	} else if ( process.argv.includes( '--roof' ) ) {
 
 		const roof = { eye: [ 17.85, 19, 7.75 ], target: [ 16.65, 16.8, 8.9 ] };
 		for ( const method of [ 'Cascaded', 'Virtual' ] ) await shot( 'tip' + method, roof, { method, hour: 16.6 } );
 
-	}
-
-	if ( process.argv.includes( '--helper' ) ) {
+	} else if ( process.argv.includes( '--helper' ) ) {
 
 		await shot( null, { eye: [ 0, 3, 111 ], target: [ 0, 3, 100 ] }, { method: 'Cascaded' } );
 		const helper = await page.evaluate( helperViews );
 		await writeFile( join( out, 'helper.png' ), Buffer.from( helper, 'base64' ) );
 
-	}
-
-	const state = process.argv.includes( '--state' );
-	if ( ! state && ! process.argv.includes( '--helper' ) && ! process.argv.includes( '--roof' ) ) {
+	} else if ( ! state ) {
 
 		for ( const method of [ 'Single', 'Cascaded', 'Virtual' ] ) await shot( method.toLowerCase(), close, { method } );
 		await shot( 'wide', wide( 0 ) );

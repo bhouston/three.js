@@ -23,7 +23,7 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v12.mp4 and out/virtual-shadow-maps-v12.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v13.mp4 and out/virtual-shadow-maps-v13.srt. Captions are already on screen.
 
 ## Review points
 
@@ -54,7 +54,7 @@ Run `node city/capture.mjs --benchmark` separately from capture and encoding. Ch
 
 Each method runs three times in a fresh page, with a 2.5-second warm-up and at least five seconds of sustained rendering per run. The tool advances the renderer for every frame and drains the GPU queue before switching methods. Divide the sum of elapsed milliseconds by the sum of completed frames for each method in `benchmark.json`. The recorded Apple M3 results are 4.66 ms for cascades and 4.15 ms for virtual shadows. These scene-specific values are in script.json and render.js.
 
-The memory graphic estimates shadow allocations at four bytes per depth sample. Four 2K × 2K cascades take 64 MiB and five 1K × 1K lamp maps add 20 MiB. The shared atlas takes 64 MiB, the static caster cache takes 16 MiB and the page table, marks and readback buffers take 4.25 MiB. The resulting totals are 84 MiB and 88.25 MiB. The depth and normal prepass is excluded from the memory comparison and included in frame time.
+The memory graphic estimates shadow allocations at four bytes per depth sample. For consistency with the power-of-two texture sizes, the video uses MB for 1,048,576 bytes. Four 2K × 2K cascades take 64 MB and five 1K × 1K lamp maps add 20 MB. The shared atlas takes 64 MB, the static caster cache takes 16 MB and the page table, marks and readback buffers take 4.25 MB. The resulting totals are 84 MB and 88.25 MB. The depth and normal prepass is excluded from the memory comparison and included in frame time.
 
 ## Reading
 

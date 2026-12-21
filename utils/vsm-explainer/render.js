@@ -282,13 +282,13 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 				label( c, i ? 'Virtual' : 'Cascaded', 96, y, 42, color );
 				rect( 96, y + 34, 64 * 15 * base, 84, color );
 				c.globalAlpha = base;
-				label( c, i ? '4K × 4K atlas   /   64 MiB' : '4 sun maps   /   64 MiB', 576, y + 90, 36, ground, 'center' );
+				label( c, i ? '4K × 4K atlas   /   64 MB' : '4 sun maps   /   64 MB', 576, y + 90, 36, ground, 'center' );
 				c.globalAlpha = added;
 				rect( 1056, y + 34, ( i ? 16 : 20 ) * 15, 84, '#b388ff' );
 				if ( i ) rect( 1296, y + 34, 4.25 * 15, 84, '#7adc6c' );
-				label( c, i ? '16 MiB cache' : '20 MiB lamps', i ? 1176 : 1206, y + 88, 29, ground, 'center' );
-				if ( i ) label( c, 'Page tracking   4.25 MiB', 1358, y + 164, 28, '#7adc6c', 'right' );
-				label( c, i ? '≈ 88 MiB' : '84 MiB', 1824, y + 99, 56, color, 'right' );
+				label( c, i ? '16 MB cache' : '20 MB lamps', i ? 1176 : 1206, y + 88, 29, ground, 'center' );
+				if ( i ) label( c, 'Page tracking   4.25 MB', 1358, y + 164, 28, '#7adc6c', 'right' );
+				label( c, i ? '≈ 88 MB' : '84 MB', 1824, y + 99, 56, color, 'right' );
 				c.globalAlpha = 1;
 
 			}
@@ -345,12 +345,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps-v12.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v13.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v12.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v13.mp4' ] );
 
 }

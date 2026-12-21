@@ -536,6 +536,10 @@ class Vector2 {
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, Math.max( old( min.x ), Math.min( old( max.x ), old( this.x ) ) ) )
 	 * @ensures Object.is( this.y, Math.max( old( min.y ), Math.min( old( max.y ), old( this.y ) ) ) )
+	 * @ensures old( min.x ) <= this.x && this.x <= old( max.x )
+	 * @ensures implies( old( min.x ) <= old( this.x ) && old( this.x ) <= old( max.x ), this.x === old( this.x ) )
+	 * @ensures old( min.y ) <= this.y && this.y <= old( max.y )
+	 * @ensures implies( old( min.y ) <= old( this.y ) && old( this.y ) <= old( max.y ), this.y === old( this.y ) )
 	 */
 	clamp( min, max ) {
 
@@ -562,6 +566,10 @@ class Vector2 {
 	 * @ensures result === this
 	 * @ensures Object.is( this.x, Math.max( minVal, Math.min( maxVal, old( this.x ) ) ) )
 	 * @ensures Object.is( this.y, Math.max( minVal, Math.min( maxVal, old( this.y ) ) ) )
+	 * @ensures minVal <= this.x && this.x <= maxVal
+	 * @ensures implies( minVal <= old( this.x ) && old( this.x ) <= maxVal, this.x === old( this.x ) )
+	 * @ensures minVal <= this.y && this.y <= maxVal
+	 * @ensures implies( minVal <= old( this.y ) && old( this.y ) <= maxVal, this.y === old( this.y ) )
 	 */
 	clampScalar( minVal, maxVal ) {
 

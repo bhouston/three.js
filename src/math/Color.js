@@ -31,6 +31,14 @@ const _colorKeywords = { 'aliceblue': 0xF0F8FF, 'antiquewhite': 0xFAEBD7, 'aqua'
 const _hslA = { h: 0, s: 0, l: 0 };
 const _hslB = { h: 0, s: 0, l: 0 };
 
+/**
+ * @param {float64} p - Lower channel value.
+ * @param {float64} q - Upper channel value.
+ * @param {float64} t - Hue offset in turns.
+ * @return {float64} The interpolated channel value.
+ * @ensures implies( t >= 1 / 6 && t < 1 / 2, Object.is( result, q ) )
+ * @ensures implies( t >= 2 / 3 && t <= 1, Object.is( result, p ) )
+ */
 function hue2rgb( p, q, t ) {
 
 	if ( t < 0 ) t += 1;

@@ -1280,6 +1280,7 @@ class NodeBuilder {
 	 * @abstract
 	 * @param {string} name - The requested feature.
 	 * @return {boolean} Whether the requested feature is supported or not.
+	 * @ensures result === false
 	 */
 	isAvailable( /*name*/ ) {
 
@@ -1424,6 +1425,7 @@ class NodeBuilder {
 	 *
 	 * @abstract
 	 * @return {boolean} Whether to flip texture data along its vertical axis or not.
+	 * @ensures result === false
 	 */
 	isFlipY() {
 
@@ -1859,6 +1861,7 @@ class NodeBuilder {
 	 * @abstract
 	 * @param {Texture} texture - The texture to check.
 	 * @return {boolean} Whether the given texture requires a conversion to working color space or not.
+	 * @ensures result === false
 	 */
 	needsToWorkingColorSpace( /*texture*/ ) {
 

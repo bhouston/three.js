@@ -785,6 +785,7 @@ class Backend {
 	 * @abstract
 	 * @param {string} name - The compatibility.
 	 * @return {boolean} Whether the backend has the given compatibility or not.
+	 * @ensures result === false
 	 */
 	hasCompatibility( /*name*/ ) {
 

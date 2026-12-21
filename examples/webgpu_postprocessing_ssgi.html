@@ -38,6 +38,9 @@
 			import * as THREE from 'three/webgpu';
 			import { Fn, pass, mrt, normalView, velocity, velocityViewZ, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, rtt, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+			import { rtssgi } from 'three/addons/tsl/display/RTSSGINode.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 
@@ -112,7 +115,8 @@
 
 				// gi
 
-				const giPass = ssgi( rtt( reprojectedBeauty( beautyPass, prePass ) ), passDepth, sceneNormal, camera ); // cache the reprojection since SSGI samples it many times per pixel
+				const previousBeauty = rtt( reprojectedBeauty( beautyPass, prePass ) ); // cache the reprojection since both methods sample it many times per pixel
+				const giPass = ssgi( previousBeauty, passDepth, sceneNormal, camera );
 				giPass.stepCount.value = 8;
 				giPass.giIntensity.value = 8;
 
@@ -132,10 +136,31 @@
 				const giContext = builtinIndirectDiffuseContext( vec4( gi.sample( screenUV ).rgb.mul( Math.PI ), ao.sample( screenUV ).r.oneMinus() ) );
 				beautyPass.contextNode = giContext;
 
-				// traa
+				// Ray traced GI carries coverage in alpha so both signals share one history.
 
-				const traaPass = traa( beautyPassColor, passDepth, passVelocity, camera );
-				renderPipeline.outputNode = traaPass;
+				const rtPass = rtssgi( previousBeauty, passDepth, sceneNormal, camera );
+				rtPass.radius.value = 20;
+
+				const reprojected = temporalReproject( rtPass, passDepth, passNormal, passVelocity, camera );
+				const denoised = recurrentDenoise( reprojected, camera, { depth: passDepth, normal: sceneNormal, raw: rtPass } );
+				reprojected.setHistoryTexture( denoised );
+
+				// A dark ray is a valid sample. Keep bright, infrequent hits in the average.
+
+				reprojected.clampIntensity.value = 0;
+				denoised.flickerSuppression.value = 0;
+				denoised.lumaPhi.value = 0;
+				denoised.radius.value = 2.4;
+
+				const rtRaw = rtPass.getTextureNode();
+				const rtDenoised = denoised.getTextureNode();
+
+				const rtContext = builtinIndirectDiffuseContext( rtDenoised.sample( screenUV ) );
+				const rtRawContext = builtinIndirectDiffuseContext( rtRaw.sample( screenUV ) ); // the traced rays of the frame, without the denoiser
+
+				// traa, created in updatePostprocessing()
+
+				let traaPass = null;
 
 				// Cornell Box inspired scene
 
@@ -228,46 +253,75 @@
 				//
 
 				const params = {
+					method: 'Visibility bitmask',
+					denoise: true,
 					output: 0
 				};
 
-				const types = { Combined: 0, Direct: 3, AO: 1, Coverage: 4, GI: 2 };
+				const types = { Combined: 0, Direct: 3, AO: 1, Coverage: 4, GI: 2, 'Raw GI': 5 };
 
 				const gui = renderer.inspector.createParameters( 'SSGI settings' );
+				gui.add( params, 'method', [ 'Visibility bitmask', 'Ray traced' ] ).onChange( updatePostprocessing );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
-				gui.add( giPass.sliceCount, 'value', 1, 4, 1 ).name( 'slice count' );
-				gui.add( giPass.stepCount, 'value', 1, 32, 1 ).name( 'step count' );
-				gui.add( giPass.radius, 'value', 1, 25 ).name( 'radius' );
-				gui.add( giPass.expFactor, 'value', 1, 3 ).name( 'exp factor' );
-				gui.add( giPass.thickness, 'value', 0.01, 4 ).name( 'thickness' );
-				gui.add( giPass.backfaceLighting, 'value', 0, 1 ).name( 'backface lighting' );
-				gui.add( giPass.giIntensity, 'value', 0, 15 ).name( 'GI intensity' );
-				gui.add( giPass.useLinearThickness, 'value' ).name( 'use linear thickness' );
-				gui.add( giPass.useScreenSpaceSampling, 'value' ).name( 'screen-space sampling' );
-				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+
+				const horizonControls = [
+					gui.add( giPass.sliceCount, 'value', 1, 4, 1 ).name( 'slice count' ),
+					gui.add( giPass.stepCount, 'value', 1, 32, 1 ).name( 'step count' ),
+					gui.add( giPass.radius, 'value', 1, 25 ).name( 'radius' ),
+					gui.add( giPass.expFactor, 'value', 1, 3 ).name( 'exp factor' ),
+					gui.add( giPass.thickness, 'value', 0.01, 4 ).name( 'thickness' ),
+					gui.add( giPass.backfaceLighting, 'value', 0, 1 ).name( 'backface lighting' ),
+					gui.add( giPass.giIntensity, 'value', 0, 15 ).name( 'GI intensity' ),
+					gui.add( giPass.useLinearThickness, 'value' ).name( 'use linear thickness' ),
+					gui.add( giPass.useScreenSpaceSampling, 'value' ).name( 'screen-space sampling' ),
+					gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing )
+				];
+
+				const rayControls = [
+					gui.add( params, 'denoise' ).onChange( updatePostprocessing ),
+					gui.add( rtPass, 'rayCount', { 1: 1, 2: 2, 4: 4, 8: 8 } ).name( 'ray count' ),
+					gui.add( rtPass.stepCount, 'value', { 4: 4, 8: 8, 16: 16, 32: 32, 64: 64 } ).name( 'step count' ),
+					gui.add( rtPass.stepExponent, 'value', 1, 4 ).name( 'step exponent' ),
+					gui.add( rtPass.radius, 'value', 1, 40 ).name( 'radius' ),
+					gui.add( rtPass.maxScreenDistance, 'value', 0.05, 1 ).name( 'max screen distance' ),
+					gui.add( rtPass.thickness, 'value', 0.01, 4 ).name( 'thickness' ),
+					gui.add( rtPass.intensity, 'value', 0, 4 ).name( 'GI intensity' ),
+					gui.add( reprojected.maxFrames, 'value', 1, 128, 1 ).name( 'history frames' ).onChange( value => denoised.maxFrames.value = value ),
+					gui.add( denoised.radius, 'value', 0, 10 ).name( 'denoise radius' )
+				];
+
+				updatePostprocessing();
 
 				function updatePostprocessing() {
 
+					const rayTraced = params.method === 'Ray traced';
 					const value = params.output;
+					const rtGI = params.denoise ? rtDenoised : rtRaw;
 
-					beautyPass.contextNode = ( value === 3 ) ? null : giContext;
+					for ( const control of horizonControls ) rayTraced ? control.hide() : control.show();
+					for ( const control of rayControls ) rayTraced ? control.show() : control.hide();
+
+					beautyPass.contextNode = ( value === 3 ) ? null : ( rayTraced ? ( params.denoise ? rtContext : rtRawContext ) : giContext );
 					beautyPass.needsUpdate = true;
 
-					if ( value === 1 ) {
+					// A new TRAA drops the GI passes that the previous one built with the old context.
 
-						renderPipeline.outputNode = vec4( vec3( ao ), 1 ).bypass( updateBeauty );
+					if ( traaPass !== null ) traaPass.dispose();
+					traaPass = traa( beautyPassColor, passDepth, passVelocity, camera );
 
-					} else if ( value === 2 ) {
+					if ( value === 1 || value === 4 ) {
 
-						renderPipeline.outputNode = vec4( gi, 1 ).bypass( updateBeauty );
+						const coverage = rayTraced ? rtGI.a : ao.r.oneMinus();
+						renderPipeline.outputNode = vec4( vec3( value === 1 ? coverage.oneMinus() : coverage ), 1 ).bypass( updateBeauty );
 
-					} else if ( value === 4 ) {
+					} else if ( value === 2 || value === 5 ) {
 
-						renderPipeline.outputNode = vec4( vec3( ao.r.oneMinus() ), 1 ).bypass( updateBeauty );
+						const irradiance = rayTraced ? ( value === 5 ? rtRaw : rtGI ).rgb : gi.rgb;
+						renderPipeline.outputNode = vec4( irradiance, 1 ).bypass( updateBeauty );
 
 					} else {
 
-						renderPipeline.outputNode = giPass.useTemporalFiltering ? traaPass : beautyPassColor;
+						renderPipeline.outputNode = rayTraced || giPass.useTemporalFiltering ? traaPass : beautyPassColor;
 
 					}
 

@@ -21,8 +21,6 @@
 		{ "id": "debug", "text": "Back on our street, these lines show the actual page boundaries. For sunlight, the renderer uses several levels of detail centered around the camera. So a page can cover a small patch nearby, or a much larger area in the distance." },
 		{ "id": "cache", "text": "The sun and the street lamps share a pool of 4,096 slots. Once a page is drawn, we can reuse it while its shadows stay the same. Moving objects mean extra work. And if the pool fills up, the renderer can drop to a coarser level." },
 		{ "id": "compare", "text": "Let’s go back to the railing. Here are the four cascades. And here’s the virtual shadow map. Follow the edges of those narrow shadows. The steps are much smaller. Finding and managing pages takes time, so this can actually run slower than cascades." },
-		{ "id": "roof", "text": "Now look up at the roof. See those little stone spires along the wall? Each one casts a long, pointed shadow. Let’s follow one down to the tip." },
-		{ "id": "tip", "text": "Here are four cascades. Notice the little steps along the wall’s shadow, and how the point gets blurry. Now switch to the virtual map. The edge is smoother, and you can trace the spire’s shadow all the way to its tip." },
 		{ "id": "end", "text": "The payoff is detail. We can walk right up to the railing and still see the gaps between the bars, without storing the entire city at that resolution." }
 	]
 }

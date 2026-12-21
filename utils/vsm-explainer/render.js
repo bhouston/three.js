@@ -67,7 +67,7 @@ function wipe( a, b, amount, zoom = 1 ) {
 }
 
 const chapters = [ 'How shadows work', 'The resolution problem', 'Cascaded shadow maps', 'Virtual shadow maps', 'Inside three.js  •  PR #36080' ];
-const sequence = [ 0, 1, 1, 2, 2, 3, 0, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5 ];
+const sequence = [ 0, 1, 1, 2, 2, 3, 0, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5 ];
 const seconds = n => ( n / fps ).toFixed( 6 );
 const stamp = s => new Date( Math.round( 1000 * s ) ).toISOString().slice( 11, 23 ).replace( '.', ',' );
 const pcm = [], subs = [];
@@ -83,7 +83,7 @@ function captions( text, words, duration, offset ) {
 		'brought a version', 'in anywhere,', 'detailed tiles', 'prototype,', 'called pages,',
 		'the sun’s map,', 'outside the camera view', 'a slot', 'the page table', 'read the distance,',
 		'our street,', 'levels of detail', 'nearby,', 'page is drawn,', 'fills up,', 'takes time,',
-		'up to the railing', 'between the bars,', 'maps overlap', 'wall’s shadow,', 'smoother,', 'camera distance'
+		'up to the railing', 'between the bars,', 'maps overlap', 'camera distance'
 	];
 	let start = 0;
 	for ( let i = 0; i < words.length; i ++ ) {
@@ -108,7 +108,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 	const base = out + '/audio/' + id;
 	const { duration, words } = JSON.parse( fs.readFileSync( base + '.words.json' ) );
-	const lead = id === 'open' ? 1.8 : 0.12;
+	const lead = id === 'open' ? 1.8 : id === 'end' ? 0.95 : 0.12;
 	const length = Math.ceil( ( lead + duration + ( id === 'end' ? 1.7 : 0.43 ) ) * fps );
 	const chapter = sequence[ index ];
 	const lines = captions( text, words, duration, total / fps + lead );
@@ -189,31 +189,21 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			if ( amount > 0.24 ) tag( 'Virtual', 96, 178, gold );
 			if ( amount < 0.78 ) tag( '4 cascades', 1538, 178, cyan );
 
-		} else if ( id === 'roof' ) {
-
-			shot( await loadImage( frames + '/roof' + Math.min( 269, frame ) + '.jpg' ) );
-
-		} else if ( id === 'tip' ) {
-
-			const amount = cue( 'switch', 1.4 );
-			wipe( 'tipCascaded', 'tipVirtual', amount );
-			tag( amount < 0.5 ? '4 cascades' : 'Virtual', 96, 178, amount < 0.5 ? cyan : gold );
-
-			// Finish on the same crop from both shadow maps.
-			c.globalAlpha = cue( 'smoother', 0.65 );
-			rect( 0, 0, 1920, 1080, ground );
-			for ( let i = 0; i < 2; i ++ ) {
-
-				const x = 96 + 878 * i;
-				c.drawImage( i ? still.tipVirtual : still.tipCascaded, 587, 260, 850, 612, x, 265, 850, 612 );
-				label( c, i ? 'Virtual' : '4 cascades', x, 225, 42, i ? gold : cyan );
-
-			}
-
 		} else if ( id === 'end' ) {
 
-			shot( still.virtual, 1.55 - 0.55 * ease( t ) );
-			tag( 'Virtual Shadow Maps', 96, 178, gold, 52 );
+			if ( cue( 'We', 0.03 ) < 1 ) {
+
+				const amount = ease( ( s + 0.25 ) / 1.5 );
+				wipe( 'tipCascaded', 'tipVirtual', amount );
+				if ( amount > 0.24 ) tag( 'Virtual', 96, 178, gold );
+				if ( amount < 0.78 ) tag( '4 cascades', 1538, 178, cyan );
+
+			} else {
+
+				shot( still.virtual, 1.55 - 0.55 * cue( 'We', duration - 2 ) );
+				tag( 'Virtual Shadow Maps', 96, 178, gold, 52 );
+
+			}
 
 		} else diagram( c, id, t, cue );
 		c.restore();
@@ -254,12 +244,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps-v3.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v4.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v3.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v4.mp4' ] );
 
 }

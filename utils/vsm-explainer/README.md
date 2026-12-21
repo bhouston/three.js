@@ -22,7 +22,7 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The opener takes up to seven seconds of footage. Preview writes three stills per segment. The full render writes out/virtual-shadow-maps-v3.mp4 and out/virtual-shadow-maps-v3.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The opener takes up to seven seconds of footage. Preview writes three stills per segment. The full render writes out/virtual-shadow-maps-v4.mp4 and out/virtual-shadow-maps-v4.srt. Captions are already on screen.
 
 ## Review points
 
@@ -37,12 +37,11 @@ Edit script.json for narration, then repeat the voice and render steps. After a 
 | 2:02 | Tiles, page requests and the page table |
 | 2:50 | Page boundaries, sun levels and the shared pool |
 | 3:18 | Matched railing comparison |
-| 3:33 | Follow a stone spire’s shadow down to the roof |
-| 3:42 | Compare the same shadow tip with four cascades and a virtual map |
+| 3:33 | Wipe from four cascades to a virtual map on the same rooftop shadow |
 
-The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. After the camera move, both methods use the same viewpoint, followed by identical crops of the shadow tip.
+The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
 
-The street captures use the example with PCF filtering and full resolution. The street pan, page-state view and descent to the rooftop are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. The diagram grids and page counts are simplified. One actual virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 4,096 slots. The quality comparison is not a performance benchmark.
+The street captures use the example with PCF filtering and full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. The diagram grids and page counts are simplified. One actual virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 4,096 slots. The quality comparison is not a performance benchmark.
 
 ## Reading
 

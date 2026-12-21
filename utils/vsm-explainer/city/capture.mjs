@@ -100,20 +100,8 @@ try {
 
 	if ( process.argv.includes( '--roof' ) ) {
 
-		// Keep the sun fixed through the descent and the matched close-ups.
-		const hour = 16.6;
-		const roof = t => ( { eye: [ 18.2 - 0.35 * t, 21.8 - 2.8 * t, 5.2 + 2.55 * t ], target: [ 14.8 + 1.85 * t, 17.3 - 0.5 * t, 9.4 - 0.5 * t ] } );
-		for ( const method of [ 'Cascaded', 'Virtual' ] ) await shot( 'tip' + method, roof( 1 ), { method, hour } );
-
-		const frames = join( outputRoot, 'frames' );
-		await mkdir( frames, { recursive: true } );
-		for ( let i = 0; i < 270; i ++ ) {
-
-			const u = Math.max( 0, ( i - 95 ) / 174 );
-			const frame = await shot( null, roof( u * u * ( 3 - 2 * u ) ), { method: 'Cascaded', hour, frames: i === 0 ? 30 : 2 } );
-			await writeFile( join( frames, 'roof' + i + '.jpg' ), frame );
-
-		}
+		const roof = { eye: [ 17.85, 19, 7.75 ], target: [ 16.65, 16.8, 8.9 ] };
+		for ( const method of [ 'Cascaded', 'Virtual' ] ) await shot( 'tip' + method, roof, { method, hour: 16.6 } );
 
 	}
 

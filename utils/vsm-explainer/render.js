@@ -72,14 +72,14 @@ const cards = { scale: 2, slices: 3, history: 4, debug: 5 }; // a silent agenda 
 const CARD = 45;
 
 // The table of contents: chapters before `current` are dimmed, `current` is gold.
-function agenda( current, shown = () => 1 ) {
+function agenda( current ) {
 
 	rect( 0, 0, 1920, 1080, ground );
 	label( c, script.title, 560, 232, 34, gold );
 	chapters.forEach( ( title, i ) => {
 
 		const y = 372 + i * 116, now = i + 1 === current;
-		c.globalAlpha = shown( i ) * ( i + 1 < current ? 0.35 : 1 );
+		c.globalAlpha = i + 1 < current ? 0.35 : 1;
 		rect( 560, y - 46, 64, 64, now ? gold : '#303842' );
 		label( c, i + 1, 592, y, 36, now ? ground : ink, 'center' );
 		label( c, title, 660, y, 46, now ? gold : ink );
@@ -115,7 +115,7 @@ function captions( text, words, duration, offset ) {
 		'brought a version', 'in anywhere,', 'detailed tiles', 'prototype,', 'called pages,',
 		'the sun’s map,', 'outside the camera view', 'a slot', 'the page table', 'read the distance,',
 		'our street,', 'levels of detail', 'nearby,', 'page is drawn,', 'fills up,', 'takes time,',
-		'up to the railing', 'between the bars,', 'fix that,', 'one railing,', 'we took:', 'then cascades,', 'maps overlap', 'camera distance', 'Basic filter,', 'four cascades,'
+		'up to the railing', 'between the bars,', 'fix that,', 'one railing,', 'this three.js scene', 'maps work', 'we took:', 'then cascades,', 'maps overlap', 'camera distance', 'Basic filter,', 'four cascades,'
 	];
 	let start = 0;
 	for ( let i = 0; i < words.length; i ++ ) {
@@ -185,14 +185,14 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 			} else {
 
-				const amount = cue( 'and with', 1.6 );
+				const amount = cue( 'and with', 1 );
 				wipe( 'single', 'virtual', amount, 1.23 );
 				if ( amount > 0.24 ) tag( 'Virtual shadow map', 96, 82, gold );
 				if ( amount < 0.78 ) tag( 'Single shadow map', 1440, 82, cyan );
 
 			}
 
-		} else if ( id === 'road' ) agenda( 0, i => cue( [ 'First,', 'Then, why', 'Next,', 'Then the', 'And finally,' ][ i ], 0.4 ) );
+		} else if ( id === 'road' ) agenda( 0 );
 		else if ( id === 'imagine' ) shot( still.wide, 1 + 0.08 * ease( t ) );
 		else if ( id === 'ray' || id === 'map' ) depth( c, t, Number( id === 'map' ) );
 		else if ( id === 'scale' ) scale( c, t );
@@ -224,14 +224,14 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 		} else if ( id === 'cache' ) {
 
-			if ( s < 4.25 ) {
+			if ( cue( 'Once', 0.03 ) < 1 ) {
 
 				shot( still.pool, 1, 0, 0 );
 				tag( 'Shared pool    /    4096 slots', 96, 178, gold );
 
 			} else {
 
-				shot( await loadImage( frames + '/state' + Math.min( 269, Math.floor( ( s - 4.25 ) * fps ) ) + '.jpg' ) );
+				shot( await loadImage( frames + '/state' + Math.min( 269, Math.max( 0, Math.floor( ( s - duration + 9 ) * fps ) ) ) + '.jpg' ) );
 				tag( 'Cached', 96, 178, '#7adc6c' );
 				tag( 'Redrawn', 280, 178, '#ff6b5e' );
 				tag( 'Coarser fallback', 495, 178, '#92baff' );
@@ -240,7 +240,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 		} else if ( id === 'compare' ) {
 
-			const amount = ease( ( s - 3.5 ) / 2.2 ) - 0.5 * ease( ( s - 7 ) / 2 );
+			const amount = cue( 'And here’s', 1.8 ) - 0.5 * cue( 'The steps', 1.5 );
 			wipe( 'cascaded', 'virtual', amount, 1 + 0.55 * ease( ( s - 5 ) / 5 ) );
 			if ( amount > 0.24 ) tag( 'Virtual', 96, 178, gold );
 			if ( amount < 0.78 ) tag( '4 cascades', 1538, 178, cyan );
@@ -317,12 +317,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps-v6.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v7.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v6.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v7.mp4' ] );
 
 }

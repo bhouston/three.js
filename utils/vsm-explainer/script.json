@@ -2,11 +2,11 @@
 	"title": "Virtual Shadow Maps",
 	"brand": "ben3d.ca",
 	"voiceId": "ze51kCvuqfZeHmPy38XW",
-	"speed": 1.08,
+	"speed": 1.25,
 	"say": { "4.08": "four point zero eight", "3.57": "three point five seven", "three.js": "three J S", "2001": "two thousand one", "2007": "two thousand seven", "16,384": "sixteen thousand three hundred and eighty four", "4,096": "four thousand and ninety six" },
 	"segments": [
 		{ "id": "open", "text": "Shadows in real-time graphics have a resolution problem. The bigger the world, the blurrier its shadows get. Virtual shadow maps fix that, by spending shadow detail only where the camera can see it. Here’s one railing, with a single shadow map, and with a virtual one." },
-		{ "id": "road", "text": "In this video, we’ll build up to them one step at a time. First, how a shadow map works. Then, why it runs out of resolution. Next, the standard fix, called cascaded shadow maps. Then the virtual shadow map itself. And finally, how it runs inside three.js." },
+		{ "id": "road", "text": "We’ll use this three.js scene to see how virtual shadow maps work and what that extra detail costs." },
 		{ "id": "imagine", "text": "Imagine standing on this sidewalk. How do you know if you’re in the sun?" },
 		{ "id": "ray", "text": "Look toward it. If a building gets in the way, you’re in shadow." },
 		{ "id": "map", "text": "A computer can answer that question for the whole street at once. First it looks from the light, and records the distance to the first thing it sees in each direction. That picture of distances is a shadow map. Now take a point on the sidewalk. If it’s farther away than the distance stored in the map, something blocked the light." },

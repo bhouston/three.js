@@ -68,6 +68,10 @@ class PassTextureNode extends TextureNode {
 
 	}
 
+	/**
+	 * @return {boolean} Always `true` to allow caching the texture sample in a temporary variable.
+	 * @ensures result === true
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return true;
@@ -516,6 +520,10 @@ class PassNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;

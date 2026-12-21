@@ -61,6 +61,8 @@ class UniformNode extends InputNode {
 	 *
 	 * @param {string} name - The name of the uniform.
 	 * @return {UniformNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 

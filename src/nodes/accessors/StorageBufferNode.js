@@ -167,6 +167,8 @@ class StorageBufferNode extends BufferNode {
 	 *
 	 * @param {boolean} value - The value so set.
 	 * @return {StorageBufferNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isPBO === value
 	 */
 	setPBO( value ) {
 
@@ -192,6 +194,8 @@ class StorageBufferNode extends BufferNode {
 	 *
 	 * @param {string} value - The node access.
 	 * @return {StorageBufferNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.access === value
 	 */
 	setAccess( value ) {
 
@@ -217,6 +221,8 @@ class StorageBufferNode extends BufferNode {
 	 *
 	 * @param {boolean} value - The atomic flag.
 	 * @return {StorageBufferNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isAtomic === value
 	 */
 	setAtomic( value ) {
 
@@ -230,6 +236,8 @@ class StorageBufferNode extends BufferNode {
 	 * Convenience method for making this node atomic.
 	 *
 	 * @return {StorageBufferNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isAtomic === true
 	 */
 	toAtomic() {
 

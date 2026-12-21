@@ -83,6 +83,10 @@ class WorkgroupInfoNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -94,6 +98,8 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {string} name - The name to set.
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 
@@ -123,6 +129,8 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {string} scope - The scope to set.
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.scope === scope
 	 */
 	setScope( scope ) {
 
@@ -137,6 +145,8 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {boolean} value - The atomic flag.
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isAtomic === value
 	 */
 	setAtomic( value ) {
 
@@ -150,6 +160,8 @@ class WorkgroupInfoNode extends Node {
 	 * Convenience method for making this node atomic.
 	 *
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isAtomic === true
 	 */
 	toAtomic() {
 

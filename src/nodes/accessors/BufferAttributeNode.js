@@ -344,6 +344,8 @@ class BufferAttributeNode extends InputNode {
 	 *
 	 * @param {boolean} value - The value to set.
 	 * @return {BufferAttributeNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.instanced === value
 	 */
 	setInstanced( value ) {
 

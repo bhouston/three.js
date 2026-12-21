@@ -117,6 +117,10 @@ class VarNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -131,6 +135,8 @@ class VarNode extends Node {
 	 *
 	 * @param {boolean} value - The value to set for the assignable flag.
 	 * @returns {VarNode} This node.
+	 * @ensures result === this
+	 * @ensures this.assignable === value
 	 */
 	setAssignable( value ) {
 

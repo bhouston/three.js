@@ -33,10 +33,15 @@ class AttributeNode extends Node {
 		 */
 		this.global = true;
 
+		/** @type {string} */
 		this._attributeName = attributeName;
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -115,6 +120,8 @@ class AttributeNode extends Node {
 	 *
 	 * @param {string} attributeName - The name of the attribute.
 	 * @return {AttributeNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this._attributeName === attributeName
 	 */
 	setAttributeName( attributeName ) {
 

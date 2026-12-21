@@ -98,14 +98,26 @@ try {
 
 	}
 
-	if ( process.argv.includes( '--building' ) ) {
+	if ( process.argv.includes( '--roof' ) ) {
 
-		for ( const method of [ 'Cascaded', 'Virtual' ] ) {
+		// Keep the sun fixed through the descent and the matched close-ups.
+		const hour = 16.6;
+		const roof = t => ( { eye: [ 18.2 - 0.35 * t, 21.8 - 2.8 * t, 5.2 + 2.55 * t ], target: [ 14.8 + 1.85 * t, 17.3 - 0.5 * t, 9.4 - 0.5 * t ] } );
+		for ( const method of [ 'Cascaded', 'Virtual' ] ) await shot( 'tip' + method, roof( 1 ), { method, hour } );
 
-			await shot( 'facade' + method, { eye: [ 6.8, 6, 8.8 ], target: [ 10, 6, 10 ] }, { method, hour: 14.5 } );
-			await shot( 'sill' + method, { eye: [ 8.4, 5.6, 9.75 ], target: [ 10, 5.6, 10 ] }, { method, hour: 15.6 } );
+		const frames = join( outputRoot, 'frames' );
+		await mkdir( frames, { recursive: true } );
+		for ( let i = 0; i < 270; i ++ ) {
+
+			const u = Math.max( 0, ( i - 95 ) / 174 );
+			const frame = await shot( null, roof( u * u * ( 3 - 2 * u ) ), { method: 'Cascaded', hour, frames: i === 0 ? 30 : 2 } );
+			await writeFile( join( frames, 'roof' + i + '.jpg' ), frame );
 
 		}
+
+	}
+
+	if ( process.argv.includes( '--helper' ) ) {
 
 		await shot( null, { eye: [ 0, 3, 111 ], target: [ 0, 3, 100 ] }, { method: 'Cascaded' } );
 		const helper = await page.evaluate( helperViews );
@@ -114,7 +126,7 @@ try {
 	}
 
 	const state = process.argv.includes( '--state' );
-	if ( ! state && ! process.argv.includes( '--building' ) ) {
+	if ( ! state && ! process.argv.includes( '--helper' ) && ! process.argv.includes( '--roof' ) ) {
 
 		for ( const method of [ 'Single', 'Cascaded', 'Virtual' ] ) await shot( method.toLowerCase(), close, { method } );
 		await shot( 'wide', wide( 0 ) );

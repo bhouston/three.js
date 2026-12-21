@@ -23,7 +23,7 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v13.mp4 and out/virtual-shadow-maps-v13.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v14.mp4 and out/virtual-shadow-maps-v14.srt. Captions are already on screen.
 
 ## Review points
 
@@ -42,9 +42,9 @@ Edit script.json for narration, then repeat the voice and render steps. After a 
 | 3:16 | Matched railing comparison |
 | 3:27 | Basic filter frame times with a stationary camera |
 | 3:36 | Estimated shadow allocations for sunlight and five spotlights |
-| 3:52 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
+| 3:52 | Follow the rooftop spires to their shadows, then wipe from cascades to virtual shadows |
 
-The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
+The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. A 2.4-second camera move follows the spires down to the roof. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
 
 The visual quality comparisons use PCF filtering at full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. One 16K × 16K virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 1K slots in a 4K × 4K atlas.
 

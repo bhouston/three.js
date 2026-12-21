@@ -1,0 +1,32 @@
+{
+	"title": "Virtual Shadow Maps",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": { "4.66": "four point six six", "4.15": "four point one five", "three.js": "three J S", "2001": "two thousand one", "2007": "two thousand seven", "16K": "sixteen kay", "4K": "four kay", "2K": "two kay", "1K": "one kay", "MB": "megabytes" },
+	"segments": [
+		{ "id": "open", "text": "Shadows in real-time graphics have a resolution problem. The bigger the world, the blurrier its shadows get. Virtual shadow maps fix that, by spending shadow detail only where the camera can see it. Here’s one railing, with a single shadow map, and with a virtual one." },
+		{ "id": "road", "text": "We’ll use this three.js scene to see how virtual shadow maps work and what that extra detail costs." },
+		{ "id": "imagine", "text": "Imagine standing on this sidewalk. How do you know if you’re in the sun?" },
+		{ "id": "ray", "text": "Look toward it. If a building gets in the way, you’re in shadow." },
+		{ "id": "map", "text": "A computer can answer that question for the whole street at once. First it looks from the light, and records the distance to the first thing it sees in each direction. That picture of distances is a shadow map. Now take a point on the sidewalk. If it’s farther away than the distance stored in the map, something blocked the light." },
+		{ "id": "scale", "text": "Here’s the catch. Like any digital picture, a shadow map has a grid of pixels. Spread that same grid over a whole city, and each pixel covers a bigger patch of ground. A thin shadow might fall between samples and disappear." },
+		{ "id": "single", "text": "Look at the railing in this three.js scene. Our single shadow map is 4K pixels wide. But down here on the sidewalk, it struggles to separate one bar from the next." },
+		{ "id": "slices", "text": "One solution is to slice the camera’s view by distance. Give each slice its own shadow map. These are called cascades. The nearest map covers a small patch, so it can pick out fine details. Farther away, the same number of samples covers a much bigger area." },
+		{ "id": "helper", "text": "Here’s the actual street from above. Each color marks a different slice of the camera’s view. Now look from the sun. The square maps overlap because each one has to fit its whole slice. In this example, the camera distance decides which map we read." },
+		{ "id": "four", "text": "Here’s what four cascades buy us. Each 2K map is half as wide and half as tall as the original. That adds up to the same number of shadow pixels. See how much more detail we get near our feet?" },
+		{ "id": "waste", "text": "Cascades work well, but look at the corners of these maps. We draw whole squares, even where the camera can’t see the ground. What if we could spend that space on the parts we actually see?" },
+		{ "id": "history", "text": "That idea has a long history. In 2001, researchers at Cornell showed how to refine selected parts of a shadow map. In 2007, a team at Vienna University of Technology published Fitted Virtual Shadow Maps. Years later, Epic Games brought a version built around small tiles to Unreal Engine five." },
+		{ "id": "tiles", "text": "Think of a street map on your phone. You can zoom in anywhere, but you only need detailed tiles for the streets on your screen. A virtual shadow map does something similar. In this three.js example, one level is 16K pixels across. We split it into square tiles called pages, each just 128 pixels wide." },
+		{ "id": "request", "text": "So which pages do we need? First, the renderer finds the surfaces the camera can see. Take this patch of pavement facing the sun. Find it in the sun’s map, and request the page it lands on. A building outside the camera view can still cast a shadow onto that page." },
+		{ "id": "pool", "text": "We give that page a slot in a smaller block of memory, called the pool. A directory called the page table tells us where to find it. Now we can read the distance, and do exactly the same shadow test we started with." },
+		{ "id": "debug", "text": "Back on our street, these lines show the actual page boundaries. For sunlight, the renderer uses several levels of detail centered around the camera. So a page can cover a small patch nearby, or a much larger area in the distance." },
+		{ "id": "cache", "text": "The sun and the street lamps share one 4K by 4K texture called an atlas. It holds 1K pages. Once a page is drawn, we can reuse it while its shadows stay the same." },
+		{ "id": "travel", "text": "Now let’s move down the street. Watch the pavement ahead. Purple means coarse detail. Blue means fine detail. As we get closer, the renderer requests smaller, more detailed pages. Each flash of gold shows a page being redrawn." },
+		{ "id": "moving", "text": "Even with the camera still, watch what happens when the drone moves. Its shadow changes, so the pages it touches light up red." },
+		{ "id": "compare", "text": "Look at the railing on the left and the rooftop spire on the right. These are four cascades. Now switch to virtual shadow maps. See how much smoother both shadow edges get? What does that extra detail cost?" },
+		{ "id": "timing", "text": "With the camera still and the Basic filter, this scene took 4.66 milliseconds per frame with four cascades, and 4.15 milliseconds with virtual shadow maps." },
+		{ "id": "memory", "text": "What about memory? The four cascades and the virtual page pool each take 64 MB. Add the five street lamps, and the traditional maps total 84 MB. The virtual pool already covers those lamps. Including its cache and page tracking, the virtual system uses about 88 MB for shadows." },
+		{ "id": "end", "text": "Unreal Engine five uses virtual shadow maps by default for new projects. I’d make them my first choice in three.js, too. In general, you can get crisper shadows at a similar speed and memory cost, because the detail follows what you see. Thanks for watching." }
+	]
+}

@@ -136,6 +136,31 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at and closestPointToPoint with shared targets', ( assert ) => {
+
+			const start = new Vector3( 1, 0, 0 );
+			const end = new Vector3( 5, 0, 0 );
+			const line = new Line3();
+			const midpoint = new Vector3( 3, 0, 0 );
+
+			for ( const target of [ line.start, line.end, new Vector3() ] ) {
+
+				line.set( start, end );
+				assert.strictEqual( line.at( 0.5, target ), target );
+				assert.deepEqual( target, midpoint );
+
+				line.set( start, end );
+				assert.strictEqual( line.closestPointToPoint( new Vector3( 3, 1, 0 ), true, target ), target );
+				assert.deepEqual( target, midpoint );
+
+				line.set( start, end );
+				assert.strictEqual( line.closestPointToPoint( new Vector3( 7, 0, 0 ), true, target ), target );
+				assert.deepEqual( target, end );
+
+			}
+
+		} );
+
 		QUnit.test( 'closestPointToPoint/closestPointToPointParameter', ( assert ) => {
 
 			const a = new Line3( one3.clone(), new Vector3( 1, 1, 2 ) );

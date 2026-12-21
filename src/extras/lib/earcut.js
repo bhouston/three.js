@@ -474,6 +474,18 @@ function getLeftmost(start) {
 }
 
 // check if a point lies within a convex triangle
+/**
+ * @param {float64} ax
+ * @param {float64} ay
+ * @param {float64} bx
+ * @param {float64} by
+ * @param {float64} cx
+ * @param {float64} cy
+ * @param {float64} px
+ * @param {float64} py
+ * @return {boolean}
+ * @ensures result === ((ax - px) * (by - py) >= (bx - px) * (ay - py) && (bx - px) * (cy - py) >= (cx - px) * (by - py) && (cx - px) * (ay - py) >= (ax - px) * (cy - py))
+ */
 function pointInTriangle(ax, ay, bx, by, cx, cy, px, py) {
     return (cx - px) * (ay - py) >= (ax - px) * (cy - py) &&
            (ax - px) * (by - py) >= (bx - px) * (ay - py) &&
@@ -481,6 +493,19 @@ function pointInTriangle(ax, ay, bx, by, cx, cy, px, py) {
 }
 
 // check if a point lies within a convex triangle but false if its equal to the first point of the triangle
+/**
+ * @param {float64} ax
+ * @param {float64} ay
+ * @param {float64} bx
+ * @param {float64} by
+ * @param {float64} cx
+ * @param {float64} cy
+ * @param {float64} px
+ * @param {float64} py
+ * @return {boolean}
+ * @ensures implies(ax === px && ay === py, !result)
+ * @ensures implies(ax !== px || ay !== py, result === ((ax - px) * (by - py) >= (bx - px) * (ay - py) && (bx - px) * (cy - py) >= (cx - px) * (by - py) && (cx - px) * (ay - py) >= (ax - px) * (cy - py)))
+ */
 function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px, py) {
     return !(ax === px && ay === py) && pointInTriangle(ax, ay, bx, by, cx, cy, px, py);
 }
@@ -525,6 +550,13 @@ function onSegment(p, q, r) {
     return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
 }
 
+/**
+ * @param {float64} num
+ * @return {float64}
+ * @ensures (result === 1) === (num > 0)
+ * @ensures (result === -1) === (num < 0)
+ * @ensures (result === 0) === (num === 0 || Number.isNaN(num))
+ */
 function sign(num) {
     return num > 0 ? 1 : num < 0 ? -1 : 0;
 }

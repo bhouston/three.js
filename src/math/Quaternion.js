@@ -422,6 +422,31 @@ class Quaternion {
 	 *
 	 * @param {Matrix4} m - A 4x4 matrix of which the upper 3x3 of matrix is a pure rotation matrix (i.e. unscaled).
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires m.elements.length === 16
+	 * @requires implies( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0, m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] + 1 >= 0 )
+	 * @requires implies( !( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0 ) && ( m.elements[ 0 ] > m.elements[ 5 ] && m.elements[ 0 ] > m.elements[ 10 ] ), 1 + m.elements[ 0 ] - m.elements[ 5 ] - m.elements[ 10 ] >= 0 )
+	 * @requires implies( !( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0 ) && !( m.elements[ 0 ] > m.elements[ 5 ] && m.elements[ 0 ] > m.elements[ 10 ] ) && m.elements[ 5 ] > m.elements[ 10 ], 1 + m.elements[ 5 ] - m.elements[ 0 ] - m.elements[ 10 ] >= 0 )
+	 * @requires implies( !( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0 ) && !( m.elements[ 0 ] > m.elements[ 5 ] && m.elements[ 0 ] > m.elements[ 10 ] ) && !( m.elements[ 5 ] > m.elements[ 10 ] ), 1 + m.elements[ 10 ] - m.elements[ 0 ] - m.elements[ 5 ] >= 0 )
+	 * @snapshot m11 = m.elements[ 0 ]
+	 * @snapshot m21 = m.elements[ 1 ]
+	 * @snapshot m31 = m.elements[ 2 ]
+	 * @snapshot m12 = m.elements[ 4 ]
+	 * @snapshot m22 = m.elements[ 5 ]
+	 * @snapshot m32 = m.elements[ 6 ]
+	 * @snapshot m13 = m.elements[ 8 ]
+	 * @snapshot m23 = m.elements[ 9 ]
+	 * @snapshot m33 = m.elements[ 10 ]
+	 * @snapshot trace = m11 + m22 + m33
+	 * @snapshot sW = 0.5 / ( trace > 0 ? Math.sqrt( trace + 1 ) : 0 )
+	 * @snapshot sX = 2 * ( !( trace > 0 ) && ( m11 > m22 && m11 > m33 ) ? Math.sqrt( 1 + m11 - m22 - m33 ) : 0 )
+	 * @snapshot sY = 2 * ( !( trace > 0 ) && !( m11 > m22 && m11 > m33 ) && m22 > m33 ? Math.sqrt( 1 + m22 - m11 - m33 ) : 0 )
+	 * @snapshot sZ = 2 * ( !( trace > 0 ) && !( m11 > m22 && m11 > m33 ) && !( m22 > m33 ) ? Math.sqrt( 1 + m33 - m11 - m22 ) : 0 )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, trace > 0 ? ( m32 - m23 ) * sW : m11 > m22 && m11 > m33 ? 0.25 * sX : m22 > m33 ? ( m12 + m21 ) / sY : ( m13 + m31 ) / sZ )
+	 * @ensures Object.is( this._y, trace > 0 ? ( m13 - m31 ) * sW : m11 > m22 && m11 > m33 ? ( m12 + m21 ) / sX : m22 > m33 ? 0.25 * sY : ( m23 + m32 ) / sZ )
+	 * @ensures Object.is( this._z, trace > 0 ? ( m21 - m12 ) * sW : m11 > m22 && m11 > m33 ? ( m13 + m31 ) / sX : m22 > m33 ? ( m23 + m32 ) / sY : 0.25 * sZ )
+	 * @ensures Object.is( this._w, trace > 0 ? 0.25 / sW : m11 > m22 && m11 > m33 ? ( m32 - m23 ) / sX : m22 > m33 ? ( m13 - m31 ) / sY : ( m21 - m12 ) / sZ )
 	 */
 	setFromRotationMatrix( m ) {
 

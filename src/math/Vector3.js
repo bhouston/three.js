@@ -1154,6 +1154,13 @@ class Vector3 {
 	 *
 	 * @param {Vector3} v - The vector to compute the angle with.
 	 * @return {float64} The angle in radians.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z )
+	 * @requires !Number.isNaN( v.x ) && !Number.isNaN( v.y ) && !Number.isNaN( v.z )
+	 * @requires ( this.x * this.x + this.y * this.y + this.z * this.z ) * ( v.x * v.x + v.y * v.y + v.z * v.z ) >= 0
+	 * @requires Math.sqrt( ( this.x * this.x + this.y * this.y + this.z * this.z ) * ( v.x * v.x + v.y * v.y + v.z * v.z ) ) === 0 || !Number.isNaN( ( this.x * v.x + this.y * v.y + this.z * v.z ) / Math.sqrt( ( this.x * this.x + this.y * this.y + this.z * this.z ) * ( v.x * v.x + v.y * v.y + v.z * v.z ) ) )
+	 * @snapshot denominator = Math.sqrt( ( this.x * this.x + this.y * this.y + this.z * this.z ) * ( v.x * v.x + v.y * v.y + v.z * v.z ) )
+	 * @snapshot theta = ( this.x * v.x + this.y * v.y + this.z * v.z ) / denominator
+	 * @ensures Object.is( result, denominator === 0 ? Math.PI / 2 : Math.acos( Math.max( - 1, Math.min( 1, theta ) ) ) )
 	 */
 	angleTo( v ) {
 

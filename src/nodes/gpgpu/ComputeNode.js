@@ -110,6 +110,10 @@ class ComputeNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -121,6 +125,8 @@ class ComputeNode extends Node {
 	 *
 	 * @param {string} name - The name of the uniform.
 	 * @return {ComputeNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 

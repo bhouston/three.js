@@ -71,6 +71,8 @@ class RotateNode extends Node {
 	 *
 	 * @param {string} value - The Euler rotation order.
 	 * @return {RotateNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this._order === value
 	 */
 	setOrder( value ) {
 

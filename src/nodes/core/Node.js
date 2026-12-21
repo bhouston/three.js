@@ -770,12 +770,12 @@ class Node extends EventDispatcher {
 	}
 
 	/**
-	 * Returns the hash of the node which is used to identify the node. By default it's
-	 * the {@link Node#uuid} however derived node classes might have to overwrite this method
-	 * depending on their implementation.
+	 * Returns the hash used to identify this node. The default implementation
+	 * returns {@link Node#id}. Derived classes can override this method.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {number|string} The hash.
+	 * @ensures Object.is( result, this.id )
 	 */
 	getHash( /*builder*/ ) {
 

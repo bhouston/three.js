@@ -37,6 +37,10 @@ class ComputeBuiltinNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -72,6 +76,8 @@ class ComputeBuiltinNode extends Node {
 	 *
 	 * @param {string} builtinName - The built-in name.
 	 * @return {ComputeBuiltinNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this._builtinName === builtinName
 	 */
 	setBuiltinName( builtinName ) {
 

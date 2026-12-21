@@ -1805,6 +1805,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} name - The name to test.
 	 * @return {boolean} Whether the name is a reserved keyword or not.
+	 * @ensures result === false
 	 */
 	isReservedKeyword( /* name */ ) {
 

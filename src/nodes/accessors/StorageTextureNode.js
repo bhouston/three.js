@@ -141,6 +141,8 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {string} value - The node access.
 	 * @return {StorageTextureNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.access === value
 	 */
 	setAccess( value ) {
 

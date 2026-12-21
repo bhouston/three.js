@@ -1,0 +1,45 @@
+# Virtual Shadow Maps
+
+A narrated 1080p30 draft for ben3d.ca. The shots use [three.js PR #36080](https://github.com/mrdoob/three.js/pull/36080) at `87429015bbd7e6754b638961ab600363db739876`. The voice, word alignment, palette, chapter cards, typography and captions follow [the sampling noise explainer](https://github.com/bhouston/three.js/pull/340). A Canvas compositor and FFmpeg render the edit.
+
+## Rebuild
+
+Run from `utils/vsm-explainer` with the repository's root dependencies installed for Puppeteer. The street example lives in a separate checkout of PR #36080. Capture uses Chrome on an Apple GPU. Install Node, FFmpeg and whisper-cli first. Generated files go under `~/Coding/OpenSource/three.js-explainers/virtual-shadow-maps`. The voice tool reads ELEVENLABS_API_KEY from the environment or a local .env in the output folder or its parent. Unchanged recordings are reused. Place the Whisper base English model at the path below or adjust WHISPER_MODEL. Set VSM_EXPLAINER_OUT to override the output directory.
+
+```sh
+export VSM_EXAMPLE_ROOT="$HOME/Coding/.worktrees/vsm-film"
+# Skip these two commands if the pinned checkout already exists.
+git-dedup fetch https://github.com/mrdoob/three.js.git pull/36080/head
+git-dedup worktree add --detach "$VSM_EXAMPLE_ROOT" 87429015bbd7e6754b638961ab600363db739876
+
+npm ci
+node city/capture.mjs --movie
+node city/capture.mjs --state
+WHISPER_MODEL="$HOME/Coding/OpenSource/three.js-explainers/models/ggml-base.en.bin" node tools/vo.js
+node render.js --preview
+node render.js
+```
+
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The opener takes up to seven seconds of footage. Preview writes three stills per segment. The full render writes out/virtual-shadow-maps-v1.mp4 and out/virtual-shadow-maps.srt. Captions are already on screen.
+
+## Review points
+
+| Time | Topic |
+| --- | --- |
+| 0:00 | The sidewalk and the light's view |
+| 0:28 | A thin shadow falling between samples |
+| 0:41 | One 4096 × 4096 sun map |
+| 0:52 | Three schematic slices, then the demo's four 2048 × 2048 cascades |
+| 1:30 | Early research and Unreal Engine 5 |
+| 1:48 | Tiles, page requests and the page table |
+| 2:35 | Page boundaries, sun levels and the shared pool |
+| 3:04 | Matched railing comparison |
+
+The street captures use the example with PCF filtering and full resolution. The pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. The diagram grids and page counts are simplified. One actual virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 4,096 slots. The quality comparison is not a performance benchmark.
+
+## Reading
+
+- [Parallel-Split Shadow Maps on Programmable GPUs](https://developer.nvidia.com/gpugems/gpugems3/part-ii-light-and-shadows/chapter-10-parallel-split-shadow-maps-programmable-gpus)
+- [Adaptive Shadow Maps, Fernando et al., 2001](https://doi.org/10.1145/383259.383302)
+- [Fitted Virtual Shadow Maps, Giegl and Wimmer, 2007](https://www.cg.tuwien.ac.at/research/publications/2007/GIEGL-2007-FVS/)
+- [Epic Games on virtual shadow maps in Fortnite](https://www.unrealengine.com/tech-blog/virtual-shadow-maps-in-fortnite-battle-royale-chapter-4)

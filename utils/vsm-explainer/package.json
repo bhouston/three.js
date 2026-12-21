@@ -1,0 +1,10 @@
+{
+	"name": "vsm-explainer",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@fontsource/inter": "^5.3.2",
+		"@fontsource/jetbrains-mono": "^5.3.1",
+		"@napi-rs/canvas": "^1.2.1"
+	}
+}

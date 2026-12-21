@@ -1,0 +1,130 @@
+/* global URL, console, window, Buffer, process */
+import { createServer } from 'node:http';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { out as outputRoot } from '../tools/lib.js';
+import { join, resolve, extname } from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import puppeteer from 'puppeteer';
+
+if ( ! process.env.VSM_EXAMPLE_ROOT ) throw new Error( 'Set VSM_EXAMPLE_ROOT to the PR #36080 checkout. See README.md.' );
+const root = resolve( process.env.VSM_EXAMPLE_ROOT );
+const out = join( outputRoot, 'city' );
+await mkdir( out, { recursive: true } );
+
+const scenePath = '/examples/webgpu_shadowmap_virtual.html';
+const html = ( await readFile( join( root, scenePath ), 'utf8' ) )
+	.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' )
+	.replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' )
+	.replace( 'THREE.BasicShadowMap', 'THREE.PCFShadowMap' )
+	.replace( 'resolutionScale: 0.75', 'resolutionScale: 1' )
+	.replace( 'controls.autoRotate = true', 'controls.autoRotate = false' )
+	.replace( 'renderer.setAnimationLoop( animate );', `
+		drone.position.set( 2.5, 3.4, 4 );
+		const info = renderer.backend.device.adapterInfo;
+		window.hardware = [ info.vendor, info.architecture, info.description, info.isFallbackAdapter ];
+		window.capture = async ( { eye, target, method, frames, overlay = 'none', showPool = false, time } ) => {
+			if ( time !== undefined ) drone.position.set( 0.3 + 2 * Math.sin( time ), 3.4 + 0.5 * Math.sin( time * 2 ), 4 - time * 2.5 );
+			params.method = method;
+			params.overlay = overlay;
+			params.showPool = showPool;
+			updateLights();
+			updateDebug();
+			camera.position.fromArray( eye );
+			controls.target.fromArray( target );
+			for ( let i = 0; i < frames; i ++ ) {
+				animate();
+				if ( i + 1 < frames ) await new Promise( requestAnimationFrame );
+			}
+			return [ renderer.domElement.toDataURL( 'image/jpeg', 0.98 ).split( ',' )[ 1 ], pool.stats ];
+		};
+	` );
+
+const server = createServer( async ( req, res ) => {
+
+	try {
+
+		const path = new URL( req.url, 'http://localhost' ).pathname;
+		const file = resolve( root, '.' + path );
+		if ( ! file.startsWith( root + '/' ) ) throw new Error();
+		const body = path === scenePath ? html : await readFile( file );
+		res.setHeader( 'Content-Type', { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' }[ extname( file ) ] || 'application/octet-stream' );
+		res.end( body );
+
+	} catch {
+
+		res.writeHead( 404 ).end();
+
+	}
+
+} );
+server.listen( 0, '127.0.0.1' );
+await once( server, 'listening' );
+const browser = await puppeteer.launch( { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: [ '--enable-gpu', '--disable-software-rasterizer' ] } );
+try {
+
+	const page = await browser.newPage();
+	page.on( 'pageerror', console.error );
+	page.on( 'console', msg => {
+
+		if ( [ 'error', 'warn' ].includes( msg.type() ) ) console.log( msg.text().slice( 0, 400 ) );
+
+	} );
+	await page.setViewport( { width: 1920, height: 1080 } );
+	await page.goto( 'http://127.0.0.1:' + server.address().port + scenePath );
+	await page.waitForFunction( () => window.hardware );
+	const hardware = await page.evaluate( () => window.hardware );
+	console.log( hardware );
+	if ( ! /apple/i.test( hardware[ 0 ] ) || hardware[ 3 ] ) throw new Error( 'Expected Apple GPU' );
+
+	const wide = t => ( { eye: [ - 3.8 + t * 0.7, 4.5 - t * 1.2, 12 - 7 * t ], target: [ 1.2, 3.3 - t, - 4 - 7 * t ] } );
+	const close = { eye: [ - 6.25, 1, - 11.5 ], target: [ - 6.85, 0.22, - 13 ] };
+	async function shot( name, view, options = {} ) {
+
+		const [ data, stats ] = await page.evaluate( args => window.capture( args ), { method: 'Virtual', frames: 30, ...view, ...options } );
+		const bytes = Buffer.from( data, 'base64' );
+		if ( name ) {
+
+			console.log( name, stats );
+			await writeFile( join( out, name + '.jpg' ), bytes );
+
+		}
+
+		return bytes;
+
+	}
+
+	const state = process.argv.includes( '--state' );
+	if ( ! state ) {
+
+		for ( const method of [ 'Single', 'Cascaded', 'Virtual' ] ) await shot( method.toLowerCase(), close, { method } );
+		await shot( 'wide', wide( 0 ) );
+		await shot( 'pages', wide( 0 ), { overlay: 'borders' } );
+		await shot( 'pool', wide( 0 ), { showPool: true } );
+		await shot( 'level', wide( 0 ), { overlay: 'level' } );
+
+	}
+
+	if ( state || process.argv.includes( '--movie' ) ) {
+
+		const encoder = spawn( 'ffmpeg', [ '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-vcodec', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-crf', '14', '-pix_fmt', 'yuv420p', join( out, state ? 'state.mp4' : 'move.mp4' ) ], { stdio: [ 'pipe', 'inherit', 'inherit' ] } );
+		const done = once( encoder, 'exit' );
+		for ( let i = 0; i < ( state ? 270 : 210 ); i ++ ) {
+
+			const time = Math.max( 0, ( i - 120 ) / 30 );
+			const frame = state ? await shot( null, wide( time / 5 ), { frames: i === 0 ? 36 : 1, overlay: 'state', time } ) : await shot( null, wide( i / 209 ), { frames: i === 0 ? 24 : 3 } );
+			if ( ! encoder.stdin.write( frame ) ) await once( encoder.stdin, 'drain' );
+
+		}
+
+		encoder.stdin.end();
+		if ( ( await done )[ 0 ] !== 0 ) throw new Error( 'Encoding failed' );
+
+	}
+
+} finally {
+
+	await browser.close();
+	server.close();
+
+}

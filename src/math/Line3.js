@@ -171,7 +171,7 @@ class Line3 {
 
 		const t = this.closestPointToPointParameter( point, clampToLine );
 
-		return this.at( t, target );
+		return target.lerpVectors( this.start, this.end, t );
 
 	}
 

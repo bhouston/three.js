@@ -78,6 +78,8 @@ class PointLight extends Light {
 	 *
 	 * @type {float64}
 	 * @ensures Object.is( result, this.intensity * 4 * Math.PI )
+	 * @ensures implies( this.intensity === 1, result === 4 * Math.PI )
+	 * @ensures implies( this.intensity === 0, Object.is( result, this.intensity ) )
 	 */
 	get power() {
 
@@ -90,6 +92,8 @@ class PointLight extends Light {
 	/**
 	 * @param {float64} power - The luminous power in lumens.
 	 * @ensures Object.is( this.intensity, power / ( 4 * Math.PI ) )
+	 * @ensures implies( power === 4 * Math.PI, this.intensity === 1 )
+	 * @ensures implies( power === 0, Object.is( this.intensity, power ) )
 	 */
 	set power( power ) {
 

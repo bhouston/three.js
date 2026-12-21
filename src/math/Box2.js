@@ -363,6 +363,10 @@ class Box2 {
 	 * @ensures result === target
 	 * @ensures Object.is( target.x, Math.max( old( this.min.x ), Math.min( old( this.max.x ), old( point.x ) ) ) )
 	 * @ensures Object.is( target.y, Math.max( old( this.min.y ), Math.min( old( this.max.y ), old( point.y ) ) ) )
+	 * @ensures old( this.min.x ) <= target.x && target.x <= old( this.max.x )
+	 * @ensures implies( old( this.min.x ) <= old( point.x ) && old( point.x ) <= old( this.max.x ), target.x === old( point.x ) )
+	 * @ensures old( this.min.y ) <= target.y && target.y <= old( this.max.y )
+	 * @ensures implies( old( this.min.y ) <= old( point.y ) && old( point.y ) <= old( this.max.y ), target.y === old( point.y ) )
 	 */
 	clampPoint( point, target ) {
 

@@ -1,7 +1,9 @@
 import { Vector3 } from './Vector3.js';
 import { clamp } from './MathUtils.js';
 
+/** @scratch */
 const _startP = /*@__PURE__*/ new Vector3();
+/** @scratch */
 const _startEnd = /*@__PURE__*/ new Vector3();
 
 const _d1 = /*@__PURE__*/ new Vector3();
@@ -171,6 +173,11 @@ class Line3 {
 	 * @param {Vector3} point - The point for which to return a point parameter.
 	 * @param {boolean} clampToLine - Whether to clamp the result to the range `[0,1]` or not.
 	 * @return {float64} The point parameter.
+	 * @requires !clampToLine || ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) === 0 || !Number.isNaN( ( ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z ) ) / ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) )
+	 * @snapshot lengthSquared = ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z )
+	 * @snapshot projection = ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z )
+	 * @snapshot t = projection / lengthSquared
+	 * @ensures Object.is( result, lengthSquared === 0 ? 0 : ( clampToLine ? Math.max( 0, Math.min( 1, t ) ) : t ) )
 	 */
 	closestPointToPointParameter( point, clampToLine ) {
 
@@ -202,6 +209,15 @@ class Line3 {
 	 * @param {boolean} clampToLine - Whether to clamp the result to the range `[0,1]` or not.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The closest point on the line.
+	 * @requires !clampToLine || ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) === 0 || !Number.isNaN( ( ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z ) ) / ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) )
+	 * @snapshot lengthSquared = ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z )
+	 * @snapshot projection = ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z )
+	 * @snapshot t = projection / lengthSquared
+	 * @snapshot fraction = lengthSquared === 0 ? 0 : ( clampToLine ? Math.max( 0, Math.min( 1, t ) ) : t )
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, fraction === 0 ? old( this.start.x ) : fraction === 1 ? old( this.end.x ) : old( this.start.x ) + ( old( this.end.x ) - old( this.start.x ) ) * fraction )
+	 * @ensures Object.is( target.y, fraction === 0 ? old( this.start.y ) : fraction === 1 ? old( this.end.y ) : old( this.start.y ) + ( old( this.end.y ) - old( this.start.y ) ) * fraction )
+	 * @ensures Object.is( target.z, fraction === 0 ? old( this.start.z ) : fraction === 1 ? old( this.end.z ) : old( this.start.z ) + ( old( this.end.z ) - old( this.start.z ) ) * fraction )
 	 */
 	closestPointToPoint( point, clampToLine, target ) {
 

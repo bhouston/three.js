@@ -741,6 +741,12 @@ class Vector3 {
 	 * @ensures Object.is( this.x, Math.max( old( min.x ), Math.min( old( max.x ), old( this.x ) ) ) )
 	 * @ensures Object.is( this.y, Math.max( old( min.y ), Math.min( old( max.y ), old( this.y ) ) ) )
 	 * @ensures Object.is( this.z, Math.max( old( min.z ), Math.min( old( max.z ), old( this.z ) ) ) )
+	 * @ensures old( min.x ) <= this.x && this.x <= old( max.x )
+	 * @ensures implies( old( min.x ) <= old( this.x ) && old( this.x ) <= old( max.x ), this.x === old( this.x ) )
+	 * @ensures old( min.y ) <= this.y && this.y <= old( max.y )
+	 * @ensures implies( old( min.y ) <= old( this.y ) && old( this.y ) <= old( max.y ), this.y === old( this.y ) )
+	 * @ensures old( min.z ) <= this.z && this.z <= old( max.z )
+	 * @ensures implies( old( min.z ) <= old( this.z ) && old( this.z ) <= old( max.z ), this.z === old( this.z ) )
 	 */
 	clamp( min, max ) {
 
@@ -769,6 +775,12 @@ class Vector3 {
 	 * @ensures Object.is( this.x, Math.max( minVal, Math.min( maxVal, old( this.x ) ) ) )
 	 * @ensures Object.is( this.y, Math.max( minVal, Math.min( maxVal, old( this.y ) ) ) )
 	 * @ensures Object.is( this.z, Math.max( minVal, Math.min( maxVal, old( this.z ) ) ) )
+	 * @ensures minVal <= this.x && this.x <= maxVal
+	 * @ensures implies( minVal <= old( this.x ) && old( this.x ) <= maxVal, this.x === old( this.x ) )
+	 * @ensures minVal <= this.y && this.y <= maxVal
+	 * @ensures implies( minVal <= old( this.y ) && old( this.y ) <= maxVal, this.y === old( this.y ) )
+	 * @ensures minVal <= this.z && this.z <= maxVal
+	 * @ensures implies( minVal <= old( this.z ) && old( this.z ) <= maxVal, this.z === old( this.z ) )
 	 */
 	clampScalar( minVal, maxVal ) {
 

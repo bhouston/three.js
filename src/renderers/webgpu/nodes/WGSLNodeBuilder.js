@@ -1795,6 +1795,7 @@ ${ flowData.code }
 	 * Whether to flip texture data along its vertical axis or not.
 	 *
 	 * @return {boolean} Returns always `false` in context of WGSL.
+	 * @ensures result === false
 	 */
 	isFlipY() {
 

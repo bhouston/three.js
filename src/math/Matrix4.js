@@ -576,6 +576,24 @@ class Matrix4 {
 	 *
 	 * @param {Quaternion} q - The Quaternion.
 	 * @return {Matrix4} A reference to this matrix.
+	 * @requires this.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], ( 1 - ( q._y * ( q._y + q._y ) + q._z * ( q._z + q._z ) ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 1 ], ( q._x * ( q._y + q._y ) + q._w * ( q._z + q._z ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 2 ], ( q._x * ( q._z + q._z ) - q._w * ( q._y + q._y ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], ( q._x * ( q._y + q._y ) - q._w * ( q._z + q._z ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 5 ], ( 1 - ( q._x * ( q._x + q._x ) + q._z * ( q._z + q._z ) ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 6 ], ( q._y * ( q._z + q._z ) + q._w * ( q._x + q._x ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], ( q._x * ( q._z + q._z ) + q._w * ( q._y + q._y ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 9 ], ( q._y * ( q._z + q._z ) - q._w * ( q._x + q._x ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 10 ], ( 1 - ( q._x * ( q._x + q._x ) + q._y * ( q._y + q._y ) ) ) * 1 )
+	 * @ensures Object.is( this.elements[ 11 ], 0 )
+	 * @ensures Object.is( this.elements[ 12 ], 0 )
+	 * @ensures Object.is( this.elements[ 13 ], 0 )
+	 * @ensures Object.is( this.elements[ 14 ], 0 )
+	 * @ensures Object.is( this.elements[ 15 ], 1 )
 	 */
 	makeRotationFromQuaternion( q ) {
 
@@ -1812,7 +1830,9 @@ class Matrix4 {
 
 const _v1 = /*@__PURE__*/ new Vector3();
 const _m1 = /*@__PURE__*/ new Matrix4();
+/** @fixed x y z */
 const _zero = /*@__PURE__*/ new Vector3( 0, 0, 0 );
+/** @fixed x y z */
 const _one = /*@__PURE__*/ new Vector3( 1, 1, 1 );
 const _x = /*@__PURE__*/ new Vector3();
 const _y = /*@__PURE__*/ new Vector3();

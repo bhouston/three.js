@@ -66,12 +66,24 @@ class ParameterNode extends PropertyNode {
 
 	}
 
+	/**
+	 * The node ID distinguishes parameters that share a shader name.
+	 *
+	 * @return {float64} The parameter hash.
+	 * @ensures Object.is( result, this.id )
+	 */
 	getHash() {
 
 		return this.id;
 
 	}
 
+	/**
+	 * A parameter belongs to the function even when the body does not read it.
+	 *
+	 * @return {boolean} Always `false`.
+	 * @ensures result === false
+	 */
 	isDeadCode() {
 
 		return false; // a parameter belongs to the function

@@ -91,7 +91,10 @@ class Spherical {
 	 * @return {Spherical} A reference to this spherical.
 	 * @requires !Number.isNaN( this.phi )
 	 * @ensures result === this
-	 * @ensures 0.000001 <= this.phi && this.phi <= 3.141592653589793 - 0.000001
+	 * @ensures 0.000001 <= this.phi && this.phi <= Math.PI - 0.000001
+	 * @ensures implies( old( this.phi ) < 0.000001, this.phi === 0.000001 )
+	 * @ensures implies( old( this.phi ) > Math.PI - 0.000001, this.phi === Math.PI - 0.000001 )
+	 * @ensures implies( 0.000001 <= old( this.phi ) && old( this.phi ) <= Math.PI - 0.000001, this.phi === old( this.phi ) )
 	 * @ensures Object.is( this.theta, old( this.theta ) )
 	 * @ensures Object.is( this.radius, old( this.radius ) )
 	 */

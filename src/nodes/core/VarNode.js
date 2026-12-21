@@ -175,6 +175,13 @@ class VarNode extends Node {
 
 	}
 
+	/**
+	 * The variable node handles its own declaration.
+	 *
+	 * @private
+	 * @return {boolean} Always `false`.
+	 * @ensures result === false
+	 */
 	_declaresAssignable() {
 
 		return false;

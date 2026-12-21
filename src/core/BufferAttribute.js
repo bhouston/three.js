@@ -434,21 +434,12 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {NonNegativeInteger} component - The component index.
 	 * @param {float64} value - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, component, 1, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
-	 * @requires component === 2
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
-	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
-	 * @ensures Object.is( this.array[ 6 ], value )
-	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
+	 * @ensures writesRow( this.array, value )
 	 */
 	setComponent( index, component, value ) {
 
@@ -496,20 +487,12 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
 	 * @param {float64} x - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 0, 1, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], x )
-	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
-	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
-	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
+	 * @ensures writesRow( this.array, x )
 	 */
 	setX( index, x ) {
 
@@ -557,20 +540,12 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
 	 * @param {float64} y - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 1, 1, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
-	 * @ensures Object.is( this.array[ 5 ], y )
-	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
-	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
+	 * @ensures writesRow( this.array, y )
 	 */
 	setY( index, y ) {
 
@@ -618,20 +593,12 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
 	 * @param {float64} z - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 2, 1, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
-	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
-	 * @ensures Object.is( this.array[ 6 ], z )
-	 * @ensures Object.is( this.array[ 7 ], old( this.array[ 7 ] ) )
+	 * @ensures writesRow( this.array, z )
 	 */
 	setZ( index, z ) {
 
@@ -679,20 +646,12 @@ class BufferAttribute extends EventDispatcher {
 	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
 	 * @param {float64} w - The value to set.
 	 * @return {BufferAttribute} A reference to this instance.
-	 * @requires float64View( this.array )
-	 * @requires this.array.length === 8
-	 * @requires this.itemSize === 4
+	 * @requires stridedFloat64( this.array, this.itemSize, 3, 1, index )
+	 * @requires completeRow( this.array )
 	 * @requires this.normalized === false
-	 * @requires index === 1
+	 * @writes this.array
 	 * @ensures result === this
-	 * @ensures Object.is( this.array[ 0 ], old( this.array[ 0 ] ) )
-	 * @ensures Object.is( this.array[ 1 ], old( this.array[ 1 ] ) )
-	 * @ensures Object.is( this.array[ 2 ], old( this.array[ 2 ] ) )
-	 * @ensures Object.is( this.array[ 3 ], old( this.array[ 3 ] ) )
-	 * @ensures Object.is( this.array[ 4 ], old( this.array[ 4 ] ) )
-	 * @ensures Object.is( this.array[ 5 ], old( this.array[ 5 ] ) )
-	 * @ensures Object.is( this.array[ 6 ], old( this.array[ 6 ] ) )
-	 * @ensures Object.is( this.array[ 7 ], w )
+	 * @ensures writesRow( this.array, w )
 	 */
 	setW( index, w ) {
 

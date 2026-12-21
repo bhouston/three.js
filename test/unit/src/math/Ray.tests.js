@@ -89,6 +89,31 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at and closestPointToPoint with shared targets', ( assert ) => {
+
+			const origin = new Vector3( 2, 0, 0 );
+			const direction = new Vector3( 1, 0, 0 );
+			const ray = new Ray();
+			const expected = new Vector3( 5, 0, 0 );
+
+			for ( const target of [ ray.origin, ray.direction, new Vector3() ] ) {
+
+				ray.set( origin, direction );
+				assert.strictEqual( ray.at( 3, target ), target );
+				assert.deepEqual( target, expected );
+
+				ray.set( origin, direction );
+				assert.strictEqual( ray.closestPointToPoint( new Vector3( 5, 1, 0 ), target ), target );
+				assert.deepEqual( target, expected );
+
+				ray.set( origin, direction );
+				assert.strictEqual( ray.closestPointToPoint( new Vector3( 1, 0, 0 ), target ), target );
+				assert.deepEqual( target, origin );
+
+			}
+
+		} );
+
 		QUnit.test( 'lookAt', ( assert ) => {
 
 			const a = new Ray( two3.clone(), one3.clone() );
@@ -189,6 +214,17 @@ export default QUnit.module( 'Maths', () => {
 			assert.ok( ptOnSegment.distanceTo( one3 ) < 0.0001, 'Passed!' );
 			assert.ok( ptOnLine.distanceTo( one3 ) < 0.0001, 'Passed!' );
 			assert.ok( distSqr < 0.0001, 'Passed!' );
+
+		} );
+
+		QUnit.test( 'distanceSqToSegment with direction as the target', ( assert ) => {
+
+			const ray = new Ray( new Vector3( 2, 0, 0 ), new Vector3( 1, 0, 0 ) );
+			const start = new Vector3( 5, - 1, 2 );
+			const end = new Vector3( 5, 1, 2 );
+
+			assert.strictEqual( ray.distanceSqToSegment( start, end, ray.direction ), 4 );
+			assert.deepEqual( ray.direction, new Vector3( 5, 0, 0 ) );
 
 		} );
 

@@ -200,7 +200,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 		else if ( id === 'single' ) {
 
 			shot( still.single, 1 + 0.23 * ease( t ) );
-			tag( 'Single map    4096 × 4096', 96, 178, gold );
+			tag( 'Single map    4K × 4K', 96, 178, gold );
 
 		} else if ( id === 'helper' ) {
 
@@ -211,8 +211,8 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 		} else if ( id === 'four' ) {
 
 			wipe( 'single', 'cascaded', ease( ( s - 0.6 ) / 2.6 ), 1.23 );
-			tag( '4 cascades    2048 × 2048 each', 96, 178, cyan );
-			if ( t > 0.46 ) tag( '4 × 2048²   =   4096²', 96, 250 );
+			tag( '4 cascades    2K × 2K each', 96, 178, cyan );
+			if ( t > 0.46 ) tag( '4 × (2K × 2K)   =   4K × 4K', 96, 250 );
 
 		} else if ( id === 'debug' ) {
 
@@ -227,7 +227,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			if ( cue( 'Once', 0.03 ) < 1 ) {
 
 				shot( still.pool, 1, 0, 0 );
-				tag( 'Shared pool    /    4096 slots', 96, 178, gold );
+				tag( 'Shared pool    /    4K slots', 96, 178, gold );
 
 			} else {
 
@@ -251,7 +251,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			rect( 96, 420, 1080, 448, '#0d0f12f2' );
 			label( c, 'Frame time', 144, 506, 54 );
 			label( c, 'Basic filter   /   Stationary camera', 1128, 504, 30, ink, 'right' );
-			label( c, 'Apple M3     •     1920 × 1080     •     TAAU at 100% scale', 144, 565, 32, '#bdc6ce' );
+			label( c, 'Apple M3     •     1080p     •     TAAU at 100% scale', 144, 565, 32, '#bdc6ce' );
 			for ( let i = 0; i < 2; i ++ ) {
 
 				const value = i ? '3.57' : '4.08';
@@ -317,12 +317,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps-v7.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v9.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v7.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v9.mp4' ] );
 
 }

@@ -23,7 +23,7 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v7.mp4 and out/virtual-shadow-maps-v7.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v9.mp4 and out/virtual-shadow-maps-v9.srt. Captions are already on screen.
 
 ## Review points
 
@@ -33,19 +33,19 @@ Edit script.json for narration, then repeat the voice and render steps. After a 
 | 0:15 | Overview |
 | 0:21 | The sidewalk and the light's view |
 | 0:45 | A thin shadow falling between samples |
-| 0:57 | One 4096 × 4096 sun map |
-| 1:07 | Three schematic slices, then the demo's four 2048 × 2048 cascades |
-| 1:21 | Camera slices and overlapping light-space bounds using CSMHelper |
+| 0:57 | One 4K × 4K sun map |
+| 1:07 | Three schematic slices, then the demo's four 2K × 2K cascades |
+| 1:20 | Camera slices and overlapping light-space bounds using CSMHelper |
 | 1:54 | Early research and Unreal Engine 5 |
 | 2:10 | Tiles, page requests and the page table |
-| 2:53 | Page boundaries, sun levels and the shared pool |
-| 3:17 | Matched railing comparison |
-| 3:28 | Basic filter frame times with a stationary camera |
-| 3:42 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
+| 2:51 | Page boundaries, sun levels and the shared pool |
+| 3:15 | Matched railing comparison |
+| 3:26 | Basic filter frame times with a stationary camera |
+| 3:40 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
 
 The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
 
-The timing card shows the default camera with auto-rotation disabled. It reports full frame times with the Basic filter on an Apple M3 at 1920 × 1080 with TAAU at 100% scale. The capture script only produces the background image. The visual quality comparisons use PCF filtering at full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. The diagram grids and page counts are simplified. One actual virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 4,096 slots. The quality comparison is not a performance benchmark.
+The timing card shows the default camera with auto-rotation disabled. It reports full frame times with the Basic filter on an Apple M3 at 1080p with TAAU at 100% scale. The capture script only produces the background image. The visual quality comparisons use PCF filtering at full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. The diagram grids and page counts are simplified. One 16K × 16K virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 4K slots. The quality comparison is not a performance benchmark.
 
 ## Reading
 

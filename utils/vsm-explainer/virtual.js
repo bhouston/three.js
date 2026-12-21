@@ -125,8 +125,8 @@ export function diagram( c, id, t, cue ) {
 		grid( 1120, 270, 128, 560 / 128, '#32404b' );
 		const p = cue( 'split' );
 		rect( 1400, 480, 4.375, 4.375, gold );
-		c.globalAlpha = cue( '16,384' );
-		label( c, '16,384 × 16,384 pixels', 1400, 881, 32, cyan, 'center' );
+		c.globalAlpha = cue( '16K' );
+		label( c, '16K × 16K pixels', 1400, 881, 32, cyan, 'center' );
 		c.globalAlpha = p;
 		rect( 1120, 270, 560, 560, panel );
 		grid( 1120, 270, 8, 70, '#546675' );

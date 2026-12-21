@@ -80,6 +80,8 @@ class BufferNode extends UniformNode {
 
 	/**
 	 * Clears the update ranges.
+	 * @return {void}
+	 * @ensures this.updateRanges.length === 0
 	 */
 	clearUpdateRanges() {
 

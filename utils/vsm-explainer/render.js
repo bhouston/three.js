@@ -67,7 +67,7 @@ function wipe( a, b, amount, zoom = 1 ) {
 }
 
 const chapters = [ 'How shadows work', 'The resolution problem', 'Cascaded shadow maps', 'Virtual shadow maps', 'Inside three.js' ];
-const sequence = [ 0, 0, 1, 1, 1, 2, 2, 3, 0, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5 ];
+const sequence = [ 0, 0, 1, 1, 1, 2, 2, 3, 0, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5 ];
 const cards = { scale: 2, slices: 3, history: 4, debug: 5 }; // a silent agenda card before the first segment of a chapter
 const CARD = 45;
 
@@ -112,10 +112,10 @@ function captions( text, words, duration, offset ) {
 		'that question', 'from the light,', 'the distance to', 'farther away', 'stored in the map,',
 		'digital picture,', 'a whole city,', 'the sidewalk,', 'small patch,', 'same number of samples',
 		'half as wide', 'whole squares,', 'spend that space', 'at Cornell', 'of Technology',
-		'brought a version', 'in anywhere,', 'detailed tiles', 'prototype,', 'called pages,',
+		'brought a version', 'in anywhere,', 'detailed tiles', 'three.js example,', 'called pages,',
 		'the sun’s map,', 'outside the camera view', 'a slot', 'the page table', 'read the distance,',
 		'our street,', 'levels of detail', 'nearby,', 'page is drawn,', 'fills up,', 'takes time,',
-		'up to the railing', 'between the bars,', 'fix that,', 'one railing,', 'this three.js scene', 'maps work', 'we took:', 'then cascades,', 'maps overlap', 'camera distance', 'Basic filter,', 'four cascades,'
+		'up to the railing', 'between the bars,', 'fix that,', 'one railing,', 'this three.js scene', 'maps work', 'we took:', 'then cascades,', 'maps overlap', 'camera distance', 'Basic filter,', 'four cascades,', 'virtual page pool', 'five street lamps,', 'page tracking,', 'street lamps share'
 	];
 	let start = 0;
 	for ( let i = 0; i < words.length; i ++ ) {
@@ -227,7 +227,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			if ( cue( 'Once', 0.03 ) < 1 ) {
 
 				shot( still.pool, 1, 0, 0 );
-				tag( 'Shared pool    /    4K slots', 96, 178, gold );
+				tag( '4K × 4K atlas    /    1K pages', 96, 178, gold );
 
 			} else {
 
@@ -254,18 +254,46 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			label( c, 'Apple M3     •     1080p     •     TAAU at 100% scale', 144, 565, 32, '#bdc6ce' );
 			for ( let i = 0; i < 2; i ++ ) {
 
-				const value = i ? '3.57' : '4.08';
+				const value = i ? '4.15' : '4.66';
 				const color = i ? gold : cyan;
 				const y = 672 + i * 104;
 				const reveal = cue( value, 0.48 );
 				label( c, i ? 'Virtual' : '4 cascades', 144, y, 38 );
 				rect( 409, y - 32, 514, 32, '#303842' );
-				rect( 409, y - 32, Number( value ) * 112 * reveal, 32, color );
+				rect( 409, y - 32, Number( value ) * 100 * reveal, 32, color );
 				c.globalAlpha = reveal;
 				label( c, value + ' ms', 1128, y, 40, color, 'right' );
 				c.globalAlpha = 1;
 
 			}
+
+		} else if ( id === 'memory' ) {
+
+			label( c, 'Shadow memory', 96, 232, 54 );
+			label( c, 'Sun + 5 street lamps', 1824, 232, 36, ink, 'right' );
+			const base = cue( 'four cascades', 0.9 );
+			const lamps = cue( 'five street', 0.7 );
+			const extras = cue( 'Including', 0.7 );
+			for ( let i = 0; i < 2; i ++ ) {
+
+				const y = 360 + i * 252;
+				const color = i ? gold : cyan;
+				const added = i ? extras : lamps;
+				label( c, i ? 'Virtual' : 'Cascaded', 96, y, 42, color );
+				rect( 96, y + 34, 64 * 15 * base, 84, color );
+				c.globalAlpha = base;
+				label( c, i ? '4K × 4K atlas   /   64 MiB' : '4 sun maps   /   64 MiB', 576, y + 90, 36, ground, 'center' );
+				c.globalAlpha = added;
+				rect( 1056, y + 34, ( i ? 16 : 20 ) * 15, 84, '#b388ff' );
+				if ( i ) rect( 1296, y + 34, 4.25 * 15, 84, '#7adc6c' );
+				label( c, i ? '16 MiB cache' : '20 MiB lamps', i ? 1176 : 1206, y + 88, 29, ground, 'center' );
+				if ( i ) label( c, 'Page tracking   4.25 MiB', 1358, y + 164, 28, '#7adc6c', 'right' );
+				label( c, i ? '≈ 88 MiB' : '84 MiB', 1824, y + 99, 56, color, 'right' );
+				c.globalAlpha = 1;
+
+			}
+
+			label( c, 'Estimated allocations excluding the depth and normal prepass', 96, 860, 29, '#bdc6ce' );
 
 		} else if ( id === 'end' ) {
 
@@ -317,12 +345,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps-v9.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v11.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v9.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v11.mp4' ] );
 
 }

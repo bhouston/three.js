@@ -3,7 +3,7 @@
 	"brand": "ben3d.ca",
 	"voiceId": "ze51kCvuqfZeHmPy38XW",
 	"speed": 1.25,
-	"say": { "4.08": "four point zero eight", "3.57": "three point five seven", "three.js": "three J S", "2001": "two thousand one", "2007": "two thousand seven", "16K": "sixteen kay", "4K": "four kay", "2K": "two kay" },
+	"say": { "4.66": "four point six six", "4.15": "four point one five", "three.js": "three J S", "2001": "two thousand one", "2007": "two thousand seven", "16K": "sixteen kay", "4K": "four kay", "2K": "two kay", "1K": "one kay", "MiB": "mebibytes" },
 	"segments": [
 		{ "id": "open", "text": "Shadows in real-time graphics have a resolution problem. The bigger the world, the blurrier its shadows get. Virtual shadow maps fix that, by spending shadow detail only where the camera can see it. Here’s one railing, with a single shadow map, and with a virtual one." },
 		{ "id": "road", "text": "We’ll use this three.js scene to see how virtual shadow maps work and what that extra detail costs." },
@@ -17,13 +17,14 @@
 		{ "id": "four", "text": "Here’s what four cascades buy us. Each 2K map is half as wide and half as tall as the original. That adds up to the same number of shadow pixels. See how much more detail we get near our feet?" },
 		{ "id": "waste", "text": "Cascades work well, but look at the corners of these maps. We draw whole squares, even where the camera can’t see the ground. What if we could spend that space on the parts we actually see?" },
 		{ "id": "history", "text": "That idea has a long history. In 2001, researchers at Cornell showed how to refine selected parts of a shadow map. In 2007, a team at Vienna University of Technology published Fitted Virtual Shadow Maps. Years later, Epic Games brought a version built around small tiles to Unreal Engine five." },
-		{ "id": "tiles", "text": "Think of a street map on your phone. You can zoom in anywhere, but you only need detailed tiles for the streets on your screen. A virtual shadow map does something similar. In this three.js prototype, one level is 16K pixels across. We split it into square tiles called pages, each just 128 pixels wide." },
+		{ "id": "tiles", "text": "Think of a street map on your phone. You can zoom in anywhere, but you only need detailed tiles for the streets on your screen. A virtual shadow map does something similar. In this three.js example, one level is 16K pixels across. We split it into square tiles called pages, each just 128 pixels wide." },
 		{ "id": "request", "text": "So which pages do we need? First, the renderer finds the surfaces the camera can see. Take this patch of pavement facing the sun. Find it in the sun’s map, and request the page it lands on. A building outside the camera view can still cast a shadow onto that page." },
 		{ "id": "pool", "text": "We give that page a slot in a smaller block of memory, called the pool. A directory called the page table tells us where to find it. Now we can read the distance, and do exactly the same shadow test we started with." },
 		{ "id": "debug", "text": "Back on our street, these lines show the actual page boundaries. For sunlight, the renderer uses several levels of detail centered around the camera. So a page can cover a small patch nearby, or a much larger area in the distance." },
-		{ "id": "cache", "text": "The sun and the street lamps share a pool of 4K slots. Once a page is drawn, we can reuse it while its shadows stay the same. Moving objects mean extra work. And if the pool fills up, the renderer can drop to a coarser level." },
+		{ "id": "cache", "text": "The sun and the street lamps share one 4K by 4K texture called an atlas. It holds 1K pages. Once a page is drawn, we can reuse it while its shadows stay the same. Moving objects mean extra work. And if the pool fills up, the renderer can drop to a coarser level." },
 		{ "id": "compare", "text": "Let’s go back to the railing. Here are the four cascades. And here’s the virtual shadow map. Follow the edges of those narrow shadows. The steps are much smaller. How much time does that extra detail cost?" },
-		{ "id": "timing", "text": "With the camera still and the Basic filter, this scene took 4.08 milliseconds per frame with four cascades, and 3.57 milliseconds with virtual shadow maps. So here, the extra detail came at no cost. But remember, that’s with nothing moving." },
+		{ "id": "timing", "text": "With the camera still and the Basic filter, this scene took 4.66 milliseconds per frame with four cascades, and 4.15 milliseconds with virtual shadow maps." },
+		{ "id": "memory", "text": "What about memory? The four cascades and the virtual page pool each take 64 MiB. Add the five street lamps, and the traditional maps total 84 MiB. The virtual pool already covers those lamps. Including its cache and page tracking, the virtual system uses about 88 MiB for shadows." },
 		{ "id": "end", "text": "The payoff is detail. We can walk right up to the railing and still see the gaps between the bars, without storing the entire city at that resolution. So that’s the path we took: one shadow map, then cascades, then pages drawn only where the camera looks. Thank you for watching." }
 	]
 }

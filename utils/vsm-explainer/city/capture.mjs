@@ -6,24 +6,30 @@ import { join, resolve, extname } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import puppeteer from 'puppeteer';
+import { measure } from './benchmark.js';
 import { helperViews } from './helper.js';
 
-if ( ! process.env.VSM_EXAMPLE_ROOT ) throw new Error( 'Set VSM_EXAMPLE_ROOT to the PR #36080 checkout. See README.md.' );
+if ( ! process.env.VSM_EXAMPLE_ROOT ) throw new Error( 'Set VSM_EXAMPLE_ROOT to the three.js street example checkout. See README.md.' );
 const root = resolve( process.env.VSM_EXAMPLE_ROOT );
 const out = join( outputRoot, 'city' );
 await mkdir( out, { recursive: true } );
 
+const benchmark = process.argv.includes( '--benchmark' );
+const basic = benchmark || process.argv.includes( '--timing' );
 const scenePath = '/examples/webgpu_shadowmap_virtual.html';
-const html = ( await readFile( join( root, scenePath ), 'utf8' ) )
+let html = ( await readFile( join( root, scenePath ), 'utf8' ) )
 	.replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' )
 	.replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' )
-	.replace( 'THREE.BasicShadowMap', process.argv.includes( '--timing' ) ? 'THREE.BasicShadowMap' : 'THREE.PCFShadowMap' )
+	.replace( 'THREE.BasicShadowMap', basic ? 'THREE.BasicShadowMap' : 'THREE.PCFShadowMap' )
+	.replace( 'new VirtualShadowPool( prePass )', 'new VirtualShadowPool( prePass, { pagesPerAxis: 32 } )' )
+	.replace( 'capacity: 4096', 'capacity: 1024' )
+	.replace( '256, 4096, 128', '256, 1024, 128' )
 	.replace( 'resolutionScale: 0.75', 'resolutionScale: 1' )
 	.replace( 'controls.autoRotate = true', 'controls.autoRotate = false' )
 	.replace( 'renderer.setAnimationLoop( animate );', `
 		drone.position.set( 2.5, 3.4, 4 );
 		const info = renderer.backend.device.adapterInfo;
-		window.snapshot = { scene, renderer, csm, camera };
+		window.snapshot = { scene, renderer, csm, camera, pool, animate, params };
 		window.hardware = [ info.vendor, info.architecture, info.description, info.isFallbackAdapter ];
 		window.capture = async ( { eye, target, method, frames, overlay = 'none', showPool = false, time, hour = 17 } ) => {
 			if ( time !== undefined ) drone.position.set( 0.3 + 2 * Math.sin( time ), 3.4 + 0.5 * Math.sin( time * 2 ), 4 - time * 2.5 );
@@ -43,6 +49,14 @@ const html = ( await readFile( join( root, scenePath ), 'utf8' ) )
 			return [ renderer.domElement.toDataURL( 'image/jpeg', 0.98 ).split( ',' )[ 1 ], pool.stats ];
 		};
 	` );
+
+if ( benchmark ) {
+
+	// The inspector binds the virtual atlas even in cascaded mode.
+	html = html.replace( 'overlay.getNode( taauNode, scenePassDepth )', 'taauNode' )
+		.replace( "method: 'Virtual'", "method: location.hash.slice( 1 )" );
+
+}
 
 const server = createServer( async ( req, res ) => {
 
@@ -64,7 +78,9 @@ const server = createServer( async ( req, res ) => {
 } );
 server.listen( 0, '127.0.0.1' );
 await once( server, 'listening' );
-const browser = await puppeteer.launch( { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args: [ '--enable-gpu', '--disable-software-rasterizer' ] } );
+const args = [ '--enable-gpu', '--disable-software-rasterizer' ];
+if ( benchmark ) args.push( '--disable-gpu-vsync', '--disable-frame-rate-limit' );
+const browser = await puppeteer.launch( { executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', args } );
 try {
 
 	const page = await browser.newPage();
@@ -75,7 +91,8 @@ try {
 
 	} );
 	await page.setViewport( { width: 1920, height: 1080 } );
-	await page.goto( 'http://127.0.0.1:' + server.address().port + scenePath );
+	const url = 'http://127.0.0.1:' + server.address().port + scenePath;
+	await page.goto( url + ( benchmark ? '#Cascaded' : '' ) );
 	await page.waitForFunction( () => window.hardware );
 	const hardware = await page.evaluate( () => window.hardware );
 	console.log( hardware );
@@ -99,7 +116,29 @@ try {
 
 	}
 
-	if ( process.argv.includes( '--timing' ) ) {
+	if ( benchmark ) {
+
+		const results = [];
+		for ( const method of [ 'Cascaded', 'Virtual', 'Virtual', 'Cascaded', 'Cascaded', 'Virtual' ] ) {
+
+			if ( results.length ) {
+
+				await page.goto( 'about:blank' );
+				await page.goto( url + '#' + method );
+				await page.waitForFunction( () => window.hardware );
+
+			}
+
+			const result = await page.evaluate( measure );
+			if ( result.method !== method ) throw new Error( 'Incorrect light rig' );
+			console.log( JSON.stringify( result ) );
+			results.push( result );
+
+		}
+
+		await writeFile( join( outputRoot, 'benchmark.json' ), JSON.stringify( { hardware, results }, null, 2 ) );
+
+	} else if ( process.argv.includes( '--timing' ) ) {
 
 		await shot( 'timing', { eye: [ - 5, 5, 10 ], target: [ 0, 4, 4 ] }, { frames: 60 } );
 

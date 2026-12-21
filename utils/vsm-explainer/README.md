@@ -1,15 +1,15 @@
 # Virtual Shadow Maps
 
-A narrated 1080p30 draft for ben3d.ca. The shots use [three.js PR #36080](https://github.com/mrdoob/three.js/pull/36080) at `87429015bbd7e6754b638961ab600363db739876`. The voice, word alignment, palette, chapter cards, typography and captions follow [the sampling noise explainer](https://github.com/bhouston/three.js/pull/340). A Canvas compositor and FFmpeg render the edit.
+A narrated 1080p30 explainer for ben3d.ca. The [three.js street example](https://github.com/mrdoob/three.js/blob/87429015bbd7e6754b638961ab600363db739876/examples/webgpu_shadowmap_virtual.html) supplies the WebGPU footage. A Canvas compositor and FFmpeg combine the footage with animated diagrams, narration and captions.
 
 ## Rebuild
 
-Run from `utils/vsm-explainer` with the repository's root dependencies installed for Puppeteer. The street example lives in a separate checkout of PR #36080. Capture uses Chrome on an Apple GPU. Install Node, FFmpeg and whisper-cli first. Generated files go under `~/Coding/OpenSource/three.js-explainers/virtual-shadow-maps`. The voice tool reads ELEVENLABS_API_KEY from the environment or a local .env in the output folder or its parent. Unchanged recordings are reused. Place the Whisper base English model at the path below or adjust WHISPER_MODEL. Set VSM_EXPLAINER_OUT to override the output directory.
+Run from `utils/vsm-explainer` with the repository's root dependencies installed for Puppeteer. The street example lives in a separate three.js worktree pinned to the revision below. Capture uses Chrome on an Apple GPU. Install Node, FFmpeg and whisper-cli first. Generated files go under `~/Coding/OpenSource/three.js-explainers/virtual-shadow-maps`. The voice tool reads ELEVENLABS_API_KEY from the environment or a local .env in the output folder or its parent. Unchanged recordings are reused. Place the Whisper base English model at the path below or adjust WHISPER_MODEL. Set VSM_EXPLAINER_OUT to override the output directory.
 
 ```sh
 export VSM_EXAMPLE_ROOT="$HOME/Coding/.worktrees/vsm-film"
 # Skip these two commands if the pinned checkout already exists.
-git-dedup fetch https://github.com/mrdoob/three.js.git pull/36080/head
+git-dedup fetch https://github.com/mrdoob/three.js.git 87429015bbd7e6754b638961ab600363db739876
 git-dedup worktree add --detach "$VSM_EXAMPLE_ROOT" 87429015bbd7e6754b638961ab600363db739876
 
 npm ci
@@ -23,7 +23,7 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v9.mp4 and out/virtual-shadow-maps-v9.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v11.mp4 and out/virtual-shadow-maps-v11.srt. Captions are already on screen.
 
 ## Review points
 
@@ -39,13 +39,22 @@ Edit script.json for narration, then repeat the voice and render steps. After a 
 | 1:54 | Early research and Unreal Engine 5 |
 | 2:10 | Tiles, page requests and the page table |
 | 2:51 | Page boundaries, sun levels and the shared pool |
-| 3:15 | Matched railing comparison |
-| 3:26 | Basic filter frame times with a stationary camera |
-| 3:40 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
+| 3:18 | Matched railing comparison |
+| 3:28 | Basic filter frame times with a stationary camera |
+| 3:38 | Estimated shadow allocations for sunlight and five spotlights |
+| 3:54 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
 
 The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
 
-The timing card shows the default camera with auto-rotation disabled. It reports full frame times with the Basic filter on an Apple M3 at 1080p with TAAU at 100% scale. The capture script only produces the background image. The visual quality comparisons use PCF filtering at full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. The diagram grids and page counts are simplified. One 16K × 16K virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 4K slots. The quality comparison is not a performance benchmark.
+The visual quality comparisons use PCF filtering at full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. One 16K × 16K virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 1K slots in a 4K × 4K atlas.
+
+## Measurement notes
+
+Run `node city/capture.mjs --benchmark` separately from capture and encoding. Chrome runs with vsync and the frame limit disabled. Both methods render the complete scene with the Basic filter, the default stationary camera and TAAU at 1080p and 100% scale. The debug overlay is disconnected so it cannot allocate virtual resources in the cascaded run.
+
+Each method runs three times in a fresh page, with a 2.5-second warm-up and at least five seconds of sustained rendering per run. The tool advances the renderer for every frame and drains the GPU queue before switching methods. Divide the sum of elapsed milliseconds by the sum of completed frames for each method in `benchmark.json`. The recorded Apple M3 results are 4.66 ms for cascades and 4.15 ms for virtual shadows. These scene-specific values are in script.json and render.js.
+
+The memory graphic estimates shadow allocations at four bytes per depth sample. Four 2K × 2K cascades take 64 MiB and five 1K × 1K lamp maps add 20 MiB. The shared atlas takes 64 MiB, the static caster cache takes 16 MiB and the page table, marks and readback buffers take 4.25 MiB. The resulting totals are 84 MiB and 88.25 MiB. The depth and normal prepass is excluded from the memory comparison and included in frame time.
 
 ## Reading
 

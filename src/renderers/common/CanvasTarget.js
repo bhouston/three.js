@@ -264,6 +264,8 @@ class CanvasTarget extends EventDispatcher {
 	 * Defines the scissor test.
 	 *
 	 * @param {boolean} boolean - Whether the scissor test should be enabled or not.
+	 * @return {void}
+	 * @ensures this._scissorTest === boolean
 	 */
 	setScissorTest( boolean ) {
 

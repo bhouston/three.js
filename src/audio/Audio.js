@@ -626,6 +626,9 @@ class Audio extends Object3D {
 
 	/**
 	 * Automatically called when playback finished.
+	 * @return {void}
+	 * @ensures this.isPlaying === false
+	 * @ensures Object.is( this._progress, 0 )
 	 */
 	onEnded() {
 

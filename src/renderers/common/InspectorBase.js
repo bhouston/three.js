@@ -85,6 +85,8 @@ class InspectorBase extends EventDispatcher {
 
 	/**
 	 * Called when a frame begins.
+	 * @return {void}
+	 * @ensures this.isRunning === true
 	 */
 	begin() {
 
@@ -94,6 +96,8 @@ class InspectorBase extends EventDispatcher {
 
 	/**
 	 * Called when a frame ends.
+	 * @return {void}
+	 * @ensures this.isRunning === false
 	 */
 	finish() {
 

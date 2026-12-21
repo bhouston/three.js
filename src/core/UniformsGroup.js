@@ -99,6 +99,8 @@ class UniformsGroup extends EventDispatcher {
 	 *
 	 * @param {string} name - The name to set.
 	 * @return {UniformsGroup} A reference to this uniforms group.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 

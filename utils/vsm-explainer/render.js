@@ -140,7 +140,7 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 	const base = out + '/audio/' + id;
 	const { duration, words } = JSON.parse( fs.readFileSync( base + '.words.json' ) );
-	const lead = id === 'open' ? 1.8 : id === 'end' ? 0.95 : 0.12;
+	const lead = id === 'end' ? 0.95 : 0.12;
 	const length = Math.ceil( ( lead + duration + ( id === 'end' ? 1.7 : 0.43 ) ) * fps );
 	const chapter = sequence[ index ];
 	if ( cards[ id ] ) {
@@ -345,12 +345,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps-v11.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v12.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v11.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v12.mp4' ] );
 
 }

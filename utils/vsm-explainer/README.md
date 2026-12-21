@@ -23,26 +23,26 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v11.mp4 and out/virtual-shadow-maps-v11.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v12.mp4 and out/virtual-shadow-maps-v12.srt. Captions are already on screen.
 
 ## Review points
 
 | Time | Topic |
 | --- | --- |
 | 0:00 | What virtual shadow maps fix |
-| 0:15 | Overview |
-| 0:21 | The sidewalk and the light's view |
-| 0:45 | A thin shadow falling between samples |
-| 0:57 | One 4K × 4K sun map |
-| 1:07 | Three schematic slices, then the demo's four 2K × 2K cascades |
-| 1:20 | Camera slices and overlapping light-space bounds using CSMHelper |
-| 1:54 | Early research and Unreal Engine 5 |
-| 2:10 | Tiles, page requests and the page table |
-| 2:51 | Page boundaries, sun levels and the shared pool |
-| 3:18 | Matched railing comparison |
-| 3:28 | Basic filter frame times with a stationary camera |
-| 3:38 | Estimated shadow allocations for sunlight and five spotlights |
-| 3:54 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
+| 0:13 | Overview |
+| 0:19 | The sidewalk and the light's view |
+| 0:43 | A thin shadow falling between samples |
+| 0:55 | One 4K × 4K sun map |
+| 1:05 | Three schematic slices, then the demo's four 2K × 2K cascades |
+| 1:19 | Camera slices and overlapping light-space bounds using CSMHelper |
+| 1:52 | Early research and Unreal Engine 5 |
+| 2:08 | Tiles, page requests and the page table |
+| 2:49 | Page boundaries, sun levels and the shared pool |
+| 3:16 | Matched railing comparison |
+| 3:27 | Basic filter frame times with a stationary camera |
+| 3:36 | Estimated shadow allocations for sunlight and five spotlights |
+| 3:52 | Wipe from four cascades to a virtual map on the same rooftop shadow, then the recap |
 
 The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
 

@@ -1,6 +1,6 @@
 # Virtual Shadow Maps
 
-A narrated 1080p30 explainer for ben3d.ca. The [three.js street example](https://github.com/bhouston/three.js/blob/992fb630881cf2a1c839d4a9058a7c7110de5cfd/examples/webgpu_shadowmap_virtual.html) supplies the WebGPU footage. A Canvas compositor and FFmpeg combine the footage with animated diagrams, narration and captions.
+A narrated 1080p30 explainer for ben3d.ca. The [three.js street example](https://github.com/bhouston/three.js/blob/7d3210de28ae9e836c0d87b474068bd623e3beb1/examples/webgpu_shadowmap_virtual.html) supplies the WebGPU footage. A Canvas compositor and FFmpeg combine the footage with animated diagrams, narration and captions.
 
 ## Rebuild
 
@@ -9,8 +9,8 @@ Run from `utils/vsm-explainer` with the repository's root dependencies installed
 ```sh
 export VSM_EXAMPLE_ROOT="$HOME/Coding/.worktrees/vsm-film"
 # Skip these two commands if the pinned checkout already exists.
-git-dedup fetch https://github.com/bhouston/three.js.git 992fb630881cf2a1c839d4a9058a7c7110de5cfd
-git-dedup worktree add --detach "$VSM_EXAMPLE_ROOT" 992fb630881cf2a1c839d4a9058a7c7110de5cfd
+git-dedup fetch https://github.com/bhouston/three.js.git 7d3210de28ae9e836c0d87b474068bd623e3beb1
+git-dedup worktree add --detach "$VSM_EXAMPLE_ROOT" 7d3210de28ae9e836c0d87b474068bd623e3beb1
 
 npm ci
 node city/capture.mjs --movie
@@ -25,7 +25,7 @@ node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. The street drive and closing shot use the recorded durations. Repeat the corresponding capture after changing either segment. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v15.mp4 and out/virtual-shadow-maps-v15.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. The street drive and closing shot use the recorded durations. Repeat the corresponding capture after changing either segment. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v16.mp4 and out/virtual-shadow-maps-v16.srt. Captions are already on screen.
 
 ## Review points
 

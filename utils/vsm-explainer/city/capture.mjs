@@ -6,6 +6,7 @@ import { join, resolve, extname } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import puppeteer from 'puppeteer';
+import { helperViews } from './helper.js';
 
 if ( ! process.env.VSM_EXAMPLE_ROOT ) throw new Error( 'Set VSM_EXAMPLE_ROOT to the PR #36080 checkout. See README.md.' );
 const root = resolve( process.env.VSM_EXAMPLE_ROOT );
@@ -22,9 +23,12 @@ const html = ( await readFile( join( root, scenePath ), 'utf8' ) )
 	.replace( 'renderer.setAnimationLoop( animate );', `
 		drone.position.set( 2.5, 3.4, 4 );
 		const info = renderer.backend.device.adapterInfo;
+		window.snapshot = { scene, renderer, csm, camera };
 		window.hardware = [ info.vendor, info.architecture, info.description, info.isFallbackAdapter ];
-		window.capture = async ( { eye, target, method, frames, overlay = 'none', showPool = false, time } ) => {
+		window.capture = async ( { eye, target, method, frames, overlay = 'none', showPool = false, time, hour = 17 } ) => {
 			if ( time !== undefined ) drone.position.set( 0.3 + 2 * Math.sin( time ), 3.4 + 0.5 * Math.sin( time * 2 ), 4 - time * 2.5 );
+			params.timeOfDay = hour;
+			updateSun();
 			params.method = method;
 			params.overlay = overlay;
 			params.showPool = showPool;
@@ -94,8 +98,23 @@ try {
 
 	}
 
+	if ( process.argv.includes( '--building' ) ) {
+
+		for ( const method of [ 'Cascaded', 'Virtual' ] ) {
+
+			await shot( 'facade' + method, { eye: [ 6.8, 6, 8.8 ], target: [ 10, 6, 10 ] }, { method, hour: 14.5 } );
+			await shot( 'sill' + method, { eye: [ 8.4, 5.6, 9.75 ], target: [ 10, 5.6, 10 ] }, { method, hour: 15.6 } );
+
+		}
+
+		await shot( null, { eye: [ 0, 3, 111 ], target: [ 0, 3, 100 ] }, { method: 'Cascaded' } );
+		const helper = await page.evaluate( helperViews );
+		await writeFile( join( out, 'helper.png' ), Buffer.from( helper, 'base64' ) );
+
+	}
+
 	const state = process.argv.includes( '--state' );
-	if ( ! state ) {
+	if ( ! state && ! process.argv.includes( '--building' ) ) {
 
 		for ( const method of [ 'Single', 'Cascaded', 'Virtual' ] ) await shot( method.toLowerCase(), close, { method } );
 		await shot( 'wide', wide( 0 ) );

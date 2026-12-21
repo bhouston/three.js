@@ -11,6 +11,7 @@
 		{ "id": "scale", "text": "Here’s the catch. Like any digital picture, a shadow map has a grid of pixels. Spread that same grid over a whole city, and each pixel covers a bigger patch of ground. A thin shadow might fall between samples and disappear." },
 		{ "id": "single", "text": "Look at the railing in this three.js scene. Our single shadow map is over four thousand pixels wide. But down here on the sidewalk, it struggles to separate one bar from the next." },
 		{ "id": "slices", "text": "One solution is to slice the camera’s view by distance. Give each slice its own shadow map. These are called cascades. The nearest map covers a small patch, so it can pick out fine details. Farther away, the same number of samples covers a much bigger area." },
+		{ "id": "helper", "text": "Here’s the actual street from above. Each color marks a different slice of the camera’s view. Now look from the sun. The square maps overlap because each one has to fit its whole slice. In this example, the camera distance decides which map we read." },
 		{ "id": "four", "text": "Here’s what four cascades buy us. Each map is half as wide and half as tall as the original. That adds up to the same number of shadow pixels. See how much more detail we get near our feet?" },
 		{ "id": "waste", "text": "Cascades work well, but look at the corners of these maps. We draw whole squares, even where the camera can’t see the ground. What if we could spend that space on the parts we actually see?" },
 		{ "id": "history", "text": "That idea has a long history. In 2001, researchers at Cornell showed how to refine selected parts of a shadow map. In 2007, a team at Vienna University of Technology published Fitted Virtual Shadow Maps. Years later, Epic Games brought a version built around small tiles to Unreal Engine five." },
@@ -20,6 +21,8 @@
 		{ "id": "debug", "text": "Back on our street, these lines show the actual page boundaries. For sunlight, the renderer uses several levels of detail centered around the camera. So a page can cover a small patch nearby, or a much larger area in the distance." },
 		{ "id": "cache", "text": "The sun and the street lamps share a pool of 4,096 slots. Once a page is drawn, we can reuse it while its shadows stay the same. Moving objects mean extra work. And if the pool fills up, the renderer can drop to a coarser level." },
 		{ "id": "compare", "text": "Let’s go back to the railing. Here are the four cascades. And here’s the virtual shadow map. Follow the edges of those narrow shadows. The steps are much smaller. Finding and managing pages takes time, so this can actually run slower than cascades." },
+		{ "id": "building", "text": "The building casts shadows on itself, too. Watch the right edge of the window, where the stone sticks out. Here are four cascades. Now switch to the virtual map. The shadow ends much more sharply at the sill." },
+		{ "id": "sill", "text": "Let’s move closer and change the sun angle. Look at the bright strip inside the recess. With cascades, some sunlight appears to leak through. With the virtual map, that strip is much thinner." },
 		{ "id": "end", "text": "The payoff is detail. We can walk right up to the railing and still see the gaps between the bars, without storing the entire city at that resolution." }
 	]
 }

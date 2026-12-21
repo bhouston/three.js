@@ -18,8 +18,8 @@ for ( const dir of [ dest, frames, out + '/preview' ] ) fs.mkdirSync( dir, { rec
 for ( const weight of [ 400, 700, 800 ] ) GlobalFonts.registerFromPath( 'node_modules/@fontsource/inter/files/inter-latin-' + weight + '-normal.woff', 'Inter' );
 GlobalFonts.registerFromPath( 'node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff', 'MonoFilm' );
 
-const still = {};
-for ( const name of [ 'single', 'cascaded', 'virtual', 'wide', 'pages', 'level', 'pool' ] ) still[ name ] = await loadImage( out + '/city/' + name + '.jpg' );
+const still = { helper: await loadImage( out + '/city/helper.png' ) };
+for ( const name of [ 'single', 'cascaded', 'virtual', 'wide', 'pages', 'level', 'pool', 'facadeCascaded', 'facadeVirtual', 'sillCascaded', 'sillVirtual' ] ) still[ name ] = await loadImage( out + '/city/' + name + '.jpg' );
 for ( const clip of [ 'state', 'move' ] ) {
 
 	const file = out + '/city/' + clip + '.mp4';
@@ -67,7 +67,7 @@ function wipe( a, b, amount, zoom = 1 ) {
 }
 
 const chapters = [ 'How shadows work', 'The resolution problem', 'Cascaded shadow maps', 'Virtual shadow maps', 'Inside three.js  •  PR #36080' ];
-const sequence = [ 0, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5 ];
+const sequence = [ 0, 1, 1, 2, 2, 3, 0, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5 ];
 const seconds = n => ( n / fps ).toFixed( 6 );
 const stamp = s => new Date( Math.round( 1000 * s ) ).toISOString().slice( 11, 23 ).replace( '.', ',' );
 const pcm = [], subs = [];
@@ -83,7 +83,7 @@ function captions( text, words, duration, offset ) {
 		'brought a version', 'in anywhere,', 'detailed tiles', 'prototype,', 'called pages,',
 		'the sun’s map,', 'outside the camera view', 'a slot', 'the page table', 'read the distance,',
 		'our street,', 'levels of detail', 'nearby,', 'page is drawn,', 'fills up,', 'takes time,',
-		'up to the railing', 'between the bars,'
+		'up to the railing', 'between the bars,', 'maps overlap', 'the window,', 'camera distance'
 	];
 	let start = 0;
 	for ( let i = 0; i < words.length; i ++ ) {
@@ -146,6 +146,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			shot( still.single, 1 + 0.23 * ease( t ) );
 			tag( 'Single map    4096 × 4096', 96, 178, gold );
 
+		} else if ( id === 'helper' ) {
+
+			c.drawImage( still.helper, 192, 36, 1536, 864 );
+			c.globalAlpha = 1 - cue( 'Now', 0.8 );
+			rect( 960, 125, 768, 688, ground );
+
 		} else if ( id === 'four' ) {
 
 			wipe( 'single', 'cascaded', ease( ( s - 0.6 ) / 2.6 ), 1.23 );
@@ -182,6 +188,34 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 			wipe( 'cascaded', 'virtual', amount, 1 + 0.55 * ease( ( s - 5 ) / 5 ) );
 			if ( amount > 0.24 ) tag( 'Virtual', 96, 178, gold );
 			if ( amount < 0.78 ) tag( '4 cascades', 1538, 178, cyan );
+
+		} else if ( id === 'building' ) {
+
+			const amount = cue( 'switch', 1.4 );
+			wipe( 'facadeCascaded', 'facadeVirtual', amount );
+			tag( amount < 0.6 ? '4 cascades' : 'Virtual', 96, 178, amount < 0.6 ? cyan : gold );
+			c.globalAlpha = cue( 'right' ) * ( 1 - cue( 'Here' ) );
+			c.strokeStyle = gold;
+			c.lineWidth = 5;
+			c.beginPath();
+			c.arc( 1150, 820, 88, 0, Math.PI * 2 );
+			c.stroke();
+
+		} else if ( id === 'sill' ) {
+
+			const z = ease( ( s - 1 ) / 4 );
+			for ( let i = 0; i < 2; i ++ ) {
+
+				const x = 96 + 878 * i;
+				const width = 850 - 450 * z;
+				c.drawImage( i ? still.sillVirtual : still.sillCascaded, 1920 - width, 648 - width * 0.35, width, width * 0.72, x, 265, 850, 612 );
+				label( c, i ? 'Virtual' : '4 cascades', x, 225, 42, i ? gold : cyan );
+				c.globalAlpha = cue( 'bright' ) * ( 1 - cue( 'some' ) );
+				rect( x + 850 - 150 * 850 / width - 68, 360, 136, 6, gold );
+				rect( x + 850 - 150 * 850 / width - 68, 640, 136, 6, gold );
+				c.globalAlpha = 1;
+
+			}
 
 		} else if ( id === 'end' ) {
 
@@ -227,12 +261,12 @@ for ( const [ index, { id, text } ] of script.segments.entries() ) {
 
 }
 
-fs.writeFileSync( dest + '/virtual-shadow-maps.srt', subs.join( '\n' ) );
+fs.writeFileSync( dest + '/virtual-shadow-maps-v2.srt', subs.join( '\n' ) );
 fs.writeFileSync( dest + '/voice.pcm', Buffer.concat( pcm ) );
 if ( encoder ) {
 
 	encoder.stdin.end();
 	if ( ( await once( encoder, 'close' ) )[ 0 ] ) throw new Error( 'Encoding failed' );
-	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v1.mp4' ] );
+	execFileSync( 'ffmpeg', [ '-y', '-v', 'error', '-i', dest + '/picture.mp4', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', dest + '/voice.pcm', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=9', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-c:v', 'copy', '-movflags', '+faststart', dest + '/virtual-shadow-maps-v2.mp4' ] );
 
 }

@@ -392,6 +392,18 @@ class Triangle {
 	 *
 	 * @param {Plane} target - The target vector that is used to store the method's result.
 	 * @return {Plane} The plane the triangle lies within.
+	 * @snapshot nx = ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y )
+	 * @snapshot ny = ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z )
+	 * @snapshot nz = ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x )
+	 * @requires !Number.isNaN( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) )
+	 * @requires !Number.isNaN( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) )
+	 * @requires !Number.isNaN( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) )
+	 * @snapshot scale = 1 / ( Math.sqrt( nx * nx + ny * ny + nz * nz ) || 1 )
+	 * @ensures result === target
+	 * @ensures Object.is( target.normal.x, nx * scale )
+	 * @ensures Object.is( target.normal.y, ny * scale )
+	 * @ensures Object.is( target.normal.z, nz * scale )
+	 * @ensures Object.is( target.constant, - ( old( this.a.x ) * target.normal.x + old( this.a.y ) * target.normal.y + old( this.a.z ) * target.normal.z ) )
 	 */
 	getPlane( target ) {
 

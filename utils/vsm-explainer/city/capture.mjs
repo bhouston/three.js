@@ -14,6 +14,8 @@ const root = resolve( process.env.VSM_EXAMPLE_ROOT );
 const out = join( outputRoot, 'city' );
 await mkdir( out, { recursive: true } );
 
+const travel = process.argv.includes( '--travel' );
+const outro = process.argv.includes( '--outro' );
 const benchmark = process.argv.includes( '--benchmark' );
 const basic = benchmark || process.argv.includes( '--timing' );
 const scenePath = '/examples/webgpu_shadowmap_virtual.html';
@@ -166,6 +168,24 @@ try {
 		const helper = await page.evaluate( helperViews );
 		await writeFile( join( out, 'helper.png' ), Buffer.from( helper, 'base64' ) );
 
+	} else if ( travel || outro ) {
+
+		const frames = join( outputRoot, 'frames' );
+		await mkdir( frames, { recursive: true } );
+		const name = travel ? 'travel' : 'end';
+		const { duration } = JSON.parse( await readFile( join( outputRoot, 'audio', name + '.words.json' ), 'utf8' ) );
+		const count = Math.ceil( ( duration + ( travel ? 0.55 : 1.82 ) ) * 30 );
+		for ( let i = 0; i < count; i ++ ) {
+
+			const t = i / ( count - 1 );
+			const z = travel ? 53 - 3.1 * i / 30 : 16 - 42 * t;
+			const h = travel ? 2.8 : 4 + 15 * t * t;
+			const view = { eye: [ - 2, h, z ], target: [ 0, h - ( travel ? 3.6 : 1.5 + 8 * t * t ), z - 15 ] };
+			const frame = await shot( null, view, { overlay: travel ? 'updates' : 'none', frames: i === 0 ? 40 : 1 } );
+			await writeFile( join( frames, name + i + '.jpg' ), frame );
+
+		}
+
 	} else if ( ! state ) {
 
 		for ( const method of [ 'Single', 'Cascaded', 'Virtual' ] ) await shot( method.toLowerCase(), close, { method } );
@@ -182,8 +202,8 @@ try {
 		const done = once( encoder, 'exit' );
 		for ( let i = 0; i < ( state ? 270 : 210 ); i ++ ) {
 
-			const time = Math.max( 0, ( i - 120 ) / 30 );
-			const frame = state ? await shot( null, wide( time / 5 ), { frames: i === 0 ? 36 : 1, overlay: 'state', time } ) : await shot( null, wide( i / 209 ), { frames: i === 0 ? 24 : 3 } );
+			const time = Math.max( 0, ( i - 65 ) / 30 );
+			const frame = state ? await shot( null, wide( 0 ), { frames: i === 0 ? 36 : 1, overlay: 'state', time } ) : await shot( null, wide( i / 209 ), { frames: i === 0 ? 24 : 3 } );
 			if ( ! encoder.stdin.write( frame ) ) await once( encoder.stdin, 'drain' );
 
 		}

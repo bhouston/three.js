@@ -1,6 +1,6 @@
 # Virtual Shadow Maps
 
-A narrated 1080p30 explainer for ben3d.ca. The [three.js street example](https://github.com/mrdoob/three.js/blob/87429015bbd7e6754b638961ab600363db739876/examples/webgpu_shadowmap_virtual.html) supplies the WebGPU footage. A Canvas compositor and FFmpeg combine the footage with animated diagrams, narration and captions.
+A narrated 1080p30 explainer for ben3d.ca. The [three.js street example](https://github.com/bhouston/three.js/blob/992fb630881cf2a1c839d4a9058a7c7110de5cfd/examples/webgpu_shadowmap_virtual.html) supplies the WebGPU footage. A Canvas compositor and FFmpeg combine the footage with animated diagrams, narration and captions.
 
 ## Rebuild
 
@@ -9,8 +9,8 @@ Run from `utils/vsm-explainer` with the repository's root dependencies installed
 ```sh
 export VSM_EXAMPLE_ROOT="$HOME/Coding/.worktrees/vsm-film"
 # Skip these two commands if the pinned checkout already exists.
-git-dedup fetch https://github.com/mrdoob/three.js.git 87429015bbd7e6754b638961ab600363db739876
-git-dedup worktree add --detach "$VSM_EXAMPLE_ROOT" 87429015bbd7e6754b638961ab600363db739876
+git-dedup fetch https://github.com/bhouston/three.js.git 992fb630881cf2a1c839d4a9058a7c7110de5cfd
+git-dedup worktree add --detach "$VSM_EXAMPLE_ROOT" 992fb630881cf2a1c839d4a9058a7c7110de5cfd
 
 npm ci
 node city/capture.mjs --movie
@@ -19,11 +19,13 @@ node city/capture.mjs --helper
 node city/capture.mjs --roof
 node city/capture.mjs --timing
 WHISPER_MODEL="$HOME/Coding/OpenSource/three.js-explainers/models/ggml-base.en.bin" node tools/vo.js
+node city/capture.mjs --travel
+node city/capture.mjs --outro
 node render.js --preview
 node render.js
 ```
 
-Edit script.json for narration, then repeat the voice and render steps. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v14.mp4 and out/virtual-shadow-maps-v14.srt. Captions are already on screen.
+Edit script.json for narration, then repeat the voice and render steps. The street drive and closing shot use the recorded durations. Repeat the corresponding capture after changing either segment. After a script change, check the phrase breaks and cue words in render.js and virtual.js. The voice plays at 1.25×. The opening agenda shows all five chapter titles together during a short overview. A silent agenda card precedes chapters two to five. Preview writes three stills per segment and one per agenda card. The full render writes out/virtual-shadow-maps-v15.mp4 and out/virtual-shadow-maps-v15.srt. Captions are already on screen.
 
 ## Review points
 
@@ -39,12 +41,18 @@ Edit script.json for narration, then repeat the voice and render steps. After a 
 | 1:52 | Early research and Unreal Engine 5 |
 | 2:08 | Tiles, page requests and the page table |
 | 2:49 | Page boundaries, sun levels and the shared pool |
-| 3:16 | Matched railing comparison |
-| 3:27 | Basic filter frame times with a stationary camera |
-| 3:36 | Estimated shadow allocations for sunlight and five spotlights |
-| 3:52 | Follow the rooftop spires to their shadows, then wipe from cascades to virtual shadows |
+| 3:11 | Traveling down the street with Page Updates |
+| 3:23 | The moving drone with a stationary camera |
+| 3:30 | Simultaneous railing and rooftop spire wipes |
+| 3:41 | Basic filter frame times with a stationary camera |
+| 3:50 | Estimated shadow allocations for sunlight and five spotlights |
+| 4:06 | Why virtual shadow maps make a useful starting point |
 
-The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. A 2.4-second camera move follows the spires down to the roof. Both methods use the same viewpoint for the wipe during “The payoff is detail.”
+In the street example, choose **Debug → Overlay → Page Updates**. Blue indicates fine pages and purple indicates coarse pages. A gold flash fades over six frames after a page is drawn. The camera advances at 3.1 world units per second. For the drone shot, **Page State** shows redrawn pages in red and cached pages in green.
+
+[Unreal Engine 5 uses virtual shadow maps by default in new projects](https://dev.epicgames.com/documentation/unreal-engine/virtual-shadow-maps-in-unreal-engine?application_version=5.9). The closing recommendation for three.js reflects the presenter’s preference.
+
+The helper view freezes the four cascade planes and shadow camera boxes from `CSMHelper` before drawing the street from above and from the sun. The colored overlays project those bounds onto the two views. The demo uses practical splits and leaves fading disabled. The rooftop shot uses the existing spires on the building at z = 10. The sun stays fixed at 16:36 on the example clock. A 2.4-second camera move follows the spires down to the roof. Both methods use the same viewpoint for each wipe. The railing and roof switch together on “Now switch”.
 
 The visual quality comparisons use PCF filtering at full resolution. The street pan and page-state view are moving WebGPU captures. The close-ups use matched stills with editorial zooms and wipes. One 16K × 16K virtual level has 128 × 128 pages with 128 × 128 depth samples per page. All lights and levels share 1K slots in a 4K × 4K atlas.
 

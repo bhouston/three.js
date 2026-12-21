@@ -130,7 +130,11 @@ class Ray {
 
 		}
 
-		return this.at( directionDistance, target );
+		return target.set(
+			this.origin.x + this.direction.x * directionDistance,
+			this.origin.y + this.direction.y * directionDistance,
+			this.origin.z + this.direction.z * directionDistance
+		);
 
 	}
 
@@ -284,7 +288,11 @@ class Ray {
 
 		if ( optionalPointOnRay ) {
 
-			this.at( s0, optionalPointOnRay );
+			optionalPointOnRay.set(
+				this.origin.x + this.direction.x * s0,
+				this.origin.y + this.direction.y * s0,
+				this.origin.z + this.direction.z * s0
+			);
 
 		}
 

@@ -91,7 +91,7 @@ class VirtualDepthTextureNode extends TextureNode {
 }
 
 /**
- * A shadow node that gives a directional or spot light a virtual shadow map with 16K x 16K texels per level.
+ * A shadow node that gives a directional or spot light a virtual shadow map with 15K x 15K texels per level.
  * The resolution follows the screen, so there is about one shadow texel per pixel.
  *
  * Directional lights use a clipmap centered on the camera, spot lights a mip chain. The shadow is filtered by
@@ -186,7 +186,7 @@ class VirtualShadowNode extends ShadowBaseNode {
 		 * @type {number}
 		 * @readonly
 		 */
-		this.baseLevel = pool.add( this );
+		this.baseLevel = - 1;
 
 		// xy: the first page relative to the shadow coordinates, zw: the slot of the first page
 
@@ -227,42 +227,22 @@ class VirtualShadowNode extends ShadowBaseNode {
 		this._projection = new Float64Array( 20 );
 		this._stillFrames = 0;
 
-		const createUniforms = () => ( {
-			baseLevel: uniform( this.baseLevel, 'int' ),
-			matrix: uniform( this.shadow.matrix ),
-			windows: uniformArray( windows, 'ivec4' ),
-			bias: uniform( 0 ),
-			texelScale: uniform( texelSize ), // texel size of the finest level, for spot lights at a distance of one
-			visible: uniform( 1, 'uint' ),
-			light: uniform( new Vector4() ) // position, or direction if w is 0
-		} );
-
-		// the marks are created between two renders, so they do not share the uniforms
-
-		this._markUniforms = createUniforms();
-		this._uniforms = createUniforms();
-
-		for ( const name in this._uniforms ) this._uniforms[ name ].setGroup( renderGroup );
-
-		// the level of the fragment, the filter starts its lookups with it
-
-		this._level = property( 'int' );
-
-
-		// the page that was read last, neighboring samples reuse it
-
-		this._pageEntry = property( 'uint' );
-		this._pageLevel = property( 'int' );
-		this._pagePosition = property( 'vec2' );
-
-		this._depthTexture = new VirtualDepthTextureNode( this );
-
 		/**
 		 * The size of the shadow map at the level of the fragment.
 		 *
-		 * @type {Node<vec2>}
+		 * @type {?Node<vec2>}
 		 */
-		this.mapSizeNode = vec2( float( this._getCount( this._level ) ).mul( PAGE_CONTENT ) );
+		this.mapSizeNode = null;
+
+		// created in setup()
+
+		this._markUniforms = null;
+		this._uniforms = null;
+		this._level = null;
+		this._pageEntry = null;
+		this._pageLevel = null;
+		this._pagePosition = null;
+		this._depthTexture = null;
 
 	}
 
@@ -502,6 +482,41 @@ class VirtualShadowNode extends ShadowBaseNode {
 
 	// TSL
 
+	_init() {
+
+		const createUniforms = () => ( {
+			baseLevel: uniform( this.baseLevel, 'int' ),
+			matrix: uniform( this.shadow.matrix ),
+			windows: uniformArray( this._windows, 'ivec4' ),
+			bias: uniform( 0 ),
+			texelScale: uniform( this.texelSize ), // texel size of the finest level, for spot lights at a distance of one
+			visible: uniform( 1, 'uint' ),
+			light: uniform( new Vector4() ) // position, or direction if w is 0
+		} );
+
+		// the marks are created between two renders, so they do not share the uniforms
+
+		this._markUniforms = createUniforms();
+		this._uniforms = createUniforms();
+
+		for ( const name in this._uniforms ) this._uniforms[ name ].setGroup( renderGroup );
+
+		// the level of the fragment, the filter starts its lookups with it
+
+		this._level = property( 'int' );
+
+		// the page that was read last, neighboring samples reuse it
+
+		this._pageEntry = property( 'uint' );
+		this._pageLevel = property( 'int' );
+		this._pagePosition = property( 'vec2' );
+
+		this._depthTexture = new VirtualDepthTextureNode( this );
+
+		this.mapSizeNode = vec2( float( this._getCount( this._level ) ).mul( PAGE_CONTENT ) );
+
+	}
+
 	_project( position, { matrix } ) {
 
 		const coord = matrix.mul( vec4( position, 1 ) ).toConst();
@@ -598,23 +613,6 @@ class VirtualShadowNode extends ShadowBaseNode {
 	}
 
 	/**
-	 * Returns the shadow coordinates and the requested level of a world position.
-	 *
-	 * @param {Node<vec3>} position - The world position.
-	 * @return {{shadowCoord: Node<vec4>, level: Node<int>, pixelSize: Node<float>, texelSize: Node<float>}} The coordinates, the level, and the size of a pixel and a texel in world units.
-	 */
-	locate( position ) {
-
-		const uniforms = this._uniforms;
-		const pixelSize = dot( this.pool.pixelPlane, vec4( position, 1 ) ).toConst();
-		const shadowCoord = this._project( position, uniforms );
-		const level = this._getLevel( shadowCoord, pixelSize, uniforms ).toConst();
-
-		return { shadowCoord, level, pixelSize, getTexelSize: ( level ) => this._getTexelSize( shadowCoord, level, uniforms ) };
-
-	}
-
-	/**
 	 * Reads the depth of a single texel.
 	 *
 	 * @param {Node<vec2>} uv - The shadow coordinates.
@@ -666,10 +664,11 @@ class VirtualShadowNode extends ShadowBaseNode {
 	}
 
 	/**
-	 * Compares a depth with a 2 x 2 bilinear filter, like a comparison sampler.
+	 * Compares a depth, like a comparison sampler.
 	 *
 	 * @param {Node<vec2>} uv - The shadow coordinates.
 	 * @param {Node<float>} reference - The depth to compare.
+	 * @param {boolean} isBilinear - Whether to filter 2 x 2 comparisons or to compare the nearest texel.
 	 * @return {Node<float>} The visibility.
 	 */
 	compareDepth( uv, reference, isBilinear ) {
@@ -749,7 +748,7 @@ class VirtualShadowNode extends ShadowBaseNode {
 	}
 
 	/**
-	 * Marks the page of a world position. Called when building the compute shader of the pool.
+	 * Marks the page of a world position. Called when building the marking material of the pool.
 	 *
 	 * @param {Node<vec3>} position - The world position.
 	 * @param {Node<vec3>} normal - The world normal.
@@ -786,7 +785,11 @@ class VirtualShadowNode extends ShadowBaseNode {
 
 		if ( builder.renderer.shadowMap.enabled === false ) return;
 
-		// the node is used again after it was disposed, e.g. if the light casts shadows again
+		this.pool.setup( builder.renderer );
+
+		if ( this._uniforms === null ) this._init();
+
+		// also adds a light that was disposed, e.g. if it casts shadows again
 
 		if ( this.baseLevel === - 1 ) this.baseLevel = this.pool.add( this );
 		if ( this.baseLevel === - 1 ) return float( 1 );
@@ -842,10 +845,12 @@ class VirtualShadowNode extends ShadowBaseNode {
 
 		If( sampleShadow, () => {
 
-			const receiver = this.locate( shadowPositionWorld );
-			this._level.assign( this.lookup( receiver.shadowCoord.xy, receiver.level ).level );
+			const pixelSize = dot( this.pool.pixelPlane, vec4( shadowPositionWorld, 1 ) ).toConst();
+			const receiver = this._project( shadowPositionWorld, this._uniforms );
+			const receiverLevel = this._getLevel( receiver, pixelSize, this._uniforms ).toConst();
+			this._level.assign( this.lookup( receiver.xy, receiverLevel ).level );
 
-			const offset = normal.mul( receiver.getTexelSize( this._level ).add( normalBias ) );
+			const offset = normal.mul( this._getTexelSize( receiver, this._level, this._uniforms ).add( normalBias ) );
 			const coord = this._project( shadowPositionWorld.add( offset ), this._uniforms );
 
 			If( this.isCovered( coord ), () => {

@@ -69,7 +69,7 @@ class VirtualShadowPool {
 	 *
 	 * @param {PassNode} prePass - A pre-pass without multisampling and lighting that stores the packed view space normals of the geometry in its output.
 	 * @param {Object} [options] - The configuration.
-	 * @param {number} [options.pagesPerAxis=32] - The number of pages along one axis of the atlas. The atlas has 128 texels per page and must not exceed the maximum texture size of the device.
+	 * @param {number} [options.pagesPerAxis=32] - The number of pages along one axis of the atlas. The atlas has 128 texels per page and is reduced to the maximum texture size of the device.
 	 * @param {number} [options.maxLevels=64] - The maximum number of levels of all lights. Directional lights use 9 levels by default, spot lights 8.
 	 * @param {number} [options.maxPagesPerFrame=128] - The maximum number of pages that are rendered per frame.
 	 */
@@ -137,7 +137,7 @@ class VirtualShadowPool {
 
 		for ( let i = 0; i < this.capacity; i ++ ) {
 
-			this.pages.push( { index: i, shadowNode: null, level: 0, x: 0, y: 0, slot: 0, lastUsed: - 1, lastRequested: - 1, valid: false, dirty: false, dirtyFrame: 0, renderFrame: - 1, movingFrame: - 1, staticIndex: - 1, isStaticValid: false } );
+			this.pages.push( { index: i, shadowNode: null, level: 0, x: 0, y: 0, slot: 0, lastUsed: - 1, lastRequested: - 1, valid: false, dirty: false, dirtyFrame: 0, movingFrame: - 1, staticIndex: - 1, isStaticValid: false } );
 
 		}
 
@@ -168,10 +168,10 @@ class VirtualShadowPool {
 		this._staticPages = new Array( STATIC_PAGES_PER_AXIS * STATIC_PAGES_PER_AXIS ).fill( null );
 
 		/**
-		 * The page table. An entry holds the tile coordinates (2 x 8 bits) and, in the sign bit, whether the page
+		 * The page table. An entry holds the tile coordinates (2 x 8 bits) and, in the highest bit, whether the page
 		 * can be sampled.
 		 *
-		 * @type {StorageBufferAttribute}
+		 * @type {DataArrayTexture}
 		 */
 		this.table = new DataArrayTexture( new Uint32Array( maxLevels * LEVEL_SLOTS ), LEVEL_PAGES, LEVEL_PAGES, maxLevels );
 		this.table.format = RedIntegerFormat;
@@ -209,7 +209,6 @@ class VirtualShadowPool {
 		this._lastBiasChange = 0;
 		this._freePages = [];
 		this._hasFreePages = false;
-		this._dispatchSize = [ 1, 1, 1 ];
 
 		this._onReadback = ( slots ) => {
 
@@ -306,6 +305,26 @@ class VirtualShadowPool {
 			return depth;
 
 		} )() );
+
+	}
+
+	/**
+	 * Reduces the atlas to the maximum texture size of the device. Called by the shadow nodes before the pool is used.
+	 *
+	 * @param {WebGPURenderer} renderer - The renderer.
+	 */
+	setup( renderer ) {
+
+		const { device, gl } = renderer.backend;
+		const maxSize = device ? device.limits.maxTextureDimension2D : gl.getParameter( gl.MAX_TEXTURE_SIZE );
+		const pagesPerAxis = Math.floor( maxSize / PAGE_SIZE );
+
+		if ( this.pagesPerAxis <= pagesPerAxis ) return;
+
+		this.pagesPerAxis = pagesPerAxis;
+		this.pages.length = pagesPerAxis * pagesPerAxis;
+		this.capacity = Math.min( this.capacity, this.pages.length );
+		this.renderTarget.setSize( pagesPerAxis * PAGE_SIZE, pagesPerAxis * PAGE_SIZE );
 
 	}
 
@@ -1011,7 +1030,6 @@ class VirtualShadowPool {
 
 				page.valid = true;
 				page.dirty = false;
-				page.renderFrame = this.frame;
 				this._updateEntry( page );
 
 			}
@@ -1189,7 +1207,6 @@ class VirtualShadowPool {
  * @property {boolean} valid - Whether the page can be sampled.
  * @property {boolean} dirty - Whether the page must be rendered.
  * @property {number} dirtyFrame - The frame in which the page became outdated.
- * @property {number} renderFrame - The frame in which the page was last rendered.
  * @property {number} movingFrame - The frame in which a moving caster last changed the page.
  * @property {number} staticIndex - The index of the stored depth of the static casters, or `-1`.
  * @property {boolean} isStaticValid - Whether the stored depth of the static casters is up to date.

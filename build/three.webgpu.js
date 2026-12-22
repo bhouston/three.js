@@ -5,7 +5,7 @@
  */
 import { Material, LineBasicMaterial, LineDashedMaterial, NoBlending, warnOnce, MeshNormalMaterial, SRGBColorSpace, RenderTarget, CubeTexture, BoxGeometry, BackSide, Mesh, Scene, LinearMipmapLinearFilter, LinearFilter, CubeCamera, EquirectangularReflectionMapping, EquirectangularRefractionMapping, CubeReflectionMapping, CubeRefractionMapping, warn, AddOperation, MixOperation, MultiplyOperation, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, MeshPhysicalMaterial, MeshToonMaterial, MeshMatcapMaterial, SpriteMaterial, PointsMaterial, Vector2, ShadowMaterial, WebGLCoordinateSystem, Vector3, DynamicDrawUsage, Uint32BufferAttribute, Uint16BufferAttribute, error, ByteType, UnsignedByteType, ShortType, UnsignedShortType, HalfFloatType, IntType, UnsignedIntType, FloatType, AlphaFormat, RedFormat, RedIntegerFormat, DepthFormat, DepthStencilFormat, RGFormat, RGIntegerFormat, RGBFormat, RGBIntegerFormat, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedInt101111Type, getByteLength, DoubleSide, Vector4, DepthTexture, ColorManagement, SRGBTransfer, SphereGeometry, Color, Matrix2, Matrix3, Matrix4, NormalBlending, LinearMipmapNearestFilter, NearestMipmapLinearFilter, REVISION, Data3DTexture, Texture, Plane, EventDispatcher, PerspectiveCamera, ArrayCamera, PlaneGeometry, RGBAFormat, FrontSide, CustomBlending, AddEquation, ZeroFactor, CylinderGeometry, Quaternion, WebXRController, RAD2DEG, FramebufferTexture, Frustum, FrustumArray, LinearSRGBColorSpace, floorPowerOfTwo, NoToneMapping, PCFShadowMap, PCFSoftShadowMap, RenderObjectRefreshType, VSMShadowMap, yieldToMain, NoColorSpace, createCanvasElement, DataTexture, RGBAIntegerFormat, MaxEquation, MinEquation, ReverseSubtractEquation, SubtractEquation, OneMinusConstantAlphaFactor, ConstantAlphaFactor, OneMinusConstantColorFactor, ConstantColorFactor, OneMinusDstAlphaFactor, OneMinusDstColorFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, DstAlphaFactor, DstColorFactor, SrcAlphaSaturateFactor, SrcAlphaFactor, SrcColorFactor, OneFactor, CullFaceNone, CullFaceBack, CullFaceFront, MaterialBlending, MultiplyBlending, SubtractiveBlending, AdditiveBlending, NotEqualDepth, GreaterDepth, GreaterEqualDepth, EqualDepth, LessEqualDepth, LessDepth, AlwaysDepth, NeverDepth, ReversedDepthFuncs, RGB_S3TC_DXT1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGB_PVRTC_4BPPV1_Format, RGB_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_PVRTC_2BPPV1_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGBA_ETC2_EAC_Format, R11_EAC_Format, SIGNED_R11_EAC_Format, RG11_EAC_Format, SIGNED_RG11_EAC_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_10x10_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_BPTC_Format, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RED_RGTC1_Format, SIGNED_RED_RGTC1_Format, RED_GREEN_RGTC2_Format, SIGNED_RED_GREEN_RGTC2_Format, MirroredRepeatWrapping, ClampToEdgeWrapping, RepeatWrapping, NearestMipmapNearestFilter, NearestFilter, NotEqualCompare, GreaterCompare, GreaterEqualCompare, EqualCompare, LessEqualCompare, LessCompare, AlwaysCompare, NeverCompare, LinearTransfer, Compatibility, isTypedArray, NotEqualStencilFunc, GreaterStencilFunc, GreaterEqualStencilFunc, EqualStencilFunc, LessEqualStencilFunc, LessStencilFunc, AlwaysStencilFunc, NeverStencilFunc, DecrementWrapStencilOp, IncrementWrapStencilOp, DecrementStencilOp, IncrementStencilOp, InvertStencilOp, ReplaceStencilOp, ZeroStencilOp, KeepStencilOp, WebGPUCoordinateSystem, SpotLight, PointLight, DirectionalLight, RectAreaLight, AmbientLight, HemisphereLight, LinearToneMapping, ReinhardToneMapping, CineonToneMapping, ACESFilmicToneMapping, AgXToneMapping, NeutralToneMapping, Group, Loader, FileLoader, MaterialLoader, ObjectLoader } from './three.core.js';
 export { AdditiveAnimationBlendMode, AnimationAction, AnimationClip, AnimationLoader, AnimationMixer, AnimationObjectGroup, AnimationUtils, ArcCurve, ArrowHelper, AttachedBindMode, Audio, AudioAnalyser, AudioContext, AudioListener, AudioLoader, AxesHelper, BasicDepthPacking, BasicShadowMap, BatchedMesh, BezierInterpolant, Bone, BooleanKeyframeTrack, Box2, Box3, Box3Helper, BoxHelper, BufferAttribute, BufferGeometry, BufferGeometryLoader, Cache, Camera, CameraHelper, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Clock, ColorKeyframeTrack, CompressedArrayTexture, CompressedCubeTexture, CompressedTexture, CompressedTextureLoader, ConeGeometry, Controls, CubeDepthTexture, CubeTextureLoader, CubicBezierCurve, CubicBezierCurve3, CubicInterpolant, CullFaceFrontBack, Curve, CurvePath, CustomToneMapping, Cylindrical, DataArrayTexture, DataTextureLoader, DataUtils, DefaultLoadingManager, DetachedBindMode, DirectionalLightHelper, DiscreteInterpolant, DodecahedronGeometry, DynamicCopyUsage, DynamicReadUsage, EdgesGeometry, EllipseCurve, Euler, ExternalTexture, ExtrudeGeometry, Float16BufferAttribute, Float32BufferAttribute, Fog, FogExp2, GLBufferAttribute, GLSL1, GLSL3, GridHelper, HTMLTexture, HemisphereLightHelper, IcosahedronGeometry, ImageBitmapLoader, ImageLoader, ImageUtils, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, Int16BufferAttribute, Int32BufferAttribute, Int8BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, Interpolant, InterpolateBezier, InterpolateDiscrete, InterpolateLinear, InterpolateSmooth, InterpolationSamplingMode, InterpolationSamplingType, KeyframeTrack, LOD, LatheGeometry, Layers, Light, LightProbe, LightShadow, Line, Line3, LineCurve, LineCurve3, LineLoop, LineSegments, LinearInterpolant, LinearMipMapLinearFilter, LinearMipMapNearestFilter, LoaderUtils, LoadingManager, LoopOnce, LoopPingPong, LoopRepeat, MOUSE, MathUtils, MeshDepthMaterial, MeshDistanceMaterial, NearestMipMapLinearFilter, NearestMipMapNearestFilter, NoNormalPacking, NormalAnimationBlendMode, NormalGAPacking, NormalRGPacking, NumberKeyframeTrack, Object3D, ObjectSpaceNormalMap, OctahedronGeometry, OrthographicCamera, Path, PlaneHelper, PointLightHelper, Points, PolarGridHelper, PolyhedronGeometry, PositionalAudio, PropertyBinding, PropertyMixer, QuadraticBezierCurve, QuadraticBezierCurve3, QuaternionKeyframeTrack, QuaternionLinearInterpolant, RGBADepthPacking, RGBDepthPacking, RGDepthPacking, RawShaderMaterial, Ray, Raycaster, RenderTarget3D, RingGeometry, ShaderMaterial, Shape, ShapeGeometry, ShapePath, ShapeUtils, Skeleton, SkeletonHelper, SkinnedMesh, Source, Sphere, Spherical, SphericalHarmonics3, SplineCurve, SpotLightHelper, Sprite, StaticCopyUsage, StaticDrawUsage, StaticReadUsage, StereoCamera, StreamCopyUsage, StreamDrawUsage, StreamReadUsage, StringKeyframeTrack, TOUCH, TangentSpaceNormalMap, TetrahedronGeometry, TextureLoader, TextureSource, TextureUtils, Timer, TimestampQuery, TorusGeometry, TorusKnotGeometry, Triangle, TriangleFanDrawMode, TriangleStripDrawMode, TrianglesDrawMode, TubeGeometry, UVMapping, Uint8BufferAttribute, Uint8ClampedBufferAttribute, Uniform, UniformsGroup, VectorKeyframeTrack, VideoFrameTexture, VideoTexture, WebGL3DRenderTarget, WebGLArrayRenderTarget, WebGLRenderTarget, WireframeGeometry, WrapAroundEnding, ZeroCurvatureEnding, ZeroSlopeEnding, getConsoleFunction, log, setConsoleFunction } from './three.core.js';
-import { NodeMaterial, float, materialLineDashOffset, materialLineScale, materialLineDashSize, materialLineGapSize, dashSize, gapSize, varying, attribute, varyingProperty, Fn, cameraProjectionMatrix, vec2, vec4, modelViewMatrix, viewport, If, positionGeometry, mix, vec3, materialLineWidth, screenDPR, uv, smoothstep, diffuseColor, viewportOpaqueMipTexture, cameraProjectionMatrixInverse, modelWorldMatrixInverse, cameraWorldMatrix, positionLocal, positionPrevious, materialOpacity, colorSpaceToWorking, packNormalToRGB, normalView, equirectUV, positionWorldDirection, texture, nodeProxy, Node, cubeTexture, NodeUpdateType, LightingNode, materialEnvRotation, materialSpecularStrength, materialReflectivity, negateOnBackSide, normalViewGeometry, materialLightMap, BRDF_Lambert, positionViewDirection, F_Schlick, specularColor, shininess, materialShininess, materialSpecular, iridescenceThickness, iridescenceIOR, metalness, Schlick_to_F0, cameraPosition, positionWorld, normalWorld, roughness, diffuseContribution, specularColorBlended, specularF90, modelWorldMatrix, cameraViewMatrix, ior, thickness, attenuationColor, attenuationDistance, dispersion, transmission, DFGLUT, EON_DirectionalAlbedo, diffuseRoughness, iridescence, EnvironmentBRDF_MultiScattering, BRDF_Sheen, sheenRoughness, sheen, clearcoatNormalView, BRDF_GGX, clearcoatRoughness, retroreflectivity, BRDF_EON, positionView, LTC_Uv, mat3, LTC_Evaluate, bentNormalView, EnvironmentBRDF, clearcoat, pow4, Loop, length, refract, normalize, div, viewportMipTexture, cameraViewport, screenSize, log2, textureBicubicLevel, log, exp, clamp, pmremTexture, isolate, materialEnvIntensity, materialMetalness, materialRoughness, getRoughness, materialIOR, materialSpecularColor, materialSpecularIntensity, min, pow2, materialDiffuseRoughness, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialRetroreflectivity, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialAnisotropy, anisotropy, alphaT, anisotropyT, TBNViewMatrix, anisotropyB, materialTransmission, materialThickness, materialAttenuationDistance, materialAttenuationColor, materialDispersion, materialClearcoatNormal, subBuild, materialReference, matcapUV, reference$1 as reference, materialRotation, rotate, materialPointSize, uniform, viewportSize, renderGroup, property, max, depthToViewZ, cameraNear, cameraFar, Discard, int, Break, LTC_Evaluate_Volume, BasicPointShadowFilter, BasicShadowFilter, VSMShadowFilter, hashString, hashArray, ChainMap, Color4, backgroundIntensity, backgroundBlurriness, backgroundRotation, normalWorldGeometry, abs, select, textureSize, floor, nodeObject, stack, getTextureType, shaderStages, mergeContext, getTypeFromLength, getCurrentStack, setCurrentStack, FunctionNode, ParameterNode, texture3D, isArrayAsParameter, defaultBuildStages, AnalyticLightNode, lightTargetDirection, lightPosition, lightProjectionUV, getDistanceAttenuation, remap, atan, lightShadowMatrix, sub, acos, saturate, lightViewPosition, StackTrace, textureMatrix, screenUV, reference as reference$1, fog, densityFogFactor, rangeFogFactor, builtin, LightsNode, context, renderOutput, cross, sqrt, inverseSqrt, dot, ggxConvolution, uint, ggxIntegration, sphericalGaussianBlur, InspectorBase, highpModelViewMatrix, highpModelNormalViewMatrix, QuadMesh, CodeNode, TextureNode, vectorComponents, NodeAccess, VarNode, ExpressionNode, PointLightNode, linearToneMapping, reinhardToneMapping, cineonToneMapping, acesFilmicToneMapping, agxToneMapping, neutralToneMapping, output, StorageBufferAttribute } from './three.nodes.js';
+import { NodeMaterial, float, materialLineDashOffset, materialLineScale, materialLineDashSize, materialLineGapSize, dashSize, gapSize, varying, attribute, varyingProperty, Fn, cameraProjectionMatrix, vec2, vec4, modelViewMatrix, viewport, If, positionGeometry, mix, vec3, materialLineWidth, screenDPR, uv, smoothstep, diffuseColor, viewportOpaqueMipTexture, cameraProjectionMatrixInverse, modelWorldMatrixInverse, cameraWorldMatrix, positionLocal, positionPrevious, materialOpacity, colorSpaceToWorking, packNormalToRGB, normalView, equirectUV, positionWorldDirection, texture, Node, cubeTexture, NodeUpdateType, nodeProxy, LightingNode, materialEnvRotation, materialSpecularStrength, materialReflectivity, negateOnBackSide, normalViewGeometry, materialLightMap, BRDF_Lambert, positionViewDirection, F_Schlick, specularColor, shininess, materialShininess, materialSpecular, iridescenceThickness, iridescenceIOR, metalness, Schlick_to_F0, cameraPosition, positionWorld, normalWorld, roughness, diffuseContribution, specularColorBlended, specularF90, modelWorldMatrix, cameraViewMatrix, ior, thickness, attenuationColor, attenuationDistance, dispersion, transmission, DFGLUT, EON_DirectionalAlbedo, diffuseRoughness, iridescence, EnvironmentBRDF_MultiScattering, BRDF_Sheen, sheenRoughness, sheen, clearcoatNormalView, BRDF_GGX, clearcoatRoughness, retroreflectivity, BRDF_EON, positionView, LTC_Uv, mat3, LTC_Evaluate, bentNormalView, EnvironmentBRDF, clearcoat, pow4, Loop, length, refract, normalize, div, cameraViewport, screenSize, log2, textureBicubicLevel, log, exp, viewportMipTexture, clamp, pmremTexture, isolate, materialEnvIntensity, materialMetalness, materialRoughness, getRoughness, materialIOR, materialSpecularColor, materialSpecularIntensity, min, pow2, materialDiffuseRoughness, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialRetroreflectivity, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialAnisotropy, anisotropy, alphaT, anisotropyT, TBNViewMatrix, anisotropyB, materialTransmission, materialThickness, materialAttenuationDistance, materialAttenuationColor, materialDispersion, materialClearcoatNormal, subBuild, materialReference, matcapUV, reference$1 as reference, materialRotation, rotate, materialPointSize, viewportSize, uniform, renderGroup, property, max, depthToViewZ, cameraNear, cameraFar, Discard, int, Break, LTC_Evaluate_Volume, BasicPointShadowFilter, BasicShadowFilter, VSMShadowFilter, hashString, hashArray, ChainMap, Color4, backgroundIntensity, backgroundBlurriness, backgroundRotation, normalWorldGeometry, abs, select, textureSize, floor, nodeObject, stack, getTextureType, shaderStages, mergeContext, getTypeFromLength, setCurrentStack, FunctionNode, ParameterNode, isArrayAsParameter, defaultBuildStages, getCurrentStack, texture3D, AnalyticLightNode, lightTargetDirection, lightPosition, lightProjectionUV, getDistanceAttenuation, remap, atan, lightShadowMatrix, sub, acos, saturate, lightViewPosition, StackTrace, textureMatrix, screenUV, reference as reference$1, fog, densityFogFactor, rangeFogFactor, builtin, LightsNode, context, renderOutput, cross, sqrt, inverseSqrt, dot, ggxConvolution, uint, ggxIntegration, sphericalGaussianBlur, InspectorBase, highpModelViewMatrix, highpModelNormalViewMatrix, QuadMesh, CodeNode, TextureNode, vectorComponents, NodeAccess, VarNode, ExpressionNode, PointLightNode, linearToneMapping, reinhardToneMapping, cineonToneMapping, acesFilmicToneMapping, agxToneMapping, neutralToneMapping, output, StorageBufferAttribute } from './three.nodes.js';
 export { AONode, ArrayElementNode, ArrayNode, AssignNode, AtomicFunctionNode, AttributeNode, BarrierNode, BitcastNode, BitcountNode, BlendMode, BufferAttributeNode, BufferNode, BuiltinNode, BumpMapNode, BypassNode, ClippingNode, ColorSpaceNode, ComputeBuiltinNode, ComputeNode, ConditionalNode, ConstNode, ContextNode, ConvertNode, CubeTextureNode, DebugNode, DeferredNode, EventNode, FlipNode, FrontFacingNode, FunctionCallNode, FunctionOverloadingNode, IndexNode, InputNode, InspectorNode, IrradianceNode, IsolateNode, JoinNode, LightingContextNode, LoopNode, MRTNode, MaterialNode, MaterialReferenceNode, MathNode, MaxMipLevelNode, MemberNode, ModelNode, NodeError, NodeMaterialObserver, NodeShaderStage, NodeType, NodeUtils, NormalMapNode, Object3DNode, OperatorNode, OutputStructNode, OverrideContextNode, PMREMNode, PackFloatNode, Packed4x8IntegerNode, PassNode, PointShadowNode, PointUVNode, PropertyNode, RTTNode, RangeNode, ReferenceAttributeNode, ReferenceBaseNode, ReferenceNode, ReflectorNode, RenderOutputNode, RendererReferenceNode, RendererUtils, RotateNode, SampleNode, SetNode, ShadowBaseNode, ShadowNode, SplitNode, StackNode, StorageBufferNode, StorageInstancedBufferAttribute, StorageStructNode, StorageTexture3DNode, StorageTextureNode, StructNode, StructTypeNode, SubBuildNode, SubgroupFunctionNode, Three_Nodes as TSL, Texture3DNode, TextureSizeNode, ToneMappingNode, ToonOutlinePassNode, UniformArrayNode, UniformGroupNode, UniformNode, UnpackFloatNode, UserDataNode, VaryingNode, VelocityNode, VertexColorNode, ViewportDepthNode, ViewportDepthTextureNode, ViewportSharedTextureNode, ViewportTextureNode, WorkgroupInfoNode, defaultShaderStages } from './three.nodes.js';
 
 /**
@@ -9118,7 +9118,7 @@ class Bindings extends DataMap {
 	}
 
 	/**
-	 * Updates only the shared uniform buffers of the given render object.
+	 * Updates only the shared uniform and storage buffers of the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 */
@@ -9130,21 +9130,23 @@ class Bindings extends DataMap {
 
 			for ( const binding of bindGroup.bindings ) {
 
-				if ( ( binding.isNodeUniformsGroup === true || binding.isNodeUniformBuffer === true ) && binding.groupNode.shared === true ) {
+				const isSharedBinding = ( binding.isNodeUniformsGroup === true || binding.isNodeUniformBuffer === true || binding.isNodeStorageBuffer === true ) && binding.groupNode.shared === true;
 
-					const updatedGroup = this.nodes.updateGroup( binding );
+				if ( isSharedBinding ) {
 
-					if ( updatedGroup === false ) continue;
+					if ( binding.isNodeStorageBuffer === true ) {
 
-					const updated = binding.update();
+						this._updateStorageBuffer( binding );
 
-					if ( updated ) {
+					} else {
 
-						this.backend.updateBinding( binding );
+						if ( this.nodes.updateGroup( binding ) === true ) {
+
+							this._updateUniformBuffer( binding );
+
+						}
 
 					}
-
-					if ( binding.updateRanges.length > 0 ) binding.clearUpdateRanges();
 
 				}
 
@@ -9219,10 +9221,7 @@ class Bindings extends DataMap {
 
 					} else if ( binding.isStorageBuffer ) {
 
-						const attribute = binding.attribute;
-						const attributeType = attribute.isIndirectStorageBufferAttribute ? AttributeType.INDIRECT : AttributeType.STORAGE;
-
-						this.attributes.update( attribute, attributeType );
+						this._updateStorageBuffer( binding );
 
 					}
 
@@ -9315,6 +9314,41 @@ class Bindings extends DataMap {
 	}
 
 	/**
+	 * Updates the attribute of the given storage buffer binding.
+	 *
+	 * @private
+	 * @param {NodeStorageBuffer} binding - The storage buffer binding.
+	 */
+	_updateStorageBuffer( binding ) {
+
+		const attribute = binding.attribute;
+		const attributeType = attribute.isIndirectStorageBufferAttribute ? AttributeType.INDIRECT : AttributeType.STORAGE;
+
+		this.attributes.update( attribute, attributeType );
+
+	}
+
+	/**
+	 * Updates the given uniform buffer binding.
+	 *
+	 * @private
+	 * @param {UniformBuffer} binding - The uniform buffer binding.
+	 */
+	_updateUniformBuffer( binding ) {
+
+		const updated = binding.update();
+
+		if ( updated ) {
+
+			this.backend.updateBinding( binding );
+
+		}
+
+		if ( binding.updateRanges.length > 0 ) binding.clearUpdateRanges();
+
+	}
+
+	/**
 	 * Updates the given array of bindings.
 	 *
 	 * @param {Array<BindGroup>} bindings - The bind groups.
@@ -9360,11 +9394,9 @@ class Bindings extends DataMap {
 			if ( binding.isStorageBuffer ) {
 
 				const attribute = binding.attribute;
-				const attributeType = attribute.isIndirectStorageBufferAttribute ? AttributeType.INDIRECT : AttributeType.STORAGE;
-
 				const bindingData = backend.get( binding );
 
-				this.attributes.update( attribute, attributeType );
+				this._updateStorageBuffer( binding );
 
 				// generation: a new buffer is created if the attribute has been disposed while in use
 
@@ -9388,13 +9420,7 @@ class Bindings extends DataMap {
 
 			if ( binding.isUniformBuffer ) {
 
-				const updated = binding.update();
-
-				if ( updated ) {
-
-					backend.updateBinding( binding );
-
-				}
+				this._updateUniformBuffer( binding );
 
 			} else if ( binding.isSampledTexture ) {
 
@@ -9476,12 +9502,6 @@ class Bindings extends DataMap {
 					}
 
 				}
-
-			}
-
-			if ( binding.isBuffer && binding.updateRanges.length > 0 ) {
-
-				binding.clearUpdateRanges();
 
 			}
 
@@ -24089,9 +24109,6 @@ const _vector4 = /*@__PURE__*/ new Vector4();
 
 const _shadowSide = { [ FrontSide ]: BackSide, [ BackSide ]: FrontSide, [ DoubleSide ]: DoubleSide };
 
-// The time in milliseconds an async compilation works before it yields to the main thread.
-const _compileYieldInterval = 8;
-
 // The maximum number of pipelines an async compilation creates at the same time.
 // Too many pipelines in flight stall the rendering of new frames.
 const _maxCompilingPipelines = 16;
@@ -24105,8 +24122,14 @@ const _maxCompilingPipelines = 16;
  */
 class CompileScheduler {
 
-	constructor() {
+	/**
+	 * Constructs a new compile scheduler.
+	 *
+	 * @param {number} [yieldInterval=8] - The time budget in milliseconds.
+	 */
+	constructor( yieldInterval = 8 ) {
 
+		this.yieldInterval = yieldInterval;
 		this.lastYieldTime = performance.now();
 
 	}
@@ -24118,7 +24141,7 @@ class CompileScheduler {
 	 */
 	needsYield() {
 
-		return performance.now() - this.lastYieldTime >= _compileYieldInterval;
+		return performance.now() - this.lastYieldTime >= this.yieldInterval;
 
 	}
 
@@ -25089,6 +25112,15 @@ class Renderer {
 	}
 
 	/**
+	 * Compile options.
+	 *
+	 * @typedef {Object} Renderer~CompileOptions
+	 * @property {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
+	 * @property {number} [yieldInterval=8] - The time in milliseconds the compilation works before it yields
+	 * to the main thread. Higher values shorten the compilation but lower the frame rate in the meantime.
+	 */
+
+	/**
 	 * Compiles all materials in the given scene. This can be useful to avoid a
 	 * phenomenon which is called "shader compilation stutter", which occurs when
 	 * rendering an object with a new shader for the first time.
@@ -25102,10 +25134,20 @@ class Renderer {
 	 * @param {Object3D} scene - The scene or 3D object to precompile.
 	 * @param {Camera} camera - The camera that is used to render the scene.
 	 * @param {?Scene} [targetScene=null] - If the first argument is a 3D object, this parameter must represent the scene the 3D object is going to be added.
-	 * @param {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 */
-	async compileAsync( scene, camera, targetScene = null, onProgress = null ) {
+	async compileAsync( scene, camera, targetScene = null, options = {} ) {
+
+		if ( typeof options === 'function' ) {
+
+			warnOnce( 'Renderer: The "onProgress" parameter of "compileAsync()" has been moved to the "options" parameter.' ); // @deprecated r189
+
+			options = { onProgress: options };
+
+		}
+
+		const { onProgress = null, yieldInterval } = options;
 
 		if ( this._isDeviceLost === true ) return;
 
@@ -25262,7 +25304,7 @@ class Renderer {
 		const total = compilationPromises.length;
 		let loaded = 0;
 
-		const scheduler = new CompileScheduler();
+		const scheduler = new CompileScheduler( yieldInterval );
 		const compilingPipelines = new Set();
 
 		const onLoaded = () => {
@@ -25283,7 +25325,7 @@ class Renderer {
 
 				// compute work queued by the drawing pipeline, e.g. its culling
 
-				await this.compileComputeAsync( item.computeNodes );
+				await this.compileComputeAsync( item.computeNodes, { yieldInterval } );
 
 				onLoaded();
 
@@ -25448,10 +25490,20 @@ class Renderer {
 	 *
 	 * @async
 	 * @param {Node|Array<Node>} computeNodes - The compute node(s).
-	 * @param {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 */
-	async compileComputeAsync( computeNodes, onProgress = null ) {
+	async compileComputeAsync( computeNodes, options = {} ) {
+
+		if ( typeof options === 'function' ) {
+
+			warnOnce( 'Renderer: The "onProgress" parameter of "compileComputeAsync()" has been moved to the "options" parameter.' ); // @deprecated r189
+
+			options = { onProgress: options };
+
+		}
+
+		const { onProgress = null, yieldInterval } = options;
 
 		if ( this._isDeviceLost === true ) return;
 
@@ -25488,7 +25540,7 @@ class Renderer {
 		const pending = computeList.filter( isCompiling ).map( ( computeNode ) => compiling.get( computeNode ).promise.then( onLoaded ) );
 		const newNodes = computeList.filter( ( computeNode ) => isCompiling( computeNode ) === false );
 
-		const promise = newNodes.length > 0 ? this._compileComputeAsync( newNodes, onLoaded ) : Promise.resolve();
+		const promise = newNodes.length > 0 ? this._compileComputeAsync( newNodes, onLoaded, yieldInterval ) : Promise.resolve();
 		newNodes.forEach( ( computeNode ) => compiling.set( computeNode, { version: computeNode.version, promise } ) );
 
 		try {
@@ -25516,11 +25568,12 @@ class Renderer {
 	 * @async
 	 * @param {Array<Node>} computeList - The compute nodes.
 	 * @param {Function} onLoaded - Executed each time a compute node has been compiled.
+	 * @param {number} [yieldInterval] - The time in milliseconds the compilation works before it yields to the main thread.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 */
-	async _compileComputeAsync( computeList, onLoaded ) {
+	async _compileComputeAsync( computeList, onLoaded, yieldInterval ) {
 
-		const scheduler = new CompileScheduler();
+		const scheduler = new CompileScheduler( yieldInterval );
 		const compilingPipelines = new Set();
 
 		const pipelines = this._pipelines;
@@ -28438,8 +28491,8 @@ class Renderer {
 	 * @param {Object3D} scene - The scene or 3D object to precompile.
 	 * @param {Camera} camera - The camera that is used to render the scene.
 	 * @param {?Scene} [targetScene=null] - If the first argument is a 3D object, this parameter must represent the scene the 3D object is going to be added.
-	 * @param {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
-	 * @return {function(Object3D, Camera, ?Scene, ?onProgressCallback): Promise|undefined} A Promise that resolves when the compile has been finished.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
+	 * @return {function(Object3D, Camera, ?Scene, Renderer~CompileOptions): Promise|undefined} A Promise that resolves when the compile has been finished.
 	 */
 	get compile() {
 
@@ -40737,6 +40790,15 @@ class NodeStorageBuffer extends StorageBuffer {
 		 * @type {UniformGroupNode}
 		 */
 		this.groupNode = groupNode;
+
+		/**
+		 * This flag can be used for type testing.
+		 *
+		 * @type {boolean}
+		 * @readonly
+		 * @default true
+		 */
+		this.isNodeStorageBuffer = true;
 
 	}
 

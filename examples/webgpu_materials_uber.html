@@ -57,9 +57,8 @@
 			const meshes = [];
 
 			const params = {
-				material: 'Standard Uber',
+				material: 'Physical Uber',
 				total: 256,
-				variations: 64,
 				autoUpdate: true,
 				updateInterval: 5, // seconds
 				updateRatio: 0.25,
@@ -109,7 +108,6 @@
 
 				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).name( 'Material' );
 				gui.add( params, 'total', 16, 2048, 16 ).name( 'Total materials' );
-				gui.add( params, 'variations', 1, 64, 1 ).name( 'Variations' );
 
 				const updates = gui.addFolder( 'Runtime Updates' );
 				updates.add( params, 'autoUpdate' ).name( 'Auto update' );
@@ -175,13 +173,12 @@
 
 			}
 
-			function createMaterial( variations ) {
-
-				const variation = variations[ Math.floor( Math.random() * variations.length ) ];
+			function createMaterial() {
 
 				const physical = params.material.startsWith( 'Physical' );
 
 				const features = physical ? physicalFeatures : standardFeatures;
+				const variation = Math.floor( Math.random() * 2 ** features.length ); // each bit is a feature
 
 				const material = physical ? new THREE.MeshPhysicalMaterial() : new THREE.MeshStandardMaterial();
 				material.color.setHSL( Math.random(), Math.cbrt( Math.random() ), 0.5 ); // mostly saturated
@@ -202,7 +199,7 @@
 
 			}
 
-			function updateMeshes( variations ) {
+			function updateMeshes() {
 
 				const difference = Math.abs( params.total - meshes.length );
 
@@ -216,7 +213,7 @@
 
 				while ( meshes.length < params.total ) {
 
-					const mesh = new THREE.Mesh( geometry, createMaterial( variations ) );
+					const mesh = new THREE.Mesh( geometry, createMaterial() );
 					group.add( mesh );
 					meshes.push( mesh );
 
@@ -251,14 +248,12 @@
 
 				currentMaterial = params.material;
 
-				const variations = pickRandom( 64, params.variations );
-
-				updateMeshes( variations );
+				updateMeshes();
 
 				for ( let i = 0; i < meshes.length; i ++ ) {
 
 					meshes[ i ].material.dispose();
-					meshes[ i ].material = createMaterial( variations );
+					meshes[ i ].material = createMaterial();
 
 				}
 
@@ -274,10 +269,9 @@
 
 				if ( compiling ) return;
 
-				// simulates objects being streamed in and out with a new set of material variations
+				// simulates objects being streamed in and out with new materials
 
-				const variations = pickRandom( 64, params.variations );
-				const difference = updateMeshes( variations );
+				const difference = updateMeshes();
 				const replaced = pickRandom( meshes.length, Math.round( meshes.length * ratio ) );
 
 				for ( let i = 0; i < replaced.length; i ++ ) {
@@ -285,7 +279,7 @@
 					const mesh = meshes[ replaced[ i ] ];
 
 					mesh.material.dispose();
-					mesh.material = createMaterial( variations );
+					mesh.material = createMaterial();
 
 				}
 

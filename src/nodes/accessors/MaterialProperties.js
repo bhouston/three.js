@@ -1,6 +1,5 @@
 import { Matrix4 } from '../../math/Matrix4.js';
 import { uniform } from '../core/UniformNode.js';
-import { materialReference } from './MaterialReferenceNode.js';
 import { If } from '../tsl/TSLBase.js';
 
 const _m1 = /*@__PURE__*/ new Matrix4();
@@ -58,7 +57,34 @@ export const materialEnvRotation = /*@__PURE__*/ uniform( new Matrix4() ).onRefe
 
 } );
 
+const _dynamicFeatures = [
+	'anisotropy', 'clearcoat', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen',
+	'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'
+];
+
 const _activeCache = new Map();
+
+/**
+ * A bit field with the features and maps that the current material uses.
+ *
+ * @private
+ * @type {UniformNode<uint>}
+ */
+const materialFeatures = /*@__PURE__*/ uniform( 0, 'uint' ).onReference( ( { material } ) => material ).onObjectUpdate( ( { material } ) => {
+
+	let bits = 0;
+
+	for ( let i = 0; i < _dynamicFeatures.length; i ++ ) {
+
+		const value = material[ _dynamicFeatures[ i ] ];
+
+		if ( value > 0 || ( value && value.isTexture === true && value.isPlaceholderTexture !== true ) ) bits |= 1 << i;
+
+	}
+
+	return bits;
+
+} );
 
 /**
  * Returns a condition which is `true` if the given feature of the current material is used.
@@ -74,7 +100,7 @@ export const materialFeatureActive = ( name ) => {
 
 	if ( node === undefined ) {
 
-		node = materialReference( name, 'float' ).greaterThan( 0 );
+		node = materialFeatures.bitAnd( 1 << _dynamicFeatures.indexOf( name ) ).notEqual( 0 );
 
 		_activeCache.set( name, node );
 

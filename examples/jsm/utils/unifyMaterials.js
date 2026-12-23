@@ -38,16 +38,29 @@ const _epsilon = 1e-6;
 
 const _placeholders = new Map();
 
+// the shader does not sample placeholders
+
+class PlaceholderTexture extends DataTexture {
+
+	get isPlaceholderTexture() {
+
+		return true;
+
+	}
+
+}
+
 /**
  * Reduces the number of shaders of the given 3D object by giving similar materials the
- * same set of maps. Missing maps are replaced with neutral 1x1 textures, so the materials
- * look the same as before. This shortens the startup time of scenes with many different
- * materials, at the cost of additional texture lookups per fragment.
+ * same set of maps and features. Missing maps are replaced with 1x1 textures, so the
+ * materials look the same as before. This shortens the startup time of scenes with many
+ * different materials. {@link WebGPURenderer} skips the maps and features that a material
+ * does not use at runtime, see {@link MeshStandardMaterial#dynamicFeatures}.
  *
  * Only instances of {@link MeshStandardMaterial} and {@link MeshPhysicalMaterial} are
  * processed, and they are modified in place. Materials with a different render state,
- * different physical features such as clearcoat or other types of maps are not unified
- * with each other. Plain materials without maps or physical features keep their own shader.
+ * transmission or other types of maps are not unified with each other. Plain materials
+ * without maps or physical features keep their own shader.
  * Textures of the same type only share a shader if they use the same filters, wrapping
  * and uv channel. Normal maps must also have the same format.
  *
@@ -155,9 +168,19 @@ function unifyGroup( materials, geometries ) {
 
 function unifyFeatures( materials ) {
 
-	const isUsed = ( material, name ) => material[ name ] > 0 || ( material.dynamicFeatures && material.dynamicFeatures.includes( name ) );
+	// only what some of the materials don't use needs a branch, and existing branches are kept so the shader is not rebuilt
 
-	const names = _dynamicFeatures.filter( name => materials.some( material => isUsed( material, name ) ) );
+	const isUsed = value => value > 0 || ( value && value.isTexture === true && value.isPlaceholderTexture !== true );
+
+	const names = [ ..._dynamicFeatures, ...Object.keys( _maps ) ].filter( name => {
+
+		if ( materials.some( ( { dynamicFeatures } ) => dynamicFeatures !== null && dynamicFeatures.includes( name ) ) ) return true;
+
+		const count = materials.filter( material => isUsed( material[ name ] ) ).length;
+
+		return count > 0 && count < materials.length;
+
+	} );
 
 	if ( names.length === 0 ) return;
 
@@ -219,7 +242,7 @@ function getPlaceholder( data, { mapping, channel, wrapS, wrapT, magFilter, minF
 
 	if ( placeholder === undefined ) {
 
-		placeholder = new DataTexture( data, 1, 1 );
+		placeholder = new PlaceholderTexture( data, 1, 1 );
 		placeholder.type = data === _flatNormal ? HalfFloatType : UnsignedByteType;
 		placeholder.mapping = mapping;
 		placeholder.channel = channel;

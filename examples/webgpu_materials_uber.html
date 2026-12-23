@@ -331,7 +331,9 @@
 				const features = params.material.startsWith( 'Physical' ) ? physicalFeatures : standardFeatures;
 				const names = features.flatMap( feature => Object.keys( feature ) );
 
-				return new Set( meshes.map( ( { material } ) => names.filter( name => material[ name ] ).join() ) ).size;
+				const isCompiled = ( material, name ) => material[ name ] || ( material.dynamicFeatures !== null && material.dynamicFeatures.includes( name ) );
+
+				return new Set( meshes.map( ( { material } ) => names.filter( name => isCompiled( material, name ) ).join() ) ).size;
 
 			}
 

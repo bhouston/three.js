@@ -3,6 +3,7 @@ import { materialReference } from './MaterialReferenceNode.js';
 import { normalView } from './Normal.js';
 import { nodeImmutable, float, vec2, vec3, mat2 } from '../tsl/TSLBase.js';
 import { uniform } from '../core/UniformNode.js';
+import { selectMaterialFeature } from './MaterialProperties.js';
 import { normalMap } from '../display/NormalMapNode.js';
 import { bumpMap } from '../display/BumpMapNode.js';
 import { Vector2 } from '../../math/Vector2.js';
@@ -122,6 +123,8 @@ class MaterialNode extends Node {
 		const material = builder.context.material;
 		const scope = this.scope;
 
+		const select = ( name, activeNode, inactiveNode ) => selectMaterialFeature( material.dynamicFeatures || null, name, activeNode, inactiveNode );
+
 		let node = null;
 
 		if ( scope === MaterialNode.COLOR ) {
@@ -130,7 +133,7 @@ class MaterialNode extends Node {
 
 			if ( material.map && material.map.isTexture === true ) {
 
-				node = colorNode.mul( this.getTexture( 'map' ) );
+				node = select( 'map', colorNode.mul( this.getTexture( 'map' ) ), colorNode );
 
 			} else {
 
@@ -198,7 +201,7 @@ class MaterialNode extends Node {
 
 			if ( material.roughnessMap && material.roughnessMap.isTexture === true ) {
 
-				node = roughnessNode.mul( this.getTexture( scope ).g );
+				node = select( 'roughnessMap', roughnessNode.mul( this.getTexture( scope ).g ), roughnessNode );
 
 			} else {
 
@@ -226,7 +229,7 @@ class MaterialNode extends Node {
 
 			if ( material.metalnessMap && material.metalnessMap.isTexture === true ) {
 
-				node = metalnessNode.mul( this.getTexture( scope ).b );
+				node = select( 'metalnessMap', metalnessNode.mul( this.getTexture( scope ).b ), metalnessNode );
 
 			} else {
 
@@ -241,7 +244,7 @@ class MaterialNode extends Node {
 
 			if ( material.emissiveMap && material.emissiveMap.isTexture === true ) {
 
-				node = emissiveNode.mul( this.getTexture( scope ) );
+				node = select( 'emissiveMap', emissiveNode.mul( this.getTexture( scope ) ), emissiveNode );
 
 			} else {
 
@@ -261,6 +264,8 @@ class MaterialNode extends Node {
 					node.unpackNormalMode = NormalRGPacking;
 
 				}
+
+				node = select( 'normalMap', node, normalView );
 
 			} else if ( material.bumpMap ) {
 
@@ -421,7 +426,7 @@ class MaterialNode extends Node {
 
 			if ( material.aoMap ) {
 
-				node = this.getTexture( scope ).r.sub( 1.0 ).mul( this.getFloat( 'aoMapIntensity' ) ).add( 1.0 );
+				node = select( 'aoMap', this.getTexture( scope ).r.sub( 1.0 ).mul( this.getFloat( 'aoMapIntensity' ) ).add( 1.0 ), float( 1.0 ) );
 
 			} else {
 

@@ -64,6 +64,19 @@ class MeshStandardMaterial extends Material {
 
 		this.type = 'MeshStandardMaterial';
 
+		/**
+		 * The names of maps and features which are part of the shader even if they are not used.
+		 * They are skipped at runtime, so materials with different maps and features share a shader.
+		 * Supported are `map`, `normalMap`, `roughnessMap`, `metalnessMap`, `aoMap` and `emissiveMap`,
+		 * and `anisotropy`, `clearcoat`, `diffuseRoughness`, `iridescence`, `retroreflectivity` and
+		 * `sheen` of {@link MeshPhysicalMaterial}. A map is not used if it is a texture whose
+		 * `isPlaceholderTexture` is `true`. Only honored by {@link WebGPURenderer}.
+		 *
+		 * @type {?Array<string>}
+		 * @default null
+		 */
+		this.dynamicFeatures = null;
+
 		this.defines = { 'STANDARD': '' };
 
 		/**
@@ -419,6 +432,8 @@ class MeshStandardMaterial extends Material {
 		this.defines = { 'STANDARD': '' };
 
 		this.color.copy( source.color );
+		this.dynamicFeatures = source.dynamicFeatures !== null ? source.dynamicFeatures.slice() : null;
+
 		this.roughness = source.roughness;
 		this.metalness = source.metalness;
 

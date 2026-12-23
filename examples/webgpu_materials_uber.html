@@ -174,16 +174,18 @@
 
 			}
 
-			function createMaterial( variation, hue ) {
+			function createMaterial( variations ) {
+
+				const variation = variations[ Math.floor( Math.random() * variations.length ) ];
 
 				const physical = params.material.startsWith( 'Physical' );
 
 				const features = physical ? physicalFeatures : standardFeatures;
 
 				const material = physical ? new THREE.MeshPhysicalMaterial() : new THREE.MeshStandardMaterial();
-				material.color.setHSL( hue, 0.5, 0.6 );
-				material.roughness = 0.5;
-				material.metalness = 0.5;
+				material.color.setHSL( Math.random(), Math.cbrt( Math.random() ), 0.5 ); // mostly saturated
+				material.roughness = Math.random();
+				material.metalness = Math.random();
 
 				for ( let i = 0; i < features.length; i ++ ) {
 
@@ -213,15 +215,15 @@
 
 				while ( meshes.length < params.total ) {
 
-					const mesh = new THREE.Mesh( geometry, createMaterial( variations[ meshes.length % variations.length ], Math.random() ) );
+					const mesh = new THREE.Mesh( geometry, createMaterial( variations ) );
 					group.add( mesh );
 					meshes.push( mesh );
 
 				}
 
-				// arrange the spheres in a wide grid with a constant width
+				// arrange the spheres in a square grid with a constant size
 
-				const columns = Math.ceil( Math.sqrt( meshes.length * 4 ) );
+				const columns = Math.ceil( Math.sqrt( meshes.length ) );
 				const rows = Math.ceil( meshes.length / columns );
 
 				for ( let i = 0; i < meshes.length; i ++ ) {
@@ -230,7 +232,7 @@
 
 				}
 
-				group.scale.setScalar( 32 / columns );
+				group.scale.setScalar( 17 / columns );
 
 				return difference;
 
@@ -255,7 +257,7 @@
 				for ( let i = 0; i < meshes.length; i ++ ) {
 
 					meshes[ i ].material.dispose();
-					meshes[ i ].material = createMaterial( variations[ i % variations.length ], i / meshes.length );
+					meshes[ i ].material = createMaterial( variations );
 
 				}
 
@@ -282,7 +284,7 @@
 					const mesh = meshes[ replaced[ i ] ];
 
 					mesh.material.dispose();
-					mesh.material = createMaterial( variations[ i % variations.length ], Math.random() );
+					mesh.material = createMaterial( variations );
 
 				}
 

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js WebGPU – Anisotropic tangent frame</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1">
+		<style>
+			body { margin: 0; background: black; color: #ddd; font: 14px system-ui; }
+			canvas { display: block; }
+			p { position: fixed; bottom: 0; width: 100%; text-align: center; pointer-events: none; }
+		</style>
+	</head>
+	<body>
+		<p>Loading WebGPU…</p>
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../../src/Three.WebGPU.js"
+				}
+			}
+		</script>
+		<script type="module">
+
+			import * as THREE from 'three';
+			import { OrbitControls } from '../jsm/controls/OrbitControls.js';
+
+			const info = document.querySelector( 'p' );
+			const renderer = new THREE.WebGPURenderer( { antialias: true } );
+			await renderer.init();
+
+			renderer.toneMapping = THREE.ACESFilmicToneMapping;
+			renderer.toneMappingExposure = 1.35;
+			renderer.setPixelRatio( window.devicePixelRatio );
+			document.body.appendChild( renderer.domElement );
+
+			const scene = new THREE.Scene();
+			const camera = new THREE.PerspectiveCamera( 40, 1, 0.01, 10 );
+			camera.position.z = 3;
+
+			const light = new THREE.DirectionalLight( 0xffffff, 0.8 );
+			light.position.set( 1, 1, 2 );
+			scene.add( light );
+
+			const data = new Uint8Array( 256 * 256 * 4 );
+
+			for ( let y = 0; y < 256; y ++ ) {
+
+				for ( let x = 0; x < 256; x ++ ) {
+
+					const stripe = Math.cos( 2 * Math.PI * ( x * 8 + y * 4 ) / 256 );
+					data.set( [ 128 + 65 * stripe, 128 + 35 * stripe, 235, 255 ], 4 * ( x + y * 256 ) );
+
+				}
+
+			}
+
+			const normalMap = new THREE.DataTexture( data, 256, 256 );
+			normalMap.magFilter = normalMap.minFilter = THREE.LinearFilter;
+			normalMap.needsUpdate = true;
+
+			const material = new THREE.MeshPhysicalMaterial( {
+				normalMap,
+				anisotropy: 0.7,
+				anisotropyRotation: 0.7,
+				roughness: 0.34,
+				metalness: 1
+			} );
+
+			// Leave tangents unset so the renderer derives the frame from position and UV derivatives.
+			scene.add( new THREE.Mesh( new THREE.SphereGeometry( 1, 128, 96 ), material ) );
+
+			const controls = new OrbitControls( camera, renderer.domElement );
+			controls.enablePan = false;
+			controls.minDistance = 1.2;
+			controls.maxDistance = 8;
+			controls.addEventListener( 'change', render );
+
+			const backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL fallback';
+			info.textContent = backend + ' · Drag to orbit · Double-click to reset';
+			renderer.domElement.addEventListener( 'dblclick', () => controls.reset() );
+			window.addEventListener( 'resize', resize );
+			resize();
+
+			function resize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.fov = THREE.MathUtils.radToDeg( 2 * Math.atan( Math.tan( THREE.MathUtils.degToRad( 20 ) ) / Math.min( 1, camera.aspect ) ) );
+				camera.updateProjectionMatrix();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				render();
+
+			}
+
+			function render() {
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

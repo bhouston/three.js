@@ -44,15 +44,16 @@
 			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { ReSTIRScene } from 'three/addons/lighting/restir/ReSTIRScene.js';
 			import { restir } from 'three/addons/lighting/restir/ReSTIRNode.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
-			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
 
 			const params = {
-				output: 'Beauty',
+				output: 'Beauty', resolution: 0.75, downsample: 0,
 				temporalReuse: true, spatialReuse: true, radius: 8,
 				denoise: true,
 				roughness: 0.15, emission: 1, spotLight: true, animate: true
@@ -93,7 +94,7 @@
 
 				renderer = new THREE.WebGPURenderer();
 				renderer.setSize( window.innerWidth, window.innerHeight );
-				renderer.toneMapping = THREE.AgXToneMapping;
+				renderer.toneMapping = THREE.NeutralToneMapping;
 				renderer.toneMappingExposure = 1.6;
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
@@ -216,7 +217,7 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
-				// The execution order for this pipeline is: Pre-Pass -> ReSTIR -> Temporal Reprojection -> Denoise -> Beauty -> TRAA
+				// The execution order for this pipeline is: Pre-Pass -> Downsample -> ReSTIR -> Temporal Reprojection -> Denoise -> Beauty -> TAAU
 
 				const prePass = pass( scene, camera );
 				prePass.transparent = false;
@@ -245,21 +246,34 @@
 
 				const prePassNormal = prePass.getTextureNode();
 				const prePassDepth = prePass.getTextureNode( 'depth' );
-				const prePassAlbedo = prePass.getTextureNode( 'albedo' );
-				const prePassMetalRough = prePass.getTextureNode( 'metalrough' );
 				const prePassVelocity = prePass.getTextureNode( 'velocity' );
 
+				// downsample: at a ratio above 1, the light is traced and denoised from downsampled inputs and upsampled afterwards
+
+				const downsample = depthAwareDownsample( prePassDepth, {
+					normal: prePassNormal,
+					albedo: prePass.getTextureNode( 'albedo' ),
+					metalrough: prePass.getTextureNode( 'metalrough' ),
+					velocity: prePassVelocity
+				} );
+				downsample.level = params.downsample;
+
+				const gbufferDepth = downsample.getTextureNode( 'depth' );
+				const gbufferNormal = downsample.getTextureNode( 'normal' );
+				const gbufferMetalRough = downsample.getTextureNode( 'metalrough' );
+				const gbufferVelocity = downsample.getTextureNode( 'velocity' );
+
 				const normalDecode = ( value ) => unpackOctahedralToNormal( value.rg );
-				const sceneNormal = sample( ( uv ) => normalDecode( prePassNormal.sample( uv ) ) );
+				const sceneNormal = sample( ( uv ) => normalDecode( gbufferNormal.sample( uv ) ) );
 
 				// lighting
 
 				restirNode = restir( restirScene, {
-					depth: prePassDepth,
-					normal: prePassNormal,
-					color: prePassAlbedo,
-					metalRoughness: prePassMetalRough,
-					velocity: prePassVelocity
+					depth: gbufferDepth,
+					normal: gbufferNormal,
+					color: downsample.getTextureNode( 'albedo' ),
+					metalRoughness: gbufferMetalRough,
+					velocity: gbufferVelocity
 				}, camera );
 
 				const diffuse = restirNode.getDiffuseNode().toInspector( 'Diffuse' );
@@ -268,10 +282,10 @@
 
 				// denoise
 
-				const diffuseTemporal = temporalReproject( diffuse, prePassDepth, prePassNormal, prePassVelocity, camera, { mode: 'diffuse', accumulate: false, normalDecode } );
+				const diffuseTemporal = temporalReproject( diffuse, gbufferDepth, gbufferNormal, gbufferVelocity, camera, { mode: 'diffuse', accumulate: false, normalDecode } );
 
 				const diffuseDenoise = recurrentDenoise( diffuseTemporal, camera, {
-					depth: prePassDepth,
+					depth: gbufferDepth,
 					normal: sceneNormal,
 					raw: diffuse,
 					mode: 'diffuse',
@@ -280,14 +294,14 @@
 
 				diffuseTemporal.setHistoryTexture( diffuseDenoise );
 
-				const specularTemporal = temporalReproject( specular, prePassDepth, prePassNormal, prePassVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance } );
+				const specularTemporal = temporalReproject( specular, gbufferDepth, gbufferNormal, gbufferVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance } );
 
 				const specularDenoise = recurrentDenoise( specularTemporal, camera, {
-					depth: prePassDepth,
+					depth: gbufferDepth,
 					normal: sceneNormal,
 					raw: specular,
 					hitDistance,
-					metalRoughness: prePassMetalRough,
+					metalRoughness: gbufferMetalRough,
 					mode: 'specular',
 					accumulate: true
 				} );
@@ -319,7 +333,8 @@
 				const beautyPass = pass( scene, camera );
 				beautyPass.contextNode = builtinIndirectSpecularContext( specularLight, builtinIndirectDiffuseContext( diffuseLight ) );
 
-				const beauty = traa( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
+				const beauty = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
+				beauty.useMotionDepthTest = true; // the moving lamps leave ghosts otherwise
 
 				const outputs = {
 					'Beauty': beauty,
@@ -331,12 +346,30 @@
 
 				renderPipeline.outputNode = beauty;
 
+				// everything before TAAU runs at the reduced resolution
+
+				function updateResolution() {
+
+					prePass.setResolutionScale( params.resolution );
+					beautyPass.setResolutionScale( params.resolution );
+
+				}
+
+				updateResolution();
+
 				// GUI
 
 				const displayGui = renderer.inspector.createParameters( 'Display' );
 				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( ( value ) => {
 
 					renderPipeline.outputNode = outputs[ value ];
+					renderPipeline.needsUpdate = true;
+
+				} );
+				displayGui.add( params, 'resolution', 0.5, 1, 0.05 ).name( 'Resolution' ).onChange( updateResolution );
+				displayGui.add( params, 'downsample', { '1': 0, '2': 1 } ).name( 'Lighting downsample' ).onChange( ( value ) => {
+
+					downsample.level = Number( value );
 					renderPipeline.needsUpdate = true;
 
 				} );

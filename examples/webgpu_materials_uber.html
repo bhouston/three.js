@@ -51,7 +51,7 @@
 			let standardFeatures, physicalFeatures;
 
 			let compiling = false;
-			let lastChange = 0;
+			let lastUpdate = 0;
 
 			const meshes = [];
 
@@ -59,9 +59,10 @@
 				material: 'Standard Uber',
 				total: 256,
 				variations: 64,
-				changeInterval: 5, // seconds, 0 disables the changes
-				changeRatio: 25, // percent
-				run: () => setMaterials()
+				autoUpdate: true,
+				updateInterval: 5, // seconds
+				updateRatio: 25, // percent
+				updateNow: () => updateMaterials( params.updateRatio )
 			};
 
 			init();
@@ -108,9 +109,12 @@
 				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).name( 'Material' ).onChange( setMaterials );
 				gui.add( params, 'total', 16, 2048, 16 ).name( 'Total materials' );
 				gui.add( params, 'variations', 1, 64, 1 ).name( 'Variations' );
-				gui.add( params, 'changeInterval', 0, 10, 1 ).name( 'Change interval' );
-				gui.add( params, 'changeRatio', 0, 100, 1 ).name( 'Change ratio' );
-				gui.add( params, 'run' ).name( 'Run again' );
+
+				const updates = gui.addFolder( 'Runtime Updates' );
+				updates.add( params, 'autoUpdate' ).name( 'Auto update' );
+				updates.add( params, 'updateInterval', 1, 10, 1 ).name( 'Update interval' );
+				updates.add( params, 'updateRatio', 0, 100, 1 ).name( 'Update ratio' );
+				updates.add( params, 'updateNow' ).name( 'Update now' );
 
 				// render everything but the spheres once, so only their materials are measured
 
@@ -263,24 +267,26 @@
 
 			}
 
-			async function changeMaterials( ratio ) {
+			async function updateMaterials( ratio ) {
+
+				if ( compiling ) return;
 
 				// simulates objects being streamed in and out with a new set of material variations
 
 				const variations = pickRandom( 64, params.variations );
 				const difference = updateMeshes( variations );
-				const changed = pickRandom( meshes.length, Math.round( meshes.length * ratio / 100 ) );
+				const replaced = pickRandom( meshes.length, Math.round( meshes.length * ratio / 100 ) );
 
-				for ( let i = 0; i < changed.length; i ++ ) {
+				for ( let i = 0; i < replaced.length; i ++ ) {
 
-					const mesh = meshes[ changed[ i ] ];
+					const mesh = meshes[ replaced[ i ] ];
 
 					mesh.material.dispose();
 					mesh.material = createMaterial( variations[ i % variations.length ], Math.random() );
 
 				}
 
-				await renderUpdate( changed.length + difference );
+				await renderUpdate( replaced.length + difference );
 
 			}
 
@@ -299,7 +305,7 @@
 				const elapsed = performance.now() - start;
 
 				compiling = false;
-				lastChange = performance.now();
+				lastUpdate = performance.now();
 
 				document.getElementById( 'stats' ).textContent = `Updated ${ updated } materials in ${ elapsed.toFixed( 0 ) } ms, ${ countVariants() } material variants`;
 
@@ -341,16 +347,16 @@
 
 				if ( meshes.length !== params.total ) {
 
-					changeMaterials( 0 );
+					updateMaterials( 0 );
 					return;
 
 				}
 
 				const time = performance.now();
 
-				if ( params.changeInterval > 0 && time - lastChange > params.changeInterval * 1000 ) {
+				if ( params.autoUpdate && time - lastUpdate > params.updateInterval * 1000 ) {
 
-					changeMaterials( params.changeRatio );
+					updateMaterials( params.updateRatio );
 					return;
 
 				}

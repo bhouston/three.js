@@ -20,7 +20,7 @@
 			</div>
 
 			<small>
-				256 materials using 64 combinations of maps and features.<br/>
+				Materials using up to 64 combinations of maps and features.<br/>
 				The uber versions use unifyMaterials() to fill missing maps with placeholders, so more materials share a shader.<br/>
 				<span id="stats"></span>
 			</small>
@@ -48,19 +48,22 @@
 			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 			import { unifyMaterials } from 'three/addons/utils/unifyMaterials.js';
 
-			let camera, scene, renderer, controls, geometry;
+			let camera, scene, renderer, controls, geometry, group;
 			let standardFeatures, physicalFeatures;
 
 			let compiling = false;
 			let builds = 0;
+			let lastChange = 0;
 
-			const columns = 32;
-			const rows = 8;
 			const meshes = [];
 			const results = new Map();
 
 			const params = {
 				material: 'Standard Uber',
+				total: 256,
+				variations: 64,
+				changeInterval: 5, // seconds, 0 disables the changes
+				changeRatio: 25, // percent
 				run: () => setMaterials()
 			};
 
@@ -75,6 +78,9 @@
 				scene.background = new THREE.Color( 0x222222 );
 
 				geometry = new THREE.SphereGeometry( 0.45, 32, 16 );
+
+				group = new THREE.Group();
+				scene.add( group );
 
 				//
 
@@ -110,22 +116,16 @@
 
 				const gui = renderer.inspector.createParameters( 'Settings' );
 
-				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).onChange( setMaterials );
-				gui.add( params, 'run' ).name( 'run again' );
+				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).name( 'Material' ).onChange( setMaterials );
+				gui.add( params, 'total', 16, 2048, 16 ).name( 'Total materials' );
+				gui.add( params, 'variations', 1, 64, 1 ).name( 'Variations' );
+				gui.add( params, 'changeInterval', 0, 10, 1 ).name( 'Change interval' );
+				gui.add( params, 'changeRatio', 0, 100, 1 ).name( 'Change ratio' );
+				gui.add( params, 'run' ).name( 'Run again' );
 
 				// render everything but the spheres once, so only their materials are measured
 
 				renderer.render( scene, camera );
-
-				for ( let i = 0; i < columns * rows; i ++ ) {
-
-					const mesh = new THREE.Mesh( geometry );
-					mesh.position.set( i % columns - ( columns - 1 ) / 2, ( rows - 1 ) / 2 - Math.floor( i / columns ), 0 );
-					scene.add( mesh );
-
-					meshes.push( mesh );
-
-				}
 
 				await setMaterials();
 
@@ -181,20 +181,20 @@
 
 			}
 
-			function createMaterial( index ) {
+			function createMaterial( variation, hue ) {
 
 				const physical = params.material.startsWith( 'Physical' );
 
 				const features = physical ? physicalFeatures : standardFeatures;
 
 				const material = physical ? new THREE.MeshPhysicalMaterial() : new THREE.MeshStandardMaterial();
-				material.color.setHSL( index / meshes.length, 0.5, 0.6 );
+				material.color.setHSL( hue, 0.5, 0.6 );
 				material.roughness = 0.5;
 				material.metalness = 0.5;
 
 				for ( let i = 0; i < features.length; i ++ ) {
 
-					if ( index & ( 1 << i ) ) {
+					if ( variation & ( 1 << i ) ) {
 
 						material.setValues( features[ i ] );
 
@@ -206,6 +206,43 @@
 
 			}
 
+			function updateMeshes( variations ) {
+
+				const difference = Math.abs( params.total - meshes.length );
+
+				while ( meshes.length > params.total ) {
+
+					const mesh = meshes.pop();
+					mesh.material.dispose();
+					group.remove( mesh );
+
+				}
+
+				while ( meshes.length < params.total ) {
+
+					const mesh = new THREE.Mesh( geometry, createMaterial( variations[ meshes.length % variations.length ], Math.random() ) );
+					group.add( mesh );
+					meshes.push( mesh );
+
+				}
+
+				// arrange the spheres in a wide grid with a constant width
+
+				const columns = Math.ceil( Math.sqrt( meshes.length * 4 ) );
+				const rows = Math.ceil( meshes.length / columns );
+
+				for ( let i = 0; i < meshes.length; i ++ ) {
+
+					meshes[ i ].position.set( i % columns - ( columns - 1 ) / 2, ( rows - 1 ) / 2 - Math.floor( i / columns ), 0 );
+
+				}
+
+				group.scale.setScalar( 32 / columns );
+
+				return difference;
+
+			}
+
 			async function setMaterials() {
 
 				if ( compiling ) return;
@@ -214,30 +251,65 @@
 
 				const name = params.material;
 
+				results.delete( 'change' );
 				showResults( `Compiling ${ name }...` );
 
 				// let the browser display the message
 
 				await new Promise( resolve => setTimeout( resolve, 100 ) );
 
+				const variations = pickRandom( 64, params.variations );
+
+				updateMeshes( variations );
+
 				for ( let i = 0; i < meshes.length; i ++ ) {
 
 					meshes[ i ].material.dispose();
-					meshes[ i ].material = createMaterial( i );
+					meshes[ i ].material = createMaterial( variations[ i % variations.length ], i / meshes.length );
 
 				}
-
-				if ( name.endsWith( 'Uber' ) ) unifyMaterials( scene );
 
 				// browsers cache compiled shaders, an invisible fog with a unique constant makes sure each run compiles them again
 
 				scene.fogNode = fog( color( 0x000000 ), float( Math.random() * 1e-3 ) );
 
+				results.set( name, `${ name }: first render with ${ await measureRender() }` );
+
+				showResults();
+
+			}
+
+			async function changeMaterials( ratio ) {
+
+				// simulates objects being streamed in and out with a new set of material variations
+
+				const variations = pickRandom( 64, params.variations );
+				const difference = updateMeshes( variations );
+				const changed = pickRandom( meshes.length, Math.round( meshes.length * ratio / 100 ) );
+
+				for ( let i = 0; i < changed.length; i ++ ) {
+
+					const mesh = meshes[ changed[ i ] ];
+
+					mesh.material.dispose();
+					mesh.material = createMaterial( variations[ i % variations.length ], Math.random() );
+
+				}
+
+				results.set( 'change', `Changed ${ changed.length + difference } materials: ${ await measureRender() }` );
+
+				showResults();
+
+			}
+
+			async function measureRender() {
+
+				compiling = true;
 				builds = 0;
 
-				// the first render compiles all shaders
-
 				const start = performance.now();
+
+				if ( params.material.endsWith( 'Uber' ) ) unifyMaterials( scene );
 
 				renderer.render( scene, camera );
 
@@ -245,11 +317,20 @@
 
 				const elapsed = performance.now() - start;
 
-				results.set( name, `${ name }: ${ builds } shader build${ builds === 1 ? '' : 's' }, first render in ${ elapsed.toFixed( 0 ) } ms` );
-
-				showResults();
-
 				compiling = false;
+				lastChange = performance.now();
+
+				return `${ builds } shader build${ builds === 1 ? '' : 's' } in ${ elapsed.toFixed( 0 ) } ms`;
+
+			}
+
+			function pickRandom( total, count ) {
+
+				const indices = Array.from( { length: total }, ( _, i ) => i );
+
+				while ( indices.length > count ) indices.splice( Math.floor( Math.random() * indices.length ), 1 );
+
+				return indices;
 
 			}
 
@@ -271,6 +352,24 @@
 			function animate() {
 
 				if ( compiling || meshes.length === 0 ) return;
+
+				if ( meshes.length !== params.total ) {
+
+					changeMaterials( 0 );
+					return;
+
+				}
+
+				const time = performance.now();
+
+				if ( params.changeInterval > 0 && time - lastChange > params.changeInterval * 1000 ) {
+
+					changeMaterials( params.changeRatio );
+					return;
+
+				}
+
+				for ( const mesh of meshes ) mesh.rotation.y = time / 2000;
 
 				controls.update();
 

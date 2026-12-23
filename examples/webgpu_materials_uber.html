@@ -56,6 +56,8 @@
 			let lastUpdate = 0;
 
 			const meshes = [];
+			const variations = [];
+			const random = THREE.MathUtils.seededRandom;
 
 			const params = {
 				material: 'Physical Uber',
@@ -181,12 +183,21 @@
 				const physical = params.material.startsWith( 'Physical' );
 
 				const features = physical ? physicalFeatures : standardFeatures;
-				const variation = Math.floor( Math.random() * 2 ** features.length ); // each bit is a feature
+
+				// Draw each combination once per batch, in a reproducible order.
+
+				if ( variations.length === 0 ) {
+
+					for ( let i = 0; i < 2 ** features.length; i ++ ) variations.push( i );
+
+				}
+
+				const [ variation ] = variations.splice( Math.floor( random() * variations.length ), 1 ); // each bit is a feature
 
 				const material = physical ? new THREE.MeshPhysicalMaterial() : new THREE.MeshStandardMaterial();
-				material.color.setHSL( Math.random(), Math.cbrt( Math.random() ), 0.5 ); // mostly saturated
-				material.roughness = Math.random();
-				material.metalness = Math.random();
+				material.color.setHSL( random(), Math.cbrt( random() ), 0.5 ); // mostly saturated
+				material.roughness = random();
+				material.metalness = random();
 
 				for ( let i = 0; i < features.length; i ++ ) {
 
@@ -202,7 +213,7 @@
 
 			}
 
-			function updateMeshes() {
+			function updateMeshes( reset = false ) {
 
 				const difference = Math.abs( params.total - meshes.length );
 
@@ -211,6 +222,17 @@
 					const mesh = meshes.pop();
 					mesh.material.dispose();
 					group.remove( mesh );
+
+				}
+
+				if ( reset ) {
+
+					for ( let i = 0; i < meshes.length; i ++ ) {
+
+						meshes[ i ].material.dispose();
+						meshes[ i ].material = createMaterial();
+
+					}
 
 				}
 
@@ -254,14 +276,9 @@
 				if ( currentMaterial.endsWith( 'Uber' ) ) dynamicController.show();
 				else dynamicController.hide();
 
-				updateMeshes();
-
-				for ( let i = 0; i < meshes.length; i ++ ) {
-
-					meshes[ i ].material.dispose();
-					meshes[ i ].material = createMaterial();
-
-				}
+				random( 42 ); // replay the same materials and updates for each mode
+				variations.length = 0;
+				updateMeshes( true );
 
 				// browsers cache compiled shaders, an invisible fog with a unique constant makes sure each run compiles them again
 
@@ -318,7 +335,7 @@
 
 				const indices = Array.from( { length: total }, ( _, i ) => i );
 
-				while ( indices.length > count ) indices.splice( Math.floor( Math.random() * indices.length ), 1 );
+				while ( indices.length > count ) indices.splice( Math.floor( random() * indices.length ), 1 );
 
 				return indices;
 

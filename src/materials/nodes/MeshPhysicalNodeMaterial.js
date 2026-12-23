@@ -440,21 +440,19 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 
 		super.setupVariants( builder );
 
-		const ifFeature = ( use, name, callback ) => use && ifMaterialFeature( this.dynamic, name, callback );
-
 		// DIFFUSE ROUGHNESS
 
-		ifFeature( this.useDiffuseRoughness, 'diffuseRoughness', () => {
+		if ( this.useDiffuseRoughness ) {
 
 			const diffuseRoughnessNode = this.diffuseRoughnessNode ? float( this.diffuseRoughnessNode ) : materialDiffuseRoughness;
 
 			diffuseRoughness.assign( diffuseRoughnessNode.clamp() );
 
-		} );
+		}
 
 		// CLEARCOAT
 
-		ifFeature( this.useClearcoat, 'clearcoat', () => {
+		if ( this.useClearcoat ) {
 
 			const clearcoatNode = this.clearcoatNode ? float( this.clearcoatNode ) : materialClearcoat;
 			const clearcoatRoughnessNode = this.clearcoatRoughnessNode ? float( this.clearcoatRoughnessNode ) : materialClearcoatRoughness;
@@ -462,11 +460,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			clearcoat.assign( clearcoatNode );
 			clearcoatRoughness.assign( getRoughness( { roughness: clearcoatRoughnessNode } ) );
 
-		} );
+		}
 
 		// SHEEN
 
-		ifFeature( this.useSheen, 'sheen', () => {
+		if ( this.useSheen ) {
 
 			const sheenNode = this.sheenNode ? vec3( this.sheenNode ) : materialSheen;
 			const sheenRoughnessNode = this.sheenRoughnessNode ? float( this.sheenRoughnessNode ) : materialSheenRoughness;
@@ -474,21 +472,21 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			sheen.assign( sheenNode );
 			sheenRoughness.assign( sheenRoughnessNode );
 
-		} );
+		}
 
 		// RETROREFLECTION
 
-		ifFeature( this.useRetroreflection, 'retroreflectivity', () => {
+		if ( this.useRetroreflection ) {
 
 			const retroreflectivityNode = this.retroreflectivityNode ? float( this.retroreflectivityNode ) : materialRetroreflectivity;
 
 			retroreflectivity.assign( retroreflectivityNode );
 
-		} );
+		}
 
 		// IRIDESCENCE
 
-		ifFeature( this.useIridescence, 'iridescence', () => {
+		if ( this.useIridescence ) {
 
 			const iridescenceNode = this.iridescenceNode ? float( this.iridescenceNode ) : materialIridescence;
 			const iridescenceIORNode = this.iridescenceIORNode ? float( this.iridescenceIORNode ) : materialIridescenceIOR;
@@ -498,11 +496,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			iridescenceIOR.assign( iridescenceIORNode );
 			iridescenceThickness.assign( iridescenceThicknessNode );
 
-		} );
+		}
 
 		// ANISOTROPY
 
-		ifFeature( this.useAnisotropy, 'anisotropy', () => {
+		if ( this.useAnisotropy ) ifMaterialFeature( this.dynamic, 'anisotropy', () => {
 
 			const anisotropyV = ( this.anisotropyNode ? vec2( this.anisotropyNode ) : materialAnisotropy ).toVar();
 

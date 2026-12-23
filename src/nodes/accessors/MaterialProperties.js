@@ -71,8 +71,9 @@ const _materialFeatures = /*@__PURE__*/ uniform( 0, 'uint' ).onReference( ( { ma
 	for ( let i = 0; i < _features.length; i ++ ) {
 
 		const value = material[ _features[ i ] ];
+		const node = material[ _features[ i ] + 'Node' ]; // e.g. `clearcoatNode`
 
-		if ( value > 0 || ( value && value.isTexture === true && value.isPlaceholderTexture !== true ) ) bits |= 1 << i;
+		if ( value > 0 || node || ( value && value.isTexture === true && value.isPlaceholderTexture !== true ) ) bits |= 1 << i;
 
 	}
 

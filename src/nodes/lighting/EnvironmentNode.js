@@ -88,7 +88,7 @@ class EnvironmentNode extends LightingNode {
 
 		let radiance = isolate( envNode.context( createRadianceContext( roughness, radianceNormalView ) ).mul( materialEnvIntensity ) );
 
-		if ( lightingModel.retroreflection === true ) {
+		if ( lightingModel.retroreflectivity === true ) {
 
 			const retroRadiance = isolate( envNode.context( createRetroRadianceContext( roughness, radianceNormalView ) ).mul( materialEnvIntensity ) );
 

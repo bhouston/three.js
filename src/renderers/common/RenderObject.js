@@ -1,5 +1,6 @@
+import { RGBAFormat } from '../../constants.js';
 import { hashArray, hashString } from '../../nodes/core/NodeUtils.js';
-import { dynamicFeatures, getDynamicMapFallback } from '../../nodes/accessors/DynamicMaterial.js';
+import { dynamicFeatures, dynamicMaps, getDynamicSlots } from '../../nodes/accessors/DynamicMaterial.js';
 
 let _id = 0;
 const _protoKeysCache = new WeakMap();
@@ -52,6 +53,30 @@ function getKeys( obj ) {
 	for ( let i = 0; i < protoKeys.length; i ++ ) keys.push( protoKeys[ i ] );
 
 	return keys;
+
+}
+
+/**
+ * Returns a key for the texture settings the shader and bindings depend on.
+ *
+ * @private
+ * @param {Texture} texture - The texture.
+ * @param {Renderer} renderer - The renderer.
+ * @return {string} The key.
+ */
+function getTextureKey( texture, renderer ) {
+
+	let key = '' + texture.mapping + texture.channel;
+
+	// WebGPU must honor the sampler data because they are part of the bindings
+
+	if ( renderer.backend.isWebGPUBackend === true ) {
+
+		key += '' + texture.magFilter + texture.minFilter + texture.wrapS + texture.wrapT + texture.wrapR;
+
+	}
+
+	return key;
 
 }
 
@@ -818,19 +843,27 @@ class RenderObject {
 
 		const { object, material, renderer, scene } = this;
 
+		const dynamicSlots = material.dynamic === true ? getDynamicSlots( material ) : null;
+
 		let cacheKey = this._nodes.getCustomProgramCacheKey( material, scene );
 
 		for ( const property of getKeys( material ) ) {
 
 			if ( /^(is[A-Z]|_)|^(visible|version|uuid|name|opacity|userData|iridescenceThicknessRange)$/.test( property ) ) continue;
 
-			let value = material[ property ];
-
-			if ( value === null && material.dynamic === true ) value = getDynamicMapFallback( material, property );
+			const value = material[ property ];
 
 			let valueKey;
 
-			if ( value !== null ) {
+			if ( dynamicSlots !== null && dynamicSlots.indices[ dynamicMaps.indexOf( property ) ] >= 0 ) {
+
+				valueKey = 'slot';
+
+				// a normal map replaces the bump map and might be packed
+
+				if ( property === 'normalMap' ) valueKey += value !== null ? value.format : ( material.bumpMap !== null ? 'bump' : RGBAFormat );
+
+			} else if ( value !== null ) {
 
 				// some material values require a formatting
 
@@ -858,21 +891,8 @@ class RenderObject {
 
 					if ( value.isTexture ) {
 
-						valueKey += value.mapping;
-						valueKey += value.channel;
+						valueKey += getTextureKey( value, renderer );
 						if ( property === 'normalMap' ) valueKey += value.format; // see #35746
-
-						// WebGPU must honor the sampler data because they are part of the bindings
-
-						if ( renderer.backend.isWebGPUBackend === true ) {
-
-							valueKey += value.magFilter;
-							valueKey += value.minFilter;
-							valueKey += value.wrapS;
-							valueKey += value.wrapT;
-							valueKey += value.wrapR;
-
-						}
 
 					} else if ( value.isNode === true && material.isNodeMaterial !== true ) {
 
@@ -897,6 +917,18 @@ class RenderObject {
 			}
 
 			cacheKey += /*property + ':' +*/ valueKey + ',';
+
+		}
+
+		if ( dynamicSlots !== null ) {
+
+			for ( const texture of dynamicSlots.textures ) {
+
+				// slots can hold any kind of texture, video textures might need a color space conversion
+
+				cacheKey += getTextureKey( texture, renderer ) + texture.type + ( texture.isVideoTexture === true ? texture.colorSpace : '' ) + ',';
+
+			}
 
 		}
 

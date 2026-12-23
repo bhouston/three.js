@@ -65,10 +65,10 @@ class MeshStandardMaterial extends Material {
 		this.type = 'MeshStandardMaterial';
 
 		/**
-		 * Whether to branch at runtime for the color, normal, roughness, metalness, AO and
-		 * emissive maps and supported physical features. This allows more materials to share
-		 * a shader at the cost of extra texture bindings and a larger shader. Missing maps
-		 * use UV0 and repeat wrapping. Only honored by {@link WebGPURenderer}.
+		 * Whether to select maps and physical features at runtime. This allows more materials
+		 * to share a shader at the cost of a larger shader. Up to six different textures are
+		 * supported, additional ones are bound separately and require their own shader. Maps
+		 * that use the same texture only count once. Only honored by {@link WebGPURenderer}.
 		 *
 		 * @type {boolean}
 		 * @default false

@@ -2,37 +2,81 @@ import { DataTexture } from '../../textures/DataTexture.js';
 import { LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from '../../constants.js';
 
 export const dynamicFeatures = [ 'anisotropy', 'clearcoat', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen' ];
-export const dynamicMaps = [ 'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap' ];
 
-let fallback = null;
+// Texture slots are filled in this order.
 
-// The shader skips absent maps, but their bindings must still be valid.
-// Use the same sampler settings for the program cache key and the binding.
+export const dynamicMaps = [
+	'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap',
+	'clearcoatMap', 'clearcoatRoughnessMap', 'clearcoatNormalMap', 'specularIntensityMap', 'specularColorMap',
+	'transmissionMap', 'thicknessMap', 'sheenColorMap', 'sheenRoughnessMap', 'iridescenceThicknessMap',
+	'anisotropyMap', 'diffuseRoughnessMap'
+];
+
+export const dynamicSlotCount = 6;
+
+let _emptyTexture = null;
+
+const _slots = { textures: new Array( dynamicSlotCount ).fill( null ), indices: new Array( dynamicMaps.length ).fill( 0 ) };
 
 /**
+ * Assigns the distinct textures of a dynamic material to the texture slots. The result is reused by the next call.
+ *
  * @private
  * @param {Material} material - The dynamic material.
- * @param {string} property - A material property without a value.
- * @return {?DataTexture} The shared binding for a supported map, or null.
+ * @return {{textures: Array<Texture>, indices: Array<number>}} The texture of each slot and the slot of each map.
+ * The slot is `dynamicSlotCount` for a missing map and `-1` if all slots are taken.
  */
-export function getDynamicMapFallback( material, property ) {
+export function getDynamicSlots( material ) {
 
-	if ( dynamicMaps.includes( property ) === false ) return null;
+	const { textures, indices } = _slots;
 
-	// A missing normal map enables bump mapping, which needs a different shader.
+	let count = 0;
 
-	if ( property === 'normalMap' && material.bumpMap ) return null;
+	for ( let i = 0; i < dynamicMaps.length; i ++ ) {
 
-	if ( fallback === null ) {
+		const texture = material[ dynamicMaps[ i ] ];
 
-		fallback = new DataTexture( new Uint8Array( 4 ), 1, 1 );
-		fallback.magFilter = LinearFilter;
-		fallback.minFilter = LinearMipmapLinearFilter;
-		fallback.wrapS = fallback.wrapT = RepeatWrapping;
-		fallback.needsUpdate = true;
+		let index = dynamicSlotCount;
+
+		if ( texture && texture.isTexture === true ) {
+
+			index = 0;
+
+			while ( index < count && textures[ index ] !== texture ) index ++;
+
+			if ( index === dynamicSlotCount ) index = - 1;
+			else if ( index === count ) textures[ count ++ ] = texture;
+
+		}
+
+		indices[ i ] = index;
 
 	}
 
-	return fallback;
+	while ( count < dynamicSlotCount ) textures[ count ++ ] = getEmptyTexture();
+
+	return _slots;
+
+}
+
+/**
+ * Returns the texture of empty slots.
+ *
+ * @private
+ * @return {DataTexture} The texture.
+ */
+export function getEmptyTexture() {
+
+	if ( _emptyTexture === null ) {
+
+		_emptyTexture = new DataTexture( new Uint8Array( [ 255, 255, 255, 255 ] ), 1, 1 );
+		_emptyTexture.magFilter = LinearFilter;
+		_emptyTexture.minFilter = LinearMipmapLinearFilter;
+		_emptyTexture.wrapS = _emptyTexture.wrapT = RepeatWrapping;
+		_emptyTexture.needsUpdate = true;
+
+	}
+
+	return _emptyTexture;
 
 }

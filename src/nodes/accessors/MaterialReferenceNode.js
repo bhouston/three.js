@@ -1,4 +1,3 @@
-import { getDynamicMapFallback } from './DynamicMaterial.js';
 import ReferenceNode from './ReferenceNode.js';
 
 /**
@@ -64,20 +63,6 @@ class MaterialReferenceNode extends ReferenceNode {
 		this.reference = this.material !== null ? this.material : state.material;
 
 		return this.reference;
-
-	}
-
-	getValueFromReference( object = this.reference ) {
-
-		const value = super.getValueFromReference( object );
-
-		if ( value === null && object.dynamic === true && this.uniformType === 'texture' ) {
-
-			return getDynamicMapFallback( object, this.property );
-
-		}
-
-		return value;
 
 	}
 

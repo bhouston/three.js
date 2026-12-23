@@ -1,6 +1,7 @@
 import { MeshStandardMaterial } from '../../../../src/materials/MeshStandardMaterial.js';
 
-import { materialReference } from '../../../../src/nodes/accessors/MaterialReferenceNode.js';
+import { MeshPhysicalMaterial } from '../../../../src/materials/MeshPhysicalMaterial.js';
+import { dynamicMaps, dynamicSlotCount, getDynamicSlots } from '../../../../src/nodes/accessors/DynamicMaterial.js';
 import { Texture } from '../../../../src/textures/Texture.js';
 import { Material } from '../../../../src/materials/Material.js';
 
@@ -56,30 +57,25 @@ export default QUnit.module( 'Materials', () => {
 
 		} );
 
-		QUnit.test( 'dynamic texture bindings', ( assert ) => {
+		QUnit.test( 'dynamic texture slots', ( assert ) => {
 
-			const material = new MeshStandardMaterial();
-			const map = materialReference( 'map', 'texture', material );
-			const normal = materialReference( 'normalMap', 'texture', material );
+			const material = new MeshPhysicalMaterial( { dynamic: true } );
+			const slotOf = ( name ) => getDynamicSlots( material ).indices[ dynamicMaps.indexOf( name ) ];
 
-			assert.strictEqual( map.getValueFromReference(), null );
+			assert.strictEqual( slotOf( 'map' ), dynamicSlotCount, 'Missing map' );
+			assert.ok( getDynamicSlots( material ).textures.every( texture => texture.isTexture ), 'Empty slots are filled' );
 
-			material.dynamic = true;
-
-			const fallback = map.getValueFromReference();
-			assert.ok( fallback.isTexture );
-			assert.strictEqual( normal.getValueFromReference(), fallback );
-			assert.strictEqual( material.map, null );
-			assert.strictEqual( material.normalMap, null );
-
+			const orm = new Texture();
+			material.aoMap = material.roughnessMap = material.metalnessMap = material.clearcoatMap = orm;
 			material.map = new Texture();
-			assert.strictEqual( map.getValueFromReference(), material.map );
 
-			material.map = null;
-			assert.strictEqual( map.getValueFromReference(), fallback );
+			assert.deepEqual( [ 'map', 'roughnessMap', 'metalnessMap', 'aoMap', 'clearcoatMap' ].map( slotOf ), [ 0, 1, 1, 1, 1 ], 'Shared textures use one slot' );
+			assert.strictEqual( getDynamicSlots( material ).textures[ 1 ], orm );
 
-			material.bumpMap = new Texture();
-			assert.strictEqual( normal.getValueFromReference(), null, 'Keep bump mapping active' );
+			for ( const name of dynamicMaps ) material[ name ] = new Texture();
+
+			assert.strictEqual( slotOf( dynamicMaps[ dynamicSlotCount - 1 ] ), dynamicSlotCount - 1 );
+			assert.strictEqual( slotOf( dynamicMaps[ dynamicSlotCount ] ), - 1, 'All slots are taken' );
 
 		} );
 

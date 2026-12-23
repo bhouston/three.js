@@ -44,8 +44,9 @@ class PlaceholderTexture extends DataTexture {
  *
  * Only instances of {@link MeshStandardMaterial} and {@link MeshPhysicalMaterial} are
  * processed, and they are modified in place. Materials with a different render state,
- * transmission or other types of maps are not unified with each other. Plain materials
- * without maps or physical features keep their own shader.
+ * transmission or other types of maps are not unified with each other. Physical materials
+ * without features such as clearcoat or sheen are only unified with each other, and plain
+ * materials without maps or features keep their own shader.
  * Textures of the same type only share a shader if they use the same filters, wrapping
  * and uv channel. Normal maps must also have the same format.
  *
@@ -134,6 +135,10 @@ function unifyGroup( materials, geometries ) {
 
 	}
 
+	// dynamic physical materials compile all features, which is too expensive if none of them is used
+
+	if ( materials[ 0 ].type === 'MeshPhysicalMaterial' && usesFeatures( materials[ 0 ] ) === false ) return;
+
 	for ( const material of materials ) {
 
 		if ( material.dynamic === true ) continue;
@@ -145,9 +150,17 @@ function unifyGroup( materials, geometries ) {
 
 }
 
+function usesFeatures( material ) {
+
+	// a dynamic material has already compiled the features
+
+	return material.dynamic === true || _features.some( name => material[ name ] > 0 );
+
+}
+
 function isPlain( material ) {
 
-	return Object.keys( _maps ).every( name => material[ name ] === null ) && _features.every( name => ! ( material[ name ] > 0 ) );
+	return Object.keys( _maps ).every( name => material[ name ] === null ) && usesFeatures( material ) === false;
 
 }
 
@@ -155,6 +168,7 @@ function getGroupKey( material ) {
 
 	const key = [
 		material.type,
+		material.type === 'MeshPhysicalMaterial' && usesFeatures( material ),
 		material.side,
 		material.blending,
 		material.transparent,

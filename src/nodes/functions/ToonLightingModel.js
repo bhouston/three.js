@@ -37,6 +37,17 @@ const getGradientIrradiance = /*@__PURE__*/ Fn( ( { normal, lightDirection, buil
 class ToonLightingModel extends LightingModel {
 
 	/**
+	 * Constructs a new toon lighting model.
+	 */
+	constructor() {
+
+		super();
+
+		this.loopLights = this.constructor === ToonLightingModel;
+
+	}
+
+	/**
 	 * Implements the direct lighting. Instead of using a conventional smooth irradiance, the irradiance is
 	 * reduced to a small number of discrete shades to create a comic-like, flat look.
 	 *

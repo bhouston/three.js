@@ -28,6 +28,8 @@ class SSSLightingModel extends PhysicalLightingModel {
 
 		super( clearcoat, sheen, iridescence, anisotropy, transmission, dispersion, retroreflection, diffuseRoughness );
 
+		this.loopLights = this.constructor === SSSLightingModel;
+
 		/**
 		 * Whether the lighting model should use SSS or not.
 		 *

@@ -352,6 +352,8 @@ class PhysicalLightingModel extends LightingModel {
 
 		super();
 
+		this.loopLights = this.constructor === PhysicalLightingModel;
+
 		/**
 		 * Whether clearcoat is supported or not.
 		 *
@@ -557,7 +559,7 @@ class PhysicalLightingModel extends LightingModel {
 				baseF0: diffuseColor.rgb
 			} );
 
-			this.iridescenceFresnel = mix( iridescenceFresnelDielectric, iridescenceFresnelMetallic, metalness );
+			this.iridescenceFresnel = mix( iridescenceFresnelDielectric, iridescenceFresnelMetallic, metalness ).toConst();
 
 			this.iridescenceF0Dielectric = Schlick_to_F0( { f: iridescenceFresnelDielectric, f90: 1.0, dotVH: dotNVi } );
 			this.iridescenceF0Metallic = Schlick_to_F0( { f: iridescenceFresnelMetallic, f90: 1.0, dotVH: dotNVi } );

@@ -1,4 +1,8 @@
 import Node from '../core/Node.js';
+import DirectionalLightNode from './DirectionalLightNode.js';
+import LightArrayNode from './LightArrayNode.js';
+import PointLightNode from './PointLightNode.js';
+import SpotLightNode from './SpotLightNode.js';
 import { property, vec3 } from '../tsl/TSLBase.js';
 import { hashArray } from '../core/NodeUtils.js';
 import { warn } from '../../utils.js';
@@ -58,6 +62,19 @@ const getLightNodeById = ( id, lightNodes ) => {
 	}
 
 	return null;
+
+};
+
+/**
+ * Whether the light uses the standard color and attenuation.
+ *
+ * @private
+ * @param {AnalyticLightNode} lightNode - The light node.
+ * @return {boolean} Whether the light can be evaluated in a loop.
+ */
+const isLoopLight = ( { light, color, colorNode, baseColorNode } ) => {
+
+	return ! light.map && ! light.colorNode && ( baseColorNode || colorNode ).value === color;
 
 };
 
@@ -127,6 +144,15 @@ class LightsNode extends Node {
 		 * @type {Array<Light>}
 		 */
 		this._lights = [];
+
+		/**
+		 * The lights that are evaluated in loops.
+		 *
+		 * @private
+		 * @type {?LightArrayNode}
+		 * @default null
+		 */
+		this._lightArrayNode = null;
 
 		/**
 		 * `LightsNode` sets this property to `true` by default.
@@ -332,6 +358,73 @@ class LightsNode extends Node {
 	}
 
 	/**
+	 * Groups compatible lights by type and leaves other nodes on the individual path.
+	 *
+	 * @private
+	 * @param {Array<LightingNode>} lightNodes - The light nodes.
+	 * @return {Array<LightingNode>} The light nodes to build.
+	 */
+	_groupLights( lightNodes ) {
+
+		const groups = new Map( [
+			[ DirectionalLightNode, []],
+			[ PointLightNode, []],
+			[ SpotLightNode, []]
+		] );
+
+		const nodes = [];
+
+		for ( const lightNode of lightNodes ) {
+
+			const group = groups.get( lightNode.constructor );
+
+			if ( group !== undefined && isLoopLight( lightNode ) ) {
+
+				group.push( lightNode );
+
+			} else {
+
+				nodes.push( lightNode );
+
+			}
+
+		}
+
+		const grouped = [];
+
+		for ( const group of groups.values() ) {
+
+			if ( group.length === 1 ) {
+
+				nodes.push( group[ 0 ] );
+
+			} else {
+
+				grouped.push( ...group );
+
+			}
+
+		}
+
+		if ( grouped.length === 0 ) return lightNodes;
+
+		// share the light data between materials
+
+		const current = this._lightArrayNode;
+
+		if ( current === null || current.lightNodes.length !== grouped.length || current.lightNodes.some( ( node, i ) => node !== grouped[ i ] ) ) {
+
+			this._lightArrayNode = new LightArrayNode( grouped );
+
+		}
+
+		nodes.push( this._lightArrayNode );
+
+		return nodes;
+
+	}
+
+	/**
 	 * Setups the internal lights by building all respective
 	 * light nodes.
 	 *
@@ -339,6 +432,14 @@ class LightsNode extends Node {
 	 * @param {Array<LightingNode>} lightNodes - An array of lighting nodes.
 	 */
 	setupLights( builder, lightNodes ) {
+
+		// The light array stores positions and directions in a single camera's view space.
+
+		if ( builder.context.lightingModel.loopLights === true && builder.camera.isArrayCamera !== true && lightNodes.length > 1 ) {
+
+			lightNodes = this._groupLights( lightNodes );
+
+		}
 
 		for ( const lightNode of lightNodes ) {
 

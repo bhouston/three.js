@@ -190,55 +190,59 @@ class AnalyticLightNode extends LightingNode {
 	}
 
 	/**
-	 * Setups the shadow for this light. This method is only executed if the light
-	 * cast shadows and the current build object receives shadows. It incorporates
-	 * shadows into the lighting computation.
+	 * Returns the shadow factor shared by individual and looped lights.
+	 *
+	 * @param {NodeBuilder} builder - The current node builder.
+	 * @return {?Node} The shadow factor, or `null` if shadows do not apply.
+	 */
+	getShadowFactor( builder ) {
+
+		if ( ! this.light.castShadow ) {
+
+			if ( this.shadowNode !== null ) this.disposeShadow();
+			return null;
+
+		}
+
+		if ( ! builder.object.receiveShadow || ! builder.renderer.shadowMap.enabled ) return null;
+
+		if ( this.shadowNode === null ) {
+
+			const customShadowNode = this.light.shadow.shadowNode;
+			this.shadowNode = customShadowNode !== null ? nodeObject( customShadowNode ) : this.setupShadowNode();
+			this.baseColorNode = this.colorNode;
+
+		}
+
+		const { shadow, shadowLight } = builder.context;
+
+		return shadow && shadowLight === this.light ? this.shadowNode.mul( shadow ) : this.shadowNode;
+
+	}
+
+	/**
+	 * Applies the shadow factor to the light color.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 */
 	setupShadow( builder ) {
 
-		const { renderer } = builder;
+		const shadow = this.getShadowFactor( builder );
 
-		if ( renderer.shadowMap.enabled === false ) return;
+		if ( shadow === null ) return;
 
-		let shadowColorNode = this.shadowColorNode;
+		if ( shadow !== this.shadowNode ) {
 
-		if ( shadowColorNode === null ) {
+			// Context-specific shadows must not be cached across materials.
+			this.colorNode = this.colorNode.mul( shadow );
 
-			const customShadowNode = this.light.shadow.shadowNode;
+		} else {
 
-			let shadowNode;
+			if ( this.shadowColorNode === null ) this.shadowColorNode = this.colorNode.mul( shadow );
 
-			if ( customShadowNode !== null ) {
-
-				shadowNode = nodeObject( customShadowNode );
-
-			} else {
-
-				shadowNode = this.setupShadowNode();
-
-			}
-
-			this.shadowNode = shadowNode;
-
-			this.shadowColorNode = shadowColorNode = this.colorNode.mul( shadowNode );
-
-			this.baseColorNode = this.colorNode;
+			this.colorNode = this.shadowColorNode;
 
 		}
-
-		//
-
-		const { shadow: contextShadowNode, shadowLight } = builder.context;
-
-		if ( contextShadowNode && shadowLight === this.light ) {
-
-			shadowColorNode = shadowColorNode.mul( contextShadowNode );
-
-		}
-
-		this.colorNode = shadowColorNode;
 
 	}
 

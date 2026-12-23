@@ -4,8 +4,6 @@ import { Break, D_GGX, DFGLUT, F_Schlick, Fn, If, Loop, V_GGX_SmithCorrelated, a
 import { ENV_RAY_LENGTH, getSpecularDominantFactor, ggxReflectionSample } from '../../tsl/utils/SpecularHelpers.js';
 import { cosineDirection, random4 } from './ReSTIRScene.js';
 
-const _size = /*@__PURE__*/ new Vector2();
-
 const LIGHT_CANDIDATES = 8;
 const NEIGHBORS = 2;
 const NEIGHBOR_HISTORY = 3; // the weight of a neighbor, in samples
@@ -175,6 +173,7 @@ class ReSTIRNode extends Node {
 		this._resolution = uniform( new Vector2() );
 		this._cameraWorldMatrix = uniform( new Matrix4() );
 		this._cameraProjectionMatrixInverse = uniform( new Matrix4() );
+		this._halfPixel = uniform( 0 ); // half the height of a pixel at a distance of 1
 		this._cameraNear = uniform( 0 );
 		this._cameraFar = uniform( 0 );
 		this._previousViewMatrix = uniform( new Matrix4() );
@@ -220,6 +219,11 @@ class ReSTIRNode extends Node {
 		this._diffuseNode = passTexture( this, this._diffuseTexture );
 		this._specularNode = passTexture( this, this._specularTexture );
 		this._hitDistanceNode = passTexture( this, this._hitDistanceTexture );
+
+		// plain textures for the kernels, since the passes of the g-buffer can't be built in compute shaders
+
+		this._inputs = {};
+		for ( const name in gBuffer ) this._inputs[ name ] = texture( gBuffer[ name ].value );
 
 		this._createFunctions();
 		this._kernels = [ 0, 1 ].map( ( i ) => [ this._createSampleKernel( banks[ i ], banks[ 1 - i ] ), this._createShadeKernel( banks[ i ] ) ] );
@@ -281,13 +285,25 @@ class ReSTIRNode extends Node {
 	updateBefore( { renderer } ) {
 
 		const { camera } = this;
-		const { width, height } = renderer.getDrawingBufferSize( _size );
+		const depthTexture = this.gBuffer.depth.value;
+		const { width, height } = depthTexture;
+
+		// the kernels are compiled for the format of the depth, which changes with a downsampled g-buffer
+
+		if ( this._inputs.depth.value !== depthTexture ) {
+
+			for ( const kernel of this._kernels.flat() ) kernel.needsUpdate = true;
+
+		}
+
+		for ( const name in this._inputs ) this._inputs[ name ].value = this.gBuffer[ name ].value;
 
 		this.setSize( width, height );
 		this.scene.update( renderer, camera );
 
 		this._cameraWorldMatrix.value.copy( camera.matrixWorld );
 		this._cameraProjectionMatrixInverse.value.copy( camera.projectionMatrixInverse );
+		this._halfPixel.value = camera.projectionMatrixInverse.elements[ 5 ] / this._resolution.value.y;
 		this._cameraNear.value = camera.near;
 		this._cameraFar.value = camera.far;
 
@@ -369,6 +385,21 @@ class ReSTIRNode extends Node {
 	}
 
 	/**
+	 * Lifts a visible point off its surface, by at least the error of a downsampled depth.
+	 *
+	 * @private
+	 * @param {Node<vec3>} position - The world position.
+	 * @param {Node<vec3>} normal - The world normal.
+	 * @param {Node<vec3>} cameraPosition - The position of the camera that sees the point.
+	 * @return {Node<vec3>} The origin for rays.
+	 */
+	_rayOrigin( position, normal, cameraPosition ) {
+
+		return position.add( normal.mul( distance( cameraPosition, position ).mul( this._halfPixel ).add( this.scene.bias ) ) );
+
+	}
+
+	/**
 	 * Samples the lights and the indirect light, and merges them with the reservoirs of the last frame.
 	 *
 	 * @private
@@ -378,7 +409,7 @@ class ReSTIRNode extends Node {
 	 */
 	_createSampleKernel( current, previous ) {
 
-		const { scene, gBuffer } = this;
+		const { scene, _inputs: inputs } = this;
 		const { frame } = scene;
 
 		const previousSurface = texture( previous.surface );
@@ -390,7 +421,7 @@ class ReSTIRNode extends Node {
 
 			const pixel = globalId.xy.toVar();
 			const texel = ivec2( pixel ).toVar();
-			const depth = projectionDepth( gBuffer.depth.load( texel ).r, this._cameraNear, this._cameraFar ).toVar();
+			const depth = projectionDepth( inputs.depth.load( texel ).r, this._cameraNear, this._cameraFar ).toVar();
 
 			If( isBackgroundDepth( depth ), () => {
 
@@ -401,12 +432,12 @@ class ReSTIRNode extends Node {
 				const uvNode = vec2( pixel ).add( 0.5 ).div( this._resolution ).toVar();
 				const viewPosition = getViewPosition( uvNode, depth, this._cameraProjectionMatrixInverse ).toVar();
 				const position = this._cameraWorldMatrix.mul( vec4( viewPosition, 1 ) ).xyz.toVar();
-				const viewNormal = unpackOctahedralToNormal( gBuffer.normal.load( texel ).rg );
+				const viewNormal = unpackOctahedralToNormal( inputs.normal.load( texel ).rg );
 				const normal = normalize( this._cameraWorldMatrix.mul( vec4( viewNormal, 0 ) ).xyz ).toVar();
 				const view = normalize( scene.cameraPosition.sub( position ) ).toVar();
-				const metalRoughness = gBuffer.metalRoughness.load( texel ).rg.toVar();
-				const material = vec4( luminance( gBuffer.color.load( texel ).rgb ).max( 0.02 ), metalRoughness.g.max( MIN_ROUGHNESS ), metalRoughness.r, 1 ).toVar();
-				const origin = position.add( normal.mul( scene.bias ) ).toVar();
+				const metalRoughness = inputs.metalRoughness.load( texel ).rg.toVar();
+				const material = vec4( luminance( inputs.color.load( texel ).rgb ).max( 0.02 ), metalRoughness.g.max( MIN_ROUGHNESS ), metalRoughness.r, 1 ).toVar();
+				const origin = this._rayOrigin( position, normal, scene.cameraPosition ).toVar();
 
 				// light: candidates picked by their power
 
@@ -489,7 +520,7 @@ class ReSTIRNode extends Node {
 
 				If( this.temporalReuse, () => {
 
-					const velocity = gBuffer.velocity.load( texel ).xyz.toVar();
+					const velocity = inputs.velocity.load( texel ).xyz.toVar();
 					const history = uvNode.sub( velocity.xy.mul( vec2( 0.5, - 0.5 ) ) ).mul( this._resolution ).sub( 0.5 ).toVar();
 					const nearest = ivec2( fract( history ).round() ).toVar();
 					const expectedZ = viewPosition.z.sub( velocity.z ).toVar();
@@ -536,7 +567,7 @@ class ReSTIRNode extends Node {
 						};
 
 						domain.view = normalize( this._previousCameraPosition.sub( domain.position ) ).toVar();
-						domain.position.addAssign( domain.normal.mul( scene.bias ) );
+						domain.position.assign( this._rayOrigin( domain.position, domain.normal, this._previousCameraPosition ) );
 
 						if ( scene.lightCount > 0 ) {
 
@@ -655,7 +686,7 @@ class ReSTIRNode extends Node {
 	 */
 	_createShadeKernel( current ) {
 
-		const { scene, gBuffer } = this;
+		const { scene, _inputs: inputs } = this;
 		const { frame } = scene;
 
 		const surfaces = texture( current.surface );
@@ -678,7 +709,7 @@ class ReSTIRNode extends Node {
 				const surface = surfaces.load( texel ).toVar();
 				const normal = unpackNormal( surface.w ).toVar();
 				const position = unpackPosition( surface ).toVar();
-				const origin = position.add( normal.mul( scene.bias ) ).toVar();
+				const origin = this._rayOrigin( position, normal, scene.cameraPosition ).toVar();
 				const view = normalize( scene.cameraPosition.sub( position ) ).toVar();
 				const viewDistance = distance( scene.cameraPosition, position ).toVar();
 				const material = unpackUnorm4x8( indirect.w ).toVar();
@@ -728,7 +759,7 @@ class ReSTIRNode extends Node {
 							.and( abs( neighbor.material.z.sub( material.z ) ).lessThan( 0.15 ) ).toVar();
 
 						neighbor.view = normalize( scene.cameraPosition.sub( neighbor.position ) ).toVar();
-						neighbor.position.addAssign( neighbor.normal.mul( scene.bias ) );
+						neighbor.position.assign( this._rayOrigin( neighbor.position, neighbor.normal, scene.cameraPosition ) );
 
 						count.addAssign( select( neighbor.valid, float( 1 ), float( 0 ) ) );
 						neighbors.push( neighbor );
@@ -890,7 +921,7 @@ class ReSTIRNode extends Node {
 				const specular = vec3( 0 ).toVar();
 				const hitDistance = float( 0 ).toVar();
 
-				const color = gBuffer.color.load( texel ).rgb;
+				const color = inputs.color.load( texel ).rgb;
 				const f0 = mix( vec3( 0.04 ), color, material.z ).toVar();
 				const dotNV = dot( normal, view ).clamp( 1e-4, 1 ).toVar();
 

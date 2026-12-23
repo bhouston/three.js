@@ -21,7 +21,13 @@ const _maps = {
 
 const _values = [
 	'roughness', 'metalness', 'emissiveIntensity', 'aoMapIntensity', 'envMapIntensity',
-	'clearcoat', 'clearcoatRoughness', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen', 'sheenRoughness', 'specularIntensity'
+	'clearcoatRoughness', 'sheenRoughness', 'specularIntensity'
+];
+
+// these features are too expensive to enable for materials that don't use them
+
+const _features = [
+	'anisotropy', 'clearcoat', 'diffuseRoughness', 'dispersion', 'iridescence', 'retroreflectivity', 'sheen', 'transmission'
 ];
 
 const _epsilon = 1e-6;
@@ -30,22 +36,24 @@ const _placeholders = new Map();
 
 /**
  * Reduces the number of shaders of the given 3D object by giving similar materials the
- * same set of maps and features. Missing maps are replaced with neutral 1x1 textures and
- * unused features are enabled with a tiny value, so the materials look the same as before.
- * This shortens the startup time of scenes with many different materials, at the cost of
- * additional texture lookups and lighting computations per fragment.
+ * same set of maps. Missing maps are replaced with neutral 1x1 textures, so the materials
+ * look the same as before. This shortens the startup time of scenes with many different
+ * materials, at the cost of additional texture lookups per fragment.
  *
  * Only instances of {@link MeshStandardMaterial} and {@link MeshPhysicalMaterial} are
  * processed, and they are modified in place. Materials with a different render state,
- * transmission, anisotropy or other types of maps are not unified with each other.
+ * different physical features such as clearcoat or other types of maps are not unified
+ * with each other. Textures of the same type only share a shader if they use the same
+ * filters, wrapping and uv channel.
  *
- * Call this function before the first render. Textures of the same type only share a shader
- * if they use the same filters, wrapping and uv channel.
+ * Call this function before the first render, and again for the entire scene when objects
+ * are added. New objects reuse the existing shaders unless they introduce a new type of map.
+ * To avoid that, add an invisible mesh whose material has all expected maps to the scene.
  *
  * ```js
  * const gltf = await loader.loadAsync( 'model.glb' );
- * unifyMaterials( gltf.scene );
  * scene.add( gltf.scene );
+ * unifyMaterials( scene );
  * ```
  *
  * @three_import import { unifyMaterials } from 'three/addons/utils/unifyMaterials.js';
@@ -150,8 +158,7 @@ function getGroupKey( material ) {
 		material.flatShading,
 		material.vertexColors,
 		material.wireframe,
-		material.anisotropy > 0,
-		material.transmission > 0
+		..._features.map( name => material[ name ] > 0 )
 	];
 
 	for ( const name in material ) {

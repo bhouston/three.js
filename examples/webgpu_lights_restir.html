@@ -334,7 +334,8 @@
 				beautyPass.contextNode = builtinIndirectSpecularContext( specularLight, builtinIndirectDiffuseContext( diffuseLight ) );
 
 				const beauty = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
-				beauty.useMotionDepthTest = true; // the moving lamps leave ghosts otherwise
+				beauty.useMotionDepthTest = true;
+				beauty.depthThreshold = - 1; // no lock for thin features: noise triggers it, and the moving lamps leave trails
 
 				const outputs = {
 					'Beauty': beauty,

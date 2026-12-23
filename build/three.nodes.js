@@ -3,7 +3,7 @@
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
  */
-import { Color, Vector2, Vector3, Vector4, Matrix2, Matrix3, Matrix4, error, UnsignedIntType, IntType, RedFormat, RedIntegerFormat, DepthFormat, DepthStencilFormat, AlphaFormat, RGFormat, RGIntegerFormat, RGBFormat, RGBIntegerFormat, EventDispatcher, generateUUID, warn, WebGLCoordinateSystem, WebGPUCoordinateSystem, ColorManagement, SRGBTransfer, NoToneMapping, StaticDrawUsage, InterleavedBufferAttribute, InterleavedBuffer, DynamicDrawUsage, NoColorSpace, log as log$1, warnOnce, NormalBlending, SrcAlphaFactor, OneMinusSrcAlphaFactor, AddEquation, MaterialBlending, NoBlending, Sphere, BackSide, DoubleSide, Texture, Compatibility, LessCompare, LessEqualCompare, GreaterCompare, GreaterEqualCompare, NearestFilter, FramebufferTexture, LinearMipmapLinearFilter, DepthTexture, RenderTarget, Object3D, HalfFloatType, LinearMipMapLinearFilter, Plane, CubeTexture, CubeReflectionMapping, CubeRefractionMapping, TangentSpaceNormalMap, NoNormalPacking, NormalRGPacking, NormalGAPacking, ObjectSpaceNormalMap, RED_GREEN_RGTC2_Format, RG11_EAC_Format, DataTexture, RGBAFormat, FloatType, InstancedBufferAttribute, DataArrayTexture, RenderObjectRefreshType, Material, Mesh, OrthographicCamera, BufferGeometry, Float32BufferAttribute, BufferAttribute, UVMapping, LinearSRGBColorSpace, UnsignedInt248Type, VSMShadowMap, PCFShadowMap, LinearFilter, BasicShadowMap, CubeDepthTexture, ClampToEdgeWrapping } from './three.core.js';
+import { Color, Vector2, Vector3, Vector4, Matrix2, Matrix3, Matrix4, error, UnsignedIntType, IntType, RedFormat, RedIntegerFormat, DepthFormat, DepthStencilFormat, AlphaFormat, RGFormat, RGIntegerFormat, RGBFormat, RGBIntegerFormat, EventDispatcher, generateUUID, warn, WebGLCoordinateSystem, WebGPUCoordinateSystem, ColorManagement, SRGBTransfer, NoToneMapping, StaticDrawUsage, InterleavedBufferAttribute, InterleavedBuffer, DynamicDrawUsage, NoColorSpace, log as log$1, warnOnce, NormalBlending, SrcAlphaFactor, OneMinusSrcAlphaFactor, AddEquation, MaterialBlending, NoBlending, Sphere, BackSide, DoubleSide, Texture, Compatibility, LessCompare, LessEqualCompare, GreaterCompare, GreaterEqualCompare, NearestFilter, FramebufferTexture, LinearMipmapLinearFilter, DepthTexture, RenderTarget, Object3D, HalfFloatType, LinearMipMapLinearFilter, Plane, DataTexture, LinearFilter, RepeatWrapping, CubeTexture, CubeReflectionMapping, CubeRefractionMapping, TangentSpaceNormalMap, NoNormalPacking, NormalRGPacking, NormalGAPacking, ObjectSpaceNormalMap, RED_GREEN_RGTC2_Format, RG11_EAC_Format, RGBAFormat, FloatType, InstancedBufferAttribute, DataArrayTexture, RenderObjectRefreshType, Material, Mesh, OrthographicCamera, BufferGeometry, Float32BufferAttribute, BufferAttribute, UVMapping, LinearSRGBColorSpace, UnsignedInt248Type, VSMShadowMap, PCFShadowMap, BasicShadowMap, CubeDepthTexture, ClampToEdgeWrapping } from './three.core.js';
 
 /**
  * Possible shader stages.
@@ -5577,21 +5577,6 @@ class UniformNode extends InputNode {
 	}
 
 	/**
-	 * Sets the {@link UniformNode#name} property.
-	 *
-	 * @deprecated
-	 * @param {string} name - The name of the uniform.
-	 * @return {UniformNode} A reference to this node.
-	 */
-	label( name ) {
-
-		warn( 'TSL: "label()" has been deprecated. Use "setName()" instead.', new StackTrace() ); // @deprecated r179
-
-		return this.setName( name );
-
-	}
-
-	/**
 	 * Sets the {@link UniformNode#groupNode} property.
 	 *
 	 * @param {UniformGroupNode} group - The uniform group.
@@ -9073,26 +9058,7 @@ function builtinIndirectSpecularContext( specularNode, node = null ) {
 
 }
 
-/**
- * TSL function for defining a label context value for a given node.
- *
- * @tsl
- * @function
- * @deprecated
- * @param {Node} node - The node whose context should be modified.
- * @param {string} name - The name/label to set.
- * @returns {ContextNode}
- */
-function label( node, name ) {
-
-	warn( 'TSL: "label()" has been deprecated. Use "setName()" instead.' ); // @deprecated r179
-
-	return setName( node, name );
-
-}
-
 addMethodChaining( 'context', context );
-addMethodChaining( 'label', label );
 addMethodChaining( 'uniformFlow', uniformFlow );
 addMethodChaining( 'setName', setName );
 addMethodChaining( 'builtinShadowContext', ( node, shadowNode, light ) => builtinShadowContext( shadowNode, light, node ) );
@@ -11234,21 +11200,6 @@ class ComputeNode extends Node {
 		this.name = name;
 
 		return this;
-
-	}
-
-	/**
-	 * Sets the {@link ComputeNode#name} property.
-	 *
-	 * @deprecated
-	 * @param {string} name - The name of the uniform.
-	 * @return {ComputeNode} A reference to this node.
-	 */
-	label( name ) {
-
-		warn( 'TSL: "label()" has been deprecated. Use "setName()" instead.', new StackTrace() ); // @deprecated r179
-
-		return this.setName( name );
 
 	}
 
@@ -22108,6 +22059,86 @@ class ReflectorBaseNode extends Node {
  */
 const reflector = ( parameters = {} ) => new ReflectorNode( parameters );
 
+const dynamicFeatures = [ 'anisotropy', 'clearcoat', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen' ];
+
+// Texture slots are filled in this order.
+
+const dynamicMaps = [
+	'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap',
+	'clearcoatMap', 'clearcoatRoughnessMap', 'clearcoatNormalMap', 'specularIntensityMap', 'specularColorMap',
+	'transmissionMap', 'thicknessMap', 'sheenColorMap', 'sheenRoughnessMap', 'iridescenceThicknessMap',
+	'anisotropyMap', 'diffuseRoughnessMap'
+];
+
+const dynamicSlotCount = 6;
+
+let _emptyTexture = null;
+
+const _slots = { textures: new Array( dynamicSlotCount ).fill( null ), indices: new Array( dynamicMaps.length ).fill( 0 ) };
+
+/**
+ * Assigns the distinct textures of a dynamic material to the texture slots. The result is reused by the next call.
+ *
+ * @private
+ * @param {Material} material - The dynamic material.
+ * @return {{textures: Array<Texture>, indices: Array<number>}} The texture of each slot and the slot of each map.
+ * The slot is `dynamicSlotCount` for a missing map and `-1` if all slots are taken.
+ */
+function getDynamicSlots( material ) {
+
+	const { textures, indices } = _slots;
+
+	let count = 0;
+
+	for ( let i = 0; i < dynamicMaps.length; i ++ ) {
+
+		const texture = material[ dynamicMaps[ i ] ];
+
+		let index = dynamicSlotCount;
+
+		if ( texture && texture.isTexture === true ) {
+
+			index = 0;
+
+			while ( index < count && textures[ index ] !== texture ) index ++;
+
+			if ( index === dynamicSlotCount ) index = -1;
+			else if ( index === count ) textures[ count ++ ] = texture;
+
+		}
+
+		indices[ i ] = index;
+
+	}
+
+	while ( count < dynamicSlotCount ) textures[ count ++ ] = getEmptyTexture();
+
+	return _slots;
+
+}
+
+/**
+ * Returns the texture of empty slots.
+ *
+ * @private
+ * @return {DataTexture} The texture.
+ */
+function getEmptyTexture() {
+
+	if ( _emptyTexture === null ) {
+
+		_emptyTexture = new DataTexture( new Uint8Array( [ 255, 255, 255, 255 ] ), 1, 1 );
+		_emptyTexture.magFilter = LinearFilter;
+		_emptyTexture.minFilter = LinearMipmapLinearFilter;
+		_emptyTexture.wrapS = _emptyTexture.wrapT = RepeatWrapping;
+		_emptyTexture.needsUpdate = true;
+
+	}
+
+	return _emptyTexture;
+
+}
+
 const _m1$1 = /*@__PURE__*/ new Matrix4();
 
 /**
@@ -22162,6 +22193,130 @@ const materialEnvRotation = /*@__PURE__*/ uniform( new Matrix4() ).onReference( 
 	return _m1$1;
 
 } );
+
+const _featureNodes = /*@__PURE__*/ dynamicFeatures.map( name => name + 'Node' );
+
+// A bit field with the features that the current material uses.
+
+const _materialFeatures = /*@__PURE__*/ uniform( 0, 'uint' ).onReference( ( { material } ) => material ).onObjectUpdate( ( { material } ) => {
+
+	let bits = 0;
+
+	for ( let i = 0; i < dynamicFeatures.length; i ++ ) {
+
+		if ( material[ dynamicFeatures[ i ] ] > 0 || material[ _featureNodes[ i ] ] ) bits |= 1 << i;
+
+	}
+
+	return bits;
+
+} );
+
+const _conditions = /*@__PURE__*/ new Map();
+
+/**
+ * Returns a condition which is `true` if the current material uses the given feature.
+ * It only depends on a uniform, so textures can be sampled in its branches.
+ *
+ * @private
+ * @param {string} name - The name of the material property.
+ * @return {Node<bool>} The condition.
+ */
+const usesMaterialFeature = ( name ) => {
+
+	if ( _conditions.has( name ) === false ) _conditions.set( name, _materialFeatures.bitAnd( 1 << dynamicFeatures.indexOf( name ) ).notEqual( 0 ) );
+
+	return _conditions.get( name );
+
+};
+
+/**
+ * Adds the code of a feature. Dynamic materials skip it at runtime if they don't use the feature.
+ *
+ * @private
+ * @param {boolean} dynamic - Whether the material is dynamic.
+ * @param {string} name - The name of the material property.
+ * @param {Function} callback - Adds the code of the feature.
+ */
+const ifMaterialFeature = ( dynamic, name, callback ) => {
+
+	if ( dynamic ) If( usesMaterialFeature( name ), callback );
+	else callback();
+
+};
+
+const _maps = /*@__PURE__*/ new Map();
+
+let _slotTextures = null;
+let _slotIndices = null;
+let _slotSamples = null;
+
+// Each component holds the slots of ten maps with three bits each.
+
+const _mapsPerComponent = 10;
+
+function updateSlots( material ) {
+
+	const { textures, indices } = getDynamicSlots( material );
+
+	for ( let i = 0; i < dynamicSlotCount; i ++ ) _slotTextures[ i ].value = textures[ i ];
+
+	const value = _slotIndices.value.set( 0, 0 );
+
+	for ( let i = 0; i < indices.length; i ++ ) {
+
+		const index = indices[ i ] === -1 ? dynamicSlotCount : indices[ i ];
+		const bits = index << ( 3 * ( i % _mapsPerComponent ) );
+
+		if ( i < _mapsPerComponent ) value.x |= bits;
+		else value.y |= bits;
+
+	}
+
+}
+
+/**
+ * Returns the sample of a map of the current dynamic material. Each texture is sampled once, even
+ * if it is used by multiple maps. The sample is white if the map is missing.
+ *
+ * @private
+ * @param {Material} material - The dynamic material the shader is built for.
+ * @param {string} name - The name of the map.
+ * @return {{sample: Node<vec4>, isUsed: Node<bool>}} The sample and whether the material uses the map.
+ */
+const getDynamicMap = ( material, name ) => {
+
+	if ( _slotTextures === null ) {
+
+		_slotTextures = Array.from( { length: dynamicSlotCount }, () => uniformTexture( getEmptyTexture() ) );
+
+		_slotIndices = uniform( new Vector2(), 'uvec2' ).onObjectUpdate( ( { material } ) => updateSlots( material ) );
+
+		_slotSamples = array( [ ..._slotTextures, vec4( 1 ) ] ).toVar( 'materialSamples' );
+
+	}
+
+	// the shader depends on the uv channels and color spaces of the textures
+
+	updateSlots( material );
+
+	let map = _maps.get( name );
+
+	if ( map === undefined ) {
+
+		const i = dynamicMaps.indexOf( name );
+		const component = i < _mapsPerComponent ? _slotIndices.x : _slotIndices.y;
+		const index = component.shiftRight( 3 * ( i % _mapsPerComponent ) ).bitAnd( 7 );
+
+		map = { sample: _slotSamples.element( index ), isUsed: index.notEqual( dynamicSlotCount ) };
+
+		_maps.set( name, map );
+
+	}
+
+	return map;
+
+};
 
 /**
  * The reflect vector in view space.
@@ -22534,21 +22689,6 @@ class ReferenceNode extends Node {
 		this.name = name;
 
 		return this;
-
-	}
-
-	/**
-	 * Sets the label for the internal uniform.
-	 *
-	 * @deprecated
-	 * @param {string} name - The label to set.
-	 * @return {ReferenceNode} A reference to this node.
-	 */
-	label( name ) {
-
-		warn( 'TSL: "label()" has been deprecated. Use "setName()" instead.' ); // @deprecated r179
-
-		return this.setName( name );
 
 	}
 
@@ -23390,18 +23530,6 @@ class MaterialNode extends Node {
 	}
 
 	/**
-	 * Returns a texture-typed material reference node for the given property name.
-	 *
-	 * @param {string} property - The name of the material property.
-	 * @return {MaterialReferenceNode} A material reference node representing the property access.
-	 */
-	getTexture( property ) {
-
-		return this.getCache( property === 'map' ? 'map' : property + 'Map', 'texture' );
-
-	}
-
-	/**
 	 * The node setup is done depending on the selected scope. Multiple material properties
 	 * might be grouped into a single node composition if they logically belong together.
 	 *
@@ -23413,15 +23541,22 @@ class MaterialNode extends Node {
 		const material = builder.context.material;
 		const scope = this.scope;
 
+		// dynamic materials always use the maps with a texture slot, a missing map is white
+
+		const isDynamic = ( name ) => material.dynamic === true && getDynamicSlots( material ).indices[ dynamicMaps.indexOf( name ) ] >= 0;
+		const hasMap = ( name ) => isDynamic( name ) || ( material[ name ] && material[ name ].isTexture === true );
+		const getMap = ( name ) => isDynamic( name ) ? getDynamicMap( material, name ).sample : this.getCache( name, 'texture' );
+		const selectMap = ( name, node, fallbackNode ) => isDynamic( name ) ? getDynamicMap( material, name ).isUsed.select( node, fallbackNode ) : node;
+
 		let node = null;
 
 		if ( scope === MaterialNode.COLOR ) {
 
 			const colorNode = material.color !== undefined ? this.getColor( scope ) : vec3();
 
-			if ( material.map && material.map.isTexture === true ) {
+			if ( hasMap( 'map' ) ) {
 
-				node = colorNode.mul( this.getTexture( 'map' ) );
+				node = colorNode.mul( getMap( 'map' ) );
 
 			} else {
 
@@ -23433,9 +23568,9 @@ class MaterialNode extends Node {
 
 			const opacityNode = this.getFloat( scope );
 
-			if ( material.alphaMap && material.alphaMap.isTexture === true ) {
+			if ( hasMap( 'alphaMap' ) ) {
 
-				node = opacityNode.mul( this.getTexture( 'alpha' ) );
+				node = opacityNode.mul( getMap( 'alphaMap' ) );
 
 			} else {
 
@@ -23445,9 +23580,9 @@ class MaterialNode extends Node {
 
 		} else if ( scope === MaterialNode.SPECULAR_STRENGTH ) {
 
-			if ( material.specularMap && material.specularMap.isTexture === true ) {
+			if ( hasMap( 'specularMap' ) ) {
 
-				node = this.getTexture( 'specular' ).r;
+				node = getMap( 'specularMap' ).r;
 
 			} else {
 
@@ -23459,9 +23594,9 @@ class MaterialNode extends Node {
 
 			const specularIntensityNode = this.getFloat( scope );
 
-			if ( material.specularIntensityMap && material.specularIntensityMap.isTexture === true ) {
+			if ( hasMap( 'specularIntensityMap' ) ) {
 
-				node = specularIntensityNode.mul( this.getTexture( scope ).a );
+				node = specularIntensityNode.mul( getMap( 'specularIntensityMap' ).a );
 
 			} else {
 
@@ -23473,9 +23608,9 @@ class MaterialNode extends Node {
 
 			const specularColorNode = this.getColor( scope );
 
-			if ( material.specularColorMap && material.specularColorMap.isTexture === true ) {
+			if ( hasMap( 'specularColorMap' ) ) {
 
-				node = specularColorNode.mul( this.getTexture( scope ).rgb );
+				node = specularColorNode.mul( getMap( 'specularColorMap' ).rgb );
 
 			} else {
 
@@ -23487,9 +23622,9 @@ class MaterialNode extends Node {
 
 			const roughnessNode = material.roughness !== undefined ? this.getFloat( scope ) : float( 0 );
 
-			if ( material.roughnessMap && material.roughnessMap.isTexture === true ) {
+			if ( hasMap( 'roughnessMap' ) ) {
 
-				node = roughnessNode.mul( this.getTexture( scope ).g );
+				node = roughnessNode.mul( getMap( 'roughnessMap' ).g );
 
 			} else {
 
@@ -23501,9 +23636,9 @@ class MaterialNode extends Node {
 
 			const diffuseRoughnessNode = this.getFloat( scope );
 
-			if ( material.diffuseRoughnessMap && material.diffuseRoughnessMap.isTexture === true ) {
+			if ( hasMap( 'diffuseRoughnessMap' ) ) {
 
-				node = diffuseRoughnessNode.mul( this.getTexture( scope ).r );
+				node = diffuseRoughnessNode.mul( getMap( 'diffuseRoughnessMap' ).r );
 
 			} else {
 
@@ -23515,9 +23650,9 @@ class MaterialNode extends Node {
 
 			const metalnessNode = material.metalness !== undefined ? this.getFloat( scope ) : float( 0 );
 
-			if ( material.metalnessMap && material.metalnessMap.isTexture === true ) {
+			if ( hasMap( 'metalnessMap' ) ) {
 
-				node = metalnessNode.mul( this.getTexture( scope ).b );
+				node = metalnessNode.mul( getMap( 'metalnessMap' ).b );
 
 			} else {
 
@@ -23530,9 +23665,9 @@ class MaterialNode extends Node {
 			const emissiveIntensityNode = this.getFloat( 'emissiveIntensity' );
 			const emissiveNode = this.getColor( scope ).mul( emissiveIntensityNode );
 
-			if ( material.emissiveMap && material.emissiveMap.isTexture === true ) {
+			if ( hasMap( 'emissiveMap' ) ) {
 
-				node = emissiveNode.mul( this.getTexture( scope ) );
+				node = emissiveNode.mul( getMap( 'emissiveMap' ) );
 
 			} else {
 
@@ -23542,20 +23677,22 @@ class MaterialNode extends Node {
 
 		} else if ( scope === MaterialNode.NORMAL ) {
 
-			if ( material.normalMap ) {
+			if ( material.normalMap || ( isDynamic( 'normalMap' ) && ! material.bumpMap ) ) {
 
-				node = normalMap( this.getTexture( 'normal' ), this.getCache( 'normalScale', 'vec2' ) );
+				node = normalMap( getMap( 'normalMap' ), this.getCache( 'normalScale', 'vec2' ) );
 				node.normalMapType = material.normalMapType;
 
-				if ( material.normalMap.format == RGFormat || material.normalMap.format == RED_GREEN_RGTC2_Format || material.normalMap.format == RG11_EAC_Format ) {
+				if ( material.normalMap?.format == RGFormat || material.normalMap?.format == RED_GREEN_RGTC2_Format || material.normalMap?.format == RG11_EAC_Format ) {
 
 					node.unpackNormalMode = NormalRGPacking;
 
 				}
 
+				node = selectMap( 'normalMap', node, normalView );
+
 			} else if ( material.bumpMap ) {
 
-				node = bumpMap( this.getTexture( 'bump' ).r, this.getFloat( 'bumpScale' ) );
+				node = bumpMap( getMap( 'bumpMap' ).r, this.getFloat( 'bumpScale' ) );
 
 			} else {
 
@@ -23567,9 +23704,9 @@ class MaterialNode extends Node {
 
 			const clearcoatNode = this.getFloat( scope );
 
-			if ( material.clearcoatMap && material.clearcoatMap.isTexture === true ) {
+			if ( hasMap( 'clearcoatMap' ) ) {
 
-				node = clearcoatNode.mul( this.getTexture( scope ).r );
+				node = clearcoatNode.mul( getMap( 'clearcoatMap' ).r );
 
 			} else {
 
@@ -23581,9 +23718,9 @@ class MaterialNode extends Node {
 
 			const clearcoatRoughnessNode = this.getFloat( scope );
 
-			if ( material.clearcoatRoughnessMap && material.clearcoatRoughnessMap.isTexture === true ) {
+			if ( hasMap( 'clearcoatRoughnessMap' ) ) {
 
-				node = clearcoatRoughnessNode.mul( this.getTexture( scope ).g );
+				node = clearcoatRoughnessNode.mul( getMap( 'clearcoatRoughnessMap' ).g );
 
 			} else {
 
@@ -23593,9 +23730,9 @@ class MaterialNode extends Node {
 
 		} else if ( scope === MaterialNode.CLEARCOAT_NORMAL ) {
 
-			if ( material.clearcoatNormalMap ) {
+			if ( hasMap( 'clearcoatNormalMap' ) ) {
 
-				node = normalMap( this.getTexture( scope ), this.getCache( scope + 'Scale', 'vec2' ) );
+				node = selectMap( 'clearcoatNormalMap', normalMap( getMap( 'clearcoatNormalMap' ), this.getCache( scope + 'Scale', 'vec2' ) ), normalView );
 
 			} else {
 
@@ -23607,9 +23744,9 @@ class MaterialNode extends Node {
 
 			const sheenNode = this.getColor( 'sheenColor' ).mul( this.getFloat( 'sheen' ) ); // Move this mul() to CPU
 
-			if ( material.sheenColorMap && material.sheenColorMap.isTexture === true ) {
+			if ( hasMap( 'sheenColorMap' ) ) {
 
-				node = sheenNode.mul( this.getTexture( 'sheenColor' ).rgb );
+				node = sheenNode.mul( getMap( 'sheenColorMap' ).rgb );
 
 			} else {
 
@@ -23621,9 +23758,9 @@ class MaterialNode extends Node {
 
 			const sheenRoughnessNode = this.getFloat( scope );
 
-			if ( material.sheenRoughnessMap && material.sheenRoughnessMap.isTexture === true ) {
+			if ( hasMap( 'sheenRoughnessMap' ) ) {
 
-				node = sheenRoughnessNode.mul( this.getTexture( scope ).a );
+				node = sheenRoughnessNode.mul( getMap( 'sheenRoughnessMap' ).a );
 
 			} else {
 
@@ -23635,12 +23772,12 @@ class MaterialNode extends Node {
 
 		} else if ( scope === MaterialNode.ANISOTROPY ) {
 
-			if ( material.anisotropyMap && material.anisotropyMap.isTexture === true ) {
+			if ( hasMap( 'anisotropyMap' ) ) {
 
-				const anisotropyPolar = this.getTexture( scope );
+				const anisotropyPolar = getMap( 'anisotropyMap' );
 				const anisotropyMat = mat2( materialAnisotropyVector.x, materialAnisotropyVector.y, materialAnisotropyVector.y.negate(), materialAnisotropyVector.x );
 
-				node = anisotropyMat.mul( anisotropyPolar.rg.mul( 2.0 ).sub( vec2( 1.0 ) ).normalize().mul( anisotropyPolar.b ) );
+				node = selectMap( 'anisotropyMap', anisotropyMat.mul( anisotropyPolar.rg.mul( 2.0 ).sub( vec2( 1.0 ) ).normalize().mul( anisotropyPolar.b ) ), materialAnisotropyVector );
 
 			} else {
 
@@ -23652,11 +23789,11 @@ class MaterialNode extends Node {
 
 			const iridescenceThicknessMaximum = this.getFloat( 'iridescenceThicknessMaximum' );
 
-			if ( material.iridescenceThicknessMap ) {
+			if ( hasMap( 'iridescenceThicknessMap' ) ) {
 
 				const iridescenceThicknessMinimum = this.getFloat( 'iridescenceThicknessMinimum' );
 
-				node = iridescenceThicknessMaximum.sub( iridescenceThicknessMinimum ).mul( this.getTexture( scope ).g ).add( iridescenceThicknessMinimum );
+				node = iridescenceThicknessMaximum.sub( iridescenceThicknessMinimum ).mul( getMap( 'iridescenceThicknessMap' ).g ).add( iridescenceThicknessMinimum );
 
 			} else {
 
@@ -23668,9 +23805,9 @@ class MaterialNode extends Node {
 
 			const transmissionNode = this.getFloat( scope );
 
-			if ( material.transmissionMap ) {
+			if ( hasMap( 'transmissionMap' ) ) {
 
-				node = transmissionNode.mul( this.getTexture( scope ).r );
+				node = transmissionNode.mul( getMap( 'transmissionMap' ).r );
 
 			} else {
 
@@ -23682,9 +23819,9 @@ class MaterialNode extends Node {
 
 			const thicknessNode = this.getFloat( scope );
 
-			if ( material.thicknessMap ) {
+			if ( hasMap( 'thicknessMap' ) ) {
 
-				node = thicknessNode.mul( this.getTexture( scope ).g );
+				node = thicknessNode.mul( getMap( 'thicknessMap' ).g );
 
 			} else {
 
@@ -23698,9 +23835,9 @@ class MaterialNode extends Node {
 
 		} else if ( scope === MaterialNode.LIGHT_MAP ) {
 
-			if ( material.lightMap ) {
+			if ( hasMap( 'lightMap' ) ) {
 
-				node = this.getTexture( scope ).rgb.mul( this.getFloat( 'lightMapIntensity' ) );
+				node = getMap( 'lightMap' ).rgb.mul( this.getFloat( 'lightMapIntensity' ) );
 
 			} else {
 
@@ -23710,9 +23847,9 @@ class MaterialNode extends Node {
 
 		} else if ( scope === MaterialNode.AO ) {
 
-			if ( material.aoMap ) {
+			if ( hasMap( 'aoMap' ) ) {
 
-				node = this.getTexture( scope ).r.sub( 1.0 ).mul( this.getFloat( 'aoMapIntensity' ) ).add( 1.0 );
+				node = getMap( 'aoMap' ).r.sub( 1.0 ).mul( this.getFloat( 'aoMapIntensity' ) ).add( 1.0 );
 
 			} else {
 
@@ -23726,9 +23863,7 @@ class MaterialNode extends Node {
 
 		} else {
 
-			const outputType = this.getNodeType( builder );
-
-			node = this.getCache( scope, outputType );
+			node = this.getCache( scope, this.nodeType );
 
 		}
 
@@ -29245,7 +29380,7 @@ class NodeMaterial extends Material {
 
 		let aoNode = this.aoNode;
 
-		if ( aoNode === null && builder.material.aoMap ) {
+		if ( aoNode === null && ( builder.material.dynamic === true || builder.material.aoMap ) ) {
 
 			aoNode = materialAO;
 
@@ -32895,10 +33030,11 @@ class PassNode extends Node {
 	 *
 	 * @async
 	 * @param {Renderer} renderer - The renderer.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 * @see {@link Renderer#compileAsync}
 	 */
-	async compileAsync( renderer ) {
+	async compileAsync( renderer, options ) {
 
 		const currentRenderTarget = renderer.getRenderTarget();
 		const currentMRT = renderer.getMRT();
@@ -32917,7 +33053,7 @@ class PassNode extends Node {
 
 		if ( this.contextNode !== null ) renderer.contextNode = this._getContextNode( renderer );
 
-		const promise = renderer.compileAsync( this.scene, this.camera );
+		const promise = renderer.compileAsync( this.scene, this.camera, null, options );
 
 		renderer.setRenderTarget( currentRenderTarget );
 		renderer.setMRT( currentMRT );
@@ -34822,21 +34958,6 @@ class WorkgroupInfoNode extends Node {
 		this.name = name;
 
 		return this;
-
-	}
-
-	/**
-	 * Sets the name/label of this node.
-	 *
-	 * @deprecated
-	 * @param {string} name - The name to set.
-	 * @return {WorkgroupInfoNode} A reference to this node.
-	 */
-	label( name ) {
-
-		warn( 'TSL: "label()" has been deprecated. Use "setName()" instead.', new StackTrace() ); // @deprecated r179
-
-		return this.setName( name );
 
 	}
 
@@ -41841,7 +41962,6 @@ var Three_Nodes = /*#__PURE__*/Object.freeze({
 	ivec3: ivec3,
 	ivec4: ivec4,
 	js: js,
-	label: label,
 	length: length,
 	lengthSq: lengthSq,
 	lessThan: lessThan,
@@ -42267,4 +42387,4 @@ var Three_Nodes = /*#__PURE__*/Object.freeze({
 	xor: xor
 });
 
-export { AONode, AnalyticLightNode, ArrayElementNode, ArrayNode, AssignNode, AtomicFunctionNode, AttributeNode, BRDF_EON, BRDF_GGX, BRDF_Lambert, BRDF_Sheen, BarrierNode, BasicPointShadowFilter, BasicShadowFilter, BitcastNode, BitcountNode, BlendMode, Break, BufferAttributeNode, BufferNode, BuiltinNode, BumpMapNode, BypassNode, ChainMap, ClippingNode, CodeNode, Color4, ColorSpaceNode, ComputeBuiltinNode, ComputeNode, ConditionalNode, Const, ConstNode, ContextNode, Continue, ConvertNode, CubeTextureNode, DFGLUT, D_GGX, D_GGX_Anisotropic, DebugNode, DeferredNode, Discard, EON_DirectionalAlbedo, EPSILON, EnvironmentBRDF, EnvironmentBRDF_MultiScattering, EventNode, ExpressionNode, F_Schlick, FlipNode, Fn, FrontFacingNode, FunctionCallNode, FunctionNode, FunctionOverloadingNode, HALF_PI, INFINITY, If, IndexNode, InputNode, InspectorBase, InspectorNode, IrradianceNode, IsolateNode, JoinNode, LTC_Evaluate, LTC_Evaluate_Volume, LTC_Uv, LightingContextNode, LightingNode, LightsNode, Loop, LoopNode, MRTNode, MaterialNode, MaterialReferenceNode, MathNode, MaxMipLevelNode, MemberNode, ModelNode, Node, NodeAccess, NodeError, NodeMaterial, NodeMaterialObserver, NodeShaderStage, NodeType, NodeUpdateType, NodeUtils, NormalMapNode, Object3DNode, OnAfterObjectUpdate, OnAfterRenderPipeline, OnBeforeFrameUpdate, OnBeforeMaterialUpdate, OnBeforeObjectUpdate, OnBeforeRenderPipeline, OnFrameUpdate, OnMaterialUpdate, OnObjectUpdate, OperatorNode, OutputStructNode, OverrideContextNode, PCFShadowFilter, PI, PI2, PMREMNode, PackFloatNode, Packed4x8IntegerNode, ParameterNode, PassNode, PointLightNode, PointShadowFilter, PointShadowNode, PointUVNode, PropertyNode, QuadMesh, RTTNode, RangeNode, ReferenceAttributeNode, ReferenceBaseNode, ReferenceNode, ReflectorNode, RenderOutputNode, RendererReferenceNode, RendererUtils, Return, RotateNode, SampleNode, Schlick_to_F0, SetNode, ShaderNode, ShadowBaseNode, ShadowNode, SplitNode, Stack, StackNode, StackTrace, StorageBufferAttribute, StorageBufferNode, StorageInstancedBufferAttribute, StorageStructNode, StorageTexture3DNode, StorageTextureNode, StructNode, StructTypeNode, SubBuildNode, SubgroupFunctionNode, Switch, TBNViewMatrix, TWO_PI, Texture3DNode, TextureNode, TextureSizeNode, Three_Nodes, ToneMappingNode, ToonOutlinePassNode, UniformArrayNode, UniformGroupNode, UniformNode, UnpackFloatNode, UserDataNode, VSMShadowFilter, V_GGX_SmithCorrelated, V_GGX_SmithCorrelated_Anisotropic, Var, VarNode, VaryingNode, VelocityNode, VertexColorNode, ViewportDepthNode, ViewportDepthTextureNode, ViewportSharedTextureNode, ViewportTextureNode, WorkgroupInfoNode, abs, acesFilmicToneMapping, acos, acosh, add, addMethodChaining, addNodeElement, agxToneMapping, all, alphaT, ambientOcclusion, and, anisotropy, anisotropyB, anisotropyT, any, array, asin, asinh, assign, atan, atanh, atomicAdd, atomicAnd, atomicExchange, atomicFunc, atomicLoad, atomicMax, atomicMin, atomicOr, atomicStore, atomicSub, atomicXor, attenuationColor, attenuationDistance, attribute, attributeArray, backgroundBlurriness, backgroundIntensity, backgroundRotation, batch, batchColor, batchIndirectIndex, bentNormalView, billboarding, bitAnd, bitNot, bitOr, bitXor, bitangentGeometry, bitangentLocal, bitangentView, bitangentViewFrame, bitangentWorld, bitcast, blendBurn, blendColor, blendDodge, blendOverlay, blendScreen, bool, buffer, bufferAttribute, builtin, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, builtinShadowContext, bumpMap, bvec2, bvec3, bvec4, bypass, cache, call, cameraFar, cameraIndex, cameraNear, cameraNormalMatrix, cameraPosition, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraViewMatrix, cameraViewport, cameraWorldMatrix, cbrt, cdl, ceil, checker, cineonToneMapping, clamp, clearcoat, clearcoatNormalView, clearcoatRoughness, clipSpace, clipping, clippingAlpha, code, color, colorSpaceToWorking, colorToDirection, compute, computeKernel, computeSkinning, context, convert, convertColorSpace, convertToTexture, cos, cosh, countLeadingZeros, countOneBits, countTrailingZeros, cross, cubeTexture, cubeTextureBase, dFdx, dFdy, dashSize, debug, decrement, decrementBefore, defaultBuildStages, defaultShaderStages, defined, degrees, deltaTime, densityFogFactor, depth, depthPass, depthToViewZ, determinant, difference, diffuseColor, diffuseContribution, diffuseRoughness, directPointLight, directionToColor, directionToFaceDirection, dispersion, distance, dither, div, dot, dot4I8Packed, dot4U8Packed, drawIndex, dynamicBufferAttribute, element, emissive, equal, equirectDirection, equirectUV, exp, exp2, exponentialHeightFogFactor, expression, faceDirection, faceForward, faceforward, float, floatBitsToInt, floatBitsToUint, floor, fog, fract, frameGroup, frameId, frontFacing, fwidth, gain, gapSize, getConstNodeType, getCurrentStack, getDistanceAttenuation, getGeometryRoughness, getNormalFromDepth, getParallaxCorrectNormal, getRoughness, getScreenPosition, getScreenPositionAndDepth, getScreenPositionFromClip, getShIrradianceAt, getTextureType, getTypeFromLength, getViewPosition, ggxConvolution, ggxIntegration, globalId, glsl, glslFn, grayscale, greaterThan, greaterThanEqual, hardwareClipping, hash, hashArray, hashString, highpModelNormalViewMatrix, highpModelViewMatrix, hue, increment, incrementBefore, inspect, instance, instanceColor, instanceIndex, instancedArray, instancedBufferAttribute, instancedDynamicBufferAttribute, instancedMesh, int, intBitsToFloat, interleavedGradientNoise, inverse, inverseSqrt, inversesqrt, invocationLocalIndex, invocationSubgroupIndex, ior, iridescence, iridescenceIOR, iridescenceThickness, isArrayAsParameter, isBackgroundDepth, isDepthInFront, isolate, ivec2, ivec3, ivec4, js, label, length, lengthSq, lessThan, lessThanEqual, lightPosition, lightProjectionUV, lightShadowMatrix, lightTargetDirection, lightTargetPosition, lightViewPosition, lightingContext, lights, linearDepth, linearToneMapping, localId, lodDither, lodTransition, lodTransitionState, log, log2, logarithmicDepthToViewZ, luminance, mat2, mat3, mat4, matcapUV, materialAO, materialAlphaTest, materialAnisotropy, materialAnisotropyVector, materialAttenuationColor, materialAttenuationDistance, materialClearcoat, materialClearcoatNormal, materialClearcoatRoughness, materialColor, materialDiffuseRoughness, materialDispersion, materialEmissive, materialEnvIntensity, materialEnvRotation, materialIOR, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialLightMap, materialLineDashOffset, materialLineDashSize, materialLineGapSize, materialLineScale, materialLineWidth, materialMetalness, materialNormal, materialOpacity, materialPointSize, materialReference, materialReflectivity, materialRefractionRatio, materialRetroreflectivity, materialRotation, materialRoughness, materialSheen, materialSheenRoughness, materialShininess, materialSpecular, materialSpecularColor, materialSpecularIntensity, materialSpecularStrength, materialThickness, materialTransmission, max, maxMipLevel, mediumpModelViewMatrix, mergeContext, metalness, min, mix, mixElement, mod, modelDirection, modelNormalMatrix, modelPosition, modelRadius, modelScale, modelViewMatrix, modelViewPosition, modelViewProjection, modelWorldMatrix, modelWorldMatrixInverse, morphColor, morphReference, mrt, mul, mx_aastep, mx_add, mx_atan2, mx_cell_noise_float, mx_cell_noise_vec3, mx_contrast, mx_divide, mx_fractal_noise_float, mx_fractal_noise_float_2d, mx_fractal_noise_vec2, mx_fractal_noise_vec3, mx_fractal_noise_vec4, mx_frame, mx_heighttonormal, mx_hsvtorgb, mx_ifequal, mx_ifgreater, mx_ifgreatereq, mx_invert, mx_modulo, mx_multiply, mx_noise_float, mx_noise_vec3, mx_noise_vec4, mx_place2d, mx_power, mx_ramp4, mx_ramplr, mx_ramptb, mx_rgbtohsv, mx_rotate2d, mx_rotate3d, mx_safepower, mx_separate, mx_smoothstep, mx_splitlr, mx_splittb, mx_srgb_texture_to_lin_rec709, mx_subtract, mx_timer, mx_transform_uv, mx_unifiednoise2d, mx_unifiednoise3d, mx_worley_noise_float, mx_worley_noise_float_2d, mx_worley_noise_float_3d, mx_worley_noise_vec2, mx_worley_noise_vec3, mx_worley_noise_vec3_style, negate, negateOnBackSide, neutralToneMapping, nodeArray, nodeImmutable, nodeObject, nodeObjectAssignable, nodeObjects, nodeProxy, nodeProxyAssignable, nodeProxyConstructor, normalFlat, normalGeometry, normalLocal, normalMap, normalView, normalViewGeometry, normalWorld, normalWorldGeometry, normalize, not, notEqual, numWorkgroups, objectDirection, objectGroup, objectPosition, objectRadius, objectScale, objectViewPosition, objectWorldMatrix, oneMinus, or, orthographicDepthToViewZ, orthonormalBasis, oscSawtooth, oscSine, oscSquare, oscTriangle, output, outputStruct, overloadingFn, overrideNode, overrideNodes, pack4xI8, pack4xI8Clamp, pack4xU8, pack4xU8Clamp, packHalf2x16, packNormalToOctahedral, packNormalToRGB, packSnorm2x16, packSnorm4x8, packUnorm2x16, packUnorm4x8, parabola, parallaxDirection, parallaxUV, parameter, pass, passTexture, pcurve, perspectiveDepthToViewZ, pmremTexture, pointShadow, pointUV, pointWidth, positionGeometry, positionLocal, positionPrevious, positionView, positionViewDirection, positionWorld, positionWorldDirection, posterize, pow, pow2, pow3, pow4, premultiplyAlpha, projectionDepth, property, quadBroadcast, quadSwapDiagonal, quadSwapX, quadSwapY, radians, rand, range, rangeFogFactor, reciprocal, reference, reference$1, referenceAttribute, referenceBuffer, reflect, reflectVector, reflectView, reflector, refract, refractVector, refractView, reinhardToneMapping, remap, remapClamp, renderGroup, renderOutput, rendererReference, replaceDefaultUV, retroreflectivity, rotate, rotateUV, roughness, round, rtt, sRGBTransferEOTF, sRGBTransferOETF, safeHalfFloat, sample, sampler, samplerComparison, saturate, saturation, screenCoordinate, screenDPR, screenSize, screenUV, select, setCurrentStack, setName, shaderStages, shadow, shadowPositionWorld, shapeCircle, sharedUniformGroup, sheen, sheenRoughness, shiftLeft, shiftRight, shininess, sign, sin, sinc, sinh, skinning, smoothstep, smoothstepElement, specularColor, specularColorBlended, specularF90, sphericalGaussianBlur, spherizeUV, split, spritesheetUV, sqrt, stack, step, stepElement, storage, storageBarrier, storageStruct, storageTexture, storageTexture3D, struct, sub, subBuild, subgroupAdd, subgroupAll, subgroupAnd, subgroupAny, subgroupBallot, subgroupBroadcast, subgroupBroadcastFirst, subgroupElect, subgroupExclusiveAdd, subgroupExclusiveMul, subgroupInclusiveAdd, subgroupInclusiveMul, subgroupIndex, subgroupMax, subgroupMin, subgroupMul, subgroupOr, subgroupShuffle, subgroupShuffleDown, subgroupShuffleUp, subgroupShuffleXor, subgroupSize, subgroupXor, tan, tangentGeometry, tangentLocal, tangentView, tangentViewFrame, tangentWorld, tanh, texture, texture3D, texture3DLevel, texture3DLoad, textureBarrier, textureBicubic, textureBicubicLevel, textureLevel, textureLoad, textureMatrix, textureSize, textureStore, thickness, time, toneMapping, toneMappingExposure, toonOutlinePass, transformDirection, transformNormal, transformNormalByInverseViewMatrix, transformNormalByViewMatrix, transformNormalToView, transmission, transpose, triNoise3D, triplanarTexture, triplanarTextures, trunc, uint, uintBitsToFloat, uniform, uniformArray, uniformCubeTexture, uniformFlow, uniformGroup, uniformTexture, unpack4xI8, unpack4xU8, unpackHalf2x16, unpackNormal, unpackOctahedralToNormal, unpackRGBToNormal, unpackSnorm2x16, unpackSnorm4x8, unpackUnorm2x16, unpackUnorm4x8, unpremultiplyAlpha, userData, uv$1 as uv, uvec2, uvec3, uvec4, varying, varyingProperty, vec2, vec3, vec4, vectorComponents, velocity, velocityViewZ, vertexColor, vertexIndex, vertexStage, vibrance, viewZToLogarithmicDepth, viewZToOrthographicDepth, viewZToPerspectiveDepth, viewZToReversedOrthographicDepth, viewZToReversedPerspectiveDepth, viewport, viewportCoordinate, viewportDepthTexture, viewportLinearDepth, viewportMipTexture, viewportOpaqueMipTexture, viewportSafeUV, viewportSharedTexture, viewportSize, viewportTexture, viewportUV, vogelDiskSample, wgsl, wgslFn, workgroupArray, workgroupBarrier, workgroupId, workingLuminanceCoefficients, workingToColorSpace, xor };
+export { AONode, AnalyticLightNode, ArrayElementNode, ArrayNode, AssignNode, AtomicFunctionNode, AttributeNode, BRDF_EON, BRDF_GGX, BRDF_Lambert, BRDF_Sheen, BarrierNode, BasicPointShadowFilter, BasicShadowFilter, BitcastNode, BitcountNode, BlendMode, Break, BufferAttributeNode, BufferNode, BuiltinNode, BumpMapNode, BypassNode, ChainMap, ClippingNode, CodeNode, Color4, ColorSpaceNode, ComputeBuiltinNode, ComputeNode, ConditionalNode, Const, ConstNode, ContextNode, Continue, ConvertNode, CubeTextureNode, DFGLUT, D_GGX, D_GGX_Anisotropic, DebugNode, DeferredNode, Discard, EON_DirectionalAlbedo, EPSILON, EnvironmentBRDF, EnvironmentBRDF_MultiScattering, EventNode, ExpressionNode, F_Schlick, FlipNode, Fn, FrontFacingNode, FunctionCallNode, FunctionNode, FunctionOverloadingNode, HALF_PI, INFINITY, If, IndexNode, InputNode, InspectorBase, InspectorNode, IrradianceNode, IsolateNode, JoinNode, LTC_Evaluate, LTC_Evaluate_Volume, LTC_Uv, LightingContextNode, LightingNode, LightsNode, Loop, LoopNode, MRTNode, MaterialNode, MaterialReferenceNode, MathNode, MaxMipLevelNode, MemberNode, ModelNode, Node, NodeAccess, NodeError, NodeMaterial, NodeMaterialObserver, NodeShaderStage, NodeType, NodeUpdateType, NodeUtils, NormalMapNode, Object3DNode, OnAfterObjectUpdate, OnAfterRenderPipeline, OnBeforeFrameUpdate, OnBeforeMaterialUpdate, OnBeforeObjectUpdate, OnBeforeRenderPipeline, OnFrameUpdate, OnMaterialUpdate, OnObjectUpdate, OperatorNode, OutputStructNode, OverrideContextNode, PCFShadowFilter, PI, PI2, PMREMNode, PackFloatNode, Packed4x8IntegerNode, ParameterNode, PassNode, PointLightNode, PointShadowFilter, PointShadowNode, PointUVNode, PropertyNode, QuadMesh, RTTNode, RangeNode, ReferenceAttributeNode, ReferenceBaseNode, ReferenceNode, ReflectorNode, RenderOutputNode, RendererReferenceNode, RendererUtils, Return, RotateNode, SampleNode, Schlick_to_F0, SetNode, ShaderNode, ShadowBaseNode, ShadowNode, SplitNode, Stack, StackNode, StackTrace, StorageBufferAttribute, StorageBufferNode, StorageInstancedBufferAttribute, StorageStructNode, StorageTexture3DNode, StorageTextureNode, StructNode, StructTypeNode, SubBuildNode, SubgroupFunctionNode, Switch, TBNViewMatrix, TWO_PI, Texture3DNode, TextureNode, TextureSizeNode, Three_Nodes, ToneMappingNode, ToonOutlinePassNode, UniformArrayNode, UniformGroupNode, UniformNode, UnpackFloatNode, UserDataNode, VSMShadowFilter, V_GGX_SmithCorrelated, V_GGX_SmithCorrelated_Anisotropic, Var, VarNode, VaryingNode, VelocityNode, VertexColorNode, ViewportDepthNode, ViewportDepthTextureNode, ViewportSharedTextureNode, ViewportTextureNode, WorkgroupInfoNode, abs, acesFilmicToneMapping, acos, acosh, add, addMethodChaining, addNodeElement, agxToneMapping, all, alphaT, ambientOcclusion, and, anisotropy, anisotropyB, anisotropyT, any, array, asin, asinh, assign, atan, atanh, atomicAdd, atomicAnd, atomicExchange, atomicFunc, atomicLoad, atomicMax, atomicMin, atomicOr, atomicStore, atomicSub, atomicXor, attenuationColor, attenuationDistance, attribute, attributeArray, backgroundBlurriness, backgroundIntensity, backgroundRotation, batch, batchColor, batchIndirectIndex, bentNormalView, billboarding, bitAnd, bitNot, bitOr, bitXor, bitangentGeometry, bitangentLocal, bitangentView, bitangentViewFrame, bitangentWorld, bitcast, blendBurn, blendColor, blendDodge, blendOverlay, blendScreen, bool, buffer, bufferAttribute, builtin, builtinAOContext, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, builtinShadowContext, bumpMap, bvec2, bvec3, bvec4, bypass, cache, call, cameraFar, cameraIndex, cameraNear, cameraNormalMatrix, cameraPosition, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraViewMatrix, cameraViewport, cameraWorldMatrix, cbrt, cdl, ceil, checker, cineonToneMapping, clamp, clearcoat, clearcoatNormalView, clearcoatRoughness, clipSpace, clipping, clippingAlpha, code, color, colorSpaceToWorking, colorToDirection, compute, computeKernel, computeSkinning, context, convert, convertColorSpace, convertToTexture, cos, cosh, countLeadingZeros, countOneBits, countTrailingZeros, cross, cubeTexture, cubeTextureBase, dFdx, dFdy, dashSize, debug, decrement, decrementBefore, defaultBuildStages, defaultShaderStages, defined, degrees, deltaTime, densityFogFactor, depth, depthPass, depthToViewZ, determinant, difference, diffuseColor, diffuseContribution, diffuseRoughness, directPointLight, directionToColor, directionToFaceDirection, dispersion, distance, dither, div, dot, dot4I8Packed, dot4U8Packed, drawIndex, dynamicBufferAttribute, dynamicFeatures, dynamicMaps, element, emissive, equal, equirectDirection, equirectUV, exp, exp2, exponentialHeightFogFactor, expression, faceDirection, faceForward, faceforward, float, floatBitsToInt, floatBitsToUint, floor, fog, fract, frameGroup, frameId, frontFacing, fwidth, gain, gapSize, getConstNodeType, getCurrentStack, getDistanceAttenuation, getDynamicSlots, getGeometryRoughness, getNormalFromDepth, getParallaxCorrectNormal, getRoughness, getScreenPosition, getScreenPositionAndDepth, getScreenPositionFromClip, getShIrradianceAt, getTextureType, getTypeFromLength, getViewPosition, ggxConvolution, ggxIntegration, globalId, glsl, glslFn, grayscale, greaterThan, greaterThanEqual, hardwareClipping, hash, hashArray, hashString, highpModelNormalViewMatrix, highpModelViewMatrix, hue, ifMaterialFeature, increment, incrementBefore, inspect, instance, instanceColor, instanceIndex, instancedArray, instancedBufferAttribute, instancedDynamicBufferAttribute, instancedMesh, int, intBitsToFloat, interleavedGradientNoise, inverse, inverseSqrt, inversesqrt, invocationLocalIndex, invocationSubgroupIndex, ior, iridescence, iridescenceIOR, iridescenceThickness, isArrayAsParameter, isBackgroundDepth, isDepthInFront, isolate, ivec2, ivec3, ivec4, js, length, lengthSq, lessThan, lessThanEqual, lightPosition, lightProjectionUV, lightShadowMatrix, lightTargetDirection, lightTargetPosition, lightViewPosition, lightingContext, lights, linearDepth, linearToneMapping, localId, lodDither, lodTransition, lodTransitionState, log, log2, logarithmicDepthToViewZ, luminance, mat2, mat3, mat4, matcapUV, materialAO, materialAlphaTest, materialAnisotropy, materialAnisotropyVector, materialAttenuationColor, materialAttenuationDistance, materialClearcoat, materialClearcoatNormal, materialClearcoatRoughness, materialColor, materialDiffuseRoughness, materialDispersion, materialEmissive, materialEnvIntensity, materialEnvRotation, materialIOR, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialLightMap, materialLineDashOffset, materialLineDashSize, materialLineGapSize, materialLineScale, materialLineWidth, materialMetalness, materialNormal, materialOpacity, materialPointSize, materialReference, materialReflectivity, materialRefractionRatio, materialRetroreflectivity, materialRotation, materialRoughness, materialSheen, materialSheenRoughness, materialShininess, materialSpecular, materialSpecularColor, materialSpecularIntensity, materialSpecularStrength, materialThickness, materialTransmission, max, maxMipLevel, mediumpModelViewMatrix, mergeContext, metalness, min, mix, mixElement, mod, modelDirection, modelNormalMatrix, modelPosition, modelRadius, modelScale, modelViewMatrix, modelViewPosition, modelViewProjection, modelWorldMatrix, modelWorldMatrixInverse, morphColor, morphReference, mrt, mul, mx_aastep, mx_add, mx_atan2, mx_cell_noise_float, mx_cell_noise_vec3, mx_contrast, mx_divide, mx_fractal_noise_float, mx_fractal_noise_float_2d, mx_fractal_noise_vec2, mx_fractal_noise_vec3, mx_fractal_noise_vec4, mx_frame, mx_heighttonormal, mx_hsvtorgb, mx_ifequal, mx_ifgreater, mx_ifgreatereq, mx_invert, mx_modulo, mx_multiply, mx_noise_float, mx_noise_vec3, mx_noise_vec4, mx_place2d, mx_power, mx_ramp4, mx_ramplr, mx_ramptb, mx_rgbtohsv, mx_rotate2d, mx_rotate3d, mx_safepower, mx_separate, mx_smoothstep, mx_splitlr, mx_splittb, mx_srgb_texture_to_lin_rec709, mx_subtract, mx_timer, mx_transform_uv, mx_unifiednoise2d, mx_unifiednoise3d, mx_worley_noise_float, mx_worley_noise_float_2d, mx_worley_noise_float_3d, mx_worley_noise_vec2, mx_worley_noise_vec3, mx_worley_noise_vec3_style, negate, negateOnBackSide, neutralToneMapping, nodeArray, nodeImmutable, nodeObject, nodeObjectAssignable, nodeObjects, nodeProxy, nodeProxyAssignable, nodeProxyConstructor, normalFlat, normalGeometry, normalLocal, normalMap, normalView, normalViewGeometry, normalWorld, normalWorldGeometry, normalize, not, notEqual, numWorkgroups, objectDirection, objectGroup, objectPosition, objectRadius, objectScale, objectViewPosition, objectWorldMatrix, oneMinus, or, orthographicDepthToViewZ, orthonormalBasis, oscSawtooth, oscSine, oscSquare, oscTriangle, output, outputStruct, overloadingFn, overrideNode, overrideNodes, pack4xI8, pack4xI8Clamp, pack4xU8, pack4xU8Clamp, packHalf2x16, packNormalToOctahedral, packNormalToRGB, packSnorm2x16, packSnorm4x8, packUnorm2x16, packUnorm4x8, parabola, parallaxDirection, parallaxUV, parameter, pass, passTexture, pcurve, perspectiveDepthToViewZ, pmremTexture, pointShadow, pointUV, pointWidth, positionGeometry, positionLocal, positionPrevious, positionView, positionViewDirection, positionWorld, positionWorldDirection, posterize, pow, pow2, pow3, pow4, premultiplyAlpha, projectionDepth, property, quadBroadcast, quadSwapDiagonal, quadSwapX, quadSwapY, radians, rand, range, rangeFogFactor, reciprocal, reference, reference$1, referenceAttribute, referenceBuffer, reflect, reflectVector, reflectView, reflector, refract, refractVector, refractView, reinhardToneMapping, remap, remapClamp, renderGroup, renderOutput, rendererReference, replaceDefaultUV, retroreflectivity, rotate, rotateUV, roughness, round, rtt, sRGBTransferEOTF, sRGBTransferOETF, safeHalfFloat, sample, sampler, samplerComparison, saturate, saturation, screenCoordinate, screenDPR, screenSize, screenUV, select, setCurrentStack, setName, shaderStages, shadow, shadowPositionWorld, shapeCircle, sharedUniformGroup, sheen, sheenRoughness, shiftLeft, shiftRight, shininess, sign, sin, sinc, sinh, skinning, smoothstep, smoothstepElement, specularColor, specularColorBlended, specularF90, sphericalGaussianBlur, spherizeUV, split, spritesheetUV, sqrt, stack, step, stepElement, storage, storageBarrier, storageStruct, storageTexture, storageTexture3D, struct, sub, subBuild, subgroupAdd, subgroupAll, subgroupAnd, subgroupAny, subgroupBallot, subgroupBroadcast, subgroupBroadcastFirst, subgroupElect, subgroupExclusiveAdd, subgroupExclusiveMul, subgroupInclusiveAdd, subgroupInclusiveMul, subgroupIndex, subgroupMax, subgroupMin, subgroupMul, subgroupOr, subgroupShuffle, subgroupShuffleDown, subgroupShuffleUp, subgroupShuffleXor, subgroupSize, subgroupXor, tan, tangentGeometry, tangentLocal, tangentView, tangentViewFrame, tangentWorld, tanh, texture, texture3D, texture3DLevel, texture3DLoad, textureBarrier, textureBicubic, textureBicubicLevel, textureLevel, textureLoad, textureMatrix, textureSize, textureStore, thickness, time, toneMapping, toneMappingExposure, toonOutlinePass, transformDirection, transformNormal, transformNormalByInverseViewMatrix, transformNormalByViewMatrix, transformNormalToView, transmission, transpose, triNoise3D, triplanarTexture, triplanarTextures, trunc, uint, uintBitsToFloat, uniform, uniformArray, uniformCubeTexture, uniformFlow, uniformGroup, uniformTexture, unpack4xI8, unpack4xU8, unpackHalf2x16, unpackNormal, unpackOctahedralToNormal, unpackRGBToNormal, unpackSnorm2x16, unpackSnorm4x8, unpackUnorm2x16, unpackUnorm4x8, unpremultiplyAlpha, userData, uv$1 as uv, uvec2, uvec3, uvec4, varying, varyingProperty, vec2, vec3, vec4, vectorComponents, velocity, velocityViewZ, vertexColor, vertexIndex, vertexStage, vibrance, viewZToLogarithmicDepth, viewZToOrthographicDepth, viewZToPerspectiveDepth, viewZToReversedOrthographicDepth, viewZToReversedPerspectiveDepth, viewport, viewportCoordinate, viewportDepthTexture, viewportLinearDepth, viewportMipTexture, viewportOpaqueMipTexture, viewportSafeUV, viewportSharedTexture, viewportSize, viewportTexture, viewportUV, vogelDiskSample, wgsl, wgslFn, workgroupArray, workgroupBarrier, workgroupId, workingLuminanceCoefficients, workingToColorSpace, xor };

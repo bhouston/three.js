@@ -4,52 +4,29 @@
 		<title>three.js WebGPU – Anisotropic tangent frame</title>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<style>
-			body { margin: 0; background: black; color: #ddd; font: 14px system-ui; }
-			canvas { display: block; }
-			select { position: fixed; top: 12px; left: 12px; padding: 6px; color-scheme: dark; }
-			p { position: fixed; bottom: 0; width: 100%; text-align: center; pointer-events: none; }
-		</style>
+		<link type="text/css" rel="stylesheet" href="../example.css">
 	</head>
 	<body>
-		<select aria-label="Model">
-			<option>Sphere</option>
-			<option>CompareAnisotropy</option>
-			<option value="CompareAnisotropyDetail">CompareAnisotropy · Spiral close-up</option>
-			<option>AnisotropyBarnLamp</option>
-			<option>AnisotropyDiscTest</option>
-			<option>AnisotropyRotationTest</option>
-			<option>AnisotropyStrengthTest</option>
-		</select>
-		<p>Loading WebGPU…</p>
 		<script type="importmap">
 			{
 				"imports": {
-					"three": "../../src/Three.WebGPU.js"
+					"three": "../../src/Three.WebGPU.js",
+					"three/webgpu": "../../src/Three.WebGPU.js",
+					"three/tsl": "../../src/Three.TSL.js",
+					"three/addons/": "../jsm/"
 				}
 			}
 		</script>
 		<script type="module">
 
-			import * as THREE from 'three';
-			import { GLTFLoader } from '../jsm/loaders/GLTFLoader.js';
-			import { UltraHDRLoader } from '../jsm/loaders/UltraHDRLoader.js';
-			import { OrbitControls } from '../jsm/controls/OrbitControls.js';
-
-			const info = document.querySelector( 'p' );
-			const select = document.querySelector( 'select' );
-			const url = new URL( location.href );
-			select.value = url.searchParams.get( 'model' ) || 'Sphere';
-			if ( ! select.value ) select.selectedIndex = 0;
-
-			select.addEventListener( 'change', () => {
-
-				url.searchParams.set( 'model', select.value );
-				location.href = url.href;
-
-			} );
+			import * as THREE from 'three/webgpu';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { UltraHDRLoader } from 'three/addons/loaders/UltraHDRLoader.js';
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 			const renderer = new THREE.WebGPURenderer( { antialias: true } );
+			renderer.inspector = new Inspector();
 			await renderer.init();
 
 			renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -65,7 +42,35 @@
 			light.position.set( 1, 1, 2 );
 			scene.add( light );
 
-			if ( select.value === 'Sphere' ) {
+			const controls = new OrbitControls( camera, renderer.domElement );
+			controls.maxDistance = 8;
+			controls.addEventListener( 'change', render );
+			renderer.domElement.addEventListener( 'dblclick', () => controls.reset() );
+
+			const params = { model: 'Sphere' };
+			const models = [
+				'Sphere',
+				'CompareAnisotropy',
+				'Spiral close-up',
+				'AnisotropyBarnLamp',
+				'AnisotropyDiscTest',
+				'AnisotropyRotationTest',
+				'AnisotropyStrengthTest'
+			];
+
+			const sphere = createSphere();
+			const background = new THREE.Color( 0x181818 );
+			const assets = new Map();
+			let environment, current;
+
+			const gui = renderer.inspector.createParameters( 'Scene' );
+			gui.add( params, 'model', models ).onChange( showModel );
+
+			window.addEventListener( 'resize', resize );
+			resize();
+			showModel( params.model );
+
+			function createSphere() {
 
 				const data = new Uint8Array( 256 * 256 * 4 );
 
@@ -93,62 +98,70 @@
 				} );
 
 				// Leave tangents unset so the renderer derives the frame from position and UV derivatives.
-				scene.add( new THREE.Mesh( new THREE.SphereGeometry( 1, 128, 96 ), material ) );
-
-			} else {
-
-				const detail = select.value === 'CompareAnisotropyDetail';
-				const model = detail ? 'CompareAnisotropy' : select.value;
-
-				if ( detail ) {
-
-					camera.position.z = 1;
-					light.position.set( - 1, 0.1, 0.5 );
-
-				}
-
-				info.textContent = 'Loading ' + model + '…';
-				const base = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/';
-
-				try {
-
-					const [ gltf, environment ] = await Promise.all( [
-						new GLTFLoader().loadAsync( base + model + '/glTF-Binary/' + model + '.glb' ),
-						new UltraHDRLoader().loadAsync( '../textures/equirectangular/royal_esplanade_2k.hdr.jpg' )
-					] );
-
-					environment.mapping = THREE.EquirectangularReflectionMapping;
-					scene.environment = environment;
-					scene.environmentIntensity = 0.45;
-					scene.background = new THREE.Color( 0x181818 );
-
-					const bounds = new THREE.Box3().setFromObject( gltf.scene );
-					const size = bounds.getSize( new THREE.Vector3() );
-					const scale = 1.8 / Math.max( size.x, size.y, size.z );
-					gltf.scene.position.sub( bounds.getCenter( new THREE.Vector3() ) ).multiplyScalar( scale );
-					gltf.scene.scale.setScalar( scale );
-					scene.add( gltf.scene );
-
-				} catch ( error ) {
-
-					info.textContent = 'Could not load ' + model + '. Reload to try again.';
-					throw error;
-
-				}
+				return new THREE.Mesh( new THREE.SphereGeometry( 1, 128, 96 ), material );
 
 			}
 
-			const controls = new OrbitControls( camera, renderer.domElement );
-			controls.enablePan = select.value !== 'Sphere';
-			controls.minDistance = select.value === 'Sphere' ? 1.2 : 0.2;
-			controls.maxDistance = 8;
-			controls.addEventListener( 'change', render );
+			async function loadModel( model ) {
 
-			const backend = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL fallback';
-			info.textContent = backend + ' · Drag to orbit · Double-click to reset';
-			renderer.domElement.addEventListener( 'dblclick', () => controls.reset() );
-			window.addEventListener( 'resize', resize );
-			resize();
+				const base = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/';
+				const gltf = await new GLTFLoader().loadAsync( base + model + '/glTF-Binary/' + model + '.glb' );
+
+				const bounds = new THREE.Box3().setFromObject( gltf.scene );
+				const size = bounds.getSize( new THREE.Vector3() );
+				const scale = 1.8 / Math.max( size.x, size.y, size.z );
+				gltf.scene.position.sub( bounds.getCenter( new THREE.Vector3() ) ).multiplyScalar( scale );
+				gltf.scene.scale.setScalar( scale );
+
+				return gltf.scene;
+
+			}
+
+			async function showModel( name ) {
+
+				const detail = name === 'Spiral close-up';
+				const model = detail ? 'CompareAnisotropy' : name;
+				let object = sphere;
+				let texture = null;
+
+				if ( model !== 'Sphere' ) {
+
+					if ( ! assets.has( model ) ) assets.set( model, loadModel( model ) );
+					environment ??= new UltraHDRLoader().loadAsync( '../textures/equirectangular/royal_esplanade_2k.hdr.jpg' );
+
+					[ object, texture ] = await Promise.all( [ assets.get( model ), environment ] );
+					if ( name !== params.model ) return;
+
+					texture.mapping = THREE.EquirectangularReflectionMapping;
+
+				}
+
+				if ( current ) scene.remove( current );
+				current = object;
+				scene.add( current );
+				scene.environment = texture;
+				scene.environmentIntensity = 0.45;
+				scene.background = texture ? background : null;
+
+				if ( detail ) {
+
+					light.position.set( - 1, 0.1, 0.5 );
+
+				} else {
+
+					light.position.set( 1, 1, 2 );
+
+				}
+
+				controls.enablePan = object !== sphere;
+				controls.minDistance = object === sphere ? 1.2 : 0.2;
+				controls.target.set( 0, 0, 0 );
+				camera.position.set( 0, 0, detail ? 1 : 3 );
+				controls.update();
+				controls.saveState();
+				render();
+
+			}
 
 			function resize() {
 

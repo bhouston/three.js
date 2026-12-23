@@ -7,6 +7,22 @@
 class LightingModel {
 
 	/**
+	 * Constructs a new lighting model.
+	 */
+	constructor() {
+
+		/**
+		 * Whether {@link LightingModel#direct} can evaluate multiple lights in a loop.
+		 * Subclasses must opt in and cannot rely on an individual `lightNode` in the loop.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.loopLights = false;
+
+	}
+
+	/**
 	 * Whether the lighting model is required for the given lights. By default,
 	 * it is skipped if there are no lights.
 	 *

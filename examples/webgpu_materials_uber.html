@@ -58,6 +58,7 @@
 
 			const params = {
 				material: 'Standard Uber',
+				dynamic: true,
 				total: 256,
 				variations: 64,
 				autoUpdate: true,
@@ -108,6 +109,7 @@
 				const gui = renderer.inspector.createParameters( 'Settings' );
 
 				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).name( 'Material' );
+				gui.add( params, 'dynamic' ).name( 'Dynamic' ).onChange( () => currentMaterial = null ); // recreates the materials
 				gui.add( params, 'total', 16, 2048, 16 ).name( 'Total materials' );
 				gui.add( params, 'variations', 1, 64, 1 ).name( 'Variations' );
 
@@ -299,7 +301,7 @@
 
 				const start = performance.now();
 
-				if ( params.material.endsWith( 'Uber' ) ) unifyMaterials( scene );
+				if ( params.material.endsWith( 'Uber' ) ) unifyMaterials( scene, { dynamic: params.dynamic } );
 
 				renderer.render( scene, camera );
 

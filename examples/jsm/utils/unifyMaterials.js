@@ -63,8 +63,11 @@ class PlaceholderTexture extends DataTexture {
  * @three_import import { unifyMaterials } from 'three/addons/utils/unifyMaterials.js';
  *
  * @param {Object3D} object - The 3D object whose materials should be unified.
+ * @param {Object} [options] - The options.
+ * @param {boolean} [options.dynamic=true] - Whether to skip unused maps and features at runtime. If `false`,
+ * materials with different features do not share a shader and all maps are sampled.
  */
-function unifyMaterials( object ) {
+function unifyMaterials( object, { dynamic = true } = {} ) {
 
 	const geometries = new Map(); // material -> geometries
 	const groups = new Map(); // group key -> materials
@@ -85,7 +88,7 @@ function unifyMaterials( object ) {
 
 				geometries.set( entry, new Set() );
 
-				const key = getGroupKey( entry );
+				const key = getGroupKey( entry, dynamic );
 
 				if ( groups.has( key ) === false ) groups.set( key, [] );
 
@@ -101,13 +104,13 @@ function unifyMaterials( object ) {
 
 	for ( const materials of groups.values() ) {
 
-		unifyGroup( materials, geometries );
+		unifyGroup( materials, geometries, dynamic );
 
 	}
 
 }
 
-function unifyGroup( materials, geometries ) {
+function unifyGroup( materials, geometries, dynamic ) {
 
 	for ( const name in _maps ) {
 
@@ -137,13 +140,13 @@ function unifyGroup( materials, geometries ) {
 
 	// dynamic physical materials compile all features, which is too expensive if none of them is used
 
-	if ( materials[ 0 ].type === 'MeshPhysicalMaterial' && usesFeatures( materials[ 0 ] ) === false ) return;
+	if ( materials[ 0 ].type === 'MeshPhysicalMaterial' && usesFeatures( materials[ 0 ] ) === false ) dynamic = false;
 
 	for ( const material of materials ) {
 
-		if ( material.dynamic === true ) continue;
+		if ( material.dynamic === dynamic ) continue;
 
-		material.dynamic = true;
+		material.dynamic = dynamic;
 		material.needsUpdate = true;
 
 	}
@@ -164,11 +167,11 @@ function isPlain( material ) {
 
 }
 
-function getGroupKey( material ) {
+function getGroupKey( material, dynamic ) {
 
 	const key = [
 		material.type,
-		material.type === 'MeshPhysicalMaterial' && usesFeatures( material ),
+		dynamic ? material.type === 'MeshPhysicalMaterial' && usesFeatures( material ) : _features.filter( name => material[ name ] > 0 ),
 		material.side,
 		material.blending,
 		material.transparent,

@@ -20,8 +20,7 @@
 			</div>
 
 			<small>
-				Materials using up to 64 combinations of maps and features.<br/>
-				The uber versions use unifyMaterials() to fill missing maps with placeholders, so more materials share a shader.<br/>
+				Uber material-based consolidation of material variants by <a href="https://ben3d.ca" target="_blank" rel="noopener">Ben Houston</a><br/>
 				<span id="stats"></span>
 			</small>
 		</div>
@@ -52,11 +51,9 @@
 			let standardFeatures, physicalFeatures;
 
 			let compiling = false;
-			let builds = 0;
 			let lastChange = 0;
 
 			const meshes = [];
-			const results = new Map();
 
 			const params = {
 				material: 'Standard Uber',
@@ -91,14 +88,6 @@
 				renderer.setAnimationLoop( animate );
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
-
-				// count the shader builds of the spheres
-
-				renderer.debug.onNodeBuilderCreated = ( builder, renderObject ) => {
-
-					if ( renderObject.geometry === geometry ) builds ++;
-
-				};
 
 				await renderer.init();
 
@@ -249,10 +238,7 @@
 
 				compiling = true;
 
-				const name = params.material;
-
-				results.delete( 'change' );
-				showResults( `Compiling ${ name }...` );
+				document.getElementById( 'stats' ).textContent = 'Compiling...';
 
 				// let the browser display the message
 
@@ -273,9 +259,7 @@
 
 				scene.fogNode = fog( color( 0x000000 ), float( Math.random() * 1e-3 ) );
 
-				results.set( name, `${ name }: first render with ${ await measureRender() }` );
-
-				showResults();
+				await renderUpdate( meshes.length );
 
 			}
 
@@ -296,16 +280,13 @@
 
 				}
 
-				results.set( 'change', `Changed ${ changed.length + difference } materials: ${ await measureRender() }` );
-
-				showResults();
+				await renderUpdate( changed.length + difference );
 
 			}
 
-			async function measureRender() {
+			async function renderUpdate( updated ) {
 
 				compiling = true;
-				builds = 0;
 
 				const start = performance.now();
 
@@ -320,7 +301,7 @@
 				compiling = false;
 				lastChange = performance.now();
 
-				return `${ builds } shader build${ builds === 1 ? '' : 's' } in ${ elapsed.toFixed( 0 ) } ms`;
+				document.getElementById( 'stats' ).textContent = `Updated ${ updated } materials in ${ elapsed.toFixed( 0 ) } ms, ${ countVariants() } material variants`;
 
 			}
 
@@ -334,9 +315,14 @@
 
 			}
 
-			function showResults( message = '' ) {
+			function countVariants() {
 
-				document.getElementById( 'stats' ).innerHTML = [ ...results.values(), message ].join( '<br/>' );
+				// materials with the same set of maps and features are the same variant
+
+				const features = params.material.startsWith( 'Physical' ) ? physicalFeatures : standardFeatures;
+				const names = features.flatMap( feature => Object.keys( feature ) );
+
+				return new Set( meshes.map( ( { material } ) => names.filter( name => material[ name ] ).join() ) ).size;
 
 			}
 

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - ReSTIR</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - ReSTIR">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_lights_restir.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_lights_restir.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>ReSTIR</span>
+			</div>
+
+			<small>
+				Real-time ray traced lighting from moving emissive meshes, inspired by <a href="https://github.com/meshy-dev/ThreeRT" target="_blank" rel="noopener">ThreeRT</a>.<br />
+				Rays are traced with <a href="https://github.com/gkjohnson/three-mesh-bvh" target="_blank" rel="noopener">three-mesh-bvh</a>.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/index.js",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/webgpu/index.js"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { ReSTIRScene } from 'three/addons/lighting/restir/ReSTIRScene.js';
+			import { restir } from 'three/addons/lighting/restir/ReSTIRNode.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
+			import { traa } from 'three/addons/tsl/display/TRAANode.js';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+
+			const params = {
+				output: 'Beauty',
+				temporalReuse: true, spatialReuse: true, radius: 8,
+				denoise: true,
+				roughness: 0.15, emission: 1, spotLight: true, animate: true
+			};
+
+			let camera, scene, renderer, renderPipeline;
+			let controls, timer, floor, torusKnot, spotLight;
+			let restirScene, restirNode;
+
+			const lamps = [];
+			let time = 0;
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 55, window.innerWidth / window.innerHeight, 0.1, 60 );
+				camera.position.set( 0, 2.6, 7.4 );
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x000000 );
+
+				timer = new THREE.Timer();
+
+				createRoom();
+				createObjects();
+				createLamps();
+
+				// the ray tracer lights the scene, so the camera must not see the light
+
+				spotLight = new THREE.SpotLight( 0xfff0dd, 80, 0, 0.35, 0.5 );
+				spotLight.position.set( 3.5, 4.8, 3 );
+				spotLight.target.position.set( - 2.5, 0, - 2 );
+				spotLight.layers.set( 1 );
+				scene.add( spotLight, spotLight.target );
+
+				//
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.toneMapping = THREE.AgXToneMapping;
+				renderer.toneMappingExposure = 1.6;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				//
+
+				controls = new OrbitControls( camera, renderer.domElement );
+				controls.target.set( 0, 1.4, 0 );
+				controls.enableDamping = true;
+				controls.maxDistance = 7.5;
+				controls.maxPolarAngle = Math.PI / 2;
+				controls.update();
+
+				//
+
+				updateScene();
+
+				restirScene = new ReSTIRScene( scene );
+				await restirScene.init();
+
+				createPipeline();
+
+				//
+
+				window.addEventListener( 'resize', onWindowResize );
+
+				renderer.setAnimationLoop( animate );
+
+			}
+
+			function createRoom() {
+
+				const addWall = ( width, height, color, x, y, z, rotationX, rotationY ) => {
+
+					const wall = new THREE.Mesh( new THREE.PlaneGeometry( width, height ), new THREE.MeshStandardMaterial( { color, roughness: 0.9 } ) );
+					wall.position.set( x, y, z );
+					wall.rotation.set( rotationX, rotationY, 0 );
+					scene.add( wall );
+
+					return wall;
+
+				};
+
+				floor = addWall( 12, 16, 0x9a9a9a, 0, 0, 0, - Math.PI / 2, 0 );
+				floor.material.roughness = params.roughness;
+
+				addWall( 12, 16, 0xdddddd, 0, 5, 0, Math.PI / 2, 0 );
+				addWall( 12, 5, 0xdddddd, 0, 2.5, - 8, 0, 0 );
+				addWall( 12, 5, 0xdddddd, 0, 2.5, 8, 0, Math.PI );
+				addWall( 16, 5, 0xc04030, - 6, 2.5, 0, 0, Math.PI / 2 );
+				addWall( 16, 5, 0x3060b0, 6, 2.5, 0, 0, - Math.PI / 2 );
+
+				const columnGeometry = new THREE.CylinderGeometry( 0.35, 0.35, 5, 48 );
+				const columnMaterial = new THREE.MeshStandardMaterial( { color: 0xe8e0d0, roughness: 0.7 } );
+
+				for ( const x of [ - 4, 4 ] ) {
+
+					for ( const z of [ - 5, - 1.5, 2 ] ) {
+
+						const column = new THREE.Mesh( columnGeometry, columnMaterial );
+						column.position.set( x, 2.5, z );
+						scene.add( column );
+
+					}
+
+				}
+
+			}
+
+			function createObjects() {
+
+				const pedestalGeometry = new THREE.BoxGeometry( 1, 0.8, 1 );
+				const pedestalMaterial = new THREE.MeshStandardMaterial( { color: 0xcccccc, roughness: 0.6 } );
+				const sphereGeometry = new THREE.SphereGeometry( 0.55, 64, 32 );
+
+				for ( let i = 0; i < 4; i ++ ) {
+
+					const x = ( i - 1.5 ) * 1.7;
+
+					const pedestal = new THREE.Mesh( pedestalGeometry, pedestalMaterial );
+					pedestal.position.set( x, 0.4, - 3 );
+					scene.add( pedestal );
+
+					const sphere = new THREE.Mesh( sphereGeometry, new THREE.MeshStandardMaterial( {
+						color: 0xf0d0a0,
+						metalness: 1,
+						roughness: 0.05 + i * 0.2
+					} ) );
+					sphere.position.set( x, 1.35, - 3 );
+					scene.add( sphere );
+
+				}
+
+				torusKnot = new THREE.Mesh( new THREE.TorusKnotGeometry( 0.6, 0.2, 160, 24 ), new THREE.MeshStandardMaterial( { color: 0xffffff, roughness: 0.5 } ) );
+				torusKnot.position.set( 0, 1.3, 0.3 );
+				scene.add( torusKnot );
+
+			}
+
+			function createLamps() {
+
+				const geometries = [ new THREE.IcosahedronGeometry( 0.12, 1 ), new THREE.BoxGeometry( 0.08, 0.7, 0.08 ), new THREE.TorusGeometry( 0.16, 0.04, 6, 16 ) ];
+				const color = new THREE.Color();
+
+				for ( let i = 0; i < 36; i ++ ) {
+
+					color.setHSL( i * 0.618 % 1, 1, 0.5 );
+
+					const lamp = new THREE.Mesh( geometries[ i % 3 ], new THREE.MeshStandardMaterial( { color: 0x000000, emissive: color.clone() } ) );
+					scene.add( lamp );
+					lamps.push( lamp );
+
+				}
+
+			}
+
+			function createPipeline() {
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+
+				// The execution order for this pipeline is: Pre-Pass -> ReSTIR -> Temporal Reprojection -> Denoise -> Beauty -> TRAA
+
+				const prePass = pass( scene, camera );
+				prePass.transparent = false;
+				prePass.setMRT( mrt( {
+					output: packNormalToOctahedral( normalView ), // the normals take the color attachment, so the pre-pass does not compute lighting
+					albedo: diffuseColor,
+					metalrough: vec2( metalness, roughness ),
+					velocity: vec3( velocity, velocityViewZ )
+				} ) );
+
+				// octahedral normals can't be filtered across their folds
+
+				const normalTexture = prePass.getTexture( 'output' );
+				normalTexture.format = THREE.RGFormat;
+				normalTexture.minFilter = normalTexture.magFilter = THREE.NearestFilter;
+
+				const metalRoughTexture = prePass.getTexture( 'metalrough' );
+				metalRoughTexture.type = THREE.UnsignedByteType;
+				metalRoughTexture.format = THREE.RGFormat;
+
+				const albedoTexture = prePass.getTexture( 'albedo' );
+				albedoTexture.type = THREE.UnsignedByteType;
+				albedoTexture.format = THREE.RGBAFormat;
+
+				prePass.getTexture( 'velocity' ).format = THREE.RGBAFormat;
+
+				const prePassNormal = prePass.getTextureNode();
+				const prePassDepth = prePass.getTextureNode( 'depth' );
+				const prePassAlbedo = prePass.getTextureNode( 'albedo' );
+				const prePassMetalRough = prePass.getTextureNode( 'metalrough' );
+				const prePassVelocity = prePass.getTextureNode( 'velocity' );
+
+				const normalDecode = ( value ) => unpackOctahedralToNormal( value.rg );
+				const sceneNormal = sample( ( uv ) => normalDecode( prePassNormal.sample( uv ) ) );
+
+				// lighting
+
+				restirNode = restir( restirScene, {
+					depth: prePassDepth,
+					normal: prePassNormal,
+					color: prePassAlbedo,
+					metalRoughness: prePassMetalRough,
+					velocity: prePassVelocity
+				}, camera );
+
+				const diffuse = restirNode.getDiffuseNode().toInspector( 'Diffuse' );
+				const specular = restirNode.getSpecularNode().toInspector( 'Specular' );
+				const hitDistance = restirNode.getHitDistanceNode();
+
+				// denoise
+
+				const diffuseTemporal = temporalReproject( diffuse, prePassDepth, prePassNormal, prePassVelocity, camera, { mode: 'diffuse', accumulate: false, normalDecode } );
+
+				const diffuseDenoise = recurrentDenoise( diffuseTemporal, camera, {
+					depth: prePassDepth,
+					normal: sceneNormal,
+					raw: diffuse,
+					mode: 'diffuse',
+					accumulate: true
+				} );
+
+				diffuseTemporal.setHistoryTexture( diffuseDenoise );
+
+				const specularTemporal = temporalReproject( specular, prePassDepth, prePassNormal, prePassVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance } );
+
+				const specularDenoise = recurrentDenoise( specularTemporal, camera, {
+					depth: prePassDepth,
+					normal: sceneNormal,
+					raw: specular,
+					hitDistance,
+					metalRoughness: prePassMetalRough,
+					mode: 'specular',
+					accumulate: true
+				} );
+				specularDenoise.lumaPhi.value = 0.75;
+				specularDenoise.depthPhi.value = 20;
+				specularDenoise.normalPhi.value = 0.3;
+				specularDenoise.radius.value = 1.5;
+				specularDenoise.strength.value = 0.725;
+
+				specularTemporal.setHistoryTexture( specularDenoise );
+
+				// a short history follows the moving lights, and keeps rare bright samples instead of clamping them
+
+				for ( const node of [ diffuseTemporal, specularTemporal ] ) {
+
+					node.maxFrames.value = 12;
+					node.clampIntensity.value = 0;
+
+				}
+
+				for ( const node of [ diffuseTemporal, diffuseDenoise, specularTemporal, specularDenoise ] ) node.flickerSuppression.value = 0;
+
+				// the materials shade the light with their BRDF
+
+				const denoiseEnabled = uniform( 1 );
+				const diffuseLight = mix( diffuse.sample( screenUV ), diffuseDenoise.getTextureNode().sample( screenUV ), denoiseEnabled );
+				const specularLight = mix( specular.sample( screenUV ), specularDenoise.getTextureNode().sample( screenUV ), denoiseEnabled );
+
+				const beautyPass = pass( scene, camera );
+				beautyPass.contextNode = builtinIndirectSpecularContext( specularLight, builtinIndirectDiffuseContext( diffuseLight ) );
+
+				const beauty = traa( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
+
+				const outputs = {
+					'Beauty': beauty,
+					'Diffuse': vec4( diffuse.rgb.div( Math.PI ), 1 ),
+					'Diffuse DN': vec4( diffuseDenoise.getTextureNode().rgb.div( Math.PI ), 1 ),
+					'Specular': vec4( specular.rgb, 1 ),
+					'Specular DN': vec4( specularDenoise.getTextureNode().rgb, 1 )
+				};
+
+				renderPipeline.outputNode = beauty;
+
+				// GUI
+
+				const displayGui = renderer.inspector.createParameters( 'Display' );
+				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( ( value ) => {
+
+					renderPipeline.outputNode = outputs[ value ];
+					renderPipeline.needsUpdate = true;
+
+				} );
+				displayGui.add( params, 'denoise' ).name( 'Denoise' ).onChange( ( value ) => denoiseEnabled.value = Number( value ) );
+
+				const restirGui = renderer.inspector.createParameters( 'ReSTIR' );
+				restirGui.add( params, 'temporalReuse' ).name( 'Temporal reuse' ).onChange( ( value ) => restirNode.temporalReuse.value = value );
+				restirGui.add( params, 'spatialReuse' ).name( 'Spatial reuse' ).onChange( ( value ) => restirNode.spatialReuse.value = value );
+				restirGui.add( params, 'radius', 1, 32 ).name( 'Spatial radius' ).onChange( ( value ) => restirNode.radius.value = value );
+
+				const sceneGui = renderer.inspector.createParameters( 'Scene' );
+				sceneGui.add( params, 'roughness', 0, 1 ).name( 'Floor roughness' ).onChange( ( value ) => floor.material.roughness = value );
+				sceneGui.add( params, 'emission', 0, 3 ).name( 'Emission' );
+				sceneGui.add( params, 'spotLight' ).name( 'Spot light' ).onChange( ( value ) => spotLight.visible = value );
+				sceneGui.add( params, 'animate' ).name( 'Animation' );
+
+			}
+
+			function updateScene() {
+
+				for ( let i = 0; i < lamps.length; i ++ ) {
+
+					const lamp = lamps[ i ];
+					const angle = i * 2.4 + time * ( 0.15 + ( i % 5 ) * 0.05 ) * ( i % 2 ? 1 : - 1 );
+
+					lamp.position.set( Math.cos( angle ) * ( 1.5 + i % 7 * 0.55 ), 0.6 + i % 9 * 0.45 + Math.sin( time + i ) * 0.2, Math.sin( angle ) * ( 2 + i % 6 * 0.9 ) - 1 );
+					lamp.rotation.set( time * 0.5 + i, time * 0.3 + i, 0 );
+					lamp.material.emissiveIntensity = params.emission * 8;
+
+				}
+
+				torusKnot.rotation.set( time * 0.3, time * 0.5, 0 );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				timer.update();
+
+				if ( params.animate ) time += Math.min( timer.getDelta(), 0.05 );
+
+				updateScene();
+				controls.update();
+
+				renderPipeline.render();
+
+			}
+
+		</script>
+
+	</body>
+</html>

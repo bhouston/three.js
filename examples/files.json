@@ -368,6 +368,7 @@
 		"webgpu_lights_pointlights",
 		"webgpu_lights_projector",
 		"webgpu_lights_rectarealight",
+		"webgpu_lights_restir",
 		"webgpu_lights_selective",
 		"webgpu_lights_spotlight",
 		"webgpu_lights_sunlight",

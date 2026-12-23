@@ -61,7 +61,7 @@
 				variations: 64,
 				autoUpdate: true,
 				updateInterval: 5, // seconds
-				updateRatio: 25, // percent
+				updateRatio: 0.25,
 				updateNow: () => updateMaterials( params.updateRatio )
 			};
 
@@ -113,7 +113,7 @@
 				const updates = gui.addFolder( 'Runtime Updates' );
 				updates.add( params, 'autoUpdate' ).name( 'Auto update' );
 				updates.add( params, 'updateInterval', 1, 10, 1 ).name( 'Update interval' );
-				updates.add( params, 'updateRatio', 0, 100, 1 ).name( 'Update ratio' );
+				updates.add( params, 'updateRatio', 0, 1, 0.01 ).name( 'Update ratio' );
 				updates.add( params, 'updateNow' ).name( 'Update now' );
 
 				// render everything but the spheres once, so only their materials are measured
@@ -275,7 +275,7 @@
 
 				const variations = pickRandom( 64, params.variations );
 				const difference = updateMeshes( variations );
-				const replaced = pickRandom( meshes.length, Math.round( meshes.length * ratio / 100 ) );
+				const replaced = pickRandom( meshes.length, Math.round( meshes.length * ratio ) );
 
 				for ( let i = 0; i < replaced.length; i ++ ) {
 

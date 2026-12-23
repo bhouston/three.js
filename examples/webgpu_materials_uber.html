@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - uber materials</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - uber materials">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_materials_uber.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_materials_uber.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Uber Materials</span>
+			</div>
+
+			<small>
+				256 materials using 64 combinations of maps and features.<br/>
+				The uber versions fill the gaps with placeholders, so all materials share one shader.<br/>
+				<span id="stats"></span>
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { color, float, fog } from 'three/tsl';
+
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+			let camera, scene, renderer, controls, geometry;
+			let standardFeatures, physicalFeatures, placeholders;
+
+			let compiling = false;
+			let builds = 0;
+
+			const columns = 32;
+			const rows = 8;
+			const meshes = [];
+			const results = new Map();
+
+			const params = {
+				material: 'Standard Uber',
+				run: () => setMaterials()
+			};
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 40, window.innerWidth / window.innerHeight, 0.1, 100 );
+				camera.position.set( 0, 0, 30 );
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x222222 );
+
+				geometry = new THREE.SphereGeometry( 0.45, 32, 16 );
+
+				//
+
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.setAnimationLoop( animate );
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				// count the shader builds of the spheres
+
+				renderer.debug.onNodeBuilderCreated = ( builder, renderObject ) => {
+
+					if ( renderObject.geometry === geometry ) builds ++;
+
+				};
+
+				await renderer.init();
+
+				const pmremGenerator = new THREE.PMREMGenerator( renderer );
+				scene.environment = pmremGenerator.fromScene( new RoomEnvironment(), 0.04 ).texture;
+
+				await loadTextures();
+
+				//
+
+				controls = new OrbitControls( camera, renderer.domElement );
+				controls.enableDamping = true;
+
+				//
+
+				const gui = renderer.inspector.createParameters( 'Settings' );
+
+				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).onChange( setMaterials );
+				gui.add( params, 'run' ).name( 'run again' );
+
+				// render everything but the spheres once, so only their materials are measured
+
+				renderer.render( scene, camera );
+
+				for ( let i = 0; i < columns * rows; i ++ ) {
+
+					const mesh = new THREE.Mesh( geometry );
+					mesh.position.set( i % columns - ( columns - 1 ) / 2, ( rows - 1 ) / 2 - Math.floor( i / columns ), 0 );
+					scene.add( mesh );
+
+					meshes.push( mesh );
+
+				}
+
+				await setMaterials();
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			async function loadTextures() {
+
+				const loader = new THREE.TextureLoader().setPath( 'textures/' );
+
+				const [ map, normalMap, roughnessMap, metalnessMap, aoMap, emissiveMap ] = await Promise.all( [
+					loader.loadAsync( 'hardwood2_diffuse.jpg' ),
+					loader.loadAsync( 'floors/FloorsCheckerboard_S_Normal.jpg' ),
+					loader.loadAsync( 'roughness_map.jpg' ),
+					loader.loadAsync( 'checker.png' ),
+					loader.loadAsync( 'brick_bump.jpg' ),
+					loader.loadAsync( 'grid.png' )
+				] );
+
+				map.colorSpace = THREE.SRGBColorSpace;
+				emissiveMap.colorSpace = THREE.SRGBColorSpace;
+
+				// each feature is a set of material properties, a combination is any subset of the features
+
+				standardFeatures = [
+					{ map },
+					{ normalMap },
+					{ roughnessMap },
+					{ metalnessMap },
+					{ aoMap },
+					{ emissiveMap, emissive: 0x224488 }
+				];
+
+				physicalFeatures = [
+					{ map },
+					{ normalMap },
+					{ roughnessMap },
+					{ clearcoat: 1 },
+					{ sheen: 1, sheenColor: 0x4488ff },
+					{ iridescence: 1 }
+				];
+
+				// neutral values: white leaves the material's values unchanged and (128,128,255) is a flat normal
+
+				const white = createPlaceholder( 255, 255, 255 );
+				const flat = createPlaceholder( 128, 128, 255 );
+
+				// a value of zero removes the feature from the shader, a tiny value keeps it with no visible effect
+
+				const off = 1e-6;
+
+				placeholders = {
+					map: white,
+					normalMap: flat,
+					roughnessMap: white,
+					metalnessMap: white,
+					aoMap: white,
+					emissiveMap: white,
+					clearcoat: off,
+					sheen: off,
+					iridescence: off
+				};
+
+				// upload the textures upfront, so the uploads are not part of the measurement
+
+				for ( const texture of [ map, normalMap, roughnessMap, metalnessMap, aoMap, emissiveMap, white, flat ] ) {
+
+					texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+
+					renderer.initTexture( texture );
+
+				}
+
+			}
+
+			function createPlaceholder( r, g, b ) {
+
+				const texture = new THREE.DataTexture( new Uint8Array( [ r, g, b, 255 ] ), 1, 1 );
+
+				// the filters and wrapping must match the real textures, otherwise the shader is not shared
+
+				texture.magFilter = THREE.LinearFilter;
+				texture.minFilter = THREE.LinearMipmapLinearFilter;
+				texture.needsUpdate = true;
+
+				return texture;
+
+			}
+
+			function createMaterial( index ) {
+
+				const physical = params.material.startsWith( 'Physical' );
+				const uber = params.material.endsWith( 'Uber' );
+
+				const features = physical ? physicalFeatures : standardFeatures;
+
+				const material = physical ? new THREE.MeshPhysicalMaterial() : new THREE.MeshStandardMaterial();
+				material.color.setHSL( index / meshes.length, 0.5, 0.6 );
+				material.roughness = 0.5;
+				material.metalness = 0.5;
+
+				for ( let i = 0; i < features.length; i ++ ) {
+
+					if ( index & ( 1 << i ) ) {
+
+						material.setValues( features[ i ] );
+
+					} else if ( uber ) {
+
+						for ( const name in features[ i ] ) {
+
+							if ( name in placeholders ) material[ name ] = placeholders[ name ];
+
+						}
+
+					}
+
+				}
+
+				return material;
+
+			}
+
+			async function setMaterials() {
+
+				if ( compiling ) return;
+
+				compiling = true;
+
+				const name = params.material;
+
+				showResults( `Compiling ${ name }...` );
+
+				// let the browser display the message
+
+				await new Promise( resolve => setTimeout( resolve, 100 ) );
+
+				for ( let i = 0; i < meshes.length; i ++ ) {
+
+					meshes[ i ].material.dispose();
+					meshes[ i ].material = createMaterial( i );
+
+				}
+
+				// browsers cache compiled shaders, an invisible fog with a unique constant makes sure each run compiles them again
+
+				scene.fogNode = fog( color( 0x000000 ), float( Math.random() * 1e-3 ) );
+
+				builds = 0;
+
+				// the first render compiles all shaders
+
+				const start = performance.now();
+
+				renderer.render( scene, camera );
+
+				if ( renderer.backend.isWebGPUBackend ) await renderer.backend.device.queue.onSubmittedWorkDone();
+
+				const elapsed = performance.now() - start;
+
+				results.set( name, `${ name }: ${ builds } shader build${ builds === 1 ? '' : 's' }, first render in ${ elapsed.toFixed( 0 ) } ms` );
+
+				showResults();
+
+				compiling = false;
+
+			}
+
+			function showResults( message = '' ) {
+
+				document.getElementById( 'stats' ).innerHTML = [ ...results.values(), message ].join( '<br/>' );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				if ( compiling || meshes.length === 0 ) return;
+
+				controls.update();
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

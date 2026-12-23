@@ -43,8 +43,9 @@ const _placeholders = new Map();
  * Only instances of {@link MeshStandardMaterial} and {@link MeshPhysicalMaterial} are
  * processed, and they are modified in place. Materials with a different render state,
  * different physical features such as clearcoat or other types of maps are not unified
- * with each other. Textures of the same type only share a shader if they use the same
- * filters, wrapping and uv channel.
+ * with each other. Plain materials without maps or physical features keep their own shader.
+ * Textures of the same type only share a shader if they use the same filters, wrapping
+ * and uv channel.
  *
  * Call this function before the first render, and again for the entire scene when objects
  * are added. New objects reuse the existing shaders unless they introduce a new type of map.
@@ -148,6 +149,9 @@ function unifyGroup( materials, geometries ) {
 
 function getGroupKey( material ) {
 
+	const features = _features.filter( name => material[ name ] > 0 );
+	const hasMaps = Object.keys( _maps ).some( name => material[ name ] !== null );
+
 	const key = [
 		material.type,
 		material.side,
@@ -158,8 +162,12 @@ function getGroupKey( material ) {
 		material.flatShading,
 		material.vertexColors,
 		material.wireframe,
-		..._features.map( name => material[ name ] > 0 )
+		...features
 	];
+
+	// plain materials without maps keep their cheaper shader
+
+	if ( hasMaps === false && features.length === 0 ) key.push( 'plain' );
 
 	for ( const name in material ) {
 

@@ -21,7 +21,7 @@
 
 			<small>
 				256 materials using 64 combinations of maps and features.<br/>
-				The uber versions fill the gaps with placeholders, so all materials share one shader.<br/>
+				The uber versions use unifyMaterials() to fill the gaps with placeholders, so all materials share one shader.<br/>
 				<span id="stats"></span>
 			</small>
 		</div>
@@ -46,9 +46,10 @@
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+			import { unifyMaterials } from 'three/addons/utils/unifyMaterials.js';
 
 			let camera, scene, renderer, controls, geometry;
-			let standardFeatures, physicalFeatures, placeholders;
+			let standardFeatures, physicalFeatures;
 
 			let compiling = false;
 			let builds = 0;
@@ -168,30 +169,9 @@
 					{ iridescence: 1 }
 				];
 
-				// neutral values: white leaves the material's values unchanged and (128,128,255) is a flat normal
-
-				const white = createPlaceholder( 255, 255, 255 );
-				const flat = createPlaceholder( 128, 128, 255 );
-
-				// a value of zero removes the feature from the shader, a tiny value keeps it with no visible effect
-
-				const off = 1e-6;
-
-				placeholders = {
-					map: white,
-					normalMap: flat,
-					roughnessMap: white,
-					metalnessMap: white,
-					aoMap: white,
-					emissiveMap: white,
-					clearcoat: off,
-					sheen: off,
-					iridescence: off
-				};
-
 				// upload the textures upfront, so the uploads are not part of the measurement
 
-				for ( const texture of [ map, normalMap, roughnessMap, metalnessMap, aoMap, emissiveMap, white, flat ] ) {
+				for ( const texture of [ map, normalMap, roughnessMap, metalnessMap, aoMap, emissiveMap ] ) {
 
 					texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
 
@@ -201,24 +181,9 @@
 
 			}
 
-			function createPlaceholder( r, g, b ) {
-
-				const texture = new THREE.DataTexture( new Uint8Array( [ r, g, b, 255 ] ), 1, 1 );
-
-				// the filters and wrapping must match the real textures, otherwise the shader is not shared
-
-				texture.magFilter = THREE.LinearFilter;
-				texture.minFilter = THREE.LinearMipmapLinearFilter;
-				texture.needsUpdate = true;
-
-				return texture;
-
-			}
-
 			function createMaterial( index ) {
 
 				const physical = params.material.startsWith( 'Physical' );
-				const uber = params.material.endsWith( 'Uber' );
 
 				const features = physical ? physicalFeatures : standardFeatures;
 
@@ -232,14 +197,6 @@
 					if ( index & ( 1 << i ) ) {
 
 						material.setValues( features[ i ] );
-
-					} else if ( uber ) {
-
-						for ( const name in features[ i ] ) {
-
-							if ( name in placeholders ) material[ name ] = placeholders[ name ];
-
-						}
 
 					}
 
@@ -269,6 +226,8 @@
 					meshes[ i ].material = createMaterial( i );
 
 				}
+
+				if ( name.endsWith( 'Uber' ) ) unifyMaterials( scene );
 
 				// browsers cache compiled shaders, an invisible fog with a unique constant makes sure each run compiles them again
 

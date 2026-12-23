@@ -48,6 +48,7 @@
 			import { unifyMaterials } from 'three/addons/utils/unifyMaterials.js';
 
 			let camera, scene, renderer, controls, geometry, group;
+			let dynamicController;
 			let standardFeatures, physicalFeatures;
 
 			let currentMaterial = null;
@@ -109,7 +110,7 @@
 				const gui = renderer.inspector.createParameters( 'Settings' );
 
 				gui.add( params, 'material', [ 'Standard', 'Standard Uber', 'Physical', 'Physical Uber' ] ).name( 'Material' );
-				gui.add( params, 'dynamic' ).name( 'Dynamic' ).onChange( () => currentMaterial = null ); // recreates the materials
+				dynamicController = gui.add( params, 'dynamic' ).name( 'Dynamic' ).onChange( () => currentMaterial = null ); // recreates the materials
 				gui.add( params, 'total', 16, 2048, 16 ).name( 'Total materials' );
 				gui.add( params, 'variations', 1, 64, 1 ).name( 'Variations' );
 
@@ -252,6 +253,9 @@
 				await new Promise( resolve => setTimeout( resolve, 100 ) );
 
 				currentMaterial = params.material;
+
+				if ( currentMaterial.endsWith( 'Uber' ) ) dynamicController.show();
+				else dynamicController.hide();
 
 				const variations = pickRandom( 64, params.variations );
 

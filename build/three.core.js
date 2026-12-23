@@ -7836,7 +7836,7 @@ class Texture extends EventDispatcher {
 
 		this.userData = JSON.parse( JSON.stringify( source.userData ) );
 
-		this.needsUpdate = true;
+		this.version ++;
 
 		return this;
 
@@ -21695,6 +21695,7 @@ class Material extends EventDispatcher {
 
 		if ( this.roughness !== undefined ) data.roughness = this.roughness;
 		if ( this.metalness !== undefined ) data.metalness = this.metalness;
+		if ( this.dynamic ) data.dynamic = this.dynamic.slice();
 
 		if ( this.sheen !== undefined ) data.sheen = this.sheen;
 		if ( this.sheenColor && this.sheenColor.isColor ) data.sheenColor = this.sheenColor.getHex();
@@ -21930,6 +21931,7 @@ class Material extends EventDispatcher {
 		if ( json.color !== undefined && this.color !== undefined ) this.color.setHex( json.color );
 		if ( json.roughness !== undefined ) this.roughness = json.roughness;
 		if ( json.metalness !== undefined ) this.metalness = json.metalness;
+		if ( json.dynamic !== undefined ) this.dynamic = json.dynamic;
 		if ( json.sheen !== undefined ) this.sheen = json.sheen;
 		if ( json.sheenColor !== undefined ) this.sheenColor = new Color().setHex( json.sheenColor );
 		if ( json.sheenRoughness !== undefined ) this.sheenRoughness = json.sheenRoughness;
@@ -25763,11 +25765,15 @@ class InstancedMesh extends Mesh {
 	 */
 	getMorphAt( index, object ) {
 
+		if ( object.morphTargetInfluences === undefined ) object.morphTargetInfluences = [];
+
 		const objectInfluences = object.morphTargetInfluences;
 
 		const array = this.morphTexture.source.data.data;
 
-		const len = objectInfluences.length + 1; // All influences + the baseInfluenceSum
+		const len = this.morphTexture.source.data.width; // All influences + the baseInfluenceSum
+
+		objectInfluences.length = len - 1;
 
 		const dataIndex = index * len + 1; // Skip the baseInfluenceSum at the beginning
 
@@ -25811,6 +25817,8 @@ class InstancedMesh extends Mesh {
 			// the mesh represents this single instance
 
 			_mesh$1.matrixWorld = _instanceWorldMatrix;
+
+			if ( this.morphTexture !== null ) this.getMorphAt( instanceId, _mesh$1 );
 
 			_mesh$1.raycast( raycaster, _instanceIntersects );
 
@@ -39159,6 +39167,21 @@ class MeshStandardMaterial extends Material {
 
 		this.type = 'MeshStandardMaterial';
 
+		/**
+		 * The names of the maps and features to branch on at runtime, e.g. `[ 'map', 'clearcoat' ]`.
+		 * Materials with the same list share a shader whether or not they use the listed maps and
+		 * features, at the cost of extra texture bindings and a larger shader.
+		 *
+		 * Supports all maps except `bumpMap`, `displacementMap`, `envMap`, `iridescenceMap` and `lightMap`, and the
+		 * features `anisotropy`, `clearcoat`, `diffuseRoughness`, `iridescence`, `retroreflectivity`
+		 * and `sheen`. Missing maps use UV0 and repeat wrapping. Changing the list requires
+		 * {@link Material#needsUpdate}. Only honored by {@link WebGPURenderer}.
+		 *
+		 * @type {?Array<string>}
+		 * @default null
+		 */
+		this.dynamic = null;
+
 		this.defines = { 'STANDARD': '' };
 
 		/**
@@ -39514,6 +39537,8 @@ class MeshStandardMaterial extends Material {
 		this.defines = { 'STANDARD': '' };
 
 		this.color.copy( source.color );
+		this.dynamic = source.dynamic ? source.dynamic.slice() : null;
+
 		this.roughness = source.roughness;
 		this.metalness = source.metalness;
 

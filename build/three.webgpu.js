@@ -5,7 +5,7 @@
  */
 import { Material, LineBasicMaterial, LineDashedMaterial, NoBlending, warnOnce, MeshNormalMaterial, SRGBColorSpace, RenderTarget, CubeTexture, BoxGeometry, BackSide, Mesh, Scene, LinearMipmapLinearFilter, LinearFilter, CubeCamera, EquirectangularReflectionMapping, EquirectangularRefractionMapping, CubeReflectionMapping, CubeRefractionMapping, warn, AddOperation, MixOperation, MultiplyOperation, MeshBasicMaterial, MeshLambertMaterial, MeshPhongMaterial, MeshStandardMaterial, MeshPhysicalMaterial, MeshToonMaterial, MeshMatcapMaterial, SpriteMaterial, PointsMaterial, Vector2, ShadowMaterial, WebGLCoordinateSystem, Vector3, DynamicDrawUsage, Uint32BufferAttribute, Uint16BufferAttribute, error, ByteType, UnsignedByteType, ShortType, UnsignedShortType, HalfFloatType, IntType, UnsignedIntType, FloatType, AlphaFormat, RedFormat, RedIntegerFormat, DepthFormat, DepthStencilFormat, RGFormat, RGIntegerFormat, RGBFormat, RGBIntegerFormat, UnsignedShort4444Type, UnsignedShort5551Type, UnsignedInt248Type, UnsignedInt5999Type, UnsignedInt101111Type, getByteLength, DoubleSide, Vector4, DepthTexture, ColorManagement, SRGBTransfer, SphereGeometry, Color, Matrix2, Matrix3, Matrix4, NormalBlending, LinearMipmapNearestFilter, NearestMipmapLinearFilter, REVISION, Data3DTexture, Texture, Plane, EventDispatcher, PerspectiveCamera, ArrayCamera, PlaneGeometry, RGBAFormat, FrontSide, CustomBlending, AddEquation, ZeroFactor, CylinderGeometry, Quaternion, WebXRController, RAD2DEG, FramebufferTexture, Frustum, FrustumArray, LinearSRGBColorSpace, floorPowerOfTwo, NoToneMapping, PCFShadowMap, PCFSoftShadowMap, RenderObjectRefreshType, VSMShadowMap, yieldToMain, NoColorSpace, createCanvasElement, DataTexture, RGBAIntegerFormat, MaxEquation, MinEquation, ReverseSubtractEquation, SubtractEquation, OneMinusConstantAlphaFactor, ConstantAlphaFactor, OneMinusConstantColorFactor, ConstantColorFactor, OneMinusDstAlphaFactor, OneMinusDstColorFactor, OneMinusSrcAlphaFactor, OneMinusSrcColorFactor, DstAlphaFactor, DstColorFactor, SrcAlphaSaturateFactor, SrcAlphaFactor, SrcColorFactor, OneFactor, CullFaceNone, CullFaceBack, CullFaceFront, MaterialBlending, MultiplyBlending, SubtractiveBlending, AdditiveBlending, NotEqualDepth, GreaterDepth, GreaterEqualDepth, EqualDepth, LessEqualDepth, LessDepth, AlwaysDepth, NeverDepth, ReversedDepthFuncs, RGB_S3TC_DXT1_Format, RGBA_S3TC_DXT1_Format, RGBA_S3TC_DXT3_Format, RGBA_S3TC_DXT5_Format, RGB_PVRTC_4BPPV1_Format, RGB_PVRTC_2BPPV1_Format, RGBA_PVRTC_4BPPV1_Format, RGBA_PVRTC_2BPPV1_Format, RGB_ETC1_Format, RGB_ETC2_Format, RGBA_ETC2_EAC_Format, R11_EAC_Format, SIGNED_R11_EAC_Format, RG11_EAC_Format, SIGNED_RG11_EAC_Format, RGBA_ASTC_4x4_Format, RGBA_ASTC_5x4_Format, RGBA_ASTC_5x5_Format, RGBA_ASTC_6x5_Format, RGBA_ASTC_6x6_Format, RGBA_ASTC_8x5_Format, RGBA_ASTC_8x6_Format, RGBA_ASTC_8x8_Format, RGBA_ASTC_10x5_Format, RGBA_ASTC_10x6_Format, RGBA_ASTC_10x8_Format, RGBA_ASTC_10x10_Format, RGBA_ASTC_12x10_Format, RGBA_ASTC_12x12_Format, RGBA_BPTC_Format, RGB_BPTC_SIGNED_Format, RGB_BPTC_UNSIGNED_Format, RED_RGTC1_Format, SIGNED_RED_RGTC1_Format, RED_GREEN_RGTC2_Format, SIGNED_RED_GREEN_RGTC2_Format, MirroredRepeatWrapping, ClampToEdgeWrapping, RepeatWrapping, NearestMipmapNearestFilter, NearestFilter, NotEqualCompare, GreaterCompare, GreaterEqualCompare, EqualCompare, LessEqualCompare, LessCompare, AlwaysCompare, NeverCompare, LinearTransfer, Compatibility, isTypedArray, NotEqualStencilFunc, GreaterStencilFunc, GreaterEqualStencilFunc, EqualStencilFunc, LessEqualStencilFunc, LessStencilFunc, AlwaysStencilFunc, NeverStencilFunc, DecrementWrapStencilOp, IncrementWrapStencilOp, DecrementStencilOp, IncrementStencilOp, InvertStencilOp, ReplaceStencilOp, ZeroStencilOp, KeepStencilOp, WebGPUCoordinateSystem, SpotLight, PointLight, DirectionalLight, RectAreaLight, AmbientLight, HemisphereLight, LinearToneMapping, ReinhardToneMapping, CineonToneMapping, ACESFilmicToneMapping, AgXToneMapping, NeutralToneMapping, Group, Loader, FileLoader, MaterialLoader, ObjectLoader } from './three.core.js';
 export { AdditiveAnimationBlendMode, AnimationAction, AnimationClip, AnimationLoader, AnimationMixer, AnimationObjectGroup, AnimationUtils, ArcCurve, ArrowHelper, AttachedBindMode, Audio, AudioAnalyser, AudioContext, AudioListener, AudioLoader, AxesHelper, BasicDepthPacking, BasicShadowMap, BatchedMesh, BezierInterpolant, Bone, BooleanKeyframeTrack, Box2, Box3, Box3Helper, BoxHelper, BufferAttribute, BufferGeometry, BufferGeometryLoader, Cache, Camera, CameraHelper, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CircleGeometry, Clock, ColorKeyframeTrack, CompressedArrayTexture, CompressedCubeTexture, CompressedTexture, CompressedTextureLoader, ConeGeometry, Controls, CubeDepthTexture, CubeTextureLoader, CubicBezierCurve, CubicBezierCurve3, CubicInterpolant, CullFaceFrontBack, Curve, CurvePath, CustomToneMapping, Cylindrical, DataArrayTexture, DataTextureLoader, DataUtils, DefaultLoadingManager, DetachedBindMode, DirectionalLightHelper, DiscreteInterpolant, DodecahedronGeometry, DynamicCopyUsage, DynamicReadUsage, EdgesGeometry, EllipseCurve, Euler, ExternalTexture, ExtrudeGeometry, Float16BufferAttribute, Float32BufferAttribute, Fog, FogExp2, GLBufferAttribute, GLSL1, GLSL3, GridHelper, HTMLTexture, HemisphereLightHelper, IcosahedronGeometry, ImageBitmapLoader, ImageLoader, ImageUtils, InstancedBufferAttribute, InstancedBufferGeometry, InstancedInterleavedBuffer, InstancedMesh, Int16BufferAttribute, Int32BufferAttribute, Int8BufferAttribute, InterleavedBuffer, InterleavedBufferAttribute, Interpolant, InterpolateBezier, InterpolateDiscrete, InterpolateLinear, InterpolateSmooth, InterpolationSamplingMode, InterpolationSamplingType, KeyframeTrack, LOD, LatheGeometry, Layers, Light, LightProbe, LightShadow, Line, Line3, LineCurve, LineCurve3, LineLoop, LineSegments, LinearInterpolant, LinearMipMapLinearFilter, LinearMipMapNearestFilter, LoaderUtils, LoadingManager, LoopOnce, LoopPingPong, LoopRepeat, MOUSE, MathUtils, MeshDepthMaterial, MeshDistanceMaterial, NearestMipMapLinearFilter, NearestMipMapNearestFilter, NoNormalPacking, NormalAnimationBlendMode, NormalGAPacking, NormalRGPacking, NumberKeyframeTrack, Object3D, ObjectSpaceNormalMap, OctahedronGeometry, OrthographicCamera, Path, PlaneHelper, PointLightHelper, Points, PolarGridHelper, PolyhedronGeometry, PositionalAudio, PropertyBinding, PropertyMixer, QuadraticBezierCurve, QuadraticBezierCurve3, QuaternionKeyframeTrack, QuaternionLinearInterpolant, RGBADepthPacking, RGBDepthPacking, RGDepthPacking, RawShaderMaterial, Ray, Raycaster, RenderTarget3D, RingGeometry, ShaderMaterial, Shape, ShapeGeometry, ShapePath, ShapeUtils, Skeleton, SkeletonHelper, SkinnedMesh, Source, Sphere, Spherical, SphericalHarmonics3, SplineCurve, SpotLightHelper, Sprite, StaticCopyUsage, StaticDrawUsage, StaticReadUsage, StereoCamera, StreamCopyUsage, StreamDrawUsage, StreamReadUsage, StringKeyframeTrack, TOUCH, TangentSpaceNormalMap, TetrahedronGeometry, TextureLoader, TextureSource, TextureUtils, Timer, TimestampQuery, TorusGeometry, TorusKnotGeometry, Triangle, TriangleFanDrawMode, TriangleStripDrawMode, TrianglesDrawMode, TubeGeometry, UVMapping, Uint8BufferAttribute, Uint8ClampedBufferAttribute, Uniform, UniformsGroup, VectorKeyframeTrack, VideoFrameTexture, VideoTexture, WebGL3DRenderTarget, WebGLArrayRenderTarget, WebGLRenderTarget, WireframeGeometry, WrapAroundEnding, ZeroCurvatureEnding, ZeroSlopeEnding, getConsoleFunction, log, setConsoleFunction } from './three.core.js';
-import { NodeMaterial, float, materialLineDashOffset, materialLineScale, materialLineDashSize, materialLineGapSize, dashSize, gapSize, varying, attribute, varyingProperty, Fn, cameraProjectionMatrix, vec2, vec4, modelViewMatrix, viewport, If, positionGeometry, mix, vec3, materialLineWidth, screenDPR, uv, smoothstep, diffuseColor, viewportOpaqueMipTexture, cameraProjectionMatrixInverse, modelWorldMatrixInverse, cameraWorldMatrix, positionLocal, positionPrevious, materialOpacity, colorSpaceToWorking, packNormalToRGB, normalView, equirectUV, positionWorldDirection, texture, nodeProxy, Node, cubeTexture, NodeUpdateType, LightingNode, materialEnvRotation, materialSpecularStrength, materialReflectivity, negateOnBackSide, normalViewGeometry, materialLightMap, BRDF_Lambert, positionViewDirection, F_Schlick, specularColor, shininess, materialShininess, materialSpecular, iridescenceThickness, iridescenceIOR, metalness, Schlick_to_F0, cameraPosition, positionWorld, normalWorld, roughness, diffuseContribution, specularColorBlended, specularF90, modelWorldMatrix, cameraViewMatrix, ior, thickness, attenuationColor, attenuationDistance, dispersion, transmission, DFGLUT, EON_DirectionalAlbedo, diffuseRoughness, iridescence, EnvironmentBRDF_MultiScattering, BRDF_Sheen, sheenRoughness, sheen, clearcoatNormalView, BRDF_GGX, clearcoatRoughness, retroreflectivity, BRDF_EON, positionView, LTC_Uv, mat3, LTC_Evaluate, bentNormalView, EnvironmentBRDF, clearcoat, pow4, Loop, length, refract, normalize, div, viewportMipTexture, cameraViewport, screenSize, log2, textureBicubicLevel, log, exp, clamp, pmremTexture, isolate, materialEnvIntensity, materialMetalness, materialRoughness, getRoughness, materialIOR, materialSpecularColor, materialSpecularIntensity, min, pow2, materialDiffuseRoughness, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialRetroreflectivity, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialAnisotropy, anisotropy, alphaT, anisotropyT, TBNViewMatrix, anisotropyB, materialTransmission, materialThickness, materialAttenuationDistance, materialAttenuationColor, materialDispersion, materialClearcoatNormal, subBuild, materialReference, matcapUV, reference$1 as reference, materialRotation, rotate, materialPointSize, uniform, viewportSize, renderGroup, property, max, depthToViewZ, cameraNear, cameraFar, Discard, int, Break, LTC_Evaluate_Volume, BasicPointShadowFilter, BasicShadowFilter, VSMShadowFilter, hashString, hashArray, ChainMap, Color4, backgroundIntensity, backgroundBlurriness, backgroundRotation, normalWorldGeometry, abs, select, textureSize, floor, nodeObject, stack, getTextureType, shaderStages, mergeContext, getTypeFromLength, getCurrentStack, setCurrentStack, FunctionNode, ParameterNode, texture3D, isArrayAsParameter, defaultBuildStages, AnalyticLightNode, lightTargetDirection, lightPosition, lightProjectionUV, getDistanceAttenuation, remap, atan, lightShadowMatrix, sub, acos, saturate, lightViewPosition, StackTrace, textureMatrix, screenUV, reference as reference$1, fog, densityFogFactor, rangeFogFactor, builtin, LightsNode, context, renderOutput, cross, sqrt, inverseSqrt, dot, ggxConvolution, uint, ggxIntegration, sphericalGaussianBlur, InspectorBase, highpModelViewMatrix, highpModelNormalViewMatrix, QuadMesh, CodeNode, TextureNode, vectorComponents, NodeAccess, VarNode, ExpressionNode, PointLightNode, linearToneMapping, reinhardToneMapping, cineonToneMapping, acesFilmicToneMapping, agxToneMapping, neutralToneMapping, output, StorageBufferAttribute } from './three.nodes.js';
+import { NodeMaterial, float, materialLineDashOffset, materialLineScale, materialLineDashSize, materialLineGapSize, dashSize, gapSize, varying, attribute, varyingProperty, Fn, cameraProjectionMatrix, vec2, vec4, modelViewMatrix, viewport, If, positionGeometry, mix, vec3, materialLineWidth, screenDPR, uv, smoothstep, diffuseColor, viewportOpaqueMipTexture, cameraProjectionMatrixInverse, modelWorldMatrixInverse, cameraWorldMatrix, positionLocal, positionPrevious, materialOpacity, colorSpaceToWorking, packNormalToRGB, normalView, equirectUV, positionWorldDirection, texture, Node, cubeTexture, NodeUpdateType, nodeProxy, LightingNode, materialEnvRotation, materialSpecularStrength, materialReflectivity, negateOnBackSide, normalViewGeometry, materialLightMap, BRDF_Lambert, positionViewDirection, F_Schlick, specularColor, shininess, materialShininess, materialSpecular, DFGLUT, roughness, iridescenceThickness, iridescenceIOR, metalness, Schlick_to_F0, cameraPosition, positionWorld, normalWorld, diffuseContribution, specularColorBlended, specularF90, modelWorldMatrix, cameraViewMatrix, ior, thickness, attenuationColor, attenuationDistance, dispersion, transmission, EON_DirectionalAlbedo, diffuseRoughness, ifMaterialFeature, iridescence, EnvironmentBRDF_MultiScattering, BRDF_Sheen, sheenRoughness, sheen, clearcoatNormalView, BRDF_GGX, clearcoatRoughness, BRDF_EON, positionView, LTC_Uv, mat3, LTC_Evaluate, bentNormalView, retroreflectivity, EnvironmentBRDF, clearcoat, pow4, Loop, length, refract, normalize, div, cameraViewport, screenSize, log2, textureBicubicLevel, log, exp, viewportMipTexture, clamp, pmremTexture, isolate, materialEnvIntensity, materialMetalness, materialRoughness, getRoughness, isDynamic, materialIOR, materialSpecularColor, materialSpecularIntensity, min, pow2, materialDiffuseRoughness, materialClearcoat, materialClearcoatRoughness, materialSheen, materialSheenRoughness, materialRetroreflectivity, materialIridescence, materialIridescenceIOR, materialIridescenceThickness, materialTransmission, materialThickness, materialAttenuationDistance, materialAttenuationColor, materialDispersion, materialClearcoatNormal, subBuild, materialAnisotropy, anisotropy, alphaT, anisotropyT, TBNViewMatrix, anisotropyB, materialReference, matcapUV, reference$1 as reference, materialRotation, rotate, materialPointSize, viewportSize, uniform, renderGroup, property, max, depthToViewZ, cameraNear, cameraFar, Discard, int, Break, LTC_Evaluate_Volume, BasicPointShadowFilter, BasicShadowFilter, VSMShadowFilter, getDynamicMapFallback, hashString, hashArray, ChainMap, Color4, backgroundIntensity, backgroundBlurriness, backgroundRotation, normalWorldGeometry, abs, select, textureSize, floor, nodeObject, stack, getTextureType, shaderStages, mergeContext, getTypeFromLength, setCurrentStack, FunctionNode, ParameterNode, isArrayAsParameter, defaultBuildStages, getCurrentStack, texture3D, AnalyticLightNode, lightTargetDirection, lightPosition, lightProjectionUV, getDistanceAttenuation, remap, atan, lightShadowMatrix, sub, acos, saturate, lightViewPosition, StackTrace, textureMatrix, screenUV, reference as reference$1, fog, densityFogFactor, rangeFogFactor, builtin, LightsNode, context, renderOutput, cross, sqrt, inverseSqrt, dot, ggxConvolution, uint, ggxIntegration, sphericalGaussianBlur, InspectorBase, highpModelViewMatrix, highpModelNormalViewMatrix, QuadMesh, CodeNode, TextureNode, vectorComponents, NodeAccess, VarNode, ExpressionNode, PointLightNode, linearToneMapping, reinhardToneMapping, cineonToneMapping, acesFilmicToneMapping, agxToneMapping, neutralToneMapping, output, StorageBufferAttribute } from './three.nodes.js';
 export { AONode, ArrayElementNode, ArrayNode, AssignNode, AtomicFunctionNode, AttributeNode, BarrierNode, BitcastNode, BitcountNode, BlendMode, BufferAttributeNode, BufferNode, BuiltinNode, BumpMapNode, BypassNode, ClippingNode, ColorSpaceNode, ComputeBuiltinNode, ComputeNode, ConditionalNode, ConstNode, ContextNode, ConvertNode, CubeTextureNode, DebugNode, DeferredNode, EventNode, FlipNode, FrontFacingNode, FunctionCallNode, FunctionOverloadingNode, IndexNode, InputNode, InspectorNode, IrradianceNode, IsolateNode, JoinNode, LightingContextNode, LoopNode, MRTNode, MaterialNode, MaterialReferenceNode, MathNode, MaxMipLevelNode, MemberNode, ModelNode, NodeError, NodeMaterialObserver, NodeShaderStage, NodeType, NodeUtils, NormalMapNode, Object3DNode, OperatorNode, OutputStructNode, OverrideContextNode, PMREMNode, PackFloatNode, Packed4x8IntegerNode, PassNode, PointShadowNode, PointUVNode, PropertyNode, RTTNode, RangeNode, ReferenceAttributeNode, ReferenceBaseNode, ReferenceNode, ReflectorNode, RenderOutputNode, RendererReferenceNode, RendererUtils, RotateNode, SampleNode, SetNode, ShadowBaseNode, ShadowNode, SplitNode, StackNode, StorageBufferNode, StorageInstancedBufferAttribute, StorageStructNode, StorageTexture3DNode, StorageTextureNode, StructNode, StructTypeNode, SubBuildNode, SubgroupFunctionNode, Three_Nodes as TSL, Texture3DNode, TextureSizeNode, ToneMappingNode, ToonOutlinePassNode, UniformArrayNode, UniformGroupNode, UniformNode, UnpackFloatNode, UserDataNode, VaryingNode, VelocityNode, VertexColorNode, ViewportDepthNode, ViewportDepthTextureNode, ViewportSharedTextureNode, ViewportTextureNode, WorkgroupInfoNode, defaultShaderStages } from './three.nodes.js';
 
 /**
@@ -2509,8 +2509,9 @@ class PhysicalLightingModel extends LightingModel {
 	 * @param {boolean} [dispersion=false] - Whether dispersion is supported or not.
 	 * @param {boolean} [retroreflection=false] - Whether retroreflection is supported or not.
 	 * @param {boolean} [diffuseRoughness=false] - Whether EON rough diffuse reflection is supported or not.
+	 * @param {?Array<string>} [dynamic=null] - The features that are skipped at runtime if the material does not use them.
 	 */
-	constructor( clearcoat = false, sheen = false, iridescence = false, anisotropy = false, transmission = false, dispersion = false, retroreflection = false, diffuseRoughness = false ) {
+	constructor( clearcoat = false, sheen = false, iridescence = false, anisotropy = false, transmission = false, dispersion = false, retroreflection = false, diffuseRoughness = false, dynamic = null ) {
 
 		super();
 
@@ -2577,6 +2578,14 @@ class PhysicalLightingModel extends LightingModel {
 		 * @default false
 		 */
 		this.diffuseRoughness = diffuseRoughness;
+
+		/**
+		 * The features that are skipped at runtime if the material does not use them.
+		 *
+		 * @type {?Array<string>}
+		 * @default null
+		 */
+		this.dynamic = dynamic;
 
 		/**
 		 * The clear coat radiance.
@@ -2684,6 +2693,11 @@ class PhysicalLightingModel extends LightingModel {
 	 */
 	start( builder ) {
 
+		// evaluated before the branches of dynamic features, so they share the normal
+
+		const dotNV = normalView.dot( positionViewDirection ).clamp();
+		this.dfg = DFGLUT( { roughness, dotNV } ).toConst( 'dfg' );
+
 		if ( this.clearcoat === true ) {
 
 			this.clearcoatRadiance = vec3().toVar( 'clearcoatRadiance' );
@@ -2703,20 +2717,27 @@ class PhysicalLightingModel extends LightingModel {
 
 			const dotNVi = normalView.dot( positionViewDirection ).clamp();
 
-			const iridescenceFresnelDielectric = evalIridescence( {
-				outsideIOR: float( 1.0 ),
-				eta2: iridescenceIOR,
-				cosTheta1: dotNVi,
-				thinFilmThickness: iridescenceThickness,
-				baseF0: specularColor
-			} );
+			const iridescenceFresnelDielectric = vec3().toVar();
+			const iridescenceFresnelMetallic = vec3().toVar();
 
-			const iridescenceFresnelMetallic = evalIridescence( {
-				outsideIOR: float( 1.0 ),
-				eta2: iridescenceIOR,
-				cosTheta1: dotNVi,
-				thinFilmThickness: iridescenceThickness,
-				baseF0: diffuseColor.rgb
+			this.ifFeature( 'iridescence', () => {
+
+				iridescenceFresnelDielectric.assign( evalIridescence( {
+					outsideIOR: float( 1.0 ),
+					eta2: iridescenceIOR,
+					cosTheta1: dotNVi,
+					thinFilmThickness: iridescenceThickness,
+					baseF0: specularColor
+				} ) );
+
+				iridescenceFresnelMetallic.assign( evalIridescence( {
+					outsideIOR: float( 1.0 ),
+					eta2: iridescenceIOR,
+					cosTheta1: dotNVi,
+					thinFilmThickness: iridescenceThickness,
+					baseF0: diffuseColor.rgb
+				} ) );
+
 			} );
 
 			this.iridescenceFresnel = mix( iridescenceFresnelDielectric, iridescenceFresnelMetallic, metalness );
@@ -2760,9 +2781,6 @@ class PhysicalLightingModel extends LightingModel {
 
 		//
 
-		const dotNV = normalView.dot( positionViewDirection ).clamp();
-		this.dfg = DFGLUT( { roughness, dotNV } ).toConst( 'dfg' );
-
 		// Multi-scattering energy compensation for direct lighting
 		// Based on "Practical Multiple Scattering Compensation for Microfacet Models"
 		// https://blog.selfshadow.com/publications/turquin/ms_comp_final.pdf
@@ -2785,6 +2803,59 @@ class PhysicalLightingModel extends LightingModel {
 
 	}
 
+	/**
+	 * Adds the code of a feature. If the feature is dynamic, materials that don't use it skip it at runtime.
+	 *
+	 * @param {string} name - The name of the material property.
+	 * @param {Function} callback - Adds the code of the feature.
+	 */
+	ifFeature( name, callback ) {
+
+		if ( this[ name ] === true ) ifMaterialFeature( this.dynamic, name, callback );
+
+	}
+
+	/**
+	 * Returns the value of a feature. If the feature is dynamic, materials that don't use it use the fallback at runtime.
+	 *
+	 * @param {string} name - The name of the material property.
+	 * @param {Node} node - The value if the feature is used.
+	 * @param {Node} fallbackNode - The value if the feature is not used.
+	 * @return {Node} The value.
+	 */
+	selectFeature( name, node, fallbackNode ) {
+
+		if ( this.dynamic === null || this.dynamic.includes( name ) === false ) return node;
+
+		// a variable, so the code of the fallback is not repeated in both branches
+
+		const value = fallbackNode.toVar();
+
+		ifMaterialFeature( this.dynamic, name, () => {
+
+			value.assign( node );
+
+		} );
+
+		return value;
+
+	}
+
+	/**
+	 * Returns the specular BRDF of the base layer.
+	 *
+	 * @param {Node<vec3>} lightDirection - The light direction.
+	 * @param {Node<vec3>} viewDirection - The view direction.
+	 * @return {Node<vec3>} The specular BRDF.
+	 */
+	getSpecularBRDF( lightDirection, viewDirection ) {
+
+		const getBRDF = ( USE_ANISOTROPY ) => BRDF_GGX( { lightDirection, viewDirection, f0: specularColorBlended, f90: specularF90, roughness, f: this.iridescenceFresnel, USE_IRIDESCENCE: this.iridescence, USE_ANISOTROPY } );
+
+		return this.anisotropy === true ? this.selectFeature( 'anisotropy', getBRDF( true ), getBRDF( false ) ) : getBRDF( false );
+
+	}
+
 	computeMultiscattering( specularF90, f0, iridescenceF0 = null ) {
 
 		const specularColor = iridescenceF0 ? iridescence.mix( f0, iridescenceF0 ) : f0;
@@ -2804,7 +2875,7 @@ class PhysicalLightingModel extends LightingModel {
 		const dotNL = normalView.dot( lightDirection ).clamp();
 		const irradiance = dotNL.mul( lightColor ).toVar();
 
-		if ( this.sheen === true ) {
+		this.ifFeature( 'sheen', () => {
 
 			this.sheenSpecularDirect.addAssign( irradiance.mul( BRDF_Sheen( { lightDirection } ) ) );
 
@@ -2815,41 +2886,48 @@ class PhysicalLightingModel extends LightingModel {
 
 			irradiance.mulAssign( sheenEnergyComp );
 
-		}
+		} );
 
-		if ( this.clearcoat === true ) {
+		this.ifFeature( 'clearcoat', () => {
 
 			const dotNLcc = clearcoatNormalView.dot( lightDirection ).clamp();
 			const ccIrradiance = dotNLcc.mul( lightColor );
 
 			this.clearcoatSpecularDirect.addAssign( ccIrradiance.mul( BRDF_GGX( { lightDirection, f0: clearcoatF0, f90: clearcoatF90, roughness: clearcoatRoughness, normalView: clearcoatNormalView } ) ) );
 
-		}
+		} );
 
 		// Light reflected by the specular interface is not available to the diffuse layer ( glTF fresnel_mix )
 		const halfDir = lightDirection.add( positionViewDirection ).normalize();
 		const dotVH = positionViewDirection.dot( halfDir ).clamp();
 		let F = F_Schlick( { f0: specularColor, f90: specularF90, dotVH } );
 
-		let specularBRDF = BRDF_GGX( { lightDirection, f0: specularColorBlended, f90: specularF90, roughness, f: this.iridescenceFresnel, USE_IRIDESCENCE: this.iridescence, USE_ANISOTROPY: this.anisotropy } );
+		let specularBRDF = this.getSpecularBRDF( lightDirection, positionViewDirection );
 
 		if ( this.retroreflection === true ) {
 
-			// Minimal Retroreflective Microfacet Model:
-			// https://jcgt.org/published/0015/01/04/
-			const retroViewDirection = positionViewDirection.negate().reflect( normalView );
-			const retroHalfDir = lightDirection.add( retroViewDirection ).normalize();
-			const dotRetroVH = retroViewDirection.dot( retroHalfDir ).clamp();
-			const retroF = F_Schlick( { f0: specularColor, f90: specularF90, dotVH: dotRetroVH } );
-			const retroSpecularBRDF = BRDF_GGX( { lightDirection, viewDirection: retroViewDirection, f0: specularColorBlended, f90: specularF90, roughness, f: this.iridescenceFresnel, USE_IRIDESCENCE: this.iridescence, USE_ANISOTROPY: this.anisotropy } );
+			F = F.toVar();
+			specularBRDF = specularBRDF.toVar();
 
-			F = mix( F, retroF, retroreflectivity.clamp() );
-			specularBRDF = mix( specularBRDF, retroSpecularBRDF, retroreflectivity.clamp() );
+			ifMaterialFeature( this.dynamic, 'retroreflectivity', () => {
+
+				// Minimal Retroreflective Microfacet Model:
+				// https://jcgt.org/published/0015/01/04/
+				const retroViewDirection = positionViewDirection.negate().reflect( normalView );
+				const retroHalfDir = lightDirection.add( retroViewDirection ).normalize();
+				const dotRetroVH = retroViewDirection.dot( retroHalfDir ).clamp();
+				const retroF = F_Schlick( { f0: specularColor, f90: specularF90, dotVH: dotRetroVH } );
+				const retroSpecularBRDF = this.getSpecularBRDF( lightDirection, retroViewDirection );
+
+				F.assign( mix( F, retroF, retroreflectivity.clamp() ) );
+				specularBRDF.assign( mix( specularBRDF, retroSpecularBRDF, retroreflectivity.clamp() ) );
+
+			} );
 
 		}
 
 		const diffuseBRDF = this.diffuseRoughness
-			? BRDF_EON( { lightDirection, diffuseColor: diffuseColor.rgb, roughness: diffuseRoughness } ).mul( metalness.oneMinus() )
+			? this.selectFeature( 'diffuseRoughness', BRDF_EON( { lightDirection, diffuseColor: diffuseColor.rgb, roughness: diffuseRoughness } ).mul( metalness.oneMinus() ), BRDF_Lambert( { diffuseColor: diffuseContribution } ) )
 			: BRDF_Lambert( { diffuseColor: diffuseContribution } );
 
 		reflectedLight.directDiffuse.addAssign( irradiance.mul( diffuseBRDF ).mul( F.oneMinus() ) );
@@ -2895,7 +2973,7 @@ class PhysicalLightingModel extends LightingModel {
 
 		reflectedLight.directDiffuse.addAssign( lightColor.mul( diffuseContribution ).mul( LTC_Evaluate( { N, V, P, mInv: mat3( 1, 0, 0, 0, 1, 0, 0, 0, 1 ), p0, p1, p2, p3 } ) ) );
 
-		if ( this.clearcoat === true ) {
+		this.ifFeature( 'clearcoat', () => {
 
 			const Ncc = clearcoatNormalView;
 
@@ -2915,7 +2993,7 @@ class PhysicalLightingModel extends LightingModel {
 
 			this.clearcoatSpecularDirect.addAssign( lightColor.mul( fresnelClearcoat ).mul( LTC_Evaluate( { N: Ncc, V, P, mInv: mInvClearcoat, p0, p1, p2, p3 } ) ) );
 
-		}
+		} );
 
 	}
 
@@ -2949,23 +3027,23 @@ class PhysicalLightingModel extends LightingModel {
 
 		};
 
-		const radianceNormal = this.anisotropy === true ? bentNormalView : normalView;
+		const radianceNormal = this.anisotropy === true ? this.selectFeature( 'anisotropy', bentNormalView, normalView ) : normalView;
 
 		let radiance = radianceAlong( positionViewDirection.negate().reflect( radianceNormal ), radianceNormal, roughness );
 
 		if ( this.retroreflection === true ) {
 
-			radiance = retroreflectivity.clamp().mix( radiance, radianceAlong( positionViewDirection, radianceNormal, roughness ) );
+			radiance = this.selectFeature( 'retroreflectivity', retroreflectivity.clamp().mix( radiance, radianceAlong( positionViewDirection, radianceNormal, roughness ) ), radiance );
 
 		}
 
 		builder.context.radiance.addAssign( radiance );
 
-		if ( this.clearcoat === true ) {
+		this.ifFeature( 'clearcoat', () => {
 
 			this.clearcoatRadiance.addAssign( radianceAlong( positionViewDirection.negate().reflect( clearcoatNormalView ), clearcoatNormalView, clearcoatRoughness ) );
 
-		}
+		} );
 
 	}
 
@@ -2984,14 +3062,14 @@ class PhysicalLightingModel extends LightingModel {
 		const totalScattering = this.totalScatteringDielectric;
 
 		const diffuseBRDF = this.diffuseRoughness
-			? this.eonDirectionalAlbedo.mul( metalness.oneMinus(), 1 / Math.PI )
+			? this.selectFeature( 'diffuseRoughness', this.eonDirectionalAlbedo.mul( metalness.oneMinus(), 1 / Math.PI ), BRDF_Lambert( { diffuseColor: diffuseContribution } ) )
 			: BRDF_Lambert( { diffuseColor: diffuseContribution } );
 
 		const diffuseIrradiance = applyIndirectCoverage( irradiance.mul( multiBounceOcclusion( ambientOcclusion, diffuseContribution ) ), indirectDiffuse );
 
 		const diffuse = diffuseIrradiance.mul( diffuseBRDF ).mul( totalScattering.oneMinus() ).toVar();
 
-		if ( this.sheen === true ) {
+		this.ifFeature( 'sheen', () => {
 
 			const sheenAlbedo = IBLSheenBRDF( { normal: normalView, viewDir: positionViewDirection, roughness: sheenRoughness } );
 
@@ -3003,7 +3081,7 @@ class PhysicalLightingModel extends LightingModel {
 
 			diffuse.mulAssign( sheenEnergyComp );
 
-		}
+		} );
 
 		reflectedLight.indirectDiffuse.addAssign( diffuse );
 
@@ -3020,7 +3098,7 @@ class PhysicalLightingModel extends LightingModel {
 
 		const radiance = applyIndirectCoverage( environmentRadiance, getIndirectSpecularNode( builder ) );
 
-		if ( this.clearcoat === true ) {
+		this.ifFeature( 'clearcoat', () => {
 
 			const dotNVcc = clearcoatNormalView.dot( positionViewDirection ).clamp();
 
@@ -3033,7 +3111,7 @@ class PhysicalLightingModel extends LightingModel {
 
 			this.clearcoatSpecularIndirect.addAssign( this.clearcoatRadiance.mul( clearcoatEnv ) );
 
-		}
+		} );
 
 		// Compute multiscattering separately for dielectric and metallic, then mix
 
@@ -3046,7 +3124,7 @@ class PhysicalLightingModel extends LightingModel {
 		// Turquin, "Practical multiple scattering compensation for microfacet models"
 		const indirectSpecular = radiance.mul( totalScattering ).toVar();
 
-		if ( this.sheen === true ) {
+		this.ifFeature( 'sheen', () => {
 
 			const sheenAlbedo = IBLSheenBRDF( { normal: normalView, viewDir: positionViewDirection, roughness: sheenRoughness } );
 
@@ -3054,7 +3132,7 @@ class PhysicalLightingModel extends LightingModel {
 
 			indirectSpecular.mulAssign( sheenEnergyComp );
 
-		}
+		} );
 
 		reflectedLight.indirectSpecular.addAssign( indirectSpecular );
 
@@ -3080,11 +3158,11 @@ class PhysicalLightingModel extends LightingModel {
 
 		};
 
-		if ( this.clearcoat === true ) {
+		this.ifFeature( 'clearcoat', () => {
 
 			this.clearcoatSpecularIndirect.mulAssign( computeSpecularOcclusion( clearcoatNormalView, clearcoatRoughness ) );
 
-		}
+		} );
 
 		const soNode = computeSpecularOcclusion( normalView, roughness );
 		reflectedLight.indirectSpecular.mulAssign( multiBounceOcclusion( soNode, specularColorBlended ) );
@@ -3100,7 +3178,7 @@ class PhysicalLightingModel extends LightingModel {
 
 		const { outgoingLight } = context;
 
-		if ( this.clearcoat === true ) {
+		this.ifFeature( 'clearcoat', () => {
 
 			const dotNVcc = clearcoatNormalView.dot( positionViewDirection ).clamp();
 
@@ -3114,15 +3192,15 @@ class PhysicalLightingModel extends LightingModel {
 
 			outgoingLight.assign( clearcoatLight );
 
-		}
+		} );
 
-		if ( this.sheen === true ) {
+		this.ifFeature( 'sheen', () => {
 
 			const sheenLight = outgoingLight.add( this.sheenSpecularDirect, this.sheenSpecularIndirect );
 
 			outgoingLight.assign( sheenLight );
 
-		}
+		} );
 
 	}
 
@@ -3176,8 +3254,6 @@ class EnvironmentNode extends LightingNode {
 
 	setup( builder ) {
 
-		const { material } = builder;
-
 		let envNode = this.envNode;
 
 		if ( envNode.isTextureNode || envNode.isMaterialReferenceNode ) {
@@ -3203,16 +3279,16 @@ class EnvironmentNode extends LightingNode {
 
 		//
 
-		const useAnisotropy = material.useAnisotropy === true || material.anisotropy > 0;
-		const radianceNormalView = useAnisotropy ? bentNormalView : normalView;
+		const { lightingModel } = builder.context;
+		const radianceNormalView = lightingModel.anisotropy === true ? lightingModel.selectFeature( 'anisotropy', bentNormalView, normalView ) : normalView;
 
 		let radiance = isolate( envNode.context( createRadianceContext( roughness, radianceNormalView ) ).mul( materialEnvIntensity ) );
 
-		if ( material.useRetroreflection === true || material.retroreflectivity > 0 ) {
+		if ( lightingModel.retroreflection === true ) {
 
 			const retroRadiance = isolate( envNode.context( createRetroRadianceContext( roughness, radianceNormalView ) ).mul( materialEnvIntensity ) );
 
-			radiance = retroreflectivity.clamp().mix( radiance, retroRadiance );
+			radiance = lightingModel.selectFeature( 'retroreflectivity', retroreflectivity.clamp().mix( radiance, retroRadiance ), radiance );
 
 		}
 
@@ -3228,14 +3304,18 @@ class EnvironmentNode extends LightingNode {
 
 		//
 
-		const clearcoatRadiance = builder.context.lightingModel.clearcoatRadiance;
+		const clearcoatRadiance = lightingModel.clearcoatRadiance;
 
 		if ( clearcoatRadiance ) {
 
 			const clearcoatRadianceContext = envNode.context( createRadianceContext( clearcoatRoughness, clearcoatNormalView ) ).mul( materialEnvIntensity );
 			const isolateClearcoatRadiance = isolate( clearcoatRadianceContext );
 
-			clearcoatRadiance.addAssign( isolateClearcoatRadiance );
+			lightingModel.ifFeature( 'clearcoat', () => {
+
+				clearcoatRadiance.addAssign( isolateClearcoatRadiance );
+
+			} );
 
 		}
 
@@ -3841,7 +3921,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useClearcoat() {
 
-		return this.clearcoat > 0 || this.clearcoatNode !== null;
+		return isDynamic( this, 'clearcoat' ) || this.clearcoat > 0 || this.clearcoatNode !== null;
 
 	}
 
@@ -3854,7 +3934,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useDiffuseRoughness() {
 
-		return this.diffuseRoughness > 0 || this.diffuseRoughnessNode !== null;
+		return isDynamic( this, 'diffuseRoughness' ) || this.diffuseRoughness > 0 || this.diffuseRoughnessNode !== null;
 
 	}
 
@@ -3867,7 +3947,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useIridescence() {
 
-		return this.iridescence > 0 || this.iridescenceNode !== null;
+		return isDynamic( this, 'iridescence' ) || this.iridescence > 0 || this.iridescenceNode !== null;
 
 	}
 
@@ -3880,7 +3960,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useSheen() {
 
-		return this.sheen > 0 || this.sheenNode !== null;
+		return isDynamic( this, 'sheen' ) || this.sheen > 0 || this.sheenNode !== null;
 
 	}
 
@@ -3893,7 +3973,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useAnisotropy() {
 
-		return this.anisotropy > 0 || this.anisotropyNode !== null;
+		return isDynamic( this, 'anisotropy' ) || this.anisotropy > 0 || this.anisotropyNode !== null;
 
 	}
 
@@ -3932,7 +4012,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useRetroreflection() {
 
-		return this.retroreflectivity > 0 || this.retroreflectivityNode !== null;
+		return isDynamic( this, 'retroreflectivity' ) || this.retroreflectivity > 0 || this.retroreflectivityNode !== null;
 
 	}
 
@@ -3959,7 +4039,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	setupLightingModel( /*builder*/ ) {
 
-		return new PhysicalLightingModel( this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion, this.useRetroreflection, this.useDiffuseRoughness );
+		return new PhysicalLightingModel( this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion, this.useRetroreflection, this.useDiffuseRoughness, this.dynamic );
 
 	}
 
@@ -4032,7 +4112,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 
 		// ANISOTROPY
 
-		if ( this.useAnisotropy ) {
+		if ( this.useAnisotropy ) ifMaterialFeature( this.dynamic, 'anisotropy', () => {
 
 			const anisotropyV = ( this.anisotropyNode ? vec2( this.anisotropyNode ) : materialAnisotropy ).toVar();
 
@@ -4055,7 +4135,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			anisotropyT.assign( TBNViewMatrix[ 0 ].mul( anisotropyV.x ).add( TBNViewMatrix[ 1 ].mul( anisotropyV.y ) ) );
 			anisotropyB.assign( TBNViewMatrix[ 1 ].mul( anisotropyV.x ).sub( TBNViewMatrix[ 0 ].mul( anisotropyV.y ) ) );
 
-		}
+		} );
 
 		// TRANSMISSION
 
@@ -4122,11 +4202,12 @@ class SSSLightingModel extends PhysicalLightingModel {
 	 * @param {boolean} [dispersion=false] - Whether dispersion is supported or not.
 	 * @param {boolean} [retroreflection=false] - Whether retroreflection is supported or not.
 	 * @param {boolean} [diffuseRoughness=false] - Whether diffuse roughness is supported or not.
+	 * @param {?Array<string>} [dynamic=null] - The features that are skipped at runtime if the material does not use them.
 	 * @param {boolean} [sss=false] - Whether SSS is supported or not.
 	 */
-	constructor( clearcoat = false, sheen = false, iridescence = false, anisotropy = false, transmission = false, dispersion = false, retroreflection = false, diffuseRoughness = false, sss = false ) {
+	constructor( clearcoat = false, sheen = false, iridescence = false, anisotropy = false, transmission = false, dispersion = false, retroreflection = false, diffuseRoughness = false, dynamic = null, sss = false ) {
 
-		super( clearcoat, sheen, iridescence, anisotropy, transmission, dispersion, retroreflection, diffuseRoughness );
+		super( clearcoat, sheen, iridescence, anisotropy, transmission, dispersion, retroreflection, diffuseRoughness, dynamic );
 
 		/**
 		 * Whether the lighting model should use SSS or not.
@@ -4257,7 +4338,7 @@ class MeshSSSNodeMaterial extends MeshPhysicalNodeMaterial {
 	 */
 	setupLightingModel( /*builder*/ ) {
 
-		return new SSSLightingModel( this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion, this.useRetroreflection, this.useDiffuseRoughness, this.useSSS );
+		return new SSSLightingModel( this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion, this.useRetroreflection, this.useDiffuseRoughness, this.dynamic, this.useSSS );
 
 	}
 
@@ -5542,6 +5623,13 @@ const _protoKeysCache = new WeakMap();
 const _cacheKeyValues$1 = [ 0, 0, 0, 0, 0 ];
 const _enumProperties = [ 'side', 'blending', 'combine', 'normalMapType' ];
 
+// Materials with dynamic features ignore zero for these values, since they only affect uniforms.
+
+const _uniformProperties = [
+	'roughness', 'metalness', 'emissiveIntensity', 'aoMapIntensity', 'envMapIntensity',
+	'clearcoatRoughness', 'sheenRoughness', 'specularIntensity'
+];
+
 function getKeys( obj ) {
 
 	const keys = Object.keys( obj );
@@ -6352,7 +6440,9 @@ class RenderObject {
 
 			if ( /^(is[A-Z]|_)|^(visible|version|uuid|name|opacity|userData|iridescenceThicknessRange)$/.test( property ) ) continue;
 
-			const value = material[ property ];
+			let value = material[ property ];
+
+			if ( value === null ) value = getDynamicMapFallback( material, property );
 
 			let valueKey;
 
@@ -6372,9 +6462,9 @@ class RenderObject {
 
 					} else {
 
-						// Other numbers are reduced to on/off
+						// Other numbers are reduced to on/off, dynamic features handle both at runtime
 
-						valueKey = value !== 0 ? '1' : '0';
+						valueKey = value !== 0 || isDynamic( material, property ) || ( material.dynamic && _uniformProperties.includes( property ) ) ? '1' : '0';
 
 					}
 
@@ -6399,6 +6489,10 @@ class RenderObject {
 							valueKey += value.wrapR;
 
 						}
+
+					} else if ( property === 'dynamic' ) {
+
+						valueKey += value.slice().sort();
 
 					} else if ( value.isNode === true && material.isNodeMaterial !== true ) {
 
@@ -9118,7 +9212,7 @@ class Bindings extends DataMap {
 	}
 
 	/**
-	 * Updates only the shared uniform buffers of the given render object.
+	 * Updates only the shared uniform and storage buffers of the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 */
@@ -9130,21 +9224,23 @@ class Bindings extends DataMap {
 
 			for ( const binding of bindGroup.bindings ) {
 
-				if ( ( binding.isNodeUniformsGroup === true || binding.isNodeUniformBuffer === true ) && binding.groupNode.shared === true ) {
+				const isSharedBinding = ( binding.isNodeUniformsGroup === true || binding.isNodeUniformBuffer === true || binding.isNodeStorageBuffer === true ) && binding.groupNode.shared === true;
 
-					const updatedGroup = this.nodes.updateGroup( binding );
+				if ( isSharedBinding ) {
 
-					if ( updatedGroup === false ) continue;
+					if ( binding.isNodeStorageBuffer === true ) {
 
-					const updated = binding.update();
+						this._updateStorageBuffer( binding );
 
-					if ( updated ) {
+					} else {
 
-						this.backend.updateBinding( binding );
+						if ( this.nodes.updateGroup( binding ) === true ) {
+
+							this._updateUniformBuffer( binding );
+
+						}
 
 					}
-
-					if ( binding.updateRanges.length > 0 ) binding.clearUpdateRanges();
 
 				}
 
@@ -9219,10 +9315,7 @@ class Bindings extends DataMap {
 
 					} else if ( binding.isStorageBuffer ) {
 
-						const attribute = binding.attribute;
-						const attributeType = attribute.isIndirectStorageBufferAttribute ? AttributeType.INDIRECT : AttributeType.STORAGE;
-
-						this.attributes.update( attribute, attributeType );
+						this._updateStorageBuffer( binding );
 
 					}
 
@@ -9315,6 +9408,41 @@ class Bindings extends DataMap {
 	}
 
 	/**
+	 * Updates the attribute of the given storage buffer binding.
+	 *
+	 * @private
+	 * @param {NodeStorageBuffer} binding - The storage buffer binding.
+	 */
+	_updateStorageBuffer( binding ) {
+
+		const attribute = binding.attribute;
+		const attributeType = attribute.isIndirectStorageBufferAttribute ? AttributeType.INDIRECT : AttributeType.STORAGE;
+
+		this.attributes.update( attribute, attributeType );
+
+	}
+
+	/**
+	 * Updates the given uniform buffer binding.
+	 *
+	 * @private
+	 * @param {UniformBuffer} binding - The uniform buffer binding.
+	 */
+	_updateUniformBuffer( binding ) {
+
+		const updated = binding.update();
+
+		if ( updated ) {
+
+			this.backend.updateBinding( binding );
+
+		}
+
+		if ( binding.updateRanges.length > 0 ) binding.clearUpdateRanges();
+
+	}
+
+	/**
 	 * Updates the given array of bindings.
 	 *
 	 * @param {Array<BindGroup>} bindings - The bind groups.
@@ -9360,11 +9488,9 @@ class Bindings extends DataMap {
 			if ( binding.isStorageBuffer ) {
 
 				const attribute = binding.attribute;
-				const attributeType = attribute.isIndirectStorageBufferAttribute ? AttributeType.INDIRECT : AttributeType.STORAGE;
-
 				const bindingData = backend.get( binding );
 
-				this.attributes.update( attribute, attributeType );
+				this._updateStorageBuffer( binding );
 
 				// generation: a new buffer is created if the attribute has been disposed while in use
 
@@ -9388,13 +9514,7 @@ class Bindings extends DataMap {
 
 			if ( binding.isUniformBuffer ) {
 
-				const updated = binding.update();
-
-				if ( updated ) {
-
-					backend.updateBinding( binding );
-
-				}
+				this._updateUniformBuffer( binding );
 
 			} else if ( binding.isSampledTexture ) {
 
@@ -9476,12 +9596,6 @@ class Bindings extends DataMap {
 					}
 
 				}
-
-			}
-
-			if ( binding.isBuffer && binding.updateRanges.length > 0 ) {
-
-				binding.clearUpdateRanges();
 
 			}
 
@@ -15408,7 +15522,13 @@ class NodeBuilder {
 	 */
 	getDataFromNode( node, shaderStage = this.shaderStage, cache = null ) {
 
-		cache = cache === null ? ( node.isGlobal( this ) ? this.globalCache : this.cache ) : cache;
+		if ( cache === null ) {
+
+			cache = this.cache;
+
+			if ( cache !== this.globalCache && node.isGlobal( this ) ) cache = this.globalCache;
+
+		}
 
 		let nodeData = cache.getData( node );
 
@@ -15420,11 +15540,14 @@ class NodeBuilder {
 
 		}
 
-		if ( nodeData[ shaderStage ] === undefined ) nodeData[ shaderStage ] = new NodeData();
-
-		//
-
 		let data = nodeData[ shaderStage ];
+
+		if ( data === undefined ) {
+
+			data = new NodeData();
+			nodeData[ shaderStage ] = data;
+
+		}
 
 		if ( this.subBuildLayers.length === 0 ) return data;
 
@@ -20874,7 +20997,7 @@ class XRManager extends EventDispatcher {
 	/**
 	 * Returns the foveation value.
 	 *
-	 * @return {number|undefined} The foveation value.
+	 * @return {number} The foveation value.
 	 */
 	getFoveation() {
 
@@ -21170,7 +21293,8 @@ class XRManager extends EventDispatcher {
 
 		const webgpuBinding = this.getWebGPUBinding();
 		const projectionLayerInit = {
-			colorFormat: webgpuBinding.getPreferredColorFormat()
+			colorFormat: webgpuBinding.getPreferredColorFormat(),
+			scaleFactor: this.getFramebufferScaleFactor()
 		};
 
 		// Request depth unless the runtime reports that it does not use it.
@@ -21694,7 +21818,6 @@ class XRManager extends EventDispatcher {
 
 				const attributes = gl.getContextAttributes();
 				await renderer.backend.makeXRCompatible();
-				this.setFoveation( this.getFoveation() );
 
 				if ( renderer.depth ) {
 
@@ -21707,7 +21830,7 @@ class XRManager extends EventDispatcher {
 				const projectionlayerInit = {
 					colorFormat: gl.RGBA8,
 					depthFormat: glDepthFormat,
-					scaleFactor: this._framebufferScaleFactor,
+					scaleFactor: this.getFramebufferScaleFactor(),
 					clearOnAccess: false
 				};
 
@@ -21782,7 +21905,6 @@ class XRManager extends EventDispatcher {
 
 				// fallback to XRWebGLLayer
 				await renderer.backend.makeXRCompatible();
-				this.setFoveation( this.getFoveation() );
 
 				const layerInit = {
 					antialias: renderer.currentSamples > 0,
@@ -21817,6 +21939,8 @@ class XRManager extends EventDispatcher {
 			}
 
 			//
+
+			this.setFoveation( this.getFoveation() );
 
 			renderer._animation.setAnimationLoop( this._onAnimationFrame );
 			renderer._animation.setContext( session );
@@ -24089,9 +24213,6 @@ const _vector4 = /*@__PURE__*/ new Vector4();
 
 const _shadowSide = { [ FrontSide ]: BackSide, [ BackSide ]: FrontSide, [ DoubleSide ]: DoubleSide };
 
-// The time in milliseconds an async compilation works before it yields to the main thread.
-const _compileYieldInterval = 8;
-
 // The maximum number of pipelines an async compilation creates at the same time.
 // Too many pipelines in flight stall the rendering of new frames.
 const _maxCompilingPipelines = 16;
@@ -24105,8 +24226,14 @@ const _maxCompilingPipelines = 16;
  */
 class CompileScheduler {
 
-	constructor() {
+	/**
+	 * Constructs a new compile scheduler.
+	 *
+	 * @param {number} [yieldInterval=8] - The time budget in milliseconds.
+	 */
+	constructor( yieldInterval = 8 ) {
 
+		this.yieldInterval = yieldInterval;
 		this.lastYieldTime = performance.now();
 
 	}
@@ -24118,7 +24245,7 @@ class CompileScheduler {
 	 */
 	needsYield() {
 
-		return performance.now() - this.lastYieldTime >= _compileYieldInterval;
+		return performance.now() - this.lastYieldTime >= this.yieldInterval;
 
 	}
 
@@ -25089,6 +25216,15 @@ class Renderer {
 	}
 
 	/**
+	 * Compile options.
+	 *
+	 * @typedef {Object} Renderer~CompileOptions
+	 * @property {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
+	 * @property {number} [yieldInterval=8] - The time in milliseconds the compilation works before it yields
+	 * to the main thread. Higher values shorten the compilation but lower the frame rate in the meantime.
+	 */
+
+	/**
 	 * Compiles all materials in the given scene. This can be useful to avoid a
 	 * phenomenon which is called "shader compilation stutter", which occurs when
 	 * rendering an object with a new shader for the first time.
@@ -25102,10 +25238,20 @@ class Renderer {
 	 * @param {Object3D} scene - The scene or 3D object to precompile.
 	 * @param {Camera} camera - The camera that is used to render the scene.
 	 * @param {?Scene} [targetScene=null] - If the first argument is a 3D object, this parameter must represent the scene the 3D object is going to be added.
-	 * @param {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 */
-	async compileAsync( scene, camera, targetScene = null, onProgress = null ) {
+	async compileAsync( scene, camera, targetScene = null, options = {} ) {
+
+		if ( typeof options === 'function' ) {
+
+			warnOnce( 'Renderer: The "onProgress" parameter of "compileAsync()" has been moved to the "options" parameter.' ); // @deprecated r189
+
+			options = { onProgress: options };
+
+		}
+
+		const { onProgress = null, yieldInterval } = options;
 
 		if ( this._isDeviceLost === true ) return;
 
@@ -25262,7 +25408,7 @@ class Renderer {
 		const total = compilationPromises.length;
 		let loaded = 0;
 
-		const scheduler = new CompileScheduler();
+		const scheduler = new CompileScheduler( yieldInterval );
 		const compilingPipelines = new Set();
 
 		const onLoaded = () => {
@@ -25283,7 +25429,7 @@ class Renderer {
 
 				// compute work queued by the drawing pipeline, e.g. its culling
 
-				await this.compileComputeAsync( item.computeNodes );
+				await this.compileComputeAsync( item.computeNodes, { yieldInterval } );
 
 				onLoaded();
 
@@ -25448,10 +25594,20 @@ class Renderer {
 	 *
 	 * @async
 	 * @param {Node|Array<Node>} computeNodes - The compute node(s).
-	 * @param {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 */
-	async compileComputeAsync( computeNodes, onProgress = null ) {
+	async compileComputeAsync( computeNodes, options = {} ) {
+
+		if ( typeof options === 'function' ) {
+
+			warnOnce( 'Renderer: The "onProgress" parameter of "compileComputeAsync()" has been moved to the "options" parameter.' ); // @deprecated r189
+
+			options = { onProgress: options };
+
+		}
+
+		const { onProgress = null, yieldInterval } = options;
 
 		if ( this._isDeviceLost === true ) return;
 
@@ -25488,7 +25644,7 @@ class Renderer {
 		const pending = computeList.filter( isCompiling ).map( ( computeNode ) => compiling.get( computeNode ).promise.then( onLoaded ) );
 		const newNodes = computeList.filter( ( computeNode ) => isCompiling( computeNode ) === false );
 
-		const promise = newNodes.length > 0 ? this._compileComputeAsync( newNodes, onLoaded ) : Promise.resolve();
+		const promise = newNodes.length > 0 ? this._compileComputeAsync( newNodes, onLoaded, yieldInterval ) : Promise.resolve();
 		newNodes.forEach( ( computeNode ) => compiling.set( computeNode, { version: computeNode.version, promise } ) );
 
 		try {
@@ -25516,11 +25672,12 @@ class Renderer {
 	 * @async
 	 * @param {Array<Node>} computeList - The compute nodes.
 	 * @param {Function} onLoaded - Executed each time a compute node has been compiled.
+	 * @param {number} [yieldInterval] - The time in milliseconds the compilation works before it yields to the main thread.
 	 * @return {Promise} A Promise that resolves when the compile has been finished.
 	 */
-	async _compileComputeAsync( computeList, onLoaded ) {
+	async _compileComputeAsync( computeList, onLoaded, yieldInterval ) {
 
-		const scheduler = new CompileScheduler();
+		const scheduler = new CompileScheduler( yieldInterval );
 		const compilingPipelines = new Set();
 
 		const pipelines = this._pipelines;
@@ -28438,8 +28595,8 @@ class Renderer {
 	 * @param {Object3D} scene - The scene or 3D object to precompile.
 	 * @param {Camera} camera - The camera that is used to render the scene.
 	 * @param {?Scene} [targetScene=null] - If the first argument is a 3D object, this parameter must represent the scene the 3D object is going to be added.
-	 * @param {onProgressCallback} [onProgress] - Executed while the compilation is in progress.
-	 * @return {function(Object3D, Camera, ?Scene, ?onProgressCallback): Promise|undefined} A Promise that resolves when the compile has been finished.
+	 * @param {Renderer~CompileOptions} [options] - The compile options.
+	 * @return {function(Object3D, Camera, ?Scene, Renderer~CompileOptions): Promise|undefined} A Promise that resolves when the compile has been finished.
 	 */
 	get compile() {
 
@@ -40737,6 +40894,15 @@ class NodeStorageBuffer extends StorageBuffer {
 		 * @type {UniformGroupNode}
 		 */
 		this.groupNode = groupNode;
+
+		/**
+		 * This flag can be used for type testing.
+		 *
+		 * @type {boolean}
+		 * @readonly
+		 * @default true
+		 */
+		this.isNodeStorageBuffer = true;
 
 	}
 

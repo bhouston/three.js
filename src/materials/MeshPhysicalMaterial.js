@@ -68,6 +68,17 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 		this.type = 'MeshPhysicalMaterial';
 
 		/**
+		 * The names of features such as `clearcoat` or `sheen` which are part of the shader even if
+		 * they are not used. Unused features are skipped at runtime, so materials with different
+		 * features share a shader. Supported are `anisotropy`, `clearcoat`, `diffuseRoughness`,
+		 * `iridescence`, `retroreflectivity` and `sheen`. Only honored by {@link WebGPURenderer}.
+		 *
+		 * @type {?Array<string>}
+		 * @default null
+		 */
+		this.dynamicFeatures = null;
+
+		/**
 		 * The rotation of the anisotropy in tangent, bitangent space, measured in radians
 		 * counter-clockwise from the tangent. When `anisotropyMap` is present, this
 		 * property provides additional rotation to the vectors in the texture.
@@ -632,6 +643,8 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 			'PHYSICAL': ''
 
 		};
+
+		this.dynamicFeatures = source.dynamicFeatures !== null ? source.dynamicFeatures.slice() : null;
 
 		this.anisotropy = source.anisotropy;
 		this.anisotropyRotation = source.anisotropyRotation;

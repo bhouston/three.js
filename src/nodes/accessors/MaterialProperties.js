@@ -1,5 +1,7 @@
 import { Matrix4 } from '../../math/Matrix4.js';
 import { uniform } from '../core/UniformNode.js';
+import { materialReference } from './MaterialReferenceNode.js';
+import { If } from '../tsl/TSLBase.js';
 
 const _m1 = /*@__PURE__*/ new Matrix4();
 
@@ -55,3 +57,75 @@ export const materialEnvRotation = /*@__PURE__*/ uniform( new Matrix4() ).onRefe
 	return _m1;
 
 } );
+
+const _activeCache = new Map();
+
+/**
+ * Returns a condition which is `true` if the given feature of the current material is used.
+ * The condition only depends on uniforms, so textures can be sampled in its branches.
+ *
+ * @private
+ * @param {string} name - The name of the material property.
+ * @return {Node<bool>} The condition.
+ */
+export const materialFeatureActive = ( name ) => {
+
+	let node = _activeCache.get( name );
+
+	if ( node === undefined ) {
+
+		node = materialReference( name, 'float' ).greaterThan( 0 );
+
+		_activeCache.set( name, node );
+
+	}
+
+	return node;
+
+};
+
+/**
+ * Executes the given code only if the feature of the current material is used. Features
+ * which are not dynamic are always used, so their code has no branch.
+ *
+ * @private
+ * @param {?Array<string>} dynamicFeatures - The dynamic features of the material.
+ * @param {string} name - The name of the material property.
+ * @param {Function} callback - Adds the code of the feature.
+ */
+export const ifMaterialFeature = ( dynamicFeatures, name, callback ) => {
+
+	if ( dynamicFeatures !== null && dynamicFeatures.includes( name ) ) {
+
+		If( materialFeatureActive( name ), callback );
+
+	} else {
+
+		callback();
+
+	}
+
+};
+
+/**
+ * Selects a value depending on whether the feature of the current material is used. Only
+ * the selected value is computed.
+ *
+ * @private
+ * @param {?Array<string>} dynamicFeatures - The dynamic features of the material.
+ * @param {string} name - The name of the material property.
+ * @param {Node} activeNode - The value if the feature is used.
+ * @param {Node} inactiveNode - The value if the feature is not used.
+ * @return {Node} The selected value.
+ */
+export const selectMaterialFeature = ( dynamicFeatures, name, activeNode, inactiveNode ) => {
+
+	if ( dynamicFeatures !== null && dynamicFeatures.includes( name ) ) {
+
+		return materialFeatureActive( name ).select( activeNode, inactiveNode );
+
+	}
+
+	return activeNode;
+
+};

@@ -835,11 +835,15 @@ class RenderObject {
 
 					} else {
 
-						// Other numbers are reduced to on/off
+						// Other numbers are reduced to on/off, dynamic features are always part of the shader
 
-						valueKey = value !== 0 ? '1' : '0';
+						valueKey = value !== 0 || ( material.dynamicFeatures && material.dynamicFeatures.includes( property ) ) ? '1' : '0';
 
 					}
+
+				} else if ( property === 'dynamicFeatures' ) {
+
+					valueKey = value.join( '|' );
 
 				} else if ( type === 'object' ) {
 

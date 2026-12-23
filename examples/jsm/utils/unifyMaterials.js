@@ -24,11 +24,15 @@ const _values = [
 	'clearcoatRoughness', 'sheenRoughness', 'specularIntensity'
 ];
 
-// these features are too expensive to enable for materials that don't use them
+// the shader skips these features at runtime for materials that don't use them
 
-const _features = [
-	'anisotropy', 'clearcoat', 'diffuseRoughness', 'dispersion', 'iridescence', 'retroreflectivity', 'sheen', 'transmission'
+const _dynamicFeatures = [
+	'anisotropy', 'clearcoat', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen'
 ];
+
+// these features require a separate render pass
+
+const _features = [ 'dispersion', 'transmission' ];
 
 const _epsilon = 1e-6;
 
@@ -128,6 +132,8 @@ function unifyGroup( materials, geometries ) {
 
 	}
 
+	unifyFeatures( materials );
+
 	for ( const name of _values ) {
 
 		if ( materials.some( material => material[ name ] > 0 ) === false ) continue;
@@ -147,9 +153,29 @@ function unifyGroup( materials, geometries ) {
 
 }
 
+function unifyFeatures( materials ) {
+
+	const isUsed = ( material, name ) => material[ name ] > 0 || ( material.dynamicFeatures && material.dynamicFeatures.includes( name ) );
+
+	const names = _dynamicFeatures.filter( name => materials.some( material => isUsed( material, name ) ) );
+
+	if ( names.length === 0 ) return;
+
+	for ( const material of materials ) {
+
+		if ( material.dynamicFeatures !== null && material.dynamicFeatures.join() === names.join() ) continue;
+
+		material.dynamicFeatures = names;
+		material.needsUpdate = true;
+
+	}
+
+}
+
 function getGroupKey( material ) {
 
 	const features = _features.filter( name => material[ name ] > 0 );
+	const hasFeatures = [ ..._features, ..._dynamicFeatures ].some( name => material[ name ] > 0 );
 	const hasMaps = Object.keys( _maps ).some( name => material[ name ] !== null );
 
 	const key = [
@@ -167,7 +193,7 @@ function getGroupKey( material ) {
 
 	// plain materials without maps keep their cheaper shader
 
-	if ( hasMaps === false && features.length === 0 ) key.push( 'plain' );
+	if ( hasMaps === false && hasFeatures === false ) key.push( 'plain' );
 
 	for ( const name in material ) {
 

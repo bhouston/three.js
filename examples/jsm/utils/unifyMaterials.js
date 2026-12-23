@@ -17,33 +17,35 @@ const _maps = {
 	emissiveMap: _white
 };
 
-// the renderer builds separate shaders for zero and non-zero values of these properties, even if the code is identical
+// the shader skips these features at runtime for materials that don't use them
 
-const _values = [
-	'roughness', 'metalness', 'emissiveIntensity', 'aoMapIntensity', 'envMapIntensity',
-	'clearcoatRoughness', 'sheenRoughness', 'specularIntensity'
-];
-
-// these features are too expensive to enable for materials that don't use them
-
-const _features = [
-	'anisotropy', 'clearcoat', 'diffuseRoughness', 'dispersion', 'iridescence', 'retroreflectivity', 'sheen', 'transmission'
-];
-
-const _epsilon = 1e-6;
+const _features = [ 'anisotropy', 'clearcoat', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen' ];
 
 const _placeholders = new Map();
 
+// the shader does not sample placeholders
+
+class PlaceholderTexture extends DataTexture {
+
+	get isPlaceholderTexture() {
+
+		return true;
+
+	}
+
+}
+
 /**
  * Reduces the number of shaders of the given 3D object by giving similar materials the
- * same set of maps. Missing maps are replaced with neutral 1x1 textures, so the materials
- * look the same as before. This shortens the startup time of scenes with many different
- * materials, at the cost of additional texture lookups per fragment.
+ * same set of maps. Missing maps are replaced with 1x1 textures, so the materials look the
+ * same as before. This shortens the startup time of scenes with many different materials.
+ * {@link WebGPURenderer} skips the maps and features that a material does not use at
+ * runtime, see {@link MeshStandardMaterial#dynamic}.
  *
  * Only instances of {@link MeshStandardMaterial} and {@link MeshPhysicalMaterial} are
  * processed, and they are modified in place. Materials with a different render state,
- * different physical features such as clearcoat or other types of maps are not unified
- * with each other. Plain materials without maps or physical features keep their own shader.
+ * transmission or other types of maps are not unified with each other. Plain materials
+ * without maps or physical features keep their own shader.
  * Textures of the same type only share a shader if they use the same filters, wrapping
  * and uv channel. Normal maps must also have the same format.
  *
@@ -73,6 +75,10 @@ function unifyMaterials( object ) {
 		for ( const entry of Array.isArray( material ) ? material : [ material ] ) {
 
 			if ( entry.type !== 'MeshStandardMaterial' && entry.type !== 'MeshPhysicalMaterial' ) continue;
+
+			// plain materials keep their cheaper shader
+
+			if ( isPlain( entry ) ) continue;
 
 			if ( geometries.has( entry ) === false ) {
 
@@ -128,29 +134,24 @@ function unifyGroup( materials, geometries ) {
 
 	}
 
-	for ( const name of _values ) {
+	for ( const material of materials ) {
 
-		if ( materials.some( material => material[ name ] > 0 ) === false ) continue;
+		if ( material.dynamic === true ) continue;
 
-		for ( const material of materials ) {
-
-			if ( material[ name ] === 0 ) {
-
-				material[ name ] = _epsilon;
-				material.needsUpdate = true;
-
-			}
-
-		}
+		material.dynamic = true;
+		material.needsUpdate = true;
 
 	}
 
 }
 
-function getGroupKey( material ) {
+function isPlain( material ) {
 
-	const features = _features.filter( name => material[ name ] > 0 );
-	const hasMaps = Object.keys( _maps ).some( name => material[ name ] !== null );
+	return Object.keys( _maps ).every( name => material[ name ] === null ) && _features.every( name => ! ( material[ name ] > 0 ) );
+
+}
+
+function getGroupKey( material ) {
 
 	const key = [
 		material.type,
@@ -162,12 +163,9 @@ function getGroupKey( material ) {
 		material.flatShading,
 		material.vertexColors,
 		material.wireframe,
-		...features
+		material.transmission > 0,
+		material.dispersion > 0
 	];
-
-	// plain materials without maps keep their cheaper shader
-
-	if ( hasMaps === false && features.length === 0 ) key.push( 'plain' );
 
 	for ( const name in material ) {
 
@@ -193,7 +191,7 @@ function getPlaceholder( data, { mapping, channel, wrapS, wrapT, magFilter, minF
 
 	if ( placeholder === undefined ) {
 
-		placeholder = new DataTexture( data, 1, 1 );
+		placeholder = new PlaceholderTexture( data, 1, 1 );
 		placeholder.type = data === _flatNormal ? HalfFloatType : UnsignedByteType;
 		placeholder.mapping = mapping;
 		placeholder.channel = channel;

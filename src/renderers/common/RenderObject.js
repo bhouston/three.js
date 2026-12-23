@@ -5,6 +5,9 @@ const _protoKeysCache = new WeakMap();
 const _cacheKeyValues = [ 0, 0, 0, 0, 0 ];
 const _enumProperties = [ 'side', 'blending', 'combine', 'normalMapType' ];
 
+// features that dynamic materials can't skip at runtime
+const _staticFeatures = [ 'alphaTest', 'dispersion', 'transmission' ];
+
 function getKeys( obj ) {
 
 	const keys = Object.keys( obj );
@@ -835,9 +838,9 @@ class RenderObject {
 
 					} else {
 
-						// Other numbers are reduced to on/off
+						// Other numbers are reduced to on/off, dynamic materials handle both at runtime
 
-						valueKey = value !== 0 ? '1' : '0';
+						valueKey = value !== 0 || ( material.dynamic === true && _staticFeatures.includes( property ) === false ) ? '1' : '0';
 
 					}
 

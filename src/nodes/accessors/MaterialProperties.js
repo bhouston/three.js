@@ -1,5 +1,6 @@
 import { Matrix4 } from '../../math/Matrix4.js';
 import { uniform } from '../core/UniformNode.js';
+import { If } from '../tsl/TSLBase.js';
 
 const _m1 = /*@__PURE__*/ new Matrix4();
 
@@ -55,3 +56,59 @@ export const materialEnvRotation = /*@__PURE__*/ uniform( new Matrix4() ).onRefe
 	return _m1;
 
 } );
+
+const _features = [
+	'anisotropy', 'clearcoat', 'diffuseRoughness', 'iridescence', 'retroreflectivity', 'sheen',
+	'map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'
+];
+
+// a bit field with the features and maps that the current material uses
+
+const _materialFeatures = /*@__PURE__*/ uniform( 0, 'uint' ).onReference( ( { material } ) => material ).onObjectUpdate( ( { material } ) => {
+
+	let bits = 0;
+
+	for ( let i = 0; i < _features.length; i ++ ) {
+
+		const value = material[ _features[ i ] ];
+
+		if ( value > 0 || ( value && value.isTexture === true && value.isPlaceholderTexture !== true ) ) bits |= 1 << i;
+
+	}
+
+	return bits;
+
+} );
+
+const _conditions = /*@__PURE__*/ new Map();
+
+/**
+ * Returns a condition which is `true` if the current material uses the given feature or map.
+ * It only depends on a uniform, so textures can be sampled in its branches.
+ *
+ * @private
+ * @param {string} name - The name of the material property.
+ * @return {Node<bool>} The condition.
+ */
+export const usesMaterialFeature = ( name ) => {
+
+	if ( _conditions.has( name ) === false ) _conditions.set( name, _materialFeatures.bitAnd( 1 << _features.indexOf( name ) ).notEqual( 0 ) );
+
+	return _conditions.get( name );
+
+};
+
+/**
+ * Adds the code of a feature. Dynamic materials skip it at runtime if they don't use the feature.
+ *
+ * @private
+ * @param {boolean} dynamic - Whether the material is dynamic.
+ * @param {string} name - The name of the material property.
+ * @param {Function} callback - Adds the code of the feature.
+ */
+export const ifMaterialFeature = ( dynamic, name, callback ) => {
+
+	if ( dynamic ) If( usesMaterialFeature( name ), callback );
+	else callback();
+
+};

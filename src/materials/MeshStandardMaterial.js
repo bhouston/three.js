@@ -64,6 +64,16 @@ class MeshStandardMaterial extends Material {
 
 		this.type = 'MeshStandardMaterial';
 
+		/**
+		 * Whether unused features such as `clearcoat` or `sheen` and placeholder maps are skipped at
+		 * runtime instead of being excluded from the shader. This allows materials with different
+		 * features to share a shader. Only honored by {@link WebGPURenderer}.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.dynamic = false;
+
 		this.defines = { 'STANDARD': '' };
 
 		/**
@@ -419,6 +429,8 @@ class MeshStandardMaterial extends Material {
 		this.defines = { 'STANDARD': '' };
 
 		this.color.copy( source.color );
+		this.dynamic = source.dynamic;
+
 		this.roughness = source.roughness;
 		this.metalness = source.metalness;
 

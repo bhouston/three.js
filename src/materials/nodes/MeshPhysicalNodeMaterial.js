@@ -6,6 +6,7 @@ import { TBNViewMatrix } from '../../nodes/accessors/AccessorsUtils.js';
 import PhysicalLightingModel from '../../nodes/functions/PhysicalLightingModel.js';
 import MeshStandardNodeMaterial from './MeshStandardNodeMaterial.js';
 import { mix, pow2, min } from '../../nodes/math/MathNode.js';
+import { ifMaterialFeature } from '../../nodes/accessors/MaterialProperties.js';
 import { subBuild } from '../../nodes/core/SubBuildNode.js';
 
 import { MeshPhysicalMaterial } from '../MeshPhysicalMaterial.js';
@@ -308,7 +309,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useClearcoat() {
 
-		return this.clearcoat > 0 || this.clearcoatNode !== null;
+		return this.dynamic || this.clearcoat > 0 || this.clearcoatNode !== null;
 
 	}
 
@@ -321,7 +322,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useDiffuseRoughness() {
 
-		return this.diffuseRoughness > 0 || this.diffuseRoughnessNode !== null;
+		return this.dynamic || this.diffuseRoughness > 0 || this.diffuseRoughnessNode !== null;
 
 	}
 
@@ -334,7 +335,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useIridescence() {
 
-		return this.iridescence > 0 || this.iridescenceNode !== null;
+		return this.dynamic || this.iridescence > 0 || this.iridescenceNode !== null;
 
 	}
 
@@ -347,7 +348,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useSheen() {
 
-		return this.sheen > 0 || this.sheenNode !== null;
+		return this.dynamic || this.sheen > 0 || this.sheenNode !== null;
 
 	}
 
@@ -360,7 +361,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useAnisotropy() {
 
-		return this.anisotropy > 0 || this.anisotropyNode !== null;
+		return this.dynamic || this.anisotropy > 0 || this.anisotropyNode !== null;
 
 	}
 
@@ -399,7 +400,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	get useRetroreflection() {
 
-		return this.retroreflectivity > 0 || this.retroreflectivityNode !== null;
+		return this.dynamic || this.retroreflectivity > 0 || this.retroreflectivityNode !== null;
 
 	}
 
@@ -426,7 +427,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 */
 	setupLightingModel( /*builder*/ ) {
 
-		return new PhysicalLightingModel( this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion, this.useRetroreflection, this.useDiffuseRoughness );
+		return new PhysicalLightingModel( this.useClearcoat, this.useSheen, this.useIridescence, this.useAnisotropy, this.useTransmission, this.useDispersion, this.useRetroreflection, this.useDiffuseRoughness, this.dynamic );
 
 	}
 
@@ -439,19 +440,21 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 
 		super.setupVariants( builder );
 
+		const ifFeature = ( use, name, callback ) => use && ifMaterialFeature( this.dynamic, name, callback );
+
 		// DIFFUSE ROUGHNESS
 
-		if ( this.useDiffuseRoughness ) {
+		ifFeature( this.useDiffuseRoughness, 'diffuseRoughness', () => {
 
 			const diffuseRoughnessNode = this.diffuseRoughnessNode ? float( this.diffuseRoughnessNode ) : materialDiffuseRoughness;
 
 			diffuseRoughness.assign( diffuseRoughnessNode.clamp() );
 
-		}
+		} );
 
 		// CLEARCOAT
 
-		if ( this.useClearcoat ) {
+		ifFeature( this.useClearcoat, 'clearcoat', () => {
 
 			const clearcoatNode = this.clearcoatNode ? float( this.clearcoatNode ) : materialClearcoat;
 			const clearcoatRoughnessNode = this.clearcoatRoughnessNode ? float( this.clearcoatRoughnessNode ) : materialClearcoatRoughness;
@@ -459,11 +462,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			clearcoat.assign( clearcoatNode );
 			clearcoatRoughness.assign( getRoughness( { roughness: clearcoatRoughnessNode } ) );
 
-		}
+		} );
 
 		// SHEEN
 
-		if ( this.useSheen ) {
+		ifFeature( this.useSheen, 'sheen', () => {
 
 			const sheenNode = this.sheenNode ? vec3( this.sheenNode ) : materialSheen;
 			const sheenRoughnessNode = this.sheenRoughnessNode ? float( this.sheenRoughnessNode ) : materialSheenRoughness;
@@ -471,21 +474,21 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			sheen.assign( sheenNode );
 			sheenRoughness.assign( sheenRoughnessNode );
 
-		}
+		} );
 
 		// RETROREFLECTION
 
-		if ( this.useRetroreflection ) {
+		ifFeature( this.useRetroreflection, 'retroreflectivity', () => {
 
 			const retroreflectivityNode = this.retroreflectivityNode ? float( this.retroreflectivityNode ) : materialRetroreflectivity;
 
 			retroreflectivity.assign( retroreflectivityNode );
 
-		}
+		} );
 
 		// IRIDESCENCE
 
-		if ( this.useIridescence ) {
+		ifFeature( this.useIridescence, 'iridescence', () => {
 
 			const iridescenceNode = this.iridescenceNode ? float( this.iridescenceNode ) : materialIridescence;
 			const iridescenceIORNode = this.iridescenceIORNode ? float( this.iridescenceIORNode ) : materialIridescenceIOR;
@@ -495,11 +498,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			iridescenceIOR.assign( iridescenceIORNode );
 			iridescenceThickness.assign( iridescenceThicknessNode );
 
-		}
+		} );
 
 		// ANISOTROPY
 
-		if ( this.useAnisotropy ) {
+		ifFeature( this.useAnisotropy, 'anisotropy', () => {
 
 			const anisotropyV = ( this.anisotropyNode ? vec2( this.anisotropyNode ) : materialAnisotropy ).toVar();
 
@@ -522,7 +525,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 			anisotropyT.assign( TBNViewMatrix[ 0 ].mul( anisotropyV.x ).add( TBNViewMatrix[ 1 ].mul( anisotropyV.y ) ) );
 			anisotropyB.assign( TBNViewMatrix[ 1 ].mul( anisotropyV.x ).sub( TBNViewMatrix[ 0 ].mul( anisotropyV.y ) ) );
 
-		}
+		} );
 
 		// TRANSMISSION
 

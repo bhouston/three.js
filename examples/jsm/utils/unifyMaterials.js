@@ -17,7 +17,7 @@ const _maps = {
 	emissiveMap: _white
 };
 
-// zero and non-zero values of these properties produce different shaders
+// the renderer builds separate shaders for zero and non-zero values of these properties, even if the code is identical
 
 const _values = [
 	'roughness', 'metalness', 'emissiveIntensity', 'aoMapIntensity', 'envMapIntensity',
@@ -45,7 +45,7 @@ const _placeholders = new Map();
  * different physical features such as clearcoat or other types of maps are not unified
  * with each other. Plain materials without maps or physical features keep their own shader.
  * Textures of the same type only share a shader if they use the same filters, wrapping
- * and uv channel.
+ * and uv channel. Normal maps must also have the same format.
  *
  * Call this function before the first render, and again for the entire scene when objects
  * are added. New objects reuse the existing shaders unless they introduce a new type of map.

@@ -6,6 +6,17 @@ import { ENV_RAY_LENGTH, ENV_RAY_LENGTH_THRESHOLD } from '../utils/SpecularHelpe
 // Reprojection helpers
 
 /**
+ * Maps a resolve (screen) texel to the corresponding beauty-input texel when resolutions differ.
+ *
+ * @tsl
+ */
+const beautyTexelFromScreen = Fn( ( [ screenTexel, beautySize, resolveSize ] ) => {
+
+	return ivec2( floor( vec2( screenTexel ).mul( beautySize ).div( resolveSize ) ) );
+
+}, { screenTexel: 'ivec2', beautySize: 'vec2', resolveSize: 'vec2', return: 'ivec2' } );
+
+/**
  * Projects a world-space position into previous-frame UV coordinates.
  *
  * @tsl
@@ -99,6 +110,9 @@ const neighborhoodStruct = struct( {
 /**
  * Single 3×3 neighbourhood pass: the beauty buffer feeds the YCoCg and coverage variance-clipping box,
  * the hit distance texture the SSR ray-length statistics.
+ *
+ * Sampling is done on the beauty-texel grid (`beautyTexel + offset`), so the taps are distinct
+ * source texels even when the beauty buffer is lower resolution than the resolve pass (upscaling).
  *
  * @tsl
  */
@@ -709,8 +723,10 @@ class TemporalReprojectNode extends Node {
 		const seed = Fn( () => {
 
 			const screenTexel = ivec2( floor( screenCoordinate.xy.sub( 0.5 ) ) );
+			const beautySize = this.beautyNode.size();
+			const beautyTexel = beautyTexelFromScreen( screenTexel, beautySize, this._resolution );
 
-			return safeHalfFloat( textureLoad( this.beautyNode, screenTexel ) );
+			return safeHalfFloat( textureLoad( this.beautyNode, beautyTexel ) );
 
 		} );
 
@@ -734,11 +750,14 @@ class TemporalReprojectNode extends Node {
 			const depth = textureLoad( this.depthNode, screenTexel ).r.toVar();
 			isBackgroundDepth( depth ).discard();
 
-			const inputColor = safeHalfFloat( textureLoad( this.beautyNode, screenTexel ) ).toVar();
+			const beautySize = this.beautyNode.size();
+			const beautyTexel = beautyTexelFromScreen( screenTexel, beautySize, this._resolution );
+
+			const inputColor = safeHalfFloat( textureLoad( this.beautyNode, beautyTexel ) ).toVar();
 			const viewNormal = this.normalDecode( textureLoad( this.normalNode, screenTexel ) ).toVar();
 
 			// 3×3 neighbourhood: the variance-clip box and the SSR ray-length stats.
-			const neighborhood = collectNeighborhood( this.beautyNode, screenTexel, inputColor, this.flickerSuppression, this.hitDistanceNode );
+			const neighborhood = collectNeighborhood( this.beautyNode, beautyTexel, inputColor, this.flickerSuppression, this.hitDistanceNode );
 			const worldNormal = viewNormal.transformNormalByInverseViewMatrix( reprojection.cameraViewMatrix ).toVar();
 
 			const viewPosition = getViewPosition( uvNode, depth, reprojection.cameraProjectionMatrixInverse ).toVar();

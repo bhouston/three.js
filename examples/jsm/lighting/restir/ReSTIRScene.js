@@ -1,6 +1,6 @@
 import { BackSide, Color, DoubleSide, EquirectangularReflectionMapping, FrontSide, Matrix4, SRGBColorSpace, StorageBufferAttribute, Vector3 } from 'three/webgpu';
 import { Fn, If, Loop, atomicAdd, atomicLoad, atomicStore, bool, cos, cross, dot, equirectUV, float, floatBitsToUint, instanceIndex, int, length, luminance, max, mix, normalize, orthonormalBasis, packUnorm2x16, select, sin, smoothstep, sqrt, storage, texture, uint, uintBitsToFloat, uniform, unpackOctahedralToNormal, unpackUnorm2x16, uvec4, vec3, vec4 } from 'three/tsl';
-import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
+import { BVHComputeData, bvhNodeStruct, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 // vec4 items per material and light
 
@@ -25,6 +25,7 @@ const CACHE_HISTORY = 512; // samples
 const CACHE_FRAMES = 64;
 const CACHE_LIFETIME = 120; // frames without samples
 const CACHE_PRECISION = 2 ** 21; // fixed point steps up to the clamp
+const CACHE_MAX_SAMPLES = Math.floor( ( 2 ** 32 - 1 ) / CACHE_PRECISION );
 
 const LIGHT_CANDIDATES = 4;
 
@@ -139,9 +140,17 @@ class ReSTIRScene {
 		 */
 		this.cameraPosition = uniform( new Vector3() );
 
+		/**
+		 * Whether the same lights had nonzero sampling probability last frame.
+		 *
+		 * @type {UniformNode<bool>}
+		 */
+		this.lightHistoryValid = uniform( false, 'bool' );
+
 		this._bvh = null;
-		this._meshes = [];
-		this._matrices = [];
+		this._meshes = new Map();
+		this._pendingEmitters = [];
+		this._activeLights = null;
 		this._materials = [];
 		this._materialIndices = new Map();
 		this._emitters = [];
@@ -170,6 +179,17 @@ class ReSTIRScene {
 	}
 
 	/**
+	 * A single point, spot or directional light needs no resampling.
+	 *
+	 * @type {boolean}
+	 */
+	get singleDeltaLight() {
+
+		return this.lightCount === 1 && this._analyticLights.length === 1;
+
+	}
+
+	/**
 	 * Builds the BVH and collects the materials and lights.
 	 *
 	 * @async
@@ -194,12 +214,9 @@ class ReSTIRScene {
 
 		this._lightOffset = this._materials.length * MATERIAL_STRIDE;
 
-		const items = this._lightOffset + Math.max( this.lightCount, 1 ) * LIGHT_STRIDE;
-
-		this._data = storage( new StorageBufferAttribute( new Float32Array( items * 4 ), 4 ), 'vec4' ).toReadOnly().setName( 'restirData' );
 		this._cache = storage( new StorageBufferAttribute( new Uint32Array( CACHE_SIZE * CACHE_STRIDE ), 1 ), 'uint' ).toAtomic().setName( 'restirCache' );
 
-		this._createFunctions();
+		this._updateEmitters();
 		this._createResolve();
 
 	}
@@ -218,7 +235,8 @@ class ReSTIRScene {
 		const isArray = Array.isArray( mesh.material );
 		const groups = isArray ? geometry.groups : [ { start: 0, count: Infinity, materialIndex: 0 } ];
 
-		this._meshes.push( mesh );
+		const ranges = [];
+		const { drawRange } = geometry;
 
 		for ( const { start, count, materialIndex } of groups ) {
 
@@ -231,22 +249,61 @@ class ReSTIRScene {
 
 			}
 
-			const emissive = material.isMeshBasicMaterial === true || ( material.emissive !== undefined && material.emissive.getHex() !== 0 );
+			const first = Math.max( start, drawRange.start );
+			const end = Math.min( start + count, drawRange.start + drawRange.count, index !== null ? index.count : position.count );
+			if ( first >= end ) continue;
 
-			if ( emissive === false || material.transparent === true || mesh.isBatchedMesh === true ) continue;
+			const range = { mesh, material, start: first, end, visible: null };
+			ranges.push( range );
+			if ( mesh.isBatchedMesh !== true && ( material.isMeshBasicMaterial || material.emissive ) ) this._pendingEmitters.push( range );
 
-			const end = Math.min( start + count, index !== null ? index.count : position.count );
+		}
+
+		// BVH roots are ordered by triangle offset and omit groups outside the draw range.
+
+		ranges.sort( ( a, b ) => a.start - b.start );
+		this._meshes.set( mesh, { mesh, matrix: new Matrix4(), version: - 1, ranges } );
+
+	}
+
+	/**
+	 * Registers each range the first time it emits. Keep its indices stable when switched off.
+	 *
+	 * @private
+	 */
+	_updateEmitters() {
+
+		const previousCount = this.lightCount;
+
+		for ( let i = this._pendingEmitters.length - 1; i >= 0; i -- ) {
+
+			const range = this._pendingEmitters[ i ];
+			const { mesh, material, start, end } = range;
+			if ( material.transparent || ( ! material.isMeshBasicMaterial && getLuminance( material.emissive ) === 0 ) ) continue;
+
+			const position = mesh.geometry.getAttribute( 'position' );
+			const index = mesh.geometry.getIndex();
 			const instances = mesh.isInstancedMesh === true ? mesh.count : 1;
 
-			for ( let i = start; i + 2 < end; i += 3 ) {
+			for ( let j = start; j + 2 < end; j += 3 ) {
 
-				const corners = [ 0, 1, 2 ].map( ( v ) => new Vector3().fromBufferAttribute( position, index !== null ? index.getX( i + v ) : i + v ) );
+				const corners = [ 0, 1, 2 ].map( ( v ) => new Vector3().fromBufferAttribute( position, index !== null ? index.getX( j + v ) : j + v ) );
 
-				for ( let instance = 0; instance < instances; instance ++ ) this._emitters.push( { mesh, instance, material, corners } );
+				for ( let instance = 0; instance < instances; instance ++ ) this._emitters.push( { range, instance, corners } );
 
 			}
 
+			this._pendingEmitters.splice( i, 1 );
+
 		}
+
+		if ( this._data !== null && this.lightCount === previousCount ) return;
+
+		const items = this._lightOffset + Math.max( this.lightCount, 1 ) * LIGHT_STRIDE;
+		this._data?.value.dispose();
+		this._data = storage( new StorageBufferAttribute( new Float32Array( items * 4 ), 4 ), 'vec4' ).toReadOnly().setName( 'restirData' );
+		this._activeLights = new Uint8Array( this.lightCount );
+		this._createFunctions();
 
 	}
 
@@ -278,16 +335,23 @@ class ReSTIRScene {
 
 		let moved = false;
 
-		for ( let i = 0; i < this._meshes.length; i ++ ) {
+		for ( const state of this._meshes.values() ) {
 
-			const mesh = this._meshes[ i ];
-			const state = this._matrices[ i ] ?? ( this._matrices[ i ] = { matrix: new Matrix4(), visible: null, version: - 1 } );
+			const mesh = state.mesh;
 			const version = mesh.isInstancedMesh === true ? mesh.instanceMatrix.version : 0;
+			const visible = isVisible( mesh );
 
-			if ( state.matrix.equals( mesh.matrixWorld ) === false || state.visible !== mesh.visible || state.version !== version ) {
+			for ( const range of state.ranges ) {
+
+				const active = visible && range.material.visible && ! range.material.transparent;
+				if ( range.visible !== active ) moved = true;
+				range.visible = active;
+
+			}
+
+			if ( state.matrix.equals( mesh.matrixWorld ) === false || state.version !== version ) {
 
 				state.matrix.copy( mesh.matrixWorld );
-				state.visible = mesh.visible;
 				state.version = version;
 				moved = true;
 
@@ -330,6 +394,9 @@ class ReSTIRScene {
 
 		// ponytail: packed on the CPU every frame, transform the emissive triangles on the GPU for scenes with tens of thousands
 
+		const previousData = this._data;
+		this._updateEmitters();
+
 		const attribute = this._data.value;
 		const { array } = attribute;
 
@@ -355,33 +422,50 @@ class ReSTIRScene {
 
 		let offset = this._lightOffset * 4;
 
-		for ( const { mesh, instance, material, corners } of this._emitters ) {
+		let previousRange = null;
+		let previousInstance = - 1;
+		let flip = false;
 
-			_matrix.copy( mesh.matrixWorld );
+		for ( const { range, instance, corners } of this._emitters ) {
 
-			if ( mesh.isInstancedMesh === true ) {
+			const { mesh, material } = range;
 
-				mesh.getMatrixAt( instance, _matrix );
-				_matrix.premultiply( mesh.matrixWorld );
+			if ( range !== previousRange || instance !== previousInstance ) {
+
+				if ( mesh.isInstancedMesh === true ) {
+
+					mesh.getMatrixAt( instance, _matrix );
+					_matrix.premultiply( mesh.matrixWorld );
+
+				} else {
+
+					_matrix.copy( mesh.matrixWorld );
+
+				}
+
+				// the front side is on the side of the normal
+
+				flip = ( _matrix.determinant() < 0 ) !== ( material.side === BackSide );
+				if ( range.visible ) this._getEmission( material );
+				else _color.setRGB( 0, 0, 0 );
+
+				previousRange = range;
+				previousInstance = instance;
 
 			}
-
-			// the front side is on the side of the normal
-
-			const flip = ( _matrix.determinant() < 0 ) !== ( material.side === BackSide );
 
 			_a.copy( corners[ 0 ] ).applyMatrix4( _matrix );
 			_b.copy( corners[ flip ? 2 : 1 ] ).applyMatrix4( _matrix ).sub( _a );
 			_c.copy( corners[ flip ? 1 : 2 ] ).applyMatrix4( _matrix ).sub( _a );
 
-			this._writeTriangle( array, offset, mesh.visible ? this._getEmission( material ) : _color.setRGB( 0, 0, 0 ), material.side === DoubleSide );
+			this._writeTriangle( array, offset, _color, material.side === DoubleSide );
 			offset += LIGHT_STRIDE * 4;
 
 		}
 
 		for ( const { light, corner } of this._analyticLights ) {
 
-			_color.copy( light.color ).multiplyScalar( light.visible ? light.intensity : 0 );
+			_color.copy( light.color ).multiplyScalar( isVisible( light ) ? light.intensity : 0 );
 			_a.setFromMatrixPosition( light.matrixWorld );
 
 			if ( light.isRectAreaLight === true ) {
@@ -450,8 +534,13 @@ class ReSTIRScene {
 		for ( let i = this._lightOffset * 4; i < offset; i += LIGHT_STRIDE * 4 ) total += array[ i + 3 ];
 
 		let cumulative = 0;
+		this.lightHistoryValid.value = previousData === this._data;
 
-		for ( let i = this._lightOffset * 4; i < offset; i += LIGHT_STRIDE * 4 ) {
+		for ( let i = this._lightOffset * 4, j = 0; i < offset; i += LIGHT_STRIDE * 4, j ++ ) {
+
+			const active = array[ i + 3 ] > 0 ? 1 : 0;
+			if ( this._activeLights[ j ] !== active ) this.lightHistoryValid.value = false;
+			this._activeLights[ j ] = active;
 
 			const share = total > 0 ? array[ i + 3 ] / total : 0;
 
@@ -730,17 +819,21 @@ class ReSTIRScene {
 				const add = ( offset, value ) => atomicAdd( cache.element( uint( entry ).add( offset ) ), uint( value ) );
 				const scale = float( CACHE_PRECISION ).div( this.maxIrradiance );
 
-				[ total, indirect ].forEach( ( value, i ) => {
+				// Reserve a slot before adding RGB so even a full cell of clamped samples fits in u32.
 
-					const fixed = value.min( this.maxIrradiance ).mul( scale ).toVar();
+				If( add( 7, 1 ).lessThan( uint( CACHE_MAX_SAMPLES ) ), () => {
 
-					add( i * 3 + 1, fixed.x );
-					add( i * 3 + 2, fixed.y );
-					add( i * 3 + 3, fixed.z );
+					[ total, indirect ].forEach( ( value, i ) => {
+
+						const fixed = value.min( this.maxIrradiance ).mul( scale ).toVar();
+
+						add( i * 3 + 1, fixed.x );
+						add( i * 3 + 2, fixed.y );
+						add( i * 3 + 3, fixed.z );
+
+					} );
 
 				} );
-
-				add( 7, 1 );
 
 			} );
 
@@ -817,9 +910,9 @@ class ReSTIRScene {
 		this.lightDensity = ( index ) => lightItem( index, 3 ).w;
 
 		/**
-		 * Whether a light is a point, spot or directional light, which rays can not hit.
+		 * Rays cannot hit analytic lights, including rectangles sampled as two triangles.
 		 */
-		this.isAnalyticLight = ( index ) => lightItem( index, 1 ).w.greaterThanEqual( LIGHT_POINT );
+		this.isAnalyticLight = ( index ) => index.greaterThanEqual( uint( this._emitters.length ) );
 
 		/**
 		 * The direction and distance from a position to a point on a light. The distance is zero for directional lights.
@@ -887,6 +980,21 @@ class ReSTIRScene {
 			const irradiance = vec3( 0 ).toVar();
 
 			if ( lightCount === 0 ) return irradiance;
+
+			if ( this.singleDeltaLight ) {
+
+				const vector = this.lightVector( uint( 0 ), uint( 0 ), position ).toVar();
+				const cosine = dot( normal, vector.xyz ).toVar();
+
+				If( cosine.greaterThan( 0 ).and( this.visible( position, vector.xyz, vector.w.mul( 0.999 ) ) ), () => {
+
+					irradiance.assign( this.lightRadiance( uint( 0 ), vector ).mul( cosine ).min( this.maxIrradiance ) );
+
+				} );
+
+				return irradiance;
+
+			}
 
 			const vector = vec4( 0 ).toVar();
 			const sum = float( 0 ).toVar();
@@ -1018,7 +1126,7 @@ class ReSTIRScene {
 
 			If( atomicLoad( item( 0 ) ).notEqual( 0 ), () => {
 
-				const count = float( atomicLoad( item( 7 ) ) ).toVar();
+				const count = float( atomicLoad( item( 7 ) ) ).min( CACHE_MAX_SAMPLES ).toVar();
 
 				If( count.equal( 0 ), () => {
 
@@ -1080,6 +1188,19 @@ class ReSTIRScene {
 
 const _white = /*@__PURE__*/ new Color( 1, 1, 1 );
 
+function isVisible( object ) {
+
+	while ( object !== null ) {
+
+		if ( object.visible === false ) return false;
+		object = object.parent;
+
+	}
+
+	return true;
+
+}
+
 function getLuminance( { r, g, b } ) {
 
 	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
@@ -1098,6 +1219,31 @@ class SceneBVH extends BVHComputeData {
 		super( scene, { attributes: { position: 'vec4f', normal: 'oct16' } } );
 
 		this.owner = owner;
+		this._tlasLength = 0;
+
+	}
+
+	async update() {
+
+		await super.update();
+
+		// Only the top-level nodes at the start of the buffer change on refit.
+
+		this._tlasLength = 0;
+		this.bvh.traverse( () => {
+
+			this._tlasLength += bvhNodeStruct.getLength();
+
+		} );
+
+	}
+
+	updateTransforms() {
+
+		super.updateTransforms();
+
+		const nodes = this.storage.nodes.value;
+		if ( nodes.updateRanges.length === 0 ) nodes.addUpdateRange( 0, this._tlasLength );
 
 	}
 
@@ -1106,12 +1252,12 @@ class SceneBVH extends BVHComputeData {
 		super.writeObjectRecord( info, premultiplyMatrix, writeOffset, targetBuffer );
 
 		const { object, group } = info;
-		const material = Array.isArray( object.material ) ? object.material[ object.geometry.groups[ group ].materialIndex ] : object.material;
+		const material = Array.isArray( object.material ) ? this.owner._meshes.get( object ).ranges[ group ].material : object.material;
 
 		const data = new Uint32Array( targetBuffer );
 		const offset = writeOffset * this.structs.objectRecord.getLength();
 
-		if ( material.transparent === true ) data[ offset + 32 ] = 0;
+		if ( material.transparent || ! material.visible ) data[ offset + 32 ] = 0;
 		data[ offset + 35 ] = this.owner._materialIndices.get( material );
 
 	}

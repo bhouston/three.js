@@ -41,7 +41,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { ReSTIRScene } from 'three/addons/lighting/restir/ReSTIRScene.js';
 			import { restir } from 'three/addons/lighting/restir/ReSTIRNode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -326,12 +326,10 @@
 
 				// the materials shade the light with their BRDF
 
-				const denoiseEnabled = uniform( 1 );
-				const diffuseLight = mix( diffuse.sample( screenUV ), diffuseDenoise.getTextureNode().sample( screenUV ), denoiseEnabled );
-				const specularLight = mix( specular.sample( screenUV ), specularDenoise.getTextureNode().sample( screenUV ), denoiseEnabled );
+				const rawContext = builtinIndirectSpecularContext( specular.sample( screenUV ), builtinIndirectDiffuseContext( diffuse.sample( screenUV ) ) );
+				const denoisedContext = builtinIndirectSpecularContext( specularDenoise.getTextureNode().sample( screenUV ), builtinIndirectDiffuseContext( diffuseDenoise.getTextureNode().sample( screenUV ) ) );
 
 				const beautyPass = pass( scene, camera );
-				beautyPass.contextNode = builtinIndirectSpecularContext( specularLight, builtinIndirectDiffuseContext( diffuseLight ) );
 
 				const beauty = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
 				beauty.useMotionDepthTest = true;
@@ -345,7 +343,34 @@
 					'Specular DN': vec4( specularDenoise.getTextureNode().rgb, 1 )
 				};
 
-				renderPipeline.outputNode = beauty;
+				function updateOutput() {
+
+					const output = outputs[ params.output ];
+					const useDenoise = output === beauty && params.denoise;
+
+					if ( output === beauty ) {
+
+						beautyPass.contextNode = useDenoise ? denoisedContext : rawContext;
+						beautyPass.needsUpdate = true;
+						beauty.setSize( 1, 1 );
+
+					} else if ( output === renderPipeline.outputNode ) {
+
+						return;
+
+					}
+
+					// Release skipped histories so the temporal passes seed them again when resumed.
+
+					if ( ! useDenoise && output !== outputs[ 'Diffuse DN' ] ) diffuseTemporal.setSize( 1, 1 );
+					if ( ! useDenoise && output !== outputs[ 'Specular DN' ] ) specularTemporal.setSize( 1, 1 );
+
+					renderPipeline.outputNode = output;
+					renderPipeline.needsUpdate = true;
+
+				}
+
+				updateOutput();
 
 				// everything before TAAU runs at the reduced resolution
 
@@ -361,12 +386,7 @@
 				// GUI
 
 				const displayGui = renderer.inspector.createParameters( 'Display' );
-				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( ( value ) => {
-
-					renderPipeline.outputNode = outputs[ value ];
-					renderPipeline.needsUpdate = true;
-
-				} );
+				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( updateOutput );
 				displayGui.add( params, 'resolution', 0.5, 1, 0.05 ).name( 'Resolution' ).onChange( updateResolution );
 				displayGui.add( params, 'downsample', { '1': 0, '2': 1 } ).name( 'Lighting downsample' ).onChange( ( value ) => {
 
@@ -374,7 +394,7 @@
 					renderPipeline.needsUpdate = true;
 
 				} );
-				displayGui.add( params, 'denoise' ).name( 'Denoise' ).onChange( ( value ) => denoiseEnabled.value = Number( value ) );
+				displayGui.add( params, 'denoise' ).name( 'Denoise' ).onChange( updateOutput );
 
 				const restirGui = renderer.inspector.createParameters( 'ReSTIR' );
 				restirGui.add( params, 'temporalReuse' ).name( 'Temporal reuse' ).onChange( ( value ) => restirNode.temporalReuse.value = value );

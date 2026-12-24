@@ -225,8 +225,10 @@ class ReSTIRNode extends Node {
 		this._inputs = {};
 		for ( const name in gBuffer ) this._inputs[ name ] = texture( gBuffer[ name ].value );
 
-		this._createFunctions();
-		this._kernels = [ 0, 1 ].map( ( i ) => [ this._createSampleKernel( banks[ i ], banks[ 1 - i ] ), this._createShadeKernel( banks[ i ] ) ] );
+		this._banks = banks;
+		this._sceneData = null;
+		this._kernels = [];
+		this._createKernels();
 		this._bank = 0;
 
 	}
@@ -301,6 +303,10 @@ class ReSTIRNode extends Node {
 		this.setSize( width, height );
 		this.scene.update( renderer, camera );
 
+		// A newly emissive material can grow the light buffer and change the sampling kernels.
+
+		if ( this._sceneData !== this.scene._data ) this._createKernels();
+
 		this._cameraWorldMatrix.value.copy( camera.matrixWorld );
 		this._cameraProjectionMatrixInverse.value.copy( camera.projectionMatrixInverse );
 		this._halfPixel.value = camera.projectionMatrixInverse.elements[ 5 ] / this._resolution.value.y;
@@ -329,6 +335,21 @@ class ReSTIRNode extends Node {
 		for ( const node of Object.values( this.gBuffer ) ) node.build( builder );
 
 		return this._diffuseNode;
+
+	}
+
+	/**
+	 * Builds the kernels for the current light buffer.
+	 *
+	 * @private
+	 */
+	_createKernels() {
+
+		for ( const kernel of this._kernels.flat() ) kernel.dispose();
+
+		this._sceneData = this.scene._data;
+		this._createFunctions();
+		this._kernels = this._banks.map( ( bank, i ) => [ this._createSampleKernel( bank, this._banks[ 1 - i ] ), this._createShadeKernel( bank ) ] );
 
 	}
 
@@ -447,7 +468,7 @@ class ReSTIRNode extends Node {
 				const lightWeight = float( 0 ).toVar();
 				const lightSamples = float( 1 ).toVar();
 
-				if ( scene.lightCount > 0 ) {
+				if ( scene.lightCount > 0 && ! scene.singleDeltaLight ) {
 
 					Loop( { start: uint( 0 ), end: uint( LIGHT_CANDIDATES ), type: 'uint', condition: '<' }, ( { i } ) => {
 
@@ -569,11 +590,14 @@ class ReSTIRNode extends Node {
 						domain.view = normalize( this._previousCameraPosition.sub( domain.position ) ).toVar();
 						domain.position.assign( this._rayOrigin( domain.position, domain.normal, this._previousCameraPosition ) );
 
-						if ( scene.lightCount > 0 ) {
+						if ( scene.lightCount > 0 && ! scene.singleDeltaLight ) {
 
 							const light = previousLight.load( previousTexel ).toVar();
 							const weight = uintBitsToFloat( light.z ).toVar();
-							const samples = uintBitsToFloat( light.w ).min( this.lightHistory ).toVar();
+
+							// A light that just switched on had no chance of being selected last frame.
+
+							const samples = select( scene.lightHistoryValid, uintBitsToFloat( light.w ).min( this.lightHistory ), float( 0 ) ).toVar();
 							const sum = float( 0 ).toVar();
 
 							If( lightTarget.greaterThan( 0 ), () => {
@@ -584,7 +608,7 @@ class ReSTIRNode extends Node {
 
 							} );
 
-							If( weight.greaterThan( 0 ), () => {
+							If( samples.greaterThan( 0 ).and( weight.greaterThan( 0 ) ), () => {
 
 								const target = this._lightTarget( light.x, light.y, origin, normal, view, material ).toVar();
 								const otherTarget = this._lightTarget( light.x, light.y, domain.position, domain.normal, domain.view, domain.material ).mul( samples ).toVar();
@@ -669,7 +693,7 @@ class ReSTIRNode extends Node {
 				textureStore( current.surface, pixel, packPosition( position, packNormal( normal ) ) );
 				textureStore( current.point, pixel, packPosition( point, packNormal( pointNormal ) ) );
 				textureStore( current.indirect, pixel, uvec4( packHalf2x16( radiance.rg ), packHalf2x16( vec2( radiance.b, indirectSamples ) ), floatBitsToUint( indirectWeight ), packUnorm4x8( material ) ) );
-				textureStore( current.light, pixel, uvec4( lightIndex, lightUV, floatBitsToUint( lightWeight ), floatBitsToUint( lightSamples ) ) );
+				if ( ! scene.singleDeltaLight ) textureStore( current.light, pixel, uvec4( lightIndex, lightUV, floatBitsToUint( lightWeight ), floatBitsToUint( lightSamples ) ) );
 
 			} );
 
@@ -715,8 +739,8 @@ class ReSTIRNode extends Node {
 				const material = unpackUnorm4x8( indirect.w ).toVar();
 				const roughness = material.y;
 
-				const light = lights.load( texel ).toVar();
-				const lightWeight = uintBitsToFloat( light.z ).toVar();
+				const light = scene.singleDeltaLight ? uvec4( 0 ) : lights.load( texel ).toVar();
+				const lightWeight = scene.singleDeltaLight ? float( 1 ) : uintBitsToFloat( light.z ).toVar();
 				const lightSamples = uintBitsToFloat( light.w );
 
 				const pointData = points.load( texel ).toVar();
@@ -771,7 +795,7 @@ class ReSTIRNode extends Node {
 						const v = random4( pixel, frame, uint( DIMENSION_SPATIAL + 1 ) ).toVar();
 						const w = random4( pixel, frame, uint( DIMENSION_SPATIAL + 2 ) ).toVar();
 
-						if ( scene.lightCount > 0 ) {
+						if ( scene.lightCount > 0 && ! scene.singleDeltaLight ) {
 
 							const own = light.toVar();
 							const ownTarget = select( lightWeight.greaterThan( 0 ), this._lightTarget( own.x, own.y, origin, normal, view, material ), float( 0 ) ).toVar();

@@ -1,4 +1,4 @@
-import { Color, DoubleSide, FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MeshBasicNodeMaterial, NearestFilter, NoBlending, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
+import { DoubleSide, FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MeshBasicNodeMaterial, NearestFilter, NoBlending, RendererUtils, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
 import { Break, Fn, If, Loop, abs, atomicAdd, atomicLoad, atomicOr, atomicStore, atomicSub, cos, cubeTexture, dot, exp2, float, floatBitsToUint, floor, hash, instanceIndex, int, invocationLocalIndex, ivec2, ivec3, log2, max, min, normalWorld, normalize, packHalf2x16, packSnorm4x8, positionWorld, select, sin, sqrt, step, storage, texture, texture3D, textureStore, uint, uintBitsToFloat, uniform, unpackHalf2x16, unpackSnorm4x8, uvec2, uvec3, uvec4, vec2, vec3, vec4, workgroupArray, workgroupBarrier, workgroupId } from 'three/tsl';
 
 import { VXGIVolume } from './vxgi/VXGIVolume.js';
@@ -31,8 +31,10 @@ const MAX_RADIANCE = 64;
 // The number of rays a direction averages.
 const MAX_HISTORY = 16;
 
+const _center = /*@__PURE__*/ new Vector3();
 const _size = /*@__PURE__*/ new Vector2();
-const _clearColor = /*@__PURE__*/ new Color();
+const _view = { enabled: true, fullWidth: 0, fullHeight: 0, offsetX: 0, offsetY: 0, width: 0, height: 0 };
+let _rendererState;
 
 /**
  * Sparse probes in four cascades, stored in world space.
@@ -41,14 +43,16 @@ const _clearColor = /*@__PURE__*/ new Color();
  */
 class ProbeCascades {
 
-	constructor( spacing, capacities, name ) {
+	constructor( spacing, capacities, name, weights ) {
 
 		this.name = name;
+		this.weights = weights;
 		this.capacities = capacities;
 		this.pointCount = 0;
 
 		this.spacing = uniform( spacing );
 		this.center = uniform( new Vector3() );
+		this.reset = uniform( false, 'bool' );
 		this.frame = uniform( 0, 'uint' );
 		this.history = uniform( MAX_HISTORY );
 		this.lifetime = uniform( 60, 'uint' );
@@ -83,6 +87,7 @@ class ProbeCascades {
 
 		this._stateAttribute = new StorageBufferAttribute( state, 1 );
 		this._pointAttribute = null;
+		this._clearIndirect = new IndirectStorageBufferAttribute( new Uint32Array( [ 0, 1, 1 ] ), 1 );
 		this._indirect = capacities.map( () => new IndirectStorageBufferAttribute( new Uint32Array( [ 0, 1, 1 ] ), 1 ) );
 
 		this.state = storage( this._stateAttribute, 'uint' ).toAtomic();
@@ -115,6 +120,7 @@ class ProbeCascades {
 		this.prepareNodes = [
 			...cascades.map( n => this._createMaintain( n ) ),
 			this._createInsert(),
+			this._createClear(),
 			this._createCount(),
 			...cascades.map( n => this._createOrder( n ) ).reverse()
 		];
@@ -127,7 +133,7 @@ class ProbeCascades {
 
 		this._disposePoints();
 
-		for ( const attribute of [ this._stateAttribute, this._depositAttribute, this._mergedAttribute, ...this._indirect ] ) attribute.dispose();
+		for ( const attribute of [ this._stateAttribute, this._depositAttribute, this._mergedAttribute, this._clearIndirect, ...this._indirect ] ) attribute.dispose();
 
 		this.irradiance.dispose();
 
@@ -205,7 +211,7 @@ class ProbeCascades {
 
 	sampleIrradiance( position, normal, load = this._load ) {
 
-		const { lod, blend } = this.getLOD( position );
+		const { lod, blend, inside } = this.getLOD( position );
 
 		const l1 = normal.div( dot( abs( normal ), vec3( 1 ) ) ).toConst();
 		const folded = vec2( l1.y.abs().oneMinus().mul( select( l1.x.greaterThanEqual( 0 ), 1, - 1 ) ), l1.x.abs().oneMinus().mul( select( l1.y.greaterThanEqual( 0 ), 1, - 1 ) ) );
@@ -214,7 +220,7 @@ class ProbeCascades {
 		const map = texture( this.irradiance );
 		const sum = vec4( 0 ).toVar();
 
-		Loop( { start: int( 0 ), end: int( 2 ), type: 'int', name: 'l' }, ( { l } ) => {
+		Loop( { start: int( 0 ), end: select( inside, int( 2 ), int( 0 ) ), type: 'int', name: 'l' }, ( { l } ) => {
 
 			const levelWeight = select( l.equal( 0 ), blend.oneMinus(), blend ).toConst();
 
@@ -287,6 +293,7 @@ class ProbeCascades {
 			If( instanceIndex.equal( uint( 0 ) ), () => {
 
 				atomicStore( args.element( uint( 0 ) ), uint( 0 ) );
+				if ( n === 0 ) atomicStore( storage( this._clearIndirect, 'uint' ).toAtomic().element( uint( 0 ) ), uint( 0 ) );
 
 			} );
 
@@ -300,7 +307,7 @@ class ProbeCascades {
 
 				atomicStore( this._getMeta( n, instanceIndex, 3 ), uint( 0 ) );
 
-				If( isOutside.or( this.frame.sub( state.shiftRight( uint( 4 ) ) ).greaterThan( this.lifetime ) ), () => {
+				If( this.reset.or( isOutside ).or( this.frame.sub( state.shiftRight( uint( 4 ) ) ).greaterThan( this.lifetime ) ), () => {
 
 					atomicStore( this.state.element( atomicLoad( this._getMeta( n, instanceIndex, 0 ) ) ), uint( 0 ) );
 					atomicStore( this._getMeta( n, instanceIndex, 2 ), uint( 0 ) );
@@ -319,6 +326,8 @@ class ProbeCascades {
 	// creates the nearest probe of every cascade at each point
 
 	_createInsert() {
+
+		const args = storage( this._clearIndirect, 'uint' ).toAtomic();
 
 		return Fn( () => {
 
@@ -351,15 +360,10 @@ class ProbeCascades {
 								atomicStore( this._getMeta( n, probe, 2 ), this.frame.shiftLeft( uint( 4 ) ).bitOr( uint( lod ).shiftLeft( uint( 1 ) ) ).bitOr( uint( 1 ) ) );
 								atomicStore( this._getMeta( n, probe, 3 ), uint( 0 ) );
 
-								const length = DIRECTIONS[ n ] * DEPOSIT;
-								const start = probe.mul( length ).add( this._deposits[ n ] ).toConst();
-
-								Loop( { start: uint( 0 ), end: uint( length ), type: 'uint', name: 'd' }, ( { d } ) => {
-
-									atomicStore( this.deposits.element( start.add( d ) ), uint( 0 ) );
-
-								} );
-
+								// Reuse the active list until Order. The low two bits of each aligned offset hold the cascade.
+								const slot = atomicAdd( args.element( uint( 0 ) ), uint( 1 ) ).toConst();
+								const start = this._getDeposit( n, probe, uint( 0 ) );
+								atomicStore( this.state.element( slot.add( uint( this._active[ 0 ] ) ) ), start.bitOr( uint( n ) ) );
 								atomicStore( cell, probe.add( uint( 1 ) ) );
 
 							} ).Else( () => {
@@ -378,6 +382,29 @@ class ProbeCascades {
 			} );
 
 		} )().compute( this.pointCount ).setName( `${ this.name } / Insert` );
+
+	}
+
+	// Clear the history of each new probe with a whole workgroup before tracing.
+
+	_createClear() {
+
+		const threads = 128;
+		const deposits = storage( this._depositAttribute, 'uint' );
+
+		return Fn( () => {
+
+			const entry = atomicLoad( this.state.element( workgroupId.x.add( uint( this._active[ 0 ] ) ) ) ).toConst();
+			const start = entry.bitAnd( uint( 0xfffffffc ) ).toConst();
+			const length = uint( DIRECTIONS[ 0 ] * DEPOSIT ).shiftLeft( entry.bitAnd( uint( 3 ) ).mul( uint( 2 ) ) ).toConst();
+
+			Loop( { start: invocationLocalIndex, end: length, type: 'uint', update: threads, condition: '<' }, ( { i } ) => {
+
+				deposits.element( start.add( i ) ).assign( uint( 0 ) );
+
+			} );
+
+		} )().compute( this._clearIndirect, [ threads ] ).setName( `${ this.name } / Clear` );
 
 	}
 
@@ -429,6 +456,11 @@ class ProbeCascades {
 				If( count.greaterThan( uint( 0 ) ), () => {
 
 					const cursor = uint( 0 ).toVar();
+					const reserve = () => {
+
+						cursor.assign( atomicAdd( this.state.element( uint( 0 ) ), count ) );
+
+					};
 
 					if ( n < CASCADES - 1 ) {
 
@@ -440,11 +472,11 @@ class ProbeCascades {
 
 							cursor.assign( atomicAdd( this._getMeta( n + 1, parent, 4 ), count ) );
 
-						} );
+						} ).Else( reserve ); // a full parent cascade leaves this probe at the root of its own subtree
 
 					} else {
 
-						cursor.assign( atomicAdd( this.state.element( uint( 0 ) ), count ) );
+						reserve();
 
 					}
 
@@ -466,7 +498,7 @@ class ProbeCascades {
 
 	// Traces one ray from each point and adds it to the nearest probe of every cascade up to its hit.
 
-	createTrace( shade, bounce ) {
+	createTrace( shade, bounce, clearPoints = false ) {
 
 		return Fn( () => {
 
@@ -527,6 +559,10 @@ class ProbeCascades {
 				} );
 
 			} );
+
+			// The primary trace only writes the slots for valid hits in the next frame.
+
+			if ( clearPoints ) this.points.element( instanceIndex ).assign( uvec4( 0 ) );
 
 		} )().compute( this.pointCount ).setName( `${ this.name } / Trace` );
 
@@ -668,23 +704,18 @@ class ProbeCascades {
 
 					const i = int( part.mul( uint( WORKGROUP ) ).add( group ) ).toConst();
 					const texel = ivec2( i.mod( TILE ), i.div( TILE ) ).toConst();
-					const normal = getTexelNormal( texel ).toConst();
 					const light = vec4( 0 ).toVar();
-					const total = float( 0 ).toVar();
 
 					Loop( { start: uint( 0 ), end: uint( WORKGROUP ), type: 'uint', name: 'direction' }, ( { direction } ) => {
 
-						const uv = vec2( float( direction.mod( uint( 2 * THETA[ 0 ] ) ) ), float( direction.div( uint( 2 * THETA[ 0 ] ) ) ) ).add( 0.5 ).div( vec2( 2 * THETA[ 0 ], THETA[ 0 ] ) );
-						const weight = max( dot( getDirection( uv ), normal ), 0 ).toConst();
-
+						const weight = this.weights.element( direction.mul( uint( TILE * TILE ) ).add( uint( i ) ) );
 						light.addAssign( cone.element( direction ).mul( weight ) );
-						total.addAssign( weight );
 
 					} );
 
 					const tile = ivec2( int( probe ).mod( TILES ), int( probe ).div( TILES ) ).mul( TILE );
 
-					textureStore( this.irradiance, tile.add( texel ), light.div( total ) );
+					textureStore( this.irradiance, tile.add( texel ), light );
 
 				} );
 
@@ -728,7 +759,7 @@ class SplitRadianceCascades {
 	constructor( { resolutionScale = 0.25, spacing = 0.125 } = {} ) {
 
 		/**
-		 * The voxel volume the rays march through.
+		 * The voxel volume the rays march through. Only layers enabled on both the camera and the volume supply ray origins.
 		 *
 		 * @type {VXGIVolume}
 		 */
@@ -755,11 +786,16 @@ class SplitRadianceCascades {
 		this._material.outputNode = vec4( positionWorld, float( packSnorm4x8( vec4( normalWorld, 0 ) ).bitAnd( uint( 0xffffff ) ) ).add( 1 ) );
 
 		this._target = new RenderTarget( 1, 1, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter } );
-		this._primary = new ProbeCascades( spacing, [ 8192, 2048, 1024, 256 ], 'Split RC' );
-		this._secondary = new ProbeCascades( spacing * 8, [ 8192, 2048, 512, 128 ], 'Split RC Bounce' );
+		this._weights = new StorageBufferAttribute( TILE * TILE * DIRECTIONS[ 0 ], 1 );
+		this._initWeights = createWeights( this._weights );
+		const weights = storage( this._weights, 'float' ).toReadOnly();
+
+		this._primary = new ProbeCascades( spacing, [ 8192, 2048, 1024, 256 ], 'Split RC', weights );
+		this._secondary = new ProbeCascades( spacing * 8, [ 8192, 2048, 512, 128 ], 'Split RC Bounce', weights );
 		this._nodes = null;
 		this._directTexture = null;
 		this._frame = 0;
+		this._reprojectHits = uniform( false, 'bool' );
 		this._history = MAX_HISTORY;
 
 	}
@@ -796,13 +832,22 @@ class SplitRadianceCascades {
 
 		}
 
+		if ( this._frame === 0 ) renderer.compute( this._initWeights );
+
 		this._renderPoints( renderer, scene, camera );
 
 		this._frame ++;
 
+		_center.setFromMatrixPosition( camera.matrixWorld );
+		const distanceSq = _center.distanceToSquared( this._primary.center.value );
+		this._reprojectHits.value = distanceSq > this._secondary.spacing.value ** 2;
+
 		for ( const probes of [ this._primary, this._secondary ] ) {
 
-			probes.center.value.setFromMatrixPosition( camera.matrixWorld );
+			// After a large camera cut the ten-bit coordinates can alias a nearby probe.
+
+			probes.reset.value = distanceSq >= ( 512 * probes.spacing.value ) ** 2;
+			probes.center.value.copy( _center );
 			probes.frame.value = this._frame;
 			probes.history.value = this._history;
 
@@ -840,6 +885,8 @@ class SplitRadianceCascades {
 	dispose() {
 
 		this._disposeNodes();
+		this._initWeights.dispose();
+		this._weights.dispose();
 		this._primary.dispose();
 		this._secondary.dispose();
 		this._target.dispose();
@@ -863,35 +910,47 @@ class SplitRadianceCascades {
 	_renderPoints( renderer, scene, camera ) {
 
 		const { width, height } = this._target;
-		const target = renderer.getRenderTarget();
-		const { overrideMaterial, background } = scene;
+		const { view } = camera;
 		const { mask } = camera.layers;
-		const { aspect } = camera;
-		const alpha = renderer.getClearAlpha();
-
-		renderer.getClearColor( _clearColor );
-
-		const view = camera.view !== null ? { ...camera.view } : null;
 		const jitter = this._frame % 1024;
 
-		camera.setViewOffset( width, height, ( jitter * 0.7548776662 ) % 1 - 0.5, ( jitter * 0.5698402909 ) % 1 - 0.5, width, height );
-		camera.layers.set( 0 );
-		scene.overrideMaterial = this._material;
-		scene.background = null;
-		renderer.setClearColor( 0x000000, 0 );
-		renderer.setRenderTarget( this._target );
+		// Offset the current view by a fraction of a gather pixel, including tiled views.
 
-		renderer.render( scene, camera );
+		if ( view !== null && view.enabled ) {
 
-		renderer.setRenderTarget( target );
-		renderer.setClearColor( _clearColor, alpha );
-		scene.overrideMaterial = overrideMaterial;
-		scene.background = background;
-		camera.layers.mask = mask;
-		camera.aspect = aspect;
+			Object.assign( _view, view );
 
-		if ( view !== null && view.enabled ) camera.setViewOffset( view.fullWidth, view.fullHeight, view.offsetX, view.offsetY, view.width, view.height );
-		else camera.clearViewOffset();
+		} else {
+
+			_view.fullWidth = _view.width = width;
+			_view.fullHeight = _view.height = height;
+			_view.offsetX = _view.offsetY = 0;
+
+		}
+
+		_view.offsetX += ( ( jitter * 0.7548776662 ) % 1 - 0.5 ) * _view.width / width;
+		_view.offsetY += ( ( jitter * 0.5698402909 ) % 1 - 0.5 ) * _view.height / height;
+
+		_rendererState = RendererUtils.resetRendererAndSceneState( renderer, scene, _rendererState );
+
+		try {
+
+			camera.view = _view;
+			camera.updateProjectionMatrix();
+			camera.layers.mask &= this.volume.layers.mask;
+			scene.overrideMaterial = this._material;
+			renderer.setClearColor( 0x000000, 0 );
+			renderer.setRenderTarget( this._target );
+			renderer.render( scene, camera );
+
+		} finally {
+
+			RendererUtils.restoreRendererAndSceneState( renderer, scene, _rendererState );
+			camera.layers.mask = mask;
+			camera.view = view;
+			camera.updateProjectionMatrix();
+
+		}
 
 	}
 
@@ -925,6 +984,20 @@ class SplitRadianceCascades {
 
 			primary.points.element( instanceIndex ).assign( point );
 
+			// Previous hits can leave their LOD grid when the camera moves more than one cell.
+
+			If( this._reprojectHits.and( instanceIndex.lessThan( uint( secondary.pointCount ) ) ), () => {
+
+				const hit = secondary.readPoint( instanceIndex );
+
+				If( hit.lod.greaterThanEqual( 0 ), () => {
+
+					secondary.points.element( instanceIndex ).assign( secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( uint( count ) ) ) ) );
+
+				} );
+
+			} );
+
 		} )().compute( count ).setName( 'Split RC / Gather' );
 
 		const readState = storage( secondary._stateAttribute, 'uint' ).toReadOnly();
@@ -937,7 +1010,7 @@ class SplitRadianceCascades {
 
 			If( instanceIndex.mod( uint( 4 ) ).equal( primary.frame.mod( uint( 4 ) ) ), () => {
 
-				secondary.points.element( instanceIndex.div( uint( 4 ) ) ).assign( hit !== null ? secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( uint( count ) ) ) ) : uvec4( 0 ) );
+				secondary.points.element( instanceIndex.div( uint( 4 ) ) ).assign( secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( uint( count ) ) ) ) );
 
 			} );
 
@@ -946,7 +1019,7 @@ class SplitRadianceCascades {
 		this._nodes = [
 			gather,
 			...secondary.prepareNodes,
-			secondary.createTrace( shade, { record: () => {}, load: secondary._load } ),
+			secondary.createTrace( shade, { record: () => {}, load: secondary._load }, true ),
 			...secondary.mergeNodes,
 			...primary.prepareNodes,
 			primary.createTrace( shade, { record, load: index => readState.element( index ) } ),
@@ -1036,10 +1109,6 @@ class SplitRadianceCascades {
 
 								bounce.record( { position: hitPosition, normal: hitNormal } );
 
-							} ).Else( () => {
-
-								bounce.record( null );
-
 							} );
 
 							Break();
@@ -1050,7 +1119,8 @@ class SplitRadianceCascades {
 
 					// to the border of the voxel
 
-					const exit = voxel.add( step( 0, direction ) ).mul( size ).sub( point ).mul( inverse ).toConst();
+					const distances = voxel.add( step( 0, direction ) ).mul( size ).sub( point ).mul( inverse );
+					const exit = select( direction.equal( vec3( 0 ) ), vec3( 1e10 ), distances ).toConst();
 
 					t.addAssign( min( exit.x, exit.y, exit.z ).max( 0 ).add( size.mul( 1e-3 ) ) );
 					level.assign( min( level.add( 1 ), lastLevel ) );
@@ -1062,8 +1132,6 @@ class SplitRadianceCascades {
 			If( distance.greaterThan( 1e9 ), () => {
 
 				if ( this.environment !== null ) radiance.assign( cubeTexture( this.environment, direction ).level( 0 ).rgb.mul( volume.environmentIntensity ) );
-
-				bounce.record( null );
 
 			} );
 
@@ -1098,6 +1166,39 @@ function getDirection( uv ) {
 	const r = sqrt( z.mul( z ).oneMinus().max( 0 ) ).toConst();
 
 	return vec3( cos( phi ).mul( r ), sin( phi ).mul( r ), z );
+
+}
+
+// Both sets of probes use the same normalized cosine weights. Store adjacent texels together.
+
+function createWeights( attribute ) {
+
+	const weights = storage( attribute, 'float' );
+
+	return Fn( () => {
+
+		const i = int( instanceIndex );
+		const normal = getTexelNormal( ivec2( i.mod( TILE ), i.div( TILE ) ) ).toConst();
+		const total = float( 0 ).toVar();
+		const index = direction => direction.mul( uint( TILE * TILE ) ).add( instanceIndex );
+
+		Loop( { start: uint( 0 ), end: uint( DIRECTIONS[ 0 ] ), type: 'uint', name: 'direction' }, ( { direction } ) => {
+
+			const uv = vec2( float( direction.mod( uint( 2 * THETA[ 0 ] ) ) ), float( direction.div( uint( 2 * THETA[ 0 ] ) ) ) ).add( 0.5 ).div( vec2( 2 * THETA[ 0 ], THETA[ 0 ] ) );
+			const weight = max( dot( getDirection( uv ), normal ), 0 ).toConst();
+
+			weights.element( index( direction ) ).assign( weight );
+			total.addAssign( weight );
+
+		} );
+
+		Loop( { start: uint( 0 ), end: uint( DIRECTIONS[ 0 ] ), type: 'uint', name: 'direction' }, ( { direction } ) => {
+
+			weights.element( index( direction ) ).divAssign( total );
+
+		} );
+
+	} )().compute( TILE * TILE ).setName( 'Split RC / Weights' );
 
 }
 

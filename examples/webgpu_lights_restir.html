@@ -770,6 +770,8 @@
 					accumulate: true
 				} );
 
+				diffuseDenoise.radius.value = 15;
+
 				diffuseTemporal.setHistoryTexture( diffuseDenoise );
 
 				const specularTemporal = temporalReproject( specular, gbufferDepth, gbufferNormal, gbufferVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance } );
@@ -783,10 +785,9 @@
 					mode: 'specular',
 					accumulate: true
 				} );
-				specularDenoise.lumaPhi.value = 0.75;
+				specularDenoise.alphaPhi.value = 5;
 				specularDenoise.depthPhi.value = 20;
 				specularDenoise.normalPhi.value = 0.3;
-				specularDenoise.radius.value = 1.5;
 				specularDenoise.strength.value = 0.725;
 
 				specularTemporal.setHistoryTexture( specularDenoise );
@@ -800,7 +801,7 @@
 
 				}
 
-				for ( const node of [ diffuseTemporal, diffuseDenoise, specularTemporal, specularDenoise ] ) node.flickerSuppression.value = 0;
+				for ( const node of [ diffuseTemporal, specularTemporal ] ) node.flickerSuppression.value = 0;
 
 				// the materials shade the light with their BRDF
 

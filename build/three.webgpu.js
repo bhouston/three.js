@@ -1651,6 +1651,19 @@ class BasicLightingModel extends LightingModel {
 	}
 
 	/**
+	 * Lights have no effect on basic materials, so the model is only evaluated
+	 * for material lightings like environment maps, light maps or AO.
+	 *
+	 * @param {LightsNode} lightsNode - The lights node.
+	 * @return {boolean} Whether the lighting model is required or not.
+	 */
+	isRequired( /*lightsNode*/ ) {
+
+		return false;
+
+	}
+
+	/**
 	 * Implements the baked indirect lighting with its modulation.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
@@ -1843,6 +1856,12 @@ class MeshBasicNodeMaterial extends NodeMaterial {
 	 */
 	setupLightingModel() {
 
+		if ( this.lightsNode !== null ) {
+
+			warnOnce( 'MeshBasicNodeMaterial: "lightsNode" is not supported.' );
+
+		}
+
 		return new BasicLightingModel();
 
 	}
@@ -1922,6 +1941,18 @@ class PhongLightingModel extends BasicLightingModel {
 		 * @default true
 		 */
 		this.specular = specular;
+
+	}
+
+	/**
+	 * Unlike the basic model, this model is affected by lights.
+	 *
+	 * @param {LightsNode} lightsNode - The lights node.
+	 * @return {boolean} Whether the lighting model is required or not.
+	 */
+	isRequired( lightsNode ) {
+
+		return lightsNode.hasLights !== false;
 
 	}
 

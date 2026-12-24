@@ -9864,7 +9864,7 @@ class ColorSpaceNode extends Node {
 
 		}
 
-		if ( ColorManagement.getPrimaries( source ) !== ColorManagement.getPrimaries( target ) ) {
+		if ( ! ColorManagement.equalsGamut( source, target ) ) {
 
 			outputNode = vec4(
 				mat3( ColorManagement._getMatrix( new Matrix3(), source, target ) ).mul( outputNode.rgb ),
@@ -22882,7 +22882,9 @@ const q1 = positionView.dFdy();
 const st0 = uv.dFdx();
 const st1 = uv.dFdy();
 
-const N = normalView;
+// the tangent frame is derived from the unperturbed normal
+
+const N = subBuild( normalView, 'NORMAL', 'vec3' );
 
 const q1perp = q1.cross( N );
 const q0perp = N.cross( q0 );
@@ -23011,7 +23013,7 @@ const bitangentLocal = /*@__PURE__*/ getBitangent( normalLocal.cross( tangentLoc
 /**
  * TSL object that represents the bitangent in view space of the current rendered object.
  * In the fragment stage, it is derived from the shading normal {@link normalView}, so it
- * follows normal or bump mapping.
+ * follows normal or bump mapping. Without a `tangent` attribute, it is {@link bitangentViewFrame}.
  *
  * @tsl
  * @type {Node<vec3>}

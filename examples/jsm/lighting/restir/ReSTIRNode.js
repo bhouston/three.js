@@ -510,9 +510,9 @@ class ReSTIRNode extends Node {
 				If( material.z.lessThan( 1 ), () => {
 
 					const direction = cosineDirection( normal, random4( pixel, frame, uint( DIMENSION_INDIRECT ) ).xy ).toVar();
-					const hit = scene.trace( origin, direction ).toVar();
+					const hit = scene.trace( origin, direction );
 
-					If( hit.w.equal( 0 ), () => {
+					If( hit.isMiss, () => {
 
 						point.assign( origin.add( direction.mul( SKY_DISTANCE ) ) );
 						pointNormal.assign( direction.negate() );
@@ -520,13 +520,13 @@ class ReSTIRNode extends Node {
 
 					} ).Else( () => {
 
-						pointNormal.assign( unpackOctahedralToNormal( hit.yz ) );
-						point.assign( origin.add( direction.mul( hit.x ) ).add( pointNormal.mul( scene.bias ) ) );
+						pointNormal.assign( hit.normal );
+						point.assign( origin.add( direction.mul( hit.distance ) ).add( pointNormal.mul( scene.bias ) ) );
 
 						// a cell is too coarse for a hit that is closer than its size
 
 						const train = random4( pixel.shiftRight( uvec2( 3 ) ), frame, uint( DIMENSION_TILE ) ).x.lessThan( TRAIN_RATE );
-						const isNear = hit.x.lessThan( scene.getCellSize( point ) );
+						const isNear = hit.distance.lessThan( scene.getCellSize( point ) );
 
 						radiance.assign( scene.hitIrradiance( point, pointNormal, pixel, uint( DIMENSION_HIT ), train, isNear ).mul( scene.hitMaterial( hit ).color ).div( Math.PI ) );
 
@@ -1001,29 +1001,29 @@ class ReSTIRNode extends Node {
 
 				If( dot( reflection, normal ).greaterThan( 0 ), () => {
 
-					const hit = scene.trace( origin, reflection ).toVar();
+					const hit = scene.trace( origin, reflection );
 
-					If( hit.w.equal( 0 ), () => {
+					If( hit.isMiss, () => {
 
 						specular.addAssign( scene.skyRadiance( reflection ) );
 						hitDistance.assign( ENV_RAY_LENGTH );
 
 					} ).Else( () => {
 
-						const hitNormal = unpackOctahedralToNormal( hit.yz ).toVar();
-						const hitPosition = origin.add( reflection.mul( hit.x ) ).add( hitNormal.mul( scene.bias ) ).toVar();
+						const hitNormal = hit.normal.toVar();
+						const hitPosition = origin.add( reflection.mul( hit.distance ) ).add( hitNormal.mul( scene.bias ) ).toVar();
 						const surfaceMaterial = scene.hitMaterial( hit );
-						const sharp = roughness.lessThan( REFLECTED_LIGHT_ROUGHNESS ).or( hit.x.lessThan( scene.getCellSize( hitPosition ) ) );
+						const sharp = roughness.lessThan( REFLECTED_LIGHT_ROUGHNESS ).or( hit.distance.lessThan( scene.getCellSize( hitPosition ) ) );
 
 						specular.addAssign( scene.hitIrradiance( hitPosition, hitNormal, pixel, uint( DIMENSION_REFLECTION_HIT ), bool( false ), sharp ).mul( surfaceMaterial.color ).div( Math.PI ) );
 						specular.addAssign( select( roughness.lessThan( REFLECTED_LIGHT_ROUGHNESS ), surfaceMaterial.emission, vec3( 0 ) ) );
-						hitDistance.assign( hit.x.mul( getSpecularDominantFactor( dotNV, roughness ) ) );
+						hitDistance.assign( hit.distance.mul( getSpecularDominantFactor( dotNV, roughness ) ) );
 
 					} );
 
 				} );
 
-				const suppressFireflies = ( value ) => value.mul( scene.maxIrradiance.div( max( luminance( value ), 1e-4 ) ).min( 1 ) );
+				const suppressFireflies = ( value ) => value.mul( scene._maxIrradiance.div( max( luminance( value ), 1e-4 ) ).min( 1 ) );
 
 				textureStore( this._diffuseTexture, pixel, vec4( suppressFireflies( diffuse ), 1 ) );
 				textureStore( this._specularTexture, pixel, vec4( suppressFireflies( specular ), 1 ) );

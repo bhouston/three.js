@@ -1,10 +1,10 @@
-import { BackSide, Color, DoubleSide, EquirectangularReflectionMapping, FrontSide, Matrix4, SRGBColorSpace, StorageBufferAttribute, Vector3 } from 'three/webgpu';
-import { Fn, If, Loop, atomicAdd, atomicLoad, atomicStore, bool, cos, cross, dot, equirectUV, float, floatBitsToUint, instanceIndex, int, length, luminance, max, mix, normalize, orthonormalBasis, packUnorm2x16, select, sin, smoothstep, sqrt, storage, texture, uint, uintBitsToFloat, uniform, unpackOctahedralToNormal, unpackUnorm2x16, uvec4, vec3, vec4 } from 'three/tsl';
+import { BackSide, ClampToEdgeWrapping, Color, DataArrayTexture, DoubleSide, EquirectangularReflectionMapping, FrontSide, LinearFilter, Matrix4, MirroredRepeatWrapping, RepeatWrapping, SRGBColorSpace, StorageBufferAttribute, Vector3 } from 'three/webgpu';
+import { Fn, If, Loop, atomicAdd, atomicLoad, atomicStore, bool, cos, cross, dot, equirectUV, float, floatBitsToUint, instanceIndex, int, length, luminance, max, mix, normalize, orthonormalBasis, packUnorm2x16, select, sin, smoothstep, sqrt, storage, texture, uint, uintBitsToFloat, uniform, unpackHalf2x16, unpackOctahedralToNormal, unpackSnorm2x16, unpackUnorm2x16, uvec4, vec2, vec3, vec4 } from 'three/tsl';
 import { BVHComputeData, bvhNodeStruct, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
 // vec4 items per material and light
 
-const MATERIAL_STRIDE = 2;
+const MATERIAL_STRIDE = 6;
 const LIGHT_STRIDE = 4;
 
 const LIGHT_TRIANGLE = 0;
@@ -21,13 +21,15 @@ const CACHE_PROBES = 8;
 const CACHE_TOTAL = 8;
 const CACHE_INDIRECT = 12;
 const CACHE_WARM = 4; // samples before an entry is used
-const CACHE_HISTORY = 512; // samples
+const CACHE_HISTORY = 128; // samples, more keep the dark first bounces for longer
 const CACHE_FRAMES = 64;
 const CACHE_LIFETIME = 120; // frames without samples
 const CACHE_PRECISION = 2 ** 21; // fixed point steps up to the clamp
 const CACHE_MAX_SAMPLES = Math.floor( ( 2 ** 32 - 1 ) / CACHE_PRECISION );
 
 const LIGHT_CANDIDATES = 4;
+
+const MAP_SIZE = 256;
 
 const _a = /*@__PURE__*/ new Vector3();
 const _b = /*@__PURE__*/ new Vector3();
@@ -82,8 +84,8 @@ const cosineDirection = /*@__PURE__*/ Fn( ( [ normal, u ] ) => {
  * a hashed world space cache of the irradiance at the hits, which provides the later bounces.
  *
  * Objects, lights and material values can change every frame. Create a new one after adding or removing
- * objects or lights. Hits only see the color, metalness and emission of materials, with the average color
- * of `map`. Transparent materials are skipped, skinned meshes keep their initial pose.
+ * objects or lights. Hits only see the color, metalness and emission of materials, with `map` and `emissiveMap`
+ * at a reduced resolution. Transparent materials are skipped, skinned meshes keep their initial pose.
  *
  * This class can only be used with a WebGPU backend. Requires `three-mesh-bvh` 0.10.1 or later.
  *
@@ -120,7 +122,7 @@ class ReSTIRScene {
 		this.cellSize = uniform( 0.1 );
 
 		/**
-		 * The highest irradiance of a sample, to suppress fireflies.
+		 * The highest irradiance of a sample at a tone mapping exposure of 1, to suppress fireflies.
 		 *
 		 * @type {UniformNode<float>}
 		 */
@@ -156,11 +158,14 @@ class ReSTIRScene {
 		this._emitters = [];
 		this._analyticLights = [];
 		this._averages = new WeakMap();
+		this._layers = new Map();
+		this._maps = null;
 
 		this._data = null;
 		this._cache = null;
 		this._resolveCache = null;
 
+		this._maxIrradiance = uniform( 100 );
 		this._skyColor = uniform( new Color( 0, 0, 0 ) );
 		this._skyIntensity = uniform( 1 );
 		this._skyRotation = uniform( new Matrix4() );
@@ -208,6 +213,8 @@ class ReSTIRScene {
 			else if ( object.isRectAreaLight === true ) this._analyticLights.push( { light: object, corner: 0 }, { light: object, corner: 1 } );
 
 		} );
+
+		this._createMaps();
 
 		this._bvh = new SceneBVH( scene, this );
 		await this._bvh.update();
@@ -324,6 +331,10 @@ class ReSTIRScene {
 
 		renderer.compute( this._resolveCache );
 
+		// after the resolve, whose samples are in the units of the last frame
+
+		this._maxIrradiance.value = this.maxIrradiance.value / Math.max( renderer.toneMappingExposure, 1e-3 );
+
 	}
 
 	/**
@@ -410,12 +421,18 @@ class ReSTIRScene {
 			const isBasic = material.isMeshBasicMaterial === true;
 
 			if ( isBasic === true || material.color === undefined ) _color.setRGB( 0, 0, 0 );
-			else _color.copy( material.color ).multiply( this._getAverageColor( material.map ) );
+			else _color.copy( material.color );
 
+			this._writeMap( array, offset + 8, isBasic ? null : material.map );
 			_color.toArray( array, offset );
 			array[ offset + 3 ] = material.metalness ?? 0;
 
-			this._getEmission( material ).toArray( array, offset + 4 );
+			if ( isBasic === true ) _color.copy( material.color );
+			else if ( material.emissive === undefined ) _color.setRGB( 0, 0, 0 );
+			else _color.copy( material.emissive ).multiplyScalar( material.emissiveIntensity );
+
+			this._writeMap( array, offset + 16, isBasic ? material.map : material.emissiveMap );
+			_color.toArray( array, offset + 4 );
 			array[ offset + 7 ] = material.side;
 
 		}
@@ -587,10 +604,84 @@ class ReSTIRScene {
 	 */
 	_getEmission( material ) {
 
-		if ( material.isMeshBasicMaterial === true ) return _color.copy( material.color );
+		if ( material.isMeshBasicMaterial === true ) return _color.copy( material.color ).multiply( this._getAverageColor( material.map ) );
 		if ( material.emissive === undefined ) return _color.setRGB( 0, 0, 0 );
 
 		return _color.copy( material.emissive ).multiplyScalar( material.emissiveIntensity ).multiply( this._getAverageColor( material.emissiveMap ) );
+
+	}
+
+	/**
+	 * Copies the maps of the materials to the layers of one texture, which the hits sample.
+	 *
+	 * @private
+	 */
+	_createMaps() {
+
+		const layers = [];
+
+		for ( const { map, emissiveMap } of this._materials ) {
+
+			for ( const source of [ map, emissiveMap ] ) {
+
+				if ( ! source || source.channel !== 0 || this._layers.has( source ) ) continue;
+
+				const pixels = readPixels( source, MAP_SIZE );
+				if ( pixels === null ) continue;
+
+				this._layers.set( source, layers.length );
+				layers.push( pixels );
+
+			}
+
+		}
+
+		if ( layers.length === 0 ) return;
+
+		const data = new Uint8Array( MAP_SIZE * MAP_SIZE * 4 * layers.length );
+		layers.forEach( ( pixels, i ) => data.set( pixels, i * pixels.length ) );
+
+		this._maps = new DataArrayTexture( data, MAP_SIZE, MAP_SIZE, layers.length );
+		this._maps.colorSpace = SRGBColorSpace;
+		this._maps.wrapS = this._maps.wrapT = RepeatWrapping;
+		this._maps.minFilter = this._maps.magFilter = LinearFilter;
+		this._maps.needsUpdate = true;
+
+	}
+
+	/**
+	 * Writes the transform, the layer and the wrapping of a map. The scratch color takes the average of a map without a layer.
+	 *
+	 * @private
+	 * @param {Float32Array} array - The target.
+	 * @param {number} offset - The offset of the map.
+	 * @param {?Texture} map - The texture.
+	 */
+	_writeMap( array, offset, map ) {
+
+		const layer = map ? this._layers.get( map ) ?? - 1 : - 1;
+
+		array[ offset + 3 ] = layer;
+
+		if ( layer === - 1 ) {
+
+			_color.multiply( this._getAverageColor( map ) );
+			return;
+
+		}
+
+		if ( map.matrixAutoUpdate === true ) map.updateMatrix();
+
+		const { elements } = map.matrix;
+
+		for ( let i = 0; i < 3; i ++ ) {
+
+			array[ offset + i ] = elements[ i * 3 ];
+			array[ offset + 4 + i ] = elements[ i * 3 + 1 ];
+
+		}
+
+		array[ offset + 7 ] = WRAPPINGS.indexOf( map.wrapS ) + 3 * WRAPPINGS.indexOf( map.wrapT );
 
 	}
 
@@ -603,8 +694,6 @@ class ReSTIRScene {
 	 */
 	_getAverageColor( map ) {
 
-		// ponytail: one color per texture, an atlas like the one of three-gpu-pathtracer would show the maps in reflections
-
 		if ( ! map || ! map.image ) return _white;
 
 		let average = this._averages.get( map );
@@ -613,22 +702,15 @@ class ReSTIRScene {
 
 			average = new Color( 1, 1, 1 );
 
-			try {
+			const size = 16;
+			const data = readPixels( map, size );
 
-				const size = 16;
-				const context = new OffscreenCanvas( size, size ).getContext( '2d' );
-				context.imageSmoothingQuality = 'high';
-				context.drawImage( map.image, 0, 0, size, size );
+			if ( data !== null ) {
 
-				const { data } = context.getImageData( 0, 0, size, size );
 				const sum = [ 0, 0, 0 ];
 				for ( let i = 0; i < data.length; i ++ ) if ( i % 4 < 3 ) sum[ i % 4 ] += data[ i ] / ( 255 * size * size );
 
-				average.setRGB( ...sum, map.colorSpace === SRGBColorSpace ? SRGBColorSpace : undefined );
-
-			} catch {
-
-				// compressed and data textures are not drawable
+				average.setRGB( ...sum, SRGBColorSpace );
 
 			}
 
@@ -651,15 +733,16 @@ class ReSTIRScene {
 		const { objects } = this._bvh.storage;
 		const data = this._data;
 		const cache = this._cache;
+		const maps = this._maps;
 		const lightCount = this.lightCount;
 		const lightItem = ( index, item ) => data.element( index.mul( LIGHT_STRIDE ).add( this._lightOffset + item ) );
 
 		/**
-		 * Traces a ray. Returns the distance, the octahedral normal facing the ray and the material plus one,
-		 * negative for back faces, or zeros for a miss.
+		 * Traces a ray. Returns the bits of the distance, the normal facing the ray, the uv and the material plus one,
+		 * with the highest bit set for back faces, or zeros for a miss.
 		 */
-		this.trace = wgslTagFn/* wgsl */`
-			fn restirTrace( origin: vec3f, direction: vec3f ) -> vec4f {
+		const trace = wgslTagFn/* wgsl */`
+			fn restirTrace( origin: vec3f, direction: vec3f ) -> vec4u {
 
 				var ray: ${ rayStruct };
 				ray.origin = origin;
@@ -670,14 +753,14 @@ class ReSTIRScene {
 
 				if ( ! ${ raycastFirstHit }( ray, &hit ) ) {
 
-					return vec4f( 0.0 );
+					return vec4u( 0u );
 
 				}
 
 				let object = ${ objects }[ hit.objectIndex ];
-				let local = ${ sampleTrianglePoint }( hit.barycoord, hit.indices.xyz, object.attributesOffset ).normal.xyz;
+				let point = ${ sampleTrianglePoint }( hit.barycoord, hit.indices.xyz, object.attributesOffset );
 
-				var normal = ( transpose( object.inverseMatrixWorld ) * vec4f( local, 0.0 ) ).xyz;
+				var normal = ( transpose( object.inverseMatrixWorld ) * vec4f( point.normal.xyz, 0.0 ) ).xyz;
 
 				if ( dot( normal, normal ) < 1e-12 ) {
 
@@ -691,10 +774,30 @@ class ReSTIRScene {
 				let n = normal / ( abs( normal.x ) + abs( normal.y ) + abs( normal.z ) );
 				let folded = ( 1.0 - abs( n.yx ) ) * select( vec2f( - 1.0 ), vec2f( 1.0 ), n.xy >= vec2f( 0.0 ) );
 
-				return vec4f( hit.dist, select( folded, n.xy, n.z >= 0.0 ), hit.side * ( f32( object._alignment0 ) + 1.0 ) );
+				return vec4u(
+					bitcast<u32>( hit.dist ),
+					pack2x16snorm( select( folded, n.xy, n.z >= 0.0 ) ),
+					${ maps !== null ? 'pack2x16float( point.uv )' : '0u' },
+					( object._alignment0 + 1u ) | select( 0u, 0x80000000u, hit.side < 0.0 )
+				);
 
 			}
 		`;
+
+		this.trace = ( origin, direction ) => {
+
+			const hit = trace( origin, direction ).toVar();
+
+			return {
+				isMiss: hit.w.equal( 0 ),
+				distance: uintBitsToFloat( hit.x ),
+				normal: unpackOctahedralToNormal( unpackSnorm2x16( hit.y ) ),
+				uv: unpackHalf2x16( hit.z ),
+				material: hit.w.bitAnd( 0x7fffffff ).sub( 1 ),
+				isFront: hit.w.lessThan( uint( 0x80000000 ) )
+			};
+
+		};
 
 		/**
 		 * Whether nothing blocks a ray. A distance of zero is unbounded.
@@ -817,7 +920,7 @@ class ReSTIRScene {
 			If( entry.greaterThanEqual( 0 ), () => {
 
 				const add = ( offset, value ) => atomicAdd( cache.element( uint( entry ).add( offset ) ), uint( value ) );
-				const scale = float( CACHE_PRECISION ).div( this.maxIrradiance );
+				const scale = float( CACHE_PRECISION ).div( this._maxIrradiance );
 
 				// Reserve a slot before adding RGB so even a full cell of clamped samples fits in u32.
 
@@ -825,7 +928,7 @@ class ReSTIRScene {
 
 					[ total, indirect ].forEach( ( value, i ) => {
 
-						const fixed = value.min( this.maxIrradiance ).mul( scale ).toVar();
+						const fixed = value.min( this._maxIrradiance ).mul( scale ).toVar();
 
 						add( i * 3 + 1, fixed.x );
 						add( i * 3 + 2, fixed.y );
@@ -856,15 +959,51 @@ class ReSTIRScene {
 
 		} );
 
+		// the color of a map at a hit, white without one
+
+		const sampleMap = Fn( ( [ item, uv ] ) => {
+
+			const u = data.element( item ).toVar();
+			const v = data.element( item.add( 1 ) ).toVar();
+			const color = vec3( 1 ).toVar();
+
+			If( u.w.greaterThanEqual( 0 ), () => {
+
+				const coord = vec2( dot( u.xyz, vec3( uv, 1 ) ), dot( v.xyz, vec3( uv, 1 ) ) ).toVar();
+				const wrapping = vec2( v.w.mod( 3 ), v.w.div( 3 ).floor() );
+				const mirrored = coord.sub( coord.mul( 0.5 ).floor().mul( 2 ) ).sub( 1 ).abs().oneMinus();
+				const border = 0.5 / MAP_SIZE;
+
+				// the layers repeat
+
+				coord.assign( mix( coord, coord.clamp( border, 1 - border ), vec2( wrapping.equal( vec2( 1 ) ) ) ) );
+				coord.assign( mix( coord, mirrored.clamp( border, 1 - border ), vec2( wrapping.equal( vec2( 2 ) ) ) ) );
+
+				color.assign( texture( maps, coord ).depth( int( u.w ) ).level( 0 ).rgb );
+
+			} );
+
+			return color;
+
+		}, { item: 'uint', uv: 'vec2', return: 'vec3' } );
+
 		/**
 		 * The reflectance and the emission of the material of a hit. The specular reflection counts as diffuse.
 		 */
 		this.hitMaterial = ( hit ) => {
 
-			const base = uint( hit.w.abs() ).sub( 1 ).mul( MATERIAL_STRIDE ).toVar();
+			const base = hit.material.mul( MATERIAL_STRIDE ).toVar();
 			const surface = data.element( base ).toVar();
 			const emission = data.element( base.add( 1 ) ).toVar();
-			const isFront = hit.w.greaterThan( 0 );
+			const { isFront } = hit;
+
+			if ( maps !== null ) {
+
+				surface.rgb.mulAssign( sampleMap( base.add( 2 ), hit.uv ) );
+				emission.rgb.mulAssign( sampleMap( base.add( 4 ), hit.uv ) );
+
+			}
+
 			const emits = emission.w.equal( DoubleSide ).or( emission.w.equal( FrontSide ).and( isFront ) ).or( emission.w.equal( BackSide ).and( isFront.not() ) );
 
 			// the diffuse color plus the reflectance at normal incidence
@@ -988,7 +1127,7 @@ class ReSTIRScene {
 
 				If( cosine.greaterThan( 0 ).and( this.visible( position, vector.xyz, vector.w.mul( 0.999 ) ) ), () => {
 
-					irradiance.assign( this.lightRadiance( uint( 0 ), vector ).mul( cosine ).min( this.maxIrradiance ) );
+					irradiance.assign( this.lightRadiance( uint( 0 ), vector ).mul( cosine ).min( this._maxIrradiance ) );
 
 				} );
 
@@ -1036,7 +1175,7 @@ class ReSTIRScene {
 
 			} );
 
-			return irradiance.min( this.maxIrradiance );
+			return irradiance.min( this._maxIrradiance );
 
 		}, { position: 'vec3', normal: 'vec3', pixel: 'uvec2', dimension: 'uint', return: 'vec3' } );
 
@@ -1064,10 +1203,10 @@ class ReSTIRScene {
 				If( isCold, () => {
 
 					const direction = cosineDirection( normal, u.zw ).toVar();
-					const hit = this.trace( position, direction ).toVar();
+					const hit = this.trace( position, direction );
 					const indirect = vec3( 0 ).toVar();
 
-					If( hit.w.equal( 0 ), () => {
+					If( hit.isMiss, () => {
 
 						indirect.assign( this.skyRadiance( direction ).mul( Math.PI ) );
 
@@ -1075,8 +1214,8 @@ class ReSTIRScene {
 
 						// the light emitted by the hit is part of the direct light
 
-						const hitNormal = unpackOctahedralToNormal( hit.yz ).toVar();
-						const hitPosition = position.add( direction.mul( hit.x ) ).add( hitNormal.mul( this.bias ) ).toVar();
+						const hitNormal = hit.normal.toVar();
+						const hitPosition = position.add( direction.mul( hit.distance ) ).add( hitNormal.mul( this.bias ) ).toVar();
 						const next = readCache( hitPosition, hitNormal, u.xy, uint( CACHE_TOTAL ) ).toVar();
 
 						If( next.w.lessThan( CACHE_WARM ), () => {
@@ -1089,7 +1228,7 @@ class ReSTIRScene {
 
 					} );
 
-					indirect.assign( indirect.min( this.maxIrradiance ) );
+					indirect.assign( indirect.min( this._maxIrradiance ) );
 					writeCache( position, normal, direct.add( indirect ), indirect );
 
 					irradiance.rgb.assign( indirect );
@@ -1144,7 +1283,7 @@ class ReSTIRScene {
 
 					const history = loadFloat( CACHE_TOTAL + 3 ).add( count ).min( CACHE_HISTORY ).toVar();
 					const alpha = max( count.div( history ), 1 / CACHE_FRAMES ).min( 1 ).toVar();
-					const scale = this.maxIrradiance.div( CACHE_PRECISION ).div( count ).toVar();
+					const scale = this._maxIrradiance.div( CACHE_PRECISION ).div( count ).toVar();
 
 					[ CACHE_TOTAL, CACHE_INDIRECT ].forEach( ( target, i ) => {
 
@@ -1180,6 +1319,7 @@ class ReSTIRScene {
 		this._bvh.dispose();
 		this._data.value.dispose();
 		this._cache.value.dispose();
+		this._maps?.dispose();
 		this._resolveCache.dispose();
 
 	}
@@ -1187,6 +1327,43 @@ class ReSTIRScene {
 }
 
 const _white = /*@__PURE__*/ new Color( 1, 1, 1 );
+
+const WRAPPINGS = [ RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping ];
+
+// the image of a texture as sRGB pixels, from the bottom row of its uvs, or null
+
+function readPixels( { image, flipY, colorSpace }, size ) {
+
+	try {
+
+		const context = new OffscreenCanvas( size, size ).getContext( '2d' );
+		context.imageSmoothingQuality = 'high';
+		if ( flipY === true ) context.setTransform( 1, 0, 0, - 1, 0, size );
+		context.drawImage( image, 0, 0, size, size );
+
+		const { data } = context.getImageData( 0, 0, size, size );
+
+		if ( colorSpace !== SRGBColorSpace ) {
+
+			const color = new Color();
+
+			for ( let i = 0; i < data.length; i += 4 ) {
+
+				color.fromArray( data, i ).multiplyScalar( 1 / 255 ).convertLinearToSRGB().multiplyScalar( 255 ).toArray( data, i );
+
+			}
+
+		}
+
+		return data;
+
+	} catch {
+
+		return null; // compressed and data textures are not drawable
+
+	}
+
+}
 
 function isVisible( object ) {
 
@@ -1216,7 +1393,7 @@ class SceneBVH extends BVHComputeData {
 
 	constructor( scene, owner ) {
 
-		super( scene, { attributes: { position: 'vec4f', normal: 'oct16' } } );
+		super( scene, { attributes: { position: 'vec4f', normal: 'oct16', ...( owner._maps !== null && { uv: '2x16float' } ) } } );
 
 		this.owner = owner;
 		this._tlasLength = 0;

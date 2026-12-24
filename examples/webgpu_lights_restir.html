@@ -94,7 +94,10 @@
 					'Pulse Tunnel': 'tunnel',
 					'Solar Eclipse': 'eclipse',
 					'Lantern Walk': 'lanterns',
-					'Original Room': 'room'
+					'Original Room': 'room',
+					'Cornell Box': 'cornell',
+					'Lamp Rooms': 'lampRooms',
+					'Neon Reflections': 'neon'
 				} ).name( 'Preset' );
 
 				await renderer.init();
@@ -144,6 +147,7 @@
 				controls.update();
 				controls.enableDamping = true;
 				controls.maxDistance = 12;
+				camera.fov = 55;
 
 				// Keep the spot out of the raster lighting pass.
 
@@ -166,6 +170,18 @@
 
 					animateScene = createLanterns();
 
+				} else if ( params.preset === 'cornell' ) {
+
+					animateScene = createCornellBox();
+
+				} else if ( params.preset === 'lampRooms' ) {
+
+					animateScene = createLampRooms();
+
+				} else if ( params.preset === 'neon' ) {
+
+					animateScene = createNeonReflections();
+
 				} else {
 
 					controls.target.set( 0, 1.4, 0 );
@@ -178,6 +194,7 @@
 
 				}
 
+				camera.updateProjectionMatrix();
 				controls.update();
 				controls.saveState();
 				updateEmission();
@@ -411,6 +428,183 @@
 
 			}
 
+			// The next three static scenes are based on https://github.com/meshy-dev/ThreeRT/tree/main/scenes (MIT)
+
+			function createCornellBox() {
+
+				camera.fov = 39;
+				camera.position.set( 0, 1, 3.9 );
+				controls.target.set( 0, 1, 0 );
+				scene.remove( spotLight, spotLight.target );
+
+				const box = new THREE.BoxGeometry();
+				const white = surface( new THREE.Color( 0.73, 0.73, 0.73 ), 0.9 );
+				const red = surface( new THREE.Color( 0.63, 0.065, 0.05 ), 0.9 );
+				const green = surface( new THREE.Color( 0.14, 0.45, 0.091 ), 0.9 );
+
+				floor = mesh( box, white.clone(), 0, - 0.1, - 0.1 );
+				floor.scale.set( 2.4, 0.2, 2.2 );
+				mesh( box, white, 0, 2.1, - 0.1 ).scale.set( 2.4, 0.2, 2.2 );
+				mesh( box, white, 0, 1, - 1.1 ).scale.set( 2.4, 2, 0.2 );
+				mesh( box, red, - 1.1, 1, 0 ).scale.set( 0.2, 2, 2 );
+				mesh( box, green, 1.1, 1, 0 ).scale.set( 0.2, 2, 2 );
+
+				const tall = mesh( box, white, - 0.33, 0.6, - 0.28 );
+				tall.scale.set( 0.6, 1.2, 0.6 );
+				tall.rotation.y = 0.28;
+
+				const short = mesh( box, white, 0.35, 0.3, 0.32 );
+				short.scale.set( 0.6, 0.6, 0.6 );
+				short.rotation.y = - 0.3;
+
+				const light = mesh( new THREE.PlaneGeometry( 0.5, 0.4 ), glow( new THREE.Color( 1, 0.85, 0.65 ), 44 ), 0, 1.995, 0 );
+				light.rotation.x = Math.PI / 2;
+
+				return () => {};
+
+			}
+
+			function createLampRooms() {
+
+				camera.fov = 72;
+				camera.position.set( - 4.5, 1.5, 1.9 );
+				controls.target.set( - 2.91, 1.42, 0.68 );
+				scene.remove( spotLight, spotLight.target );
+
+				const geometry = new THREE.BoxGeometry();
+				const plaster = surface( 0xd6d1c8, 0.9 );
+				const wood = surface( 0x7a5533, 0.6 );
+				const steel = surface( new THREE.Color( 0.6, 0.62, 0.65 ), 0.35, 1 );
+				const tints = [ 0xffd9a8, 0xbcd4ff, 0xffb38a, 0xc8ffd0, 0xffe6c4, 0xd9c2ff ];
+
+				const box = ( material, width, height, depth, x, y, z ) => {
+
+					const object = mesh( geometry, material, x, y, z );
+					object.scale.set( width, height, depth );
+					return object;
+
+				};
+
+				const wall = ( x, z, alongX, solid ) => {
+
+					const part = ( length, height, offset, y ) => alongX ? box( plaster, length, height, 0.2, x + offset, y, z ) : box( plaster, 0.2, height, length, x, y, z + offset );
+
+					if ( solid ) {
+
+						part( 5, 3, 0, 1.5 );
+
+					} else {
+
+						// a doorway
+
+						part( 1.9, 3, - 1.55, 1.5 );
+						part( 1.9, 3, 1.55, 1.5 );
+						part( 1.2, 0.8, 0, 2.6 );
+
+					}
+
+				};
+
+				const lamp = ( light, x, y, z ) => {
+
+					light.position.set( x, y, z );
+					light.layers.set( 1 );
+					scene.add( light );
+
+				};
+
+				// 4 x 3 rooms with 8 lamps each
+
+				floor = box( surface( 0x9a9da3, 0.3 ), 21, 0.2, 15.8, 0, - 0.1, 0 );
+				box( plaster, 21, 0.2, 15.8, 0, 3.1, 0 );
+
+				for ( let i = 0; i <= 4; i ++ ) {
+
+					for ( let j = 0; j <= 3; j ++ ) {
+
+						const x = ( i - 1.5 ) * 5.2;
+						const z = ( j - 1 ) * 5.2;
+
+						box( plaster, 0.2, 3, 0.2, x - 2.6, 1.5, z - 2.6 );
+						if ( j < 3 ) wall( x - 2.6, z, false, i === 0 || i === 4 );
+						if ( i < 4 ) wall( x, z - 2.6, true, j === 0 || j === 3 );
+						if ( i === 4 || j === 3 ) continue;
+
+						const k = i * 3 + j;
+						const tint = tints[ k % tints.length ];
+						const sx = k % 2 ? 1 : - 1;
+						const sz = k % 3 ? 1 : - 1;
+						const tableX = x + 0.9 * sx;
+						const tableZ = z - 0.7 * sz;
+
+						box( wood, 1.3, 0.06, 0.8, tableX, 0.74, tableZ );
+						box( wood, 0.4, 1.9, 1.4, x - 2.25 * sx, 0.95, z + 0.9 * sz );
+						box( steel, 0.7, 0.7, 0.7, x - 1.1 * sx, 0.35, z - 1.4 * sz );
+
+						for ( const dx of [ - 1, 1 ] ) {
+
+							for ( const dz of [ - 1, 1 ] ) {
+
+								box( wood, 0.06, 0.71, 0.06, tableX + dx * 0.55, 0.355, tableZ + dz * 0.3 );
+
+								const spot = new THREE.SpotLight( tint, 3.8, 7, THREE.MathUtils.degToRad( 52 ), 0.4 );
+								spot.target.position.set( x + dx * 1.25, 0, z + dz * 1.25 );
+								scene.add( spot.target );
+								lamp( spot, x + dx * 1.25, 2.88, z + dz * 1.25 );
+
+							}
+
+						}
+
+						lamp( new THREE.PointLight( tint, 0.68, 6 ), tableX, 1.05, tableZ );
+						lamp( new THREE.PointLight( tint, 0.55, 6 ), x - 1.95 * sx, 2.05, z + 0.9 * sz );
+						lamp( new THREE.PointLight( 0xffffff, 0.51, 6 ), x + 2.1 * sx, 2, z + 1.5 * sz );
+						lamp( new THREE.PointLight( 0xffffff, 0.51, 6 ), x - 1.5 * sx, 2, z - 2.1 * sz );
+
+					}
+
+				}
+
+				return () => {};
+
+			}
+
+			function createNeonReflections() {
+
+				camera.fov = 40;
+				camera.position.set( 0.3, 1.5, 5.6 );
+				controls.target.set( 0.2, 0.9, - 0.6 );
+
+				spotLight.color.setRGB( 1, 0.9, 0.8 );
+				spotLight.intensity = 24.4;
+				spotLight.angle = 0.45;
+				spotLight.penumbra = 0.35;
+				spotLight.position.set( 2.5, 4.5, 3 );
+				spotLight.target.position.set( 0, 0.6, - 0.5 );
+
+				const rim = new THREE.SpotLight( new THREE.Color( 0.5, 0.6, 1 ), 14.6, 0, 0.6, 0.5 );
+				rim.position.set( - 3.5, 3.5, - 1.5 );
+				rim.target.position.set( - 0.5, 0.5, - 0.5 );
+				rim.layers.set( 1 );
+				scene.add( rim, rim.target );
+
+				floor = mesh( new THREE.PlaneGeometry( 40, 40 ), surface( 0x0c0c0e, 0.06 ), 0, 0, 0 );
+				floor.rotation.x = - Math.PI / 2;
+				mesh( new THREE.BoxGeometry( 14, 6, 0.4 ), surface( 0x3a3a3c, 0.8 ), 0, 3, - 3.2 );
+
+				mesh( new THREE.SphereGeometry( 0.75, 128, 96 ), surface( 0xf4f4f4, 0.03, 1 ), - 1.6, 0.75, - 0.4 );
+				mesh( new THREE.TorusKnotGeometry( 0.55, 0.18, 384, 48 ), surface( new THREE.Color( 1, 0.766, 0.336 ), 0.22, 1 ), 0.6, 1, - 0.8 ).rotation.set( 0.3, 0.5, 0 );
+				mesh( new THREE.BoxGeometry( 0.8, 0.8, 0.8 ), surface( new THREE.Color( 0.955, 0.637, 0.538 ), 0.45, 1 ), 2.3, 0.4, 0.2 ).rotation.y = 0.6;
+
+				const tube = ( color, length, x, y ) => mesh( new THREE.CylinderGeometry( 0.035, 0.035, length, 24 ), glow( color, 17.6 ), x, y, - 2.95 );
+				tube( new THREE.Color( 1, 0.08, 0.55 ), 2.6, - 2.2, 2.4 ).rotation.z = Math.PI / 2;
+				tube( new THREE.Color( 0.05, 0.75, 1 ), 2, 1.8, 2.9 ).rotation.z = Math.PI / 2;
+				tube( new THREE.Color( 1, 0.45, 0.05 ), 1.8, 3.3, 1.6 );
+
+				return () => {};
+
+			}
+
 			function createRoom() {
 
 				const addWall = ( width, height, color, x, y, z, rotationX, rotationY ) => {
@@ -576,6 +770,8 @@
 					accumulate: true
 				} );
 
+				diffuseDenoise.radius.value = 15;
+
 				diffuseTemporal.setHistoryTexture( diffuseDenoise );
 
 				const specularTemporal = temporalReproject( specular, gbufferDepth, gbufferNormal, gbufferVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance } );
@@ -589,10 +785,9 @@
 					mode: 'specular',
 					accumulate: true
 				} );
-				specularDenoise.lumaPhi.value = 0.75;
+				specularDenoise.alphaPhi.value = 5;
 				specularDenoise.depthPhi.value = 20;
 				specularDenoise.normalPhi.value = 0.3;
-				specularDenoise.radius.value = 1.5;
 				specularDenoise.strength.value = 0.725;
 
 				specularTemporal.setHistoryTexture( specularDenoise );
@@ -606,7 +801,7 @@
 
 				}
 
-				for ( const node of [ diffuseTemporal, diffuseDenoise, specularTemporal, specularDenoise ] ) node.flickerSuppression.value = 0;
+				for ( const node of [ diffuseTemporal, specularTemporal ] ) node.flickerSuppression.value = 0;
 
 				// the materials shade the light with their BRDF
 

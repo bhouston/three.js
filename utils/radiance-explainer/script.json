@@ -1,0 +1,128 @@
+{
+	"title": "Radiance Cascades and Radiance Sweeping",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"Sannikov": "Sannikoff",
+		"McGhee": "McGee",
+		"Pitt-Francis": "Pitt Francis",
+		"2023": "twenty twenty-three"
+	},
+	"segments": [
+		{
+			"id": "thumb",
+			"duration": 1
+		},
+		{
+			"id": "open-1",
+			"text": "This room is lit by a round window in the roof, and a couple of soft lights. This is the light that arrives directly. And this is all of it, with the light that bounces from wall to wall. The sun is moving, nothing is baked, and there is no noise to clean up."
+		},
+		{
+			"id": "open-2",
+			"text": "Here is a harder scene, the Sponza atrium. First with the sun alone. Then with the sky, and everything that bounces. The room uses a method called radiance sweeping. The atrium uses split radiance cascades. Both are new, both run in a browser, and to understand them we'll start with the idea that came first: radiance cascades."
+		},
+		{
+			"id": "gather-1",
+			"section": "The cost of every direction",
+			"text": "Let's flatten the world to two dimensions, where light is easy to see. Two lamps, and some walls. The light at any point is the average of what arrives from every direction. So send out rays in a circle, see what each one hits, and take the average. Do that with hundreds of rays, at every pixel, and you get this."
+		},
+		{
+			"id": "gather-2",
+			"text": "In real time, we can only afford a few, so we pick their directions at random. Most of them miss the lamps, and which ones hit is down to luck. That's noise. The usual cure is to average over many frames. But an average of the past is always a little late. Move a lamp, and its old light lingers."
+		},
+		{
+			"id": "gather-3",
+			"text": "The other cure is to share. Place probes on a grid, gather the light only there, and blend between them. Now each probe can have plenty of rays. But a grid of probes has two dials: how far apart they are, and how many directions each one looks in. Too far apart, and shadows smear, and light leaks through walls. Too few directions, and the light breaks up into spokes. Turn both dials up, and we're back where we started."
+		},
+		{
+			"id": "rc-1",
+			"section": "Radiance cascades",
+			"text": "In 2023, Alexander Sannikov, who works on Path of Exile, pointed out that you never need both at once. When an object is close to a probe, it looks big. A few directions are enough to find it. But move the probe a little, and the view changes completely. When the object is far away, it looks small. Now it takes many directions to find it. But move the probe, and almost nothing changes. So nearby light needs detail in space, and distant light needs detail in direction. The paper calls this the penumbra condition."
+		},
+		{
+			"id": "rc-2",
+			"text": "So cut every ray into pieces, by distance. The first piece is short. It belongs to a dense grid of probes, with only a few directions each. The next piece starts where the first one ended, and reaches four times as far. Its probes are twice as far apart, with four times the directions. And the next one does the same again. Each of these grids is a cascade, and each piece of a ray is called a radiance interval. It remembers two things: the light it found, and whether anything was in the way."
+		},
+		{
+			"id": "rc-3",
+			"text": "Now count the rays. In two dimensions, twice the spacing leaves a quarter of the probes. But each one has four times the directions. So every cascade traces the same number of rays, while its rays reach four times further. A handful of cascades is enough to cross the whole screen."
+		},
+		{
+			"id": "rc-4",
+			"text": "Then we put the rays back together, from far to near. Take one direction of a near probe. If its interval hit something, that's the answer. If it got through, we need what lies beyond, so we ask the next cascade. Our probe sits between four of its probes, and we blend them. Each has four directions where we have one, and we average those. Repeat that all the way down, and the finest cascade ends up with the light from every distance."
+		},
+		{
+			"id": "rc-5",
+			"text": "And this is what comes out. No random numbers, no history, all of it computed from scratch every frame. It's not perfect. Here is the right answer, for comparison. The near and far pieces of a ray come from probes in different places, so they don't quite line up. That leaves rings around the lamps, and shadows that come apart. Later papers repair much of this. And it was already good enough to ship: Path of Exile 2 uses it in screen space."
+		},
+		{
+			"id": "sw-1",
+			"section": "Radiance sweeping",
+			"text": "Radiance sweeping starts from a different question. Why trace rays at all? In Jason McGhee's version, light is handed from neighbor to neighbor. Cut the scene into columns, and pick one direction. Now let the light walk across, one column at a time."
+		},
+		{
+			"id": "sw-2",
+			"text": "Look at a single cell. To find the light that arrives from our direction, take one step back. We land between two cells of the previous column, so we mix the two. That mix already includes everything that happened further back. If our cell is empty, the light moves on to the next column. If it's solid, the light stops here, and the cell sends out its own light instead. That's the whole algorithm: one mix, and one test."
+		},
+		{
+			"id": "sw-3",
+			"text": "One sweep gives us one direction. So sweep from every side, at several angles, and add them up. The light fills in, one direction after another. And look at the cost. Each cell takes one small step per direction, however far the light has come, and however complicated the scene is."
+		},
+		{
+			"id": "sw-4",
+			"text": "If you've worked in physics, this may look familiar. The idea is older than graphics cards. It's the discrete ordinates method, which has long been used to follow neutrons through a reactor, and heat through a furnace. So its two flaws are well known, and they have names. With too few directions, the light falls in spokes. That's the ray effect. The other one comes from the mixing. This beam should keep its sharp edges. But every step blends two neighbors, so it slowly spreads. That's false scattering. Oddly enough, the second flaw helps to hide the first."
+		},
+		{
+			"id": "sw-5",
+			"text": "In three dimensions, the columns become slices, and one step back lands between four cells. Our room takes twenty-four directions, four through each face of a cube. The sun and the lamps are computed separately, so their shadows stay clean. Then every lit wall becomes a source, and the sweeps carry its light to the other walls. That's one bounce. Feed the result back in, and you get the second. Here are the bounces on their own, following the sun."
+		},
+		{
+			"id": "sw-6",
+			"text": "The price is the grid. Every cell is swept in every direction: the empty air, the inside of the walls, and everything behind your back. And nothing smaller than a cell exists. For a small scene, or a world built out of blocks, that's a bargain. For Sponza, most of that work lights nothing you can see."
+		},
+		{
+			"id": "sp-1",
+			"section": "Split radiance cascades",
+			"text": "So can cascades do better in three dimensions? Not as they are. On a flat screen, every cascade had the same number of rays. In a volume, twice the spacing leaves only an eighth of the probes. Turn that around, and each finer cascade costs twice as much as the one above it. The finest one dominates everything. And most of its probes float in empty air, with no surface nearby to light."
+		},
+		{
+			"id": "sp-2",
+			"pad": 1.2,
+			"text": "Split Radiance Cascades, by Freeman, Sannikov and Pitt-Francis, keeps only the probes that matter. Take every point the camera can see. In each cascade, create the probe nearest to it, and no others. This is what that looks like. Every coloured patch belongs to one probe of the finest cascade. The next cascade has twice the spacing. And the next. And the next. Further from the camera, the patches grow, so they stay roughly the same size on screen."
+		},
+		{
+			"id": "sp-3",
+			"text": "But probes this close to a surface often end up inside it. A ray that starts in a wall is blocked right away, and the probe goes dark. The fix is to stop shooting rays from probes. Shoot them from the surfaces we can see, facing outward. The nearest probe just collects what they find."
+		},
+		{
+			"id": "sp-4",
+			"text": "And that leads to the trick in the name. Say a ray leaves one wall, and hits another, far away. It crossed the interval of the first cascade, and found it clear. It crossed the second, and that was clear too. Then it hit something in the third. So the third cascade gets the light. Beyond that, we learned nothing, so the fourth gets nothing. One ray, split into pieces, teaches every cascade it crosses. The original method had to trace a separate ray for each piece."
+		},
+		{
+			"id": "sp-5",
+			"text": "There's a catch. A direction that no ray has visited is a hole, and holes turn into noise. Here are the 128 directions of one probe, and 256 random rays. That's two for each, and still, about one direction in seven gets nothing. So the rays follow a low discrepancy sequence instead: a list of directions where each new one lands in a gap left by the others. With the same number of rays, the holes are all but gone. The real trick is sharing. Neighboring probes that ask the same probe in the next cascade, their parent, take consecutive parts of that sequence, so the rays are spread evenly for the parent as well."
+		},
+		{
+			"id": "sp-6",
+			"text": "From here, it's familiar. Merge from far to near, blending only the probes that exist. Store the result as a small map of light for each probe, so a pixel only has to read the few around it. The probes stay put in the world, so they can keep averaging rays from frame to frame, and forget faster when the sun moves. And a second, coarser set of probes sits where the rays land. That's where the next bounce comes from."
+		},
+		{
+			"id": "sp-7",
+			"text": "It has its limits. Light can leak through walls that are thinner than the spacing. Details smaller than a probe are lost. And because it traces only a few rays per frame, it has to lean on the past. So it can shimmer a little, or trail behind a moving light."
+		},
+		{
+			"id": "cmp-1",
+			"section": "Choosing one",
+			"text": "So which one should you use? If your world is flat, or you're happy with what's on screen, use radiance cascades, ideally with the later fixes. If it's small, or made of blocks, and the light changes all the time, sweep it. There's no noise, and nothing lags behind. And if it's large and detailed, split the rays, and put probes only where someone is looking."
+		},
+		{
+			"id": "end-1",
+			"text": "Each of the three avoids a different kind of waste. Cascades stop tracing every distance with the same detail. Sweeping stops tracing the same path twice. And splitting stops throwing away what a ray learned along the way. The papers and the live demos are linked in the description. Thank you for watching."
+		},
+		{
+			"id": "outro",
+			"duration": 3
+		}
+	]
+}

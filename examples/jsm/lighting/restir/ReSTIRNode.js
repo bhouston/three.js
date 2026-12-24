@@ -6,7 +6,6 @@ import { cosineDirection, random4 } from './ReSTIRScene.js';
 
 const LIGHT_CANDIDATES = 8;
 const NEIGHBORS = 2;
-const NEIGHBOR_HISTORY = 3; // the weight of a neighbor, in samples
 const MAX_JACOBIAN = 3;
 const SKY_DISTANCE = 1e4;
 const TRAIN_RATE = 1 / 8; // the share of tiles whose hits update the radiance cache
@@ -809,7 +808,7 @@ class ReSTIRNode extends Node {
 
 									const other = lights.load( neighbor.texel ).toVar();
 									const weight = uintBitsToFloat( other.z ).toVar();
-									const samples = uintBitsToFloat( other.w ).min( NEIGHBOR_HISTORY ).mul( count ).toVar();
+									const samples = uintBitsToFloat( other.w ).mul( count ).toVar();
 
 									If( ownTarget.greaterThan( 0 ), () => {
 
@@ -879,7 +878,7 @@ class ReSTIRNode extends Node {
 									const otherNormal = unpackNormal( otherData.w ).toVar();
 									const otherRadiance = vec3( unpackHalf2x16( neighbor.indirect.x ), otherPacked.x ).toVar();
 									const weight = uintBitsToFloat( neighbor.indirect.z ).toVar();
-									const samples = otherPacked.y.min( NEIGHBOR_HISTORY ).mul( count ).toVar();
+									const samples = otherPacked.y.mul( count ).toVar();
 
 									If( ownTarget.greaterThan( 0 ), () => {
 

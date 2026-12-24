@@ -1023,7 +1023,7 @@ class ReSTIRNode extends Node {
 
 				} );
 
-				const suppressFireflies = ( value ) => value.mul( scene.maxIrradiance.div( max( luminance( value ), 1e-4 ) ).min( 1 ) );
+				const suppressFireflies = ( value ) => value.mul( scene._maxIrradiance.div( max( luminance( value ), 1e-4 ) ).min( 1 ) );
 
 				textureStore( this._diffuseTexture, pixel, vec4( suppressFireflies( diffuse ), 1 ) );
 				textureStore( this._specularTexture, pixel, vec4( suppressFireflies( specular ), 1 ) );

@@ -120,7 +120,7 @@ class ReSTIRScene {
 		this.cellSize = uniform( 0.1 );
 
 		/**
-		 * The highest irradiance of a sample, to suppress fireflies.
+		 * The highest irradiance of a sample at a tone mapping exposure of 1, to suppress fireflies.
 		 *
 		 * @type {UniformNode<float>}
 		 */
@@ -161,6 +161,7 @@ class ReSTIRScene {
 		this._cache = null;
 		this._resolveCache = null;
 
+		this._maxIrradiance = uniform( 100 );
 		this._skyColor = uniform( new Color( 0, 0, 0 ) );
 		this._skyIntensity = uniform( 1 );
 		this._skyRotation = uniform( new Matrix4() );
@@ -323,6 +324,10 @@ class ReSTIRScene {
 		this._updateData();
 
 		renderer.compute( this._resolveCache );
+
+		// after the resolve, whose samples are in the units of the last frame
+
+		this._maxIrradiance.value = this.maxIrradiance.value / Math.max( renderer.toneMappingExposure, 1e-3 );
 
 	}
 
@@ -817,7 +822,7 @@ class ReSTIRScene {
 			If( entry.greaterThanEqual( 0 ), () => {
 
 				const add = ( offset, value ) => atomicAdd( cache.element( uint( entry ).add( offset ) ), uint( value ) );
-				const scale = float( CACHE_PRECISION ).div( this.maxIrradiance );
+				const scale = float( CACHE_PRECISION ).div( this._maxIrradiance );
 
 				// Reserve a slot before adding RGB so even a full cell of clamped samples fits in u32.
 
@@ -825,7 +830,7 @@ class ReSTIRScene {
 
 					[ total, indirect ].forEach( ( value, i ) => {
 
-						const fixed = value.min( this.maxIrradiance ).mul( scale ).toVar();
+						const fixed = value.min( this._maxIrradiance ).mul( scale ).toVar();
 
 						add( i * 3 + 1, fixed.x );
 						add( i * 3 + 2, fixed.y );
@@ -988,7 +993,7 @@ class ReSTIRScene {
 
 				If( cosine.greaterThan( 0 ).and( this.visible( position, vector.xyz, vector.w.mul( 0.999 ) ) ), () => {
 
-					irradiance.assign( this.lightRadiance( uint( 0 ), vector ).mul( cosine ).min( this.maxIrradiance ) );
+					irradiance.assign( this.lightRadiance( uint( 0 ), vector ).mul( cosine ).min( this._maxIrradiance ) );
 
 				} );
 
@@ -1036,7 +1041,7 @@ class ReSTIRScene {
 
 			} );
 
-			return irradiance.min( this.maxIrradiance );
+			return irradiance.min( this._maxIrradiance );
 
 		}, { position: 'vec3', normal: 'vec3', pixel: 'uvec2', dimension: 'uint', return: 'vec3' } );
 
@@ -1089,7 +1094,7 @@ class ReSTIRScene {
 
 					} );
 
-					indirect.assign( indirect.min( this.maxIrradiance ) );
+					indirect.assign( indirect.min( this._maxIrradiance ) );
 					writeCache( position, normal, direct.add( indirect ), indirect );
 
 					irradiance.rgb.assign( indirect );
@@ -1144,7 +1149,7 @@ class ReSTIRScene {
 
 					const history = loadFloat( CACHE_TOTAL + 3 ).add( count ).min( CACHE_HISTORY ).toVar();
 					const alpha = max( count.div( history ), 1 / CACHE_FRAMES ).min( 1 ).toVar();
-					const scale = this.maxIrradiance.div( CACHE_PRECISION ).div( count ).toVar();
+					const scale = this._maxIrradiance.div( CACHE_PRECISION ).div( count ).toVar();
 
 					[ CACHE_TOTAL, CACHE_INDIRECT ].forEach( ( target, i ) => {
 

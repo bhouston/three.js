@@ -1,6 +1,6 @@
 import { cross, dot, float, int, ivec3, max, min, select, uint, vec3, wgslFn } from 'three/tsl';
 
-export function createSurfelGrid( size, cellSize, center, cascades ) {
+export function createSurfelGrid( size, cellSize, center, cascades, snapLevels = false ) {
 
 	const maxAxis = ( value ) => max( value.x, max( value.y, value.z ) );
 	const widthAt = ( level ) => cellSize.mul( float( level ).exp2() );
@@ -11,7 +11,16 @@ export function createSurfelGrid( size, cellSize, center, cascades ) {
 
 	};
 
-	const cellOf = ( position, level ) => ivec3( position.sub( center ).div( widthAt( level ) ).floor() ).add( size / 2 );
+	// Independently snapped cascade origins keep coarse cell boundaries fixed as
+	// the camera moves within a coarse cell. Existing surfel grids retain their origin.
+	const cellOf = ( position, level ) => {
+
+		const width = widthAt( level );
+		const origin = snapLevels ? center.div( width ).floor().mul( width ) : center;
+		return ivec3( position.sub( origin ).div( width ).floor() ).add( size / 2 );
+
+	};
+
 	const inGrid = ( cell ) => min( cell.x, min( cell.y, cell.z ) ).greaterThanEqual( 0 ).and( maxAxis( cell ).lessThan( size ) );
 
 	const cellIndex = ( cell, level ) => uint( cell.x.add( cell.y.mul( size ), cell.z.mul( size * size ), int( level ).mul( size ** 3 ) ) ).mul( 2 );

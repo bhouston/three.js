@@ -203,7 +203,7 @@ export function createSurfelRegionTest( movedBounds, regionCount ) {
 
 }
 
-export function createSurfelAccumulation( { light, geometryRead, gatherSamples, boostFrames, boostShare, averageFrames, maxFrames, maxHistoryRays, rayWeightedHistory, motionRecovery, clampSamples } ) {
+export function createSurfelAccumulation( { light, geometryRead, gatherSamples, boostFrames, boostShare, averageFrames, maxFrames, maxHistoryRays, rayWeightedHistory, motionRecovery, clampSamples, directionalBase = null } ) {
 
 	return Fn( () => {
 
@@ -221,7 +221,7 @@ export function createSurfelAccumulation( { light, geometryRead, gatherSamples, 
 		const warmingUp = count.lessThan( averageFrames );
 		const warmUp = select( warmingUp, warmBlend, 0 ).toVar();
 		const shortBlend = select( rayWeightedHistory, own.w.div( - 12.5 ).exp().oneMinus().clamp( 0.01, 0.10 ), 0.08 );
-		light.element( state.add( 4 ) ).assign( vec4( historyRays.min( maxHistoryRays ), 0, 0, 0 ) );
+		light.element( state.add( 4 ) ).assign( vec4( historyRays.min( maxHistoryRays ), history.y, directionalBase !== null ? history.z.add( 1 ) : history.z, 0 ) );
 		const normal = geometryRead.element( instanceIndex.mul( 2 ).add( 1 ) ).xyz.toVar();
 		const sample = own.rgb.toVar();
 
@@ -248,6 +248,18 @@ export function createSurfelAccumulation( { light, geometryRead, gatherSamples, 
 
 		// Preserve the warm-up average unless explicit motion recovery needs a faster response.
 		const meanBlend = select( warmingUp, warmBlend, catchUp ).max( select( motionRecovery, 1 / 16, 0 ) ).saturate();
+		if ( directionalBase !== null ) {
+
+			const sh = instanceIndex.mul( 6 ).add( directionalBase );
+			const blend = select( history.z.lessThan( 1 ), 1, meanBlend );
+			for ( let i = 0; i < 3; i ++ ) {
+
+				light.element( sh.add( i ) ).assign( mix( light.element( sh.add( i ) ), light.element( sh.add( i + 3 ) ), blend ) );
+
+			}
+
+		}
+
 		light.element( state ).assign( vec4( mix( mean.rgb, sample, meanBlend ), count.add( 1 ).min( maxFrames ) ) );
 		light.element( state.add( 1 ) ).assign( vec4( shortMean, mix( short.w, reduction, 0.1 ) ) );
 		light.element( state.add( 2 ) ).assign( vec4( variance, inconsistency ) );

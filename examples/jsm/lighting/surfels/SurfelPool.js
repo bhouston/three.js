@@ -11,7 +11,7 @@ export function createSurfelDispatchArgs( attribute, count ) {
 
 export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, release,
 	frame, previousView, previousProjection, previousProjectionInverse, lowDepthTexture, coverageTexture, lowSize,
-	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage } ) {
+	surfelSize, cameraPosition, widthAt, levelOf, inMovedRegion, inCache, random, maxCoverage, maxAge = Infinity, onSeen = () => {} } ) {
 
 	return Fn( () => {
 
@@ -35,6 +35,7 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 				const young = lightRead.element( instanceIndex.mul( LIGHT ) ).w.lessThan( 64 );
 
 				lastSeen.assign( frame );
+				onSeen( instanceIndex );
 				surfel.w.assign( mix( surfel.w, surfelRadius( surfel.xyz, cameraPosition, surfelSize, widthAt( levelOf( surfel.xyz ) ) ), 0.05 ) );
 				chance.assign( select( textureLoad( coverageTexture, texel ).a.greaterThan( maxCoverage ), select( young, 0.1, 0.005 ), 0 ) );
 
@@ -46,7 +47,9 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 
 		chance.addAssign( select( frame.sub( lastSeen ).greaterThan( 120 ), used.smoothstep( 0.75, 1 ).mul( 0.02 ), 0 ) );
 
-		If( inMovedRegion( surfel.xyz, surfel.w ).or( inCache( surfel.xyz ).not() ).or( random( 1 ).lessThan( chance ) ), () => {
+		const expired = maxAge === Infinity ? false : frame.sub( lastSeen ).greaterThan( maxAge );
+
+		If( inMovedRegion( surfel.xyz, surfel.w ).or( inCache( surfel.xyz ).not() ).or( expired ).or( random( 1 ).lessThan( chance ) ), () => {
 
 			release( instanceIndex );
 
@@ -61,10 +64,10 @@ export function createSurfelRecycle( { geometry, lightRead, freeTop, capacity, r
 
 }
 
-export function createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity, frame, guideRows, guideBase, guideSize, depthBase, depthBankSize } ) {
+export function createSurfelPool( { geometry, light, pool, freeTop, highWater, capacity, frame, guideRows, guideBase, guideSize, depthBase, depthBankSize, directionalBase = null } ) {
 
 	// Pop and push happen in separate dispatches, so a reserved stack slot cannot be overwritten.
-	const allocate = ( position, normal, radius, irradiance ) => {
+	const allocate = ( position, normal, radius, irradiance, rank = 0 ) => {
 
 		const top = atomicSub( freeTop, int( 1 ) ).toVar();
 
@@ -81,7 +84,14 @@ export function createSurfelPool( { geometry, light, pool, freeTop, highWater, c
 
 			light.element( state.add( 2 ) ).assign( vec4( 0 ) );
 			light.element( state.add( 3 ) ).assign( vec4( 0 ) );
-			light.element( state.add( 4 ) ).assign( vec4( irradiance.w, 0, 0, 0 ) );
+			light.element( state.add( 4 ) ).assign( vec4( irradiance.w, rank, 0, 0 ) );
+
+			if ( directionalBase !== null ) {
+
+				const sh = index.mul( 6 ).add( directionalBase );
+				for ( let i = 0; i < 6; i ++ ) light.element( sh.add( i ) ).assign( vec4( 0 ) );
+
+			}
 
 			const guide = index.mul( guideRows ).add( guideBase ).toVar();
 
@@ -186,7 +196,7 @@ export function createSurfelScreenSpawn( { tileSize, lowSize, lowDepthTexture, l
 
 }
 
-export function createSurfelHitSpawn( { hitCount, hitBase, light, allocate, widthAt, levelOf } ) {
+export function createSurfelHitSpawn( { hitCount, hitBase, light, allocate, widthAt, levelOf, rank = 0 } ) {
 
 	return Fn( () => {
 
@@ -195,7 +205,7 @@ export function createSurfelHitSpawn( { hitCount, hitBase, light, allocate, widt
 		const hit = instanceIndex.mul( 2 ).add( hitBase ).toVar();
 
 		const position = light.element( hit ).xyz.toVar();
-		allocate( position, light.element( hit.add( 1 ) ).xyz, widthAt( levelOf( position ) ), vec4( 0 ) );
+		allocate( position, light.element( hit.add( 1 ) ).xyz, widthAt( levelOf( position ) ), vec4( 0 ), rank );
 
 	} )().computeKernel().setName( 'Surfel Spawn Hits' );
 

@@ -509,6 +509,8 @@
 		"webgpu_sprites",
 		"webgpu_storage_buffer",
 		"webgpu_struct_drawindirect",
+		"webgpu_surface_cornell",
+		"webgpu_surface_sponza",
 		"webgpu_surfels_baked",
 		"webgpu_surfels_cornell",
 		"webgpu_surfels_dynamic",

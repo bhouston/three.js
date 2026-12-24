@@ -84,3 +84,16 @@ Use `--gi-checkpoints=64,256,1024,2048` and `--pt-checkpoints=16,64,256,1024,409
 
 - [Surfel clipping across three scenes](SURFEL-CLIPPING.md) compares settled accuracy, leakage, frame-to-frame variation and emitter-movement recovery. Use `--stability-frames=60` with `--stage=quality` or `--stage=recovery` to record frame deltas after the last capture.
 - [Card atlas and final gather against single-bounce truth](CARD-SINGLE-BOUNCE.md) isolates emitter-to-receiver transport and evaluates the atlas and probe estimator separately.
+
+## Surface cache convergence
+
+Add `--cases=surface` to the convergence command to compare the surface-cache Cornell example with the same box-room fixture. The runner replaces its scene and camera with the fixture, removes the sun and sky, and supplies black miss radiance. A zero-intensity ambient light enables the material lighting context without contributing energy. The surface cache and tracer see the same emissive geometry and fixed camera; the final linear beauty readbacks include primary-surface albedo and emission. The surface case currently supports only `--stage=convergence`.
+
+```sh
+PUPPETEER_EXECUTABLE_PATH="/path/to/Chrome" node test/benchmarks/gi-comparison.js \
+  --stage=convergence --cases=surface --width=160 --height=90 \
+  --gi-checkpoints=64,256,1024,2048 --pt-checkpoints=64,256,1024,4096 \
+  --output=/tmp/three-surface-convergence
+```
+
+The last path-traced checkpoint is the target, not an exact ground truth. Check earlier path-traced checkpoints against it in `results.json` to judge sampling noise before interpreting cache error. Scores exclude directly visible emitters and separate edges from interiors. The runner rejects an entirely black surface interior when the reference is lit, since a missing lighting context can otherwise masquerade as poor convergence. Use a static scene and avoid comparing these quality captures as frame-time measurements.

@@ -19,7 +19,7 @@ const SAMPLES = 4;
  *
  * Every direction is swept slice by slice. A cell interpolates the radiance that left the
  * previous slice, solid cells absorb it and emit the light reflected by their own faces.
- * The result is noise-free and depends on the current frame only.
+ * The result is noise-free and, unless `progressive` is set, depends on the current frame only.
  *
  * Surfaces should be axis-aligned and lie on cell boundaries. Cells are unit cubes, the grid starts at the world origin. A slice is swept by a single
  * workgroup so it must not have more than 256 cells. Irradiance is stored divided by π.
@@ -69,6 +69,16 @@ class RadianceSweepVolume {
 		this.bounces = bounces;
 
 		/**
+		 * Whether to sweep once per update and carry the bounces over from the previous update.
+		 * Light then keeps bouncing, each bounce after the first arrives one update later. The last
+		 * sweep holds the sum of all bounces and the light of the emissive faces, the others are zero.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.progressive = false;
+
+		/**
 		 * The albedo (rgb) and flags (a) of each cell.
 		 *
 		 * @type {StorageBufferNode}
@@ -96,6 +106,7 @@ class RadianceSweepVolume {
 
 		this._solid = new Uint8Array( this.cellCount );
 		this._computeNodes = null;
+		this._progressiveNodes = null;
 
 	}
 
@@ -171,9 +182,9 @@ class RadianceSweepVolume {
 	 */
 	update( renderer ) {
 
-		if ( this._computeNodes === null ) this._computeNodes = this._createComputeNodes();
+		if ( this._computeNodes === null ) this._createComputeNodes();
 
-		renderer.compute( this._computeNodes );
+		renderer.compute( this.progressive ? this._progressiveNodes : this._computeNodes );
 
 	}
 
@@ -307,7 +318,7 @@ class RadianceSweepVolume {
 
 		for ( const buffer of [ this.cells, this._direct, this._radiosity, this._radiance, this._irradiance ] ) buffer.dispose();
 
-		if ( this._computeNodes !== null ) new Set( this._computeNodes ).forEach( node => node.dispose() );
+		if ( this._computeNodes !== null ) new Set( [ ...this._computeNodes, ...this._progressiveNodes ] ).forEach( node => node.dispose() );
 
 	}
 
@@ -330,13 +341,14 @@ class RadianceSweepVolume {
 
 		for ( let i = 0; i <= this.bounces; i ++ ) nodes.push( ...sweeps, this._createGather( i ) );
 
-		return nodes;
+		this._computeNodes = nodes;
+		this._progressiveNodes = [ this._createInject( true ), ...sweeps, this._createGather( this.bounces, true ) ];
 
 	}
 
 	// averages direct and emitted light over each face
 
-	_createInject() {
+	_createInject( progressive = false ) {
 
 		const [ width, height ] = this.size;
 
@@ -370,9 +382,21 @@ class RadianceSweepVolume {
 			} );
 
 			this._direct.element( index ).assign( vec4( direct.div( SAMPLES * SAMPLES ), 0 ) );
-			this._radiosity.element( index ).assign( vec4( emissive.div( SAMPLES * SAMPLES ), 0 ) );
 
-		} )().compute( this.faceCount ).setName( 'Radiance Sweep / Inject' );
+			const radiosity = emissive.div( SAMPLES * SAMPLES ).toVar();
+
+			if ( progressive ) {
+
+				// reflect the current direct light and what the previous update gathered
+
+				const incoming = this._direct.element( index ).rgb.add( this._irradiance.element( index.add( this.bounces * this.faceCount ) ).rgb );
+				radiosity.addAssign( incoming.mul( this.cells.element( cell ).rgb ) );
+
+			}
+
+			this._radiosity.element( index ).assign( vec4( radiosity, 0 ) );
+
+		} )().compute( this.faceCount ).setName( `Radiance Sweep / Inject${ progressive ? ' Progressive' : '' }` );
 
 	}
 
@@ -466,7 +490,7 @@ class RadianceSweepVolume {
 
 	// sums the directions that reach each face and reflects the light
 
-	_createGather( sweep ) {
+	_createGather( sweep, progressive = false ) {
 
 		return Fn( () => {
 
@@ -499,6 +523,12 @@ class RadianceSweepVolume {
 
 			this._irradiance.element( index.add( sweep * this.faceCount ) ).assign( vec4( sum, 0 ) );
 
+			if ( progressive ) {
+
+				for ( let i = 0; i < sweep; i ++ ) this._irradiance.element( index.add( i * this.faceCount ) ).assign( vec4( 0 ) );
+
+			}
+
 			if ( sweep < this.bounces ) {
 
 				const incoming = sweep === 0 ? sum.add( this._direct.element( index ).rgb ) : sum;
@@ -506,7 +536,7 @@ class RadianceSweepVolume {
 
 			}
 
-		} )().compute( this.faceCount ).setName( `Radiance Sweep / Gather ${ sweep }` );
+		} )().compute( this.faceCount ).setName( `Radiance Sweep / Gather ${ progressive ? 'Progressive' : sweep }` );
 
 	}
 

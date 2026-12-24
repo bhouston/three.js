@@ -83,7 +83,8 @@
 
 			const params = {
 				cameraTour: true,
-				animateSun: true
+				animateSun: true,
+				progressive: false
 			};
 
 			// The position and size of each panel are relative to its section of the ceiling.
@@ -504,10 +505,21 @@
 
 				gui.add( params, 'cameraTour' ).name( 'camera tour' ).onChange( onTourChange );
 				gui.add( params, 'animateSun' ).name( 'animate sun' );
+				gui.add( params, 'progressive' ).name( 'one bounce per frame' ).onChange( value => {
+
+					volume.progressive = value;
+
+					// the last sweep holds all bounces
+
+					if ( value ) bounce1.hide(); else bounce1.show();
+					bounce2.name( value ? 'all bounces' : 'second bounce' );
+
+				} );
+
 				gui.add( exposure, 'value', 0, 6 ).name( 'exposure' );
 				gui.add( directIntensity, 'value', 0, 1 ).name( 'direct' );
-				gui.add( bounce1Intensity, 'value', 0, 1 ).name( 'first bounce' );
-				gui.add( bounce2Intensity, 'value', 0, 1 ).name( 'second bounce' );
+				const bounce1 = gui.add( bounce1Intensity, 'value', 0, 1 ).name( 'first bounce' );
+				const bounce2 = gui.add( bounce2Intensity, 'value', 0, 1 ).name( 'second bounce' );
 
 				for ( const panel of panels ) {
 

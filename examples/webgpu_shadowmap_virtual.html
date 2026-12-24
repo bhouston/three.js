@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - virtual shadow maps</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - virtual shadow maps">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_shadowmap_virtual.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_shadowmap_virtual.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Virtual Shadow Maps</span>
+			</div>
+
+			<small>
+				The sun and the street lamps share one pool of shadow map pages.<br />
+				Only the pages that are visible are rendered, and they are reused until something moves.<br />
+				Click to look around, WASD to move, SPACE to jump.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { clamp, float, Fn, If, int, ivec2, mix, mrt, normalView, normalWorldGeometry, output, packNormalToRGB, pass, renderGroup, screenCoordinate, screenSize, smoothstep, texture, textureLoad, uint, uniform, vec2, vec3, vec4, velocity } from 'three/tsl';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
+			import { pcssShadowFilter } from 'three/addons/tsl/shadows/PCSSShadowFilter.js';
+			import { rtssShadowFilter } from 'three/addons/tsl/shadows/RTSSShadowFilter.js';
+			import { VirtualShadowNode } from 'three/addons/tsl/shadows/VirtualShadowNode.js';
+			import { LEVEL_PAGES, LEVEL_SLOTS, VirtualShadowPool } from 'three/addons/tsl/shadows/VirtualShadowPool.js';
+
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { Capsule } from 'three/addons/math/Capsule.js';
+			import { Octree } from 'three/addons/math/Octree.js';
+
+			const STREET_LENGTH = 240;
+			const CHUNK_LENGTH = 12;
+
+			let camera, scene, renderer, renderPipeline;
+			let pool, overlay, csm, drone, sign, street, stage, ball, knot;
+
+			const rigs = {};
+			const colliders = {};
+
+			const GRAVITY = 30;
+			const STEPS_PER_FRAME = 5;
+			const COLLISION_LAYER = 1;
+
+			const playerCollider = new Capsule( new THREE.Vector3( 0, 0.35, 0 ), new THREE.Vector3( 0, 1.6, 0 ), 0.35 );
+			const playerVelocity = new THREE.Vector3();
+			const playerDirection = new THREE.Vector3();
+			const keyStates = {};
+
+			let playerOnFloor = false;
+
+			const timer = new THREE.Timer();
+			const random = mulberry32( 7 );
+
+			// Simple scenes that show the light types in isolation, and a street that combines them.
+
+			const scenes = {
+				'Street': { sun: true, lamps: 5 },
+				'Sun': { sun: true, lamps: 0 },
+				'Spot': { sun: false, lamps: 1 },
+				'Moving Spot': { sun: false, lamps: 1, swing: true },
+				'Sun + Spots': { sun: true, lamps: 3 }
+			};
+
+			// the parent, position and target of the spot lights
+
+			const lampSpots = { street: [], stage: [] };
+
+			const params = {
+				scene: 'Street',
+				method: 'Virtual',
+				filter: 'RTSS',
+				cameraPath: false,
+				animate: true,
+				lamps: 5,
+				sunAngle: 0.27,
+				lampRadius: 0.06,
+				resolutionScale: 0.75,
+				overlay: 'none',
+				light: 'Sun',
+				level: 3,
+				showPool: false,
+				showTable: false,
+				freezeRequests: false,
+				cache: true,
+				capacity: 4096
+			};
+
+			// a vista, a walk towards the railing and a close-up that is held at the end
+
+			const path = {
+				duration: 18,
+				time: 0,
+				position: new THREE.CatmullRomCurve3( [
+					new THREE.Vector3( 2, 11, 66 ),
+					new THREE.Vector3( 1, 6, 42 ),
+					new THREE.Vector3( - 1, 2.4, 22 ),
+					new THREE.Vector3( - 4.2, 1.7, 8 ),
+					new THREE.Vector3( - 5.7, 1.1, 3.2 )
+				] ),
+				target: new THREE.CatmullRomCurve3( [
+					new THREE.Vector3( 0, 2, - 10 ),
+					new THREE.Vector3( 0, 1.5, 0 ),
+					new THREE.Vector3( - 1, 1, 0 ),
+					new THREE.Vector3( - 5.5, 0.4, 0 ),
+					new THREE.Vector3( - 6.6, 0.15, 1.6 )
+				] )
+			};
+
+			const MODES = [ 'none', 'state', 'level', 'density', 'borders', 'lights' ];
+
+			const FRESH = vec3( 1, 0.12, 0.08 );
+			const CACHED = vec3( 0.1, 0.8, 0.25 );
+			const FALLBACK = vec3( 0.15, 0.4, 1 );
+
+			const _color = new THREE.Color();
+
+			const hue = ( value ) => value.add( vec3( 0, 0.333, 0.667 ) ).mul( Math.PI * 2 ).cos().mul( 0.5 ).add( 0.5 );
+
+			// Shows the pages of the pool on top of the scene.
+
+			class PageOverlay {
+
+				constructor( pool, shadowNodes, camera ) {
+
+					this.pool = pool;
+					this.shadowNodes = shadowNodes;
+					this.camera = camera;
+
+					this.light = 0;
+					this.level = 3;
+					this.showPool = false;
+					this.showTable = false;
+
+					this._mode = uniform( 0, 'int' );
+					this._light = uniform( 0, 'int' );
+					this._baseLevel = uniform( 0, 'int' );
+					this._origin = uniform( new THREE.Vector2() );
+					this._showPool = uniform( 0, 'int' );
+					this._showTable = uniform( 0, 'int' );
+					this._clipToWorld = uniform( new THREE.Matrix4() );
+
+					this._tiles = new THREE.DataTexture( new Uint8Array( pool.pages.length * 4 ), pool.pagesPerAxis, pool.pagesPerAxis );
+					this._tiles.minFilter = this._tiles.magFilter = THREE.NearestFilter;
+
+				}
+
+				get mode() {
+
+					return MODES[ this._mode.value ];
+
+				}
+
+				set mode( value ) {
+
+					this._mode.value = MODES.indexOf( value );
+
+				}
+
+				update() {
+
+					const { pool, shadowNodes } = this;
+
+					const shadowNode = shadowNodes[ this.light ];
+					const level = Math.min( this.level, shadowNode.levels - 1 );
+
+					this._light.value = this.light;
+					this._baseLevel.value = shadowNode.baseLevel + level;
+					this._origin.value.copy( shadowNode.origins[ level ] );
+					this._showPool.value = this.showPool ? 1 : 0;
+					this._showTable.value = this.showTable ? 1 : 0;
+
+					if ( this.showPool === false && this.showTable === false && this.mode !== 'state' ) return;
+
+					// the color of each tile, alpha is set if it was rendered in the last update
+
+					const data = this._tiles.image.data;
+
+					for ( const { index, shadowNode, level, renderFrame } of pool.pages ) {
+
+						if ( shadowNode === null ) _color.setRGB( 0.02, 0.02, 0.02 );
+						else if ( renderFrame === pool.frame ) _color.setRGB( 1, 1, 1 );
+						else _color.setHSL( shadowNodes.indexOf( shadowNode ) / shadowNodes.length, 0.8, 0.65 - 0.5 * level / shadowNode.levels );
+
+						data[ index * 4 ] = _color.r * 255;
+						data[ index * 4 + 1 ] = _color.g * 255;
+						data[ index * 4 + 2 ] = _color.b * 255;
+						data[ index * 4 + 3 ] = shadowNode !== null && renderFrame === pool.frame ? 255 : 0;
+
+					}
+
+					this._tiles.needsUpdate = true;
+
+				}
+
+				getNode( colorNode, depthNode ) {
+
+					const { pool, camera } = this;
+
+					this._clipToWorld.onRenderUpdate( ( frame, self ) => self.value.multiplyMatrices( camera.matrixWorld, camera.projectionMatrixInverse ) );
+
+					const isFresh = ( entry ) => textureLoad( this._tiles, ivec2( int( entry.bitAnd( 0xff ) ), int( entry.shiftRight( 8 ).bitAnd( 0xff ) ) ) ).a.equal( 1 );
+
+					return Fn( ( { renderer } ) => {
+
+						const color = vec4( colorNode ).toVar();
+						const uv = screenCoordinate.xy.div( screenSize ).toConst();
+						const depth = depthNode.sample( uv ).r.toConst();
+
+						If( this._mode.notEqual( 0 ).and( renderer.reversedDepthBuffer ? depth.greaterThan( 0 ) : depth.lessThan( 1 ) ), () => {
+
+							const clip = this._clipToWorld.mul( vec4( uv.x.mul( 2 ).sub( 1 ), uv.y.mul( - 2 ).add( 1 ), depth, 1 ) ).toConst();
+							const position = clip.xyz.div( clip.w ).toConst();
+							const luminance = color.rgb.dot( vec3( 0.2126, 0.7152, 0.0722 ) );
+							const shade = luminance.div( luminance.add( 0.4 ) ).mul( 0.8 ).add( 0.2 ).toConst();
+
+							const owners = vec3( 0 ).toVar();
+
+							this.shadowNodes.forEach( ( shadowNode, index ) => {
+
+								const { shadowCoord, level, pixelSize, getTexelSize } = shadowNode.locate( position );
+
+								If( shadowNode.isCovered( shadowCoord ), () => {
+
+									_color.setHSL( index / this.shadowNodes.length, 0.8, 0.5 );
+									owners.addAssign( vec3( _color.r, _color.g, _color.b ) );
+
+									If( this._light.equal( index ).and( this._mode.notEqual( 5 ) ), () => {
+
+										const page = shadowNode.lookup( shadowCoord.xy, level );
+
+										const state = page.level.greaterThan( level ).select( FALLBACK, isFresh( page.entry ).select( FRESH, CACHED ) );
+										const ramp = hue( float( page.level ).mul( 0.11 ) );
+
+										const density = pixelSize.div( getTexelSize( page.level ) ).log2().toConst();
+										const heat = mix( mix( vec3( 0.1, 0.9, 0.2 ), vec3( 0.1, 0.2, 1 ), clamp( density.negate().sub( 0.25 ).div( 2 ) ) ), vec3( 1, 0.1, 0.05 ), clamp( density.sub( 0.25 ).div( 2 ) ) );
+
+										const edge = page.position.fract().sub( 0.5 ).abs().toConst();
+										const line = smoothstep( 0.47, 0.485, edge.x.max( edge.y ) );
+
+										const overlay = this._mode.equal( 1 ).select( state, this._mode.equal( 2 ).select( ramp, heat ) );
+
+										color.rgb.assign( this._mode.equal( 4 ).select( mix( color.rgb, ramp, line.mul( 0.85 ) ), overlay.mul( shade ) ) );
+
+										If( page.entry.equal( 0 ), () => {
+
+											color.rgb.assign( vec3( shade.mul( 0.4 ) ) );
+
+										} );
+
+									} );
+
+								} ).ElseIf( this._light.equal( index ).and( this._mode.notEqual( 5 ) ), () => {
+
+									color.rgb.mulAssign( 0.4 );
+
+								} );
+
+							} );
+
+							If( this._mode.equal( 5 ), () => {
+
+								color.rgb.assign( owners.div( owners.x.max( owners.y ).max( owners.z ).max( 1e-3 ) ).mul( shade ) );
+
+							} );
+
+						} );
+
+						// insets at the bottom
+
+						const size = screenSize.y.mul( 0.4 ).toConst();
+						const inset = ( index ) => screenCoordinate.xy.sub( vec2( size.add( 16 ).mul( index ).add( 16 ), screenSize.y.sub( size ).sub( 16 ) ) ).div( size ).toConst();
+						const isInside = ( coord ) => coord.x.greaterThanEqual( 0 ).and( coord.x.lessThan( 1 ) ).and( coord.y.greaterThanEqual( 0 ) ).and( coord.y.lessThan( 1 ) );
+
+						const poolCoord = inset( 0 );
+						const tableCoord = inset( this._showPool );
+
+						If( this._showPool.equal( 1 ).and( isInside( poolCoord ) ), () => {
+
+							// darken the tiles by the depth they store
+
+							const texel = ivec2( poolCoord.mul( vec2( pool.renderTarget.width, pool.renderTarget.height ) ) );
+							const stored = textureLoad( pool.renderTarget.depthTexture, texel ).r;
+							const isEmpty = renderer.reversedDepthBuffer ? stored.equal( 0 ) : stored.equal( 1 );
+
+							color.rgb.assign( texture( this._tiles, poolCoord ).rgb.mul( isEmpty.select( 0.45, 1 ) ) );
+
+						} );
+
+						If( this._showTable.equal( 1 ).and( isInside( tableCoord ) ), () => {
+
+							const page = ivec2( tableCoord.mul( LEVEL_PAGES ) ).add( ivec2( this._origin ) ).bitAnd( ivec2( LEVEL_PAGES - 1 ) ).toConst();
+							const entry = pool.tableNode.element( this._baseLevel.mul( LEVEL_SLOTS ).add( page.y.mul( LEVEL_PAGES ) ).add( page.x ) ).toConst();
+
+							color.rgb.assign( entry.equal( uint( 0 ) ).select( vec3( 0.02 ), isFresh( entry ).select( FRESH, CACHED ) ) );
+
+						} );
+
+						return color;
+
+					} )();
+
+				}
+
+			}
+
+			init();
+
+			async function init() {
+
+				timer.connect( document );
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.05, 600 );
+				camera.rotation.order = 'YXZ';
+
+				scene = new THREE.Scene();
+				scene.backgroundNode = mix( vec3( 1, 0.45, 0.2 ), vec3( 0.1, 0.16, 0.34 ), normalWorldGeometry.y.max( 0 ).pow( 0.45 ) );
+				scene.fog = new THREE.Fog( 0xb07a68, 60, 420 );
+				scene.add( new THREE.HemisphereLight( 0x8fa4d8, 0x54443c, 1.5 ) );
+
+				createStreet();
+				createStage();
+				createPlayer();
+
+				// postprocessing
+
+				const scenePass = pass( scene, camera );
+				scenePass.setResolutionScale( params.resolutionScale );
+				scenePass.setMRT( mrt( { output, velocity } ) );
+
+				const scenePassColor = scenePass.getTextureNode( 'output' );
+				const scenePassDepth = scenePass.getTextureNode( 'depth' );
+				const scenePassVelocity = scenePass.getTextureNode( 'velocity' );
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+
+				const taauNode = taau( scenePassColor, scenePassDepth, scenePassVelocity, camera );
+
+				// lights
+
+				const isWebGPU = renderer.backend.isWebGPUBackend === true;
+				let prePass;
+
+				const sunAngle = uniform( 0 ).setGroup( renderGroup );
+				const lampRadius = uniform( 0 ).setGroup( renderGroup );
+
+				// PCF and basic shadow maps use the filter of the renderer
+
+				const filters = {
+					'RTSS': { type: THREE.PCFShadowMap, sun: rtssShadowFilter( { angle: sunAngle, rays: 1 } ), lamp: rtssShadowFilter( { radius: lampRadius, rays: 1 } ) },
+					'PCSS': { type: THREE.PCFShadowMap, sun: pcssShadowFilter( { angle: sunAngle } ), lamp: pcssShadowFilter( { radius: lampRadius } ) },
+					'PCF': { type: THREE.PCFShadowMap, sun: null, lamp: null },
+					'Basic': { type: THREE.BasicShadowMap, sun: null, lamp: null }
+				};
+
+				if ( isWebGPU ) {
+
+					prePass = pass( scene, camera, { type: THREE.UnsignedByteType } );
+					prePass.name = 'Pre-Pass';
+					prePass.transparent = false;
+					prePass.setResolutionScale( params.resolutionScale );
+					prePass.setMRT( mrt( { output: packNormalToRGB( normalView ) } ) );
+					prePass.lighting = new THREE.Lighting();
+					prePass.lighting.enabled = false;
+
+					pool = new VirtualShadowPool( prePass );
+
+					const rig = createRig( 'Virtual' );
+
+					for ( const light of rig.lights ) light.shadow.shadowNode = new VirtualShadowNode( light, pool );
+
+					overlay = new PageOverlay( pool, rig.lights.map( ( light ) => light.shadow.shadowNode ), camera );
+					renderPipeline.outputNode = overlay.getNode( taauNode, scenePassDepth );
+
+				} else {
+
+					params.method = 'Cascaded';
+					renderPipeline.outputNode = taauNode;
+
+				}
+
+				const cascaded = createRig( 'Cascaded' );
+				csm = new CSMShadowNode( cascaded.sun, { cascades: 4, maxFar: 250, mode: 'practical', lightMargin: 100 } );
+				cascaded.sun.shadow.mapSize.set( 2048, 2048 );
+				cascaded.sun.shadow.shadowNode = csm;
+
+				const single = createRig( 'Single' );
+				single.sun.shadow.mapSize.set( 4096, 4096 );
+
+				// gui
+
+				const gui = renderer.inspector.createParameters( 'Settings' );
+
+				gui.add( params, 'scene', Object.keys( scenes ) ).name( 'Scene' ).onChange( updateScene );
+				gui.add( params, 'method', Object.keys( rigs ) ).name( 'Shadow Map' ).onChange( updateLights );
+				gui.add( params, 'filter', Object.keys( filters ) ).name( 'Filter' ).onChange( updateFilter );
+				gui.add( params, 'lamps', 0, 5, 1 ).name( 'Lamps' ).onChange( updateLights ).listen();
+				gui.add( params, 'sunAngle', 0, 3 ).name( 'Sun Angle (°)' ).onChange( updateSizes );
+				gui.add( params, 'lampRadius', 0, 0.5 ).name( 'Lamp Radius' ).onChange( updateSizes );
+				gui.add( params, 'resolutionScale', 0.5, 1, 0.25 ).name( 'Resolution Scale' ).onChange( ( value ) => {
+
+					scenePass.setResolutionScale( value );
+					if ( isWebGPU ) prePass.setResolutionScale( value );
+
+				} );
+				gui.add( params, 'cameraPath' ).name( 'Camera Path' ).onChange( () => {
+
+					path.time = 0;
+					if ( ! params.cameraPath ) setView( camera.position );
+
+				} ).listen();
+				gui.add( params, 'animate' ).name( 'Animate Objects' );
+
+				if ( isWebGPU ) {
+
+					const debug = gui.addFolder( 'Debug' );
+					debug.add( params, 'overlay', { 'None': 'none', 'Page State': 'state', 'Level': 'level', 'Texels per Pixel': 'density', 'Page Borders': 'borders', 'Lights': 'lights' } ).name( 'Overlay' ).onChange( updateDebug );
+					debug.add( params, 'light', [ 'Sun', 'Lamp 1', 'Lamp 2', 'Lamp 3', 'Lamp 4', 'Lamp 5' ] ).name( 'Light' ).onChange( updateDebug );
+					debug.add( params, 'showPool' ).name( 'Show Pool' ).onChange( updateDebug );
+					debug.add( params, 'showTable' ).name( 'Show Page Table' ).onChange( updateDebug );
+					debug.add( params, 'level', 0, 8, 1 ).name( 'Page Table Level' ).onChange( updateDebug );
+					debug.add( params, 'freezeRequests' ).name( 'Freeze Requests' ).onChange( updateDebug );
+					debug.add( params, 'cache' ).name( 'Cache Pages' ).onChange( updateDebug );
+					debug.add( params, 'capacity', 256, 4096, 128 ).name( 'Pool Size' ).onChange( updateDebug );
+
+					const stats = gui.addFolder( 'Pages' );
+					stats.add( pool.stats, 'requested' ).name( 'Requested' ).listen();
+					stats.add( pool.stats, 'rendered' ).name( 'Rendered' ).listen();
+					stats.add( pool.stats, 'cached' ).name( 'Cached' ).listen();
+					stats.add( pool.stats, 'allocated' ).name( 'Allocated' ).listen();
+					stats.add( pool.stats, 'bias' ).name( 'Resolution Bias' ).listen();
+
+				}
+
+				function updateFilter() {
+
+					const { type, sun: sunFilter, lamp: lampFilter } = filters[ params.filter ];
+
+					renderer.shadowMap.type = type;
+
+					for ( const { sun, lamps } of Object.values( rigs ) ) {
+
+						sun.shadow.filterNode = sunFilter;
+						lamps.forEach( ( lamp ) => lamp.shadow.filterNode = lampFilter );
+
+					}
+
+					// the cascades have their own shadows
+
+					csm.lights.forEach( ( light ) => light.shadow.filterNode = sunFilter );
+
+				}
+
+				function updateSizes() {
+
+					sunAngle.value = THREE.MathUtils.degToRad( params.sunAngle );
+					lampRadius.value = params.lampRadius;
+
+				}
+
+				updateFilter();
+				updateSizes();
+				updateScene();
+
+				renderer.setAnimationLoop( animate );
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function updateScene() {
+
+				const isStreet = params.scene === 'Street';
+
+				street.visible = isStreet;
+				stage.visible = ! isStreet;
+
+				for ( const { sun, lamps } of Object.values( rigs ) ) {
+
+					if ( isStreet ) sun.position.set( - 180, 78, 70 );
+					else sun.position.set( - 90, 150, 110 );
+
+					lamps.forEach( ( lamp, i ) => {
+
+						const spot = ( isStreet ? lampSpots.street : lampSpots.stage )[ i ];
+						if ( spot === undefined ) return;
+
+						lamp.position.copy( spot.position );
+						lamp.target.position.copy( spot.target );
+						spot.parent.add( lamp, lamp.target );
+
+					} );
+
+				}
+
+				path.time = 0;
+				params.lamps = scenes[ params.scene ].lamps;
+
+				if ( isStreet ) {
+
+					setView( new THREE.Vector3( - 3, 1.7, 22 ), new THREE.Vector3( 0, 1.7, 0 ) );
+
+				} else {
+
+					setView( new THREE.Vector3( 2, 1.7, 6 ), new THREE.Vector3( 0, 0.8, 0 ) );
+
+				}
+
+				updateLights();
+
+			}
+
+			function updateLights() {
+
+				for ( const name in rigs ) {
+
+					const { sun, lamps } = rigs[ name ];
+
+					sun.visible = name === params.method && scenes[ params.scene ].sun;
+					lamps.forEach( ( lamp, i ) => lamp.visible = name === params.method && i < params.lamps );
+
+				}
+
+			}
+
+			function updateDebug() {
+
+				overlay.mode = params.overlay;
+				overlay.light = params.light === 'Sun' ? 0 : Number( params.light.slice( - 1 ) );
+				overlay.level = params.level;
+				overlay.showPool = params.showPool;
+				overlay.showTable = params.showTable;
+
+				pool.autoMark = ! params.freezeRequests;
+				pool.cache = params.cache;
+				pool.capacity = params.capacity;
+
+			}
+
+			// the same lights for each type of shadow map
+
+			function createRig( name ) {
+
+				const sun = new THREE.DirectionalLight( 0xffa860, 4.5 );
+				sun.castShadow = true;
+				sun.shadow.camera.left = sun.shadow.camera.bottom = - 130;
+				sun.shadow.camera.right = sun.shadow.camera.top = 130;
+				sun.shadow.camera.near = 1;
+				sun.shadow.camera.far = 420;
+				scene.add( sun );
+
+				const lamps = lampSpots.street.map( () => {
+
+					const lamp = new THREE.SpotLight( 0xffd9a0, 130, 16, 0.95, 0.4 );
+					lamp.castShadow = true;
+					lamp.shadow.mapSize.set( 1024, 1024 );
+					lamp.shadow.camera.near = 0.2;
+
+					return lamp;
+
+				} );
+
+				for ( const light of [ sun, ...lamps ] ) if ( name !== 'Virtual' ) light.shadow.normalBias = 0.03;
+
+				rigs[ name ] = { sun, lamps, lights: [ sun, ...lamps ] };
+
+				return rigs[ name ];
+
+			}
+
+			function createStreet() {
+
+				street = new THREE.Group();
+				scene.add( street );
+
+				const asphalt = new THREE.MeshStandardMaterial( { color: 0x8b8680, roughness: 0.9 } );
+				const stone = new THREE.MeshStandardMaterial( { color: 0xd6c8b4, roughness: 0.85 } );
+				const iron = new THREE.MeshStandardMaterial( { color: 0x2b3233, roughness: 0.5, metalness: 0.4 } );
+				const bark = new THREE.MeshStandardMaterial( { color: 0x5a4334, roughness: 1 } );
+				const leaves = new THREE.MeshStandardMaterial( { color: 0x5f7a36, roughness: 0.8, side: THREE.DoubleSide } );
+				const glass = new THREE.MeshStandardMaterial( { color: 0x28323c, roughness: 0.2, metalness: 0.5 } );
+				const accent = new THREE.MeshStandardMaterial( { color: 0xb5452c, roughness: 0.6 } );
+				const bulb = new THREE.MeshBasicMaterial( { color: 0xffe2b0 } );
+
+				const box = new THREE.BoxGeometry();
+				const rod = new THREE.CylinderGeometry( 1, 1, 1, 10 );
+
+				const batches = createBatches( street );
+
+				// ground
+
+				addBox( asphalt, 0, - 0.5, 0, 14, 1, STREET_LENGTH );
+				addBox( stone, 7.5, - 0.4, 0, 5, 1.1, STREET_LENGTH );
+				addBox( stone, - 6.5, - 0.4, 0, 5, 1.1, STREET_LENGTH );
+				addBox( asphalt, - 60, - 4, 0, 102, 1, STREET_LENGTH * 2 );
+
+				for ( let z = - STREET_LENGTH / 2; z < STREET_LENGTH / 2; z += 1.2 ) {
+
+					batches.add( box, stone, 5.02, 0.06, z, 0.16, 0.18, 1.17 );
+					batches.add( box, stone, - 4.02, 0.06, z, 0.16, 0.18, 1.17 );
+
+				}
+
+				// railing along the promenade
+
+				for ( let z = - STREET_LENGTH / 2; z < STREET_LENGTH / 2; z += 0.14 ) batches.add( rod, iron, - 7.6, 0.6, z, 0.012, 0.95, 0.012 );
+
+				for ( let z = - STREET_LENGTH / 2; z < STREET_LENGTH / 2; z += 2.8 ) {
+
+					batches.add( box, iron, - 7.6, 0.65, z, 0.07, 1.15, 0.07 );
+					batches.add( box, iron, - 7.6, 1.1, z + 1.4, 0.06, 0.04, 2.8 );
+					batches.add( box, iron, - 7.6, 0.2, z + 1.4, 0.04, 0.03, 2.8 );
+
+				}
+
+				addBox( iron, - 7.6, 1.5, 0, 0.1, 3, STREET_LENGTH ).visible = false; // keeps the player on the promenade
+
+				// trees
+
+				const leaf = new THREE.PlaneGeometry( 0.2, 0.32 );
+				leaf.computeBoundingSphere();
+
+				for ( let z = - 108; z < 112; z += 12 ) {
+
+					if ( z > - 42 && z < - 8 ) continue; // colonnade
+
+					const height = 2.6 + random() * 0.8;
+					batches.add( rod, bark, - 6.1, height / 2, z, 0.12, height, 0.12 );
+
+					for ( let i = 0; i < 900; i ++ ) {
+
+						const direction = new THREE.Vector3( random() - 0.5, random() - 0.5, random() - 0.5 ).normalize().multiplyScalar( 1.7 * Math.cbrt( random() ) );
+						const rotation = new THREE.Euler( random() * 6, random() * 6, random() * 6 );
+						batches.add( leaf, leaves, - 6.1 + direction.x, height + 1 + direction.y * 0.9, z + direction.z, 1, 1, 1, rotation );
+
+					}
+
+				}
+
+				// colonnade
+
+				for ( let z = - 40; z <= - 10; z += 3 ) {
+
+					batches.add( rod, stone, - 5.6, 2.3, z, 0.24, 4.4, 0.24 );
+					batches.add( box, stone, - 5.6, 0.2, z, 0.7, 0.2, 0.7 );
+					batches.add( box, stone, - 5.6, 4.45, z, 0.7, 0.2, 0.7 );
+
+				}
+
+				addBox( stone, - 5.6, 4.8, - 25, 0.8, 0.5, 31.5 );
+
+				// buildings with windows and balconies
+
+				for ( let z = - STREET_LENGTH / 2 + 7; z < STREET_LENGTH / 2; z += 14 ) {
+
+					const floors = 3 + Math.floor( random() * 4 );
+					const height = floors * 3.4 + 1;
+					const facade = new THREE.MeshStandardMaterial( { color: new THREE.Color().setHSL( 0.06 + random() * 0.06, 0.2 + random() * 0.25, 0.5 + random() * 0.25 ), roughness: 0.9 } );
+
+					addBox( facade, 15, height / 2, z, 10, height, 13.4 );
+					addBox( stone, 14.9, height + 0.15, z, 10.5, 0.3, 13.9 );
+
+					for ( let floor = 0; floor < floors; floor ++ ) {
+
+						const y = floor * 3.4 + 2;
+
+						for ( let i = - 2; i <= 2; i ++ ) {
+
+							const x = z + i * 2.5;
+
+							batches.add( box, glass, 9.99, y, x, 0.06, 1.9, 1.1 );
+							batches.add( box, stone, 9.92, y + 1.05, x, 0.28, 0.16, 1.5 );
+							batches.add( box, stone, 9.92, y - 1.02, x, 0.34, 0.12, 1.5 );
+							batches.add( box, stone, 9.94, y, x - 0.62, 0.16, 2, 0.12 );
+							batches.add( box, stone, 9.94, y, x + 0.62, 0.16, 2, 0.12 );
+							batches.add( box, iron, 9.95, y, x, 0.05, 1.9, 0.05 );
+
+							if ( floor > 0 && ( i & 1 ) === 0 ) {
+
+								batches.add( box, stone, 9.5, y - 1.15, x, 1, 0.12, 2 );
+								batches.add( box, iron, 9.03, y - 0.15, x, 0.04, 0.04, 2 );
+
+								for ( let j = 0; j <= 14; j ++ ) batches.add( rod, iron, 9.03, y - 0.6, x - 0.98 + j * 0.14, 0.01, 0.95, 0.01 );
+
+							}
+
+						}
+
+					}
+
+					batches.add( box, accent, 9.2, 3.2, z, 1.7, 0.06, 6, new THREE.Euler( 0, 0, 0.35 ) );
+
+				}
+
+				// benches
+
+				for ( let z = - 102; z < 112; z += 12 ) {
+
+					for ( let i = 0; i < 4; i ++ ) batches.add( box, bark, - 5.3 + i * 0.13, 0.55, z, 0.1, 0.04, 1.8 );
+					for ( let i = 0; i < 3; i ++ ) batches.add( box, bark, - 5.42, 0.7 + i * 0.14, z, 0.04, 0.1, 1.8 );
+					batches.add( box, iron, - 5.12, 0.33, z - 0.75, 0.5, 0.42, 0.06 );
+					batches.add( box, iron, - 5.12, 0.33, z + 0.75, 0.5, 0.42, 0.06 );
+
+				}
+
+				// street lamps, the first ones close to the center have a light
+
+				const lampPositions = [ 4, 18, - 10, 32, - 24 ];
+
+				for ( let z = - 108; z < 112; z += 14 ) {
+
+					addLamp( z + 4 + ( z + 108 ) % 14 );
+
+				}
+
+				function addLamp( z ) {
+
+					batches.add( rod, iron, 5.6, 2.4, z, 0.05, 4.6, 0.05 );
+					batches.add( rod, iron, 5.6, 0.35, z, 0.12, 0.5, 0.12 );
+					batches.add( box, iron, 5.1, 4.7, z, 1.1, 0.06, 0.06 );
+					batches.add( rod, iron, 4.6, 4.62, z, 0.2, 0.12, 0.2 );
+					batches.add( rod, bulb, 4.6, 4.54, z, 0.12, 0.06, 0.12 );
+
+				}
+
+				batches.build();
+
+				for ( const z of lampPositions.slice( 1 ) ) {
+
+					lampSpots.street.push( { parent: street, position: new THREE.Vector3( 4.6, 4.4, z ), target: new THREE.Vector3( 4.2, 0, z ) } );
+
+				}
+
+				// a sign with a lamp that swings in the wind
+
+				sign = new THREE.Group();
+				sign.position.set( 7.2, 4.6, 4 );
+				street.add( sign );
+
+				const arm = new THREE.Mesh( box, iron );
+				arm.position.set( 8.6, 4.65, 4 );
+				arm.scale.set( 2.9, 0.06, 0.06 );
+				street.add( arm );
+
+				const board = new THREE.Mesh( box, accent );
+				board.position.y = - 0.7;
+				board.scale.set( 0.06, 0.7, 1.1 );
+				const ropes = [ - 0.45, 0.45 ].map( ( z ) => {
+
+					const rope = new THREE.Mesh( rod, iron );
+					rope.position.set( 0, - 0.2, z );
+					rope.scale.set( 0.01, 0.4, 0.01 );
+					return rope;
+
+				} );
+				const shade = new THREE.Mesh( rod, iron );
+				shade.position.set( - 0.35, - 0.35, 0 );
+				shade.scale.set( 0.16, 0.1, 0.16 );
+
+				sign.add( board, shade, ...ropes );
+				lampSpots.street.unshift( { parent: sign, position: new THREE.Vector3( - 0.35, - 0.45, 0 ), target: new THREE.Vector3( - 1.4, - 5, 0 ) } );
+
+				// drone
+
+				drone = new THREE.Group();
+
+				const body = new THREE.Mesh( box, accent );
+				body.scale.set( 0.5, 0.16, 0.3 );
+				drone.add( body );
+
+				for ( const [ x, z ] of [[ 1, 1 ], [ - 1, 1 ], [ 1, - 1 ], [ - 1, - 1 ]] ) {
+
+					const beam = new THREE.Mesh( box, iron );
+					beam.position.set( x * 0.25, 0, z * 0.25 );
+					beam.rotation.y = - x * z * Math.PI / 4;
+					beam.scale.set( 0.5, 0.04, 0.04 );
+
+					const ring = new THREE.Mesh( new THREE.TorusGeometry( 0.2, 0.015, 8, 32 ), iron );
+					ring.position.set( x * 0.45, 0.05, z * 0.45 );
+					ring.rotation.x = Math.PI / 2;
+
+					drone.add( beam, ring );
+
+				}
+
+				street.add( drone );
+
+				street.traverse( ( object ) => {
+
+					if ( object.isMesh && object.material !== bulb ) object.castShadow = object.receiveShadow = true;
+
+				} );
+
+				function addBox( material, x, y, z, width, height, depth ) {
+
+					const mesh = new THREE.Mesh( box, material );
+					mesh.position.set( x, y, z );
+					mesh.scale.set( width, height, depth );
+					mesh.layers.enable( COLLISION_LAYER );
+					street.add( mesh );
+
+					return mesh;
+
+				}
+
+			}
+
+			// plain shapes on a floor
+
+			function createStage() {
+
+				stage = new THREE.Group();
+				scene.add( stage );
+
+				const floorMaterial = new THREE.MeshStandardMaterial( { color: 0xcccccc, roughness: 0.9 } );
+				const material = new THREE.MeshStandardMaterial( { color: 0x5189a6, roughness: 0.7 } );
+				const movingMaterial = new THREE.MeshStandardMaterial( { color: 0xf26332, roughness: 0.7 } );
+
+				const floor = new THREE.Mesh( new THREE.BoxGeometry( 30, 0.2, 30 ), floorMaterial );
+				floor.position.y = - 0.1;
+
+				const wall = new THREE.Mesh( new THREE.BoxGeometry( 8, 3, 0.2 ), floorMaterial );
+				wall.position.set( 0, 1.5, - 3 );
+
+				const box = new THREE.Mesh( new THREE.BoxGeometry(), material );
+				box.position.set( - 1.6, 0.5, 0 );
+				box.rotation.y = 0.5;
+
+				const sphere = new THREE.Mesh( new THREE.SphereGeometry( 0.5, 64, 32 ), material );
+				sphere.position.set( 0, 0.5, 0.6 );
+
+				knot = new THREE.Mesh( new THREE.TorusKnotGeometry( 0.4, 0.13, 160, 24 ), material );
+				knot.position.set( 1.6, 0.8, 0 );
+
+				const fence = new THREE.InstancedMesh( new THREE.CylinderGeometry( 0.015, 0.015, 1, 12 ), material, 30 );
+				const matrix = new THREE.Matrix4();
+				for ( let i = 0; i < fence.count; i ++ ) fence.setMatrixAt( i, matrix.makeTranslation( ( i - 14.5 ) * 0.13, 0.5, - 1.6 ) );
+				fence.computeBoundingSphere();
+
+				ball = new THREE.Mesh( new THREE.SphereGeometry( 0.25, 48, 24 ), movingMaterial );
+
+				stage.add( floor, wall, box, sphere, knot, fence, ball );
+				for ( const mesh of stage.children ) mesh.castShadow = mesh.receiveShadow = true;
+				for ( const mesh of [ floor, wall, box, sphere ] ) mesh.layers.enable( COLLISION_LAYER );
+
+				lampSpots.stage.push(
+					{ parent: stage, position: new THREE.Vector3( 2.5, 4.5, 3 ), target: new THREE.Vector3( 0, 0, 0 ) },
+					{ parent: stage, position: new THREE.Vector3( - 3, 4, 3 ), target: new THREE.Vector3( 0, 0, 0 ) },
+					{ parent: stage, position: new THREE.Vector3( 0, 4, - 2 ), target: new THREE.Vector3( 0, 0, 1 ) }
+				);
+
+			}
+
+			// first person movement from games_fps
+
+			function createPlayer() {
+
+				for ( const group of [ street, stage ] ) {
+
+					const octree = new Octree();
+					octree.layers.set( COLLISION_LAYER );
+					octree.fromGraphNode( group );
+					colliders[ group === street ? 'street' : 'stage' ] = octree;
+
+				}
+
+				document.addEventListener( 'keydown', ( event ) => {
+
+					keyStates[ event.code ] = true;
+
+					if ( params.cameraPath && /^(Key[WASD]|Arrow|Space)/.test( event.code ) ) {
+
+						params.cameraPath = false;
+						setView( camera.position );
+
+					}
+
+				} );
+
+				document.addEventListener( 'keyup', ( event ) => keyStates[ event.code ] = false );
+				window.addEventListener( 'blur', () => Object.keys( keyStates ).forEach( ( key ) => keyStates[ key ] = false ) );
+
+				renderer.domElement.addEventListener( 'mousedown', () => renderer.domElement.requestPointerLock() );
+
+				document.addEventListener( 'mousemove', ( event ) => {
+
+					if ( document.pointerLockElement !== renderer.domElement || params.cameraPath ) return;
+
+					camera.rotation.y -= event.movementX / 500;
+					camera.rotation.x = THREE.MathUtils.clamp( camera.rotation.x - event.movementY / 500, - 1.5, 1.5 );
+
+				} );
+
+			}
+
+			// places the player, with the eyes at the given position
+
+			function setView( position, target = null ) {
+
+				playerCollider.translate( new THREE.Vector3().subVectors( position, playerCollider.end ) );
+				playerVelocity.set( 0, 0, 0 );
+				camera.position.copy( position );
+
+				if ( target !== null ) camera.lookAt( target );
+
+			}
+
+			function updatePlayer( delta ) {
+
+				// movement, with a bit of air control
+
+				const speed = delta * ( playerOnFloor ? 25 : 8 );
+
+				const forward = ( keyStates.KeyW || keyStates.ArrowUp ? 1 : 0 ) - ( keyStates.KeyS || keyStates.ArrowDown ? 1 : 0 );
+				const side = ( keyStates.KeyD || keyStates.ArrowRight ? 1 : 0 ) - ( keyStates.KeyA || keyStates.ArrowLeft ? 1 : 0 );
+
+				camera.getWorldDirection( playerDirection ).setY( 0 ).normalize();
+				playerVelocity.addScaledVector( playerDirection, forward * speed );
+				playerVelocity.addScaledVector( playerDirection.cross( camera.up ), side * speed );
+
+				if ( playerOnFloor && keyStates.Space ) playerVelocity.y = 10;
+
+				let damping = Math.exp( - 4 * delta ) - 1;
+
+				if ( playerOnFloor === false ) {
+
+					playerVelocity.y -= GRAVITY * delta;
+					damping *= 0.1; // small air resistance
+
+				}
+
+				playerVelocity.addScaledVector( playerVelocity, damping );
+				playerCollider.translate( playerDirection.copy( playerVelocity ).multiplyScalar( delta ) );
+
+				// collisions
+
+				const result = colliders[ street.visible ? 'street' : 'stage' ].capsuleIntersect( playerCollider );
+
+				playerOnFloor = false;
+
+				if ( result ) {
+
+					playerOnFloor = result.normal.y >= 0.15; // ignore walls
+
+					if ( playerOnFloor === false ) playerVelocity.addScaledVector( result.normal, - result.normal.dot( playerVelocity ) );
+					if ( result.depth >= 1e-10 ) playerCollider.translate( result.normal.multiplyScalar( result.depth ) );
+
+				}
+
+				camera.position.copy( playerCollider.end );
+
+				if ( camera.position.y < - 25 ) setView( new THREE.Vector3( 0, 1.7, 6 ) );
+
+			}
+
+			// Instances are grouped by location, so the shadow pages only render what they cover.
+
+			function createBatches( parent ) {
+
+				const groups = new Map();
+				const matrix = new THREE.Matrix4();
+				const quaternion = new THREE.Quaternion();
+				const noRotation = new THREE.Euler();
+
+				return {
+
+					add( geometry, material, x, y, z, sx, sy, sz, rotation = noRotation ) {
+
+						const key = `${ geometry.id }/${ material.id }/${ Math.floor( z / CHUNK_LENGTH ) }/${ Math.sign( x ) }`;
+
+						if ( groups.has( key ) === false ) groups.set( key, { geometry, material, matrices: [] } );
+
+						quaternion.setFromEuler( rotation );
+						matrix.compose( new THREE.Vector3( x, y, z ), quaternion, new THREE.Vector3( sx, sy, sz ) );
+						groups.get( key ).matrices.push( matrix.clone() );
+
+					},
+
+					build() {
+
+						for ( const { geometry, material, matrices } of groups.values() ) {
+
+							const mesh = new THREE.InstancedMesh( geometry, material, matrices.length );
+							matrices.forEach( ( matrix, i ) => mesh.setMatrixAt( i, matrix ) );
+							mesh.computeBoundingSphere();
+							parent.add( mesh );
+
+						}
+
+					}
+
+				};
+
+			}
+
+			function mulberry32( seed ) {
+
+				return () => {
+
+					seed = ( seed + 0x6D2B79F5 ) | 0;
+					let t = Math.imul( seed ^ ( seed >>> 15 ), 1 | seed );
+					t = ( t + Math.imul( t ^ ( t >>> 7 ), 61 | t ) ) ^ t;
+					return ( ( t ^ ( t >>> 14 ) ) >>> 0 ) / 4294967296;
+
+				};
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				csm.updateFrustums();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				timer.update();
+
+				const delta = Math.min( timer.getDelta(), 0.1 );
+
+				if ( params.animate ) {
+
+					const time = timer.getElapsed();
+
+					drone.position.set( Math.cos( time * 0.5 ) * 2.5, 3.4 + Math.sin( time * 1.3 ) * 0.3, 4 + Math.sin( time * 0.5 ) * 6 );
+					drone.rotation.set( 0.15, - time * 0.5, 0 );
+					sign.rotation.z = Math.sin( time * 1.7 ) * 0.18;
+
+					ball.position.set( Math.cos( time ) * 2.4, 1 + Math.sin( time * 2 ) * 0.5, Math.sin( time ) * 1.2 + 0.6 );
+					knot.rotation.y = time * 0.5;
+
+					if ( scenes[ params.scene ].swing ) {
+
+						for ( const { lamps } of Object.values( rigs ) ) lamps[ 0 ].position.x = 2.5 * Math.cos( time * 0.7 );
+
+					}
+
+				}
+
+				if ( params.cameraPath ) {
+
+					path.time = Math.min( path.time + delta / path.duration, 1 );
+
+					const t = THREE.MathUtils.smoothstep( path.time, 0, 1 );
+					path.position.getPoint( t, camera.position );
+					camera.lookAt( path.target.getPoint( t ) );
+
+				} else {
+
+					for ( let i = 0; i < STEPS_PER_FRAME; i ++ ) updatePlayer( Math.min( delta, 0.05 ) / STEPS_PER_FRAME );
+
+				}
+
+				if ( overlay !== undefined ) overlay.update();
+
+				renderPipeline.render();
+
+			}
+
+		</script>
+	</body>
+</html>

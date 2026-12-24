@@ -20,7 +20,7 @@ export default function ( d ) {
 	t.show( '#tag-again', back + 0.5 );
 	t.show( '#ring0, #ring1', d.cue( 'rings around' ) );
 	t.show( '#torn', d.cue( 'shadows that come apart' ) );
-	t.hide( '#ring0, #ring1, #torn', d.cue( 'Later papers' ) );
+	t.hide( '#ring0, #ring1, #torn', d.cue( 'Even so' ) );
 	t.show( '#ship', d.cue( 'Path of Exile 2' ) );
 
 }

@@ -54,7 +54,23 @@
 		},
 		{
 			"id": "rc-5",
-			"text": "And this is what comes out. No random numbers, no history, all of it computed from scratch every frame. It's not perfect. Here is the right answer, for comparison. The near and far pieces of a ray come from probes in different places, so they don't quite line up. That leaves rings around the lamps, and shadows that come apart. Later papers repair much of this. And it was already good enough to ship: Path of Exile 2 uses it in screen space."
+			"text": "And this is what comes out. No random numbers, no history, all of it computed from scratch every frame. It's not perfect. Here is the right answer, for comparison. The near and far pieces of a ray come from probes in different places, so they don't quite line up. That leaves rings around the lamps, and shadows that come apart. Even so, it was good enough to ship: Path of Exile 2 uses it in screen space."
+		},
+		{
+			"id": "rc-6",
+			"text": "The hardest case is a small lamp, far away, with something in front of it. These shadows should be long and clean. But that lamp is far from here, so its light is left to a cascade with widely spaced probes. The edge of a shadow falls between them, and gets smeared."
+		},
+		{
+			"id": "rc-7",
+			"text": "In 2025, Freeman, Sannikov and Margel changed the grid. Take only the light that arrives from one side. Along its path, a distant shadow hardly changes. The sharp edge runs across. A plain cascade thins out its probes both ways, and soon it misses the edge. So thin them out along the path, but keep every row across it. Now every cascade catches the edge. Do the same for the other three sides, and add them up. These are holographic radiance cascades."
+		},
+		{
+			"id": "rc-8",
+			"text": "And the long rays are almost free. Only the shortest ones are traced. Join two of them end to end, and you have a ray that's twice as long. Join two of those, and so on. However complicated the scene gets, the cost stays the same. So here are plain cascades again. This is the holographic version. And this is the right answer. The edges come out slightly soft, but the shadows hold together."
+		},
+		{
+			"id": "rc-9",
+			"text": "The catch is the third dimension. Make a room twice as large, and a plain grid of cells needs eight times the memory. Holographic cascades need sixteen. The authors did light a small volume this way, but for a whole building, we need another idea."
 		},
 		{
 			"id": "sw-1",
@@ -114,7 +130,7 @@
 		{
 			"id": "cmp-1",
 			"section": "Choosing one",
-			"text": "So which one should you use? If your world is flat, or you're happy with what's on screen, use radiance cascades, ideally with the later fixes. If it's small, or made of blocks, and the light changes all the time, sweep it. There's no noise, and nothing lags behind. And if it's large and detailed, split the rays, and put probes only where someone is looking."
+			"text": "So which one should you use? If your world is flat, use cascades, and the holographic kind if you can. If you're happy with what's on screen, the plain kind has already shipped. If it's small, or made of blocks, and the light changes all the time, sweep it. There's no noise, and nothing lags behind. And if it's large and detailed, split the rays, and put probes only where someone is looking."
 		},
 		{
 			"id": "end-1",

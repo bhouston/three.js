@@ -27,6 +27,15 @@ export const SCENE = [
 	{ box: [ 60, 132, 96, 140 ] },
 ];
 
+// A small lamp far from what it lights: hard for cascades, whose probes for distant light are far apart.
+export const POSTS = [
+	{ circle: [ 20, 90, 5 ], light: [ 60, 33, 11 ] },
+	{ circle: [ 90, 60, 5 ] },
+	{ circle: [ 110, 96, 6 ] },
+	{ box: [ 140, 120, 152, 146 ] },
+	{ box: [ 130, 24, 176, 30 ] },
+];
+
 // The first shape that a ray meets before `far`: { t, light }, or null.
 export function trace( scene, x, y, dx, dy, near = 0, far = Infinity ) {
 
@@ -159,6 +168,142 @@ export function cascades( scene, { spacing = 1, directions = 4, reach = 2, count
 	}
 
 	return out;
+
+}
+
+/**
+ * Holographic radiance cascades (Freeman, Sannikov and Margel 2025). The light is split into four quadrants of direction. For the
+ * quadrant around +x, the probes of level n are 2^n apart along x but one pixel apart along y, and have 2^n cones each. Only the
+ * rays of the first three levels are traced: each longer one is joined from two of the level below.
+ */
+export function holographic( scene, { blur = true } = {} ) {
+
+	const sum = new Float64Array( W * H * 3 ), solid = solids( scene );
+
+	for ( let side = 0; side < 4; side ++ ) {
+
+		// ( x, y ) of the quadrant, turned so that it faces +x, in the scene
+		const vertical = side % 2 === 1, X = vertical ? H : W, Y = vertical ? W : H, flip = side > 1;
+		const place = ( x, y ) => {
+
+			const a = flip ? X - x : x; return vertical ? [ y, a ] : [ a, y ];
+
+		};
+
+		const light = quadrant( X, Y, ( x0, y0, x1, y1 ) => {
+
+			const [ ax, ay ] = place( x0 + 0.5, y0 + 0.5 ), [ bx, by ] = place( x1 + 0.5, y1 + 0.5 ), length = Math.hypot( bx - ax, by - ay );
+			return trace( scene, ax, ay, ( bx - ax ) / length, ( by - ay ) / length, 0, length );
+
+		} );
+
+		for ( let y = 0; y < Y; y ++ ) for ( let x = 0; x < X - 1; x ++ ) {
+
+			const [ px, py ] = place( x + 0.5, y + 0.5 ), k = ( Math.floor( py ) * W + Math.floor( px ) ) * 3;
+			for ( let c = 0; c < 3; c ++ ) sum[ k + c ] += light[ ( ( x + 1 ) * Y + y ) * 3 + c ] / TAU;
+
+		}
+
+	}
+
+	// rows of probes an odd distance apart never meet, which leaves a checkerboard: the paper ends with a blur of one pixel
+
+	if ( ! blur ) return sum;
+
+	const result = new Float64Array( sum.length );
+
+	for ( let y = 0, k = 0; y < H; y ++ ) for ( let x = 0; x < W; x ++, k ++ ) {
+
+		let total = 0;
+
+		for ( const [ dx, dy, w ] of [[ 0, 0, 4 ], [ 1, 0, 1 ], [ - 1, 0, 1 ], [ 0, 1, 1 ], [ 0, - 1, 1 ]] ) {
+
+			const i = x + dx, j = y + dy, n = j * W + i;
+			if ( i < 0 || j < 0 || i >= W || j >= H || ! solid[ n ] !== ! solid[ k ] ) continue;
+			for ( let c = 0; c < 3; c ++ ) result[ k * 3 + c ] += sum[ n * 3 + c ] * w;
+			total += w;
+
+		}
+
+		for ( let c = 0; c < 3; c ++ ) result[ k * 3 + c ] /= total;
+
+	}
+
+	return result;
+
+}
+
+// The light from the quadrant around +x at every probe of level 0, x first. `hit` traces from one probe to another.
+function quadrant( X, Y, hit ) {
+
+	const N = Math.ceil( Math.log2( X ) ), rays = []; // rays[ n ]: [ r, g, b, transmittance ] from ( x * 2^n, y ) to ( 2^n, 2k - 2^n ) further
+	const columns = ( n ) => Math.ceil( X / 2 ** n );
+
+	for ( let n = 0; n <= N; n ++ ) {
+
+		const s = 2 ** n, K = s + 1, cols = columns( n ), data = new Float64Array( cols * Y * K * 4 ), below = rays[ n - 1 ];
+
+		// adds half of, or a whole, ray joined from two of the level below: its near half in direction `a`, its far half in direction `b`
+		const join = ( k, x, y, a, b, share ) => {
+
+			const half = s / 2, near = ( ( 2 * x * Y + y ) * ( half + 1 ) + a ) * 4, fy = y + 2 * a - half, through = below[ near + 3 ];
+			const far = 2 * x + 1 < columns( n - 1 ) && fy >= 0 && fy < Y ? ( ( ( 2 * x + 1 ) * Y + fy ) * ( half + 1 ) + b ) * 4 : - 1;
+			for ( let c = 0; c < 3; c ++ ) data[ k + c ] += share * ( below[ near + c ] + ( far < 0 ? 0 : through * below[ far + c ] ) );
+			data[ k + 3 ] += share * through * ( far < 0 ? 1 : below[ far + 3 ] );
+
+		};
+
+		for ( let x = 0, k = 0; x < cols; x ++ ) for ( let y = 0; y < Y; y ++ ) for ( let d = 0; d < K; d ++, k += 4 ) {
+
+			if ( n < 3 ) {
+
+				const found = hit( x * s, y, ( x + 1 ) * s, y + 2 * d - s );
+				if ( found ) data.set( found.light, k ); else data[ k + 3 ] = 1;
+
+			} else if ( d % 2 === 0 ) join( k, x, y, d / 2, d / 2, 1 );
+			else {
+
+				join( k, x, y, ( d - 1 ) / 2, ( d + 1 ) / 2, 0.5 );
+				join( k, x, y, ( d + 1 ) / 2, ( d - 1 ) / 2, 0.5 );
+
+			}
+
+		}
+
+		rays.push( data );
+
+	}
+
+	let above = new Float64Array( Y * 2 ** N * 3 ); // no light comes from beyond the scene
+
+	for ( let n = N - 1; n >= 0; n -- ) {
+
+		const s = 2 ** n, cols = columns( n ), data = new Float64Array( cols * Y * s * 3 ), count = columns( n + 1 );
+		const angle = ( k ) => Math.atan2( 2 * k - 2 * s, 2 * s ); // the edges of the cones of the level above
+
+		for ( let x = 0, k = 0; x < cols; x ++ ) for ( let y = 0; y < Y; y ++ ) for ( let i = 0; i < s; i ++, k += 3 ) for ( let half = 0; half < 2; half ++ ) {
+
+			// each half of a cone is a cone of the level above, which has probes in every other column only
+
+			const j = 2 * i + half, size = angle( j + 1 ) - angle( j ), odd = x % 2 === 1, e = i + half;
+			const ray = odd ? ( ( x * Y + y ) * ( s + 1 ) + e ) * 4 : ( ( x / 2 * Y + y ) * ( 2 * s + 1 ) + 2 * e ) * 4, table = rays[ odd ? n : n + 1 ];
+			const qx = odd ? ( x + 1 ) / 2 : x / 2 + 1, qy = y + ( odd ? 1 : 2 ) * ( 2 * e - s );
+			const far = qx < count && qy >= 0 && qy < Y ? ( ( qx * Y + qy ) * 2 * s + j ) * 3 : - 1;
+
+			for ( let c = 0; c < 3; c ++ ) {
+
+				const light = size * table[ ray + c ] + ( far < 0 ? 0 : table[ ray + 3 ] * above[ far + c ] );
+				data[ k + c ] += odd ? light : ( light + above[ ( ( x / 2 * Y + y ) * 2 * s + j ) * 3 + c ] ) / 2;
+
+			}
+
+		}
+
+		above = data;
+
+	}
+
+	return above;
 
 }
 
@@ -298,13 +443,16 @@ export function picture( data, [ x, y, w, h ], { scene = SCENE, exposure = 1.6, 
 
 }
 
-// The pictures of the video, all of the one scene.
+// The pictures of the video, all of the one scene but those of the posts.
 export const pictures = {
 	reference: () => cached( 'reference', () => traced( SCENE, 512 ) ),
 	noisy: () => cached( 'noisy', () => traced( SCENE, 8, random( 7 ) ) ),
 	coarse: () => cached( 'coarse', () => cascades( SCENE, { spacing: 20, directions: 256, reach: Infinity, count: 1 } ) ),
 	streaks: () => cached( 'streaks', () => cascades( SCENE, { spacing: 1, directions: 12, reach: Infinity, count: 1 } ) ),
 	cascades: () => cached( 'cascades', () => cascades( SCENE ) ),
+	postsReference: () => cached( 'posts-reference', () => traced( POSTS, 4096 ) ),
+	postsCascades: () => cached( 'posts-cascades', () => cascades( POSTS ) ),
+	postsHolographic: () => cached( 'posts-holographic', () => holographic( POSTS ) ),
 	sweep: ( slopes ) => cached( 'sweep' + slopes, () => sweeps( SCENE, slopes ) ),
 	beam: () => cached( 'beam', () => swept( SCENE, { side: 0, sign: 1, slope: 0.38 } ) ),
 };
@@ -313,8 +461,10 @@ if ( process.argv[ 1 ] === fileURLToPath( import.meta.url ) ) {
 
 	const reference = pictures.reference(), error = ( data ) => rmse( data, reference );
 	const table = { noisy: error( pictures.noisy() ), coarse: error( pictures.coarse() ), streaks: error( pictures.streaks() ), cascades: error( pictures.cascades() ), sweep1: error( pictures.sweep( 1 ) ), sweep8: error( pictures.sweep( 8 ) ) };
+	const posts = ( data ) => rmse( data, pictures.postsReference(), POSTS );
+	Object.assign( table, { holographic: error( holographic( SCENE ) ), postsCascades: posts( pictures.postsCascades() ), postsHolographic: posts( pictures.postsHolographic() ) } );
 	console.table( table );
 
-	if ( ! ( table.cascades < table.noisy && table.cascades < table.streaks && table.sweep8 < table.sweep1 && table.sweep8 < table.noisy ) ) throw new Error( 'A method is worse than what the video says it improves on.' );
+	if ( ! ( table.cascades < table.noisy && table.cascades < table.streaks && table.sweep8 < table.sweep1 && table.sweep8 < table.noisy && table.holographic < table.cascades && table.postsHolographic < table.postsCascades ) ) throw new Error( 'A method is worse than what the video says it improves on.' );
 
 }

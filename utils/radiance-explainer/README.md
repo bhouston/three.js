@@ -1,13 +1,13 @@
 # Explainer video: radiance cascades and radiance sweeping
 
-The sources of a video on three ways to compute diffuse global illumination in real time: radiance cascades (Sannikov 2023), radiance sweeping (McGhee's 2D technique in 3D, bhouston/three.js#409) and split radiance cascades (Freeman, Sannikov and Pitt-Francis 2026, bhouston/three.js#413).
+The sources of a video on three ways to compute diffuse global illumination in real time: radiance cascades (Sannikov 2023) with their holographic variant (Freeman, Sannikov and Margel 2025), radiance sweeping (McGhee's 2D technique in 3D, bhouston/three.js#409) and split radiance cascades (Freeman, Sannikov and Pitt-Francis 2026, bhouston/three.js#413).
 
-It has five parts: what it costs to gather light from every direction, radiance cascades in two dimensions, radiance sweeping from one cell to a room, split radiance cascades in Sponza, and when to use which.
+It has five parts: what it costs to gather light from every direction, radiance cascades and holographic radiance cascades in two dimensions, radiance sweeping from one cell to a room, split radiance cascades in Sponza, and when to use which.
 
 The pipeline is that of `utils/gi-explainers` (bhouston/three.js#275) as `utils/noise-explainer` (bhouston/three.js#340) developed it: the narration is `script.json`, each of its segments has a module in `diagrams/` that draws SVG, places captured clips and times both against the words of the voiceover, and `tools/edit.js` generates a [HyperFrames](https://www.npmjs.com/package/hyperframes) project from them. Nothing is timed by hand.
 
 - [docs/diagrams.md](docs/diagrams.md): how to write a diagram.
-- `shared/flat.js`: light in two dimensions, computed with rays, a plain grid of probes, radiance cascades and radiance sweeping. Every picture of light in the diagrams comes from it. `node shared/flat.js` checks each method against a reference.
+- `shared/flat.js`: light in two dimensions, computed with rays, a plain grid of probes, radiance cascades, holographic radiance cascades and radiance sweeping. Every picture of light in the diagrams comes from it. `node shared/flat.js` checks each method against a reference.
 
 Nothing a tool writes lands in the repository. Audio, clips, generated projects, stills and videos go to the output root, `~/Coding/OpenSource/three.js-explainers/radiance` by default; set `RADIANCE_EXPLAINER_OUT` to change it.
 

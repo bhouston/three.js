@@ -39,7 +39,7 @@ An element is visible from the start unless a `show` targets it: `show` hides it
 ## What to draw with
 
 - [shared/draw.js](../shared/draw.js): `text`, `rect`, `line`, `path`, `arrow`, `circle`, `polygon`, `group`, `panel`, `code` (a block of code with a highlight bar), `strip` (a row of fields, to scale), `stat`, `tag` (a label on a plate, over a clip), `results` (numbers on plates, over a clip), the colors `C` and the free area `SAFE`.
-- [shared/flat.js](../shared/flat.js): light in two dimensions. A scene is circles and boxes, and `traced`, `cascades` and `sweeps` compute the light in it with rays, radiance cascades and radiance sweeping; `swept` is one direction of a sweep and `picture` draws a result. Draw light from it, not by hand: then what is on screen is true.
+- [shared/flat.js](../shared/flat.js): light in two dimensions. A scene is circles and boxes, and `traced`, `cascades`, `holographic` and `sweeps` compute the light in it with rays, radiance cascades, holographic radiance cascades and radiance sweeping; `swept` is one direction of a sweep and `picture` draws a result. Draw light from it, not by hand: then what is on screen is true.
 - [diagrams/_flat.js](../diagrams/_flat.js) and [diagrams/_cells.js](../diagrams/_cells.js): the scene over the whole frame, and the cells and probes that a camera in it needs.
 
 ## The look

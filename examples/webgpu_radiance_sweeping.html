@@ -84,7 +84,8 @@
 			const params = {
 				cameraTour: true,
 				animateSun: true,
-				progressive: false
+				progressive: false,
+				lightOnly: false
 			};
 
 			// The position and size of each panel are relative to its section of the ceiling.
@@ -106,6 +107,7 @@
 			const skyColor = uniform( new THREE.Color( 0.52, 0.64, 0.86 ) );
 
 			const exposure = uniform( 2.15 );
+			const whiteSurfaces = uniform( 0 );
 			const directIntensity = uniform( 1 );
 			const bounce1Intensity = uniform( 1 );
 			const bounce2Intensity = uniform( 1 );
@@ -370,7 +372,7 @@
 
 				material.colorNode = Fn( () => {
 
-					const albedo = vec3( color.r, color.g, color.b );
+					const albedo = mix( vec3( color.r, color.g, color.b ), vec3( 1 ), whiteSurfaces );
 					const position = positionWorld;
 					const normal = normalWorld.toConst();
 
@@ -513,6 +515,12 @@
 
 					if ( value ) bounce1.hide(); else bounce1.show();
 					bounce2.name( value ? 'all bounces' : 'second bounce' );
+
+				} );
+
+				gui.add( params, 'lightOnly' ).name( 'light only' ).onChange( value => {
+
+					whiteSurfaces.value = value ? 1 : 0;
 
 				} );
 

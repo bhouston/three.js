@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>ReSTIR explainer: capture page</title>
+		<meta charset="utf-8">
+		<base href="../../../examples/">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; }
+		</style>
+	</head>
+	<body>
+		<script>
+
+			// Runs examples/webgpu_lights_restir.html, as patches.js changes it: its import map and its module are taken from
+			// the example, and driver.js is appended to the module, where it shares its scope.
+
+			( async () => {
+
+				const here = new URL( '.', location.href );
+				const example = await ( await fetch( 'webgpu_lights_restir.html' ) ).text();
+				const driver = await ( await fetch( new URL( 'driver.js', here ) ) ).text();
+				const part = ( type ) => example.match( new RegExp( `<script type="${ type }">([\\s\\S]*?)<\\/script>` ) )[ 1 ];
+
+				for ( const [ type, text ] of [[ 'importmap', part( 'importmap' ) ], [ 'module', driver.replace( '/* EXAMPLE */', () => part( 'module' ) ) ]] ) {
+
+					const script = document.createElement( 'script' );
+					script.type = type;
+					script.textContent = text;
+					document.body.appendChild( script );
+
+				}
+
+			} )();
+
+		</script>
+	</body>
+</html>

@@ -1,0 +1,135 @@
+{
+	"title": "ReSTIR: Real-Time Ray Traced Global Illumination",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"ReSTIR": "restir",
+		"three.js": "three J S",
+		"WebGPU": "Web G P U",
+		"Bitterli": "Bitter lee",
+		"Ouyang": "Oo yahng",
+		"Talbot": "Tall but",
+		"Min-Te Chao": "Min Teh Chow",
+		"Jacobian": "Jacobean",
+		"2005": "two thousand five",
+		"1982": "nineteen eighty two",
+		"2020": "twenty twenty",
+		"2077": "twenty seventy seven"
+	},
+	"segments": [
+		{
+			"id": "thumb",
+			"duration": 1
+		},
+		{
+			"id": "open-1",
+			"text": "Everything in these scenes is lit by ray tracing, in real time, in a web browser. The lamps move, and the light they cast moves with them. Nothing is baked."
+		},
+		{
+			"id": "open-2",
+			"text": "But a real-time renderer can only afford to trace a few rays for each pixel. Here is a room that gets its sunlight through one small window. Without bounced light, it's almost black. With one ray per pixel to find the bounced light, this is what you get. And this is the same room, with the same number of rays. The difference is a method called ReSTIR. Its idea is simple. A good ray is hard to find. So when a pixel finds one, it remembers it, and it shares it with its neighbors."
+		},
+		{
+			"id": "open-3",
+			"text": "We'll build it up in five steps. Why bounced light is so hard to capture. How to choose the best of many samples. How to reuse them, over time and across pixels. What it takes to still get the right answer. And how it all fits into one frame."
+		},
+		{
+			"id": "gi-1",
+			"section": "The trouble with bounced light",
+			"text": "Start with what we want to compute. This box has one lamp in the ceiling, and here we only see light that comes straight from the lamp. The ceiling is black, and so is the side of the box that faces us. Real light doesn't stop at the first surface it reaches. It bounces, and it carries color with it. Add the bounced light, and the ceiling fills in, and the white surfaces pick up red and green from the walls. That is global illumination."
+		},
+		{
+			"id": "rays-1",
+			"text": "How much bounced light reaches one point on the floor? Stand at that point and look around. Light can arrive from every direction above it, from whatever surface is there. The full answer adds up all of those directions. A ray tracer estimates it instead. It sends rays in a few random directions, looks up how bright each surface is, and averages the results. That is Monte Carlo integration. On average, it gives the right answer. The question is how far off a single try can be."
+		},
+		{
+			"id": "rare-1",
+			"text": "In this room, quite far. A low sun shines through a small window, and lands on one patch of the opposite wall. Most of the light on the floor comes from that patch. But from the floor, the patch is a small target. Most rays miss it, and come back nearly dark. Now and then a ray hits, and because hits are so rare, that one ray has to count for a lot. So one pixel is far too bright, and all the pixels around it are too dark. That is the noise."
+		},
+		{
+			"id": "mean-1",
+			"text": "The usual cure is more rays. Here is the real room with one ray per pixel, and then with the average of more and more frames. It does get there, but slowly. To halve the noise, you need four times as many rays. Offline renderers trace thousands per pixel. We get one. So we can't solve this by tracing more. We have to get more out of the rays we already have."
+		},
+		{
+			"id": "ris-1",
+			"section": "Choosing a good sample",
+			"text": "If we knew where the light was coming from, we'd aim the rays there. That is importance sampling. But where the light comes from is exactly what we're trying to find out. In 2005, Justin Talbot and colleagues described a way around that, called resampled importance sampling. First, take several samples from a simple distribution, one that doesn't know about the light. These are the candidates. Give each one a score: how much light it brings, divided by how likely we were to pick it. Then draw one of them at random, with the odds set by the scores. The bright one will usually win. We have turned many poor samples into one good one."
+		},
+		{
+			"id": "ris-2",
+			"text": "But now we're picking bright samples on purpose. Wouldn't that make the picture too bright? It would, so the winner gets a weight: the average score of all the candidates, divided by the light the winner brings. If the winner was the one bright sample among many dark ones, its weight is small. So the dark candidates still count, even though we threw them away. On average, the result is exactly right."
+		},
+		{
+			"id": "res-1",
+			"text": "It gets better. We never need to have all the candidates in memory. Weighted reservoir sampling, which goes back to a paper by Min-Te Chao in 1982, takes them one at a time. It keeps one sample, the sum of the scores so far, and a count, which is all we need for the winner's weight. Each new candidate takes over with odds equal to its share of the sum. When the last one has passed, the result is the same as if we'd drawn from the full list. This little record is called a reservoir. And reservoirs can be merged. Take two of them, and pick one of the two winners, with odds set by the sum of scores behind each. Add up the sums and the counts, and you have a choice from all the candidates that either one ever saw."
+		},
+		{
+			"id": "reuse-1",
+			"section": "Reusing samples",
+			"text": "Now, where do we get many candidates, if we can only trace one ray? From work that's already done. One frame ago, this pixel was looking at almost the same spot. And right now, the pixels next to it are looking at almost the same spot too. Each of them has a reservoir. So merge them. That is ReSTIR: reservoir-based spatiotemporal importance resampling. Benedikt Bitterli and colleagues introduced it in 2020 for direct light, where a sample is a point on a lamp. A year later, Yaobin Ouyang and colleagues extended it to bounced light."
+		},
+		{
+			"id": "point-1",
+			"text": "For bounced light, what exactly do we share? Not a direction. The direction that leads one pixel to the bright patch would lead its neighbor somewhere else. So we store the place. The camera sees a point on the floor: the visible point. Its ray hits the wall: the sample point. The reservoir keeps the position of that sample point, the way it faces, and how much light leaves it. Any other pixel can then connect to the same point, and ask how much of that light would reach it."
+		},
+		{
+			"id": "time-1",
+			"text": "First, reuse over time. Every frame, each pixel traces one new ray, and merges it into the reservoir it kept from the frame before. If the camera moved, motion vectors tell it where to look. Watch the row of pixels below the floor. One after another, they stumble on the bright patch. And once a pixel has found it, it tends to hold on to it. After a dozen frames, each pixel has chosen from a dozen rays, but only paid for one per frame."
+		},
+		{
+			"id": "space-1",
+			"text": "Second, reuse across space. Each pixel picks a few random neighbors, and checks that they lie on a similar surface. It scores their samples again from its own point of view, and merges them into its own reservoir. Now it's enough if one pixel in the group gets lucky. The others connect to the same patch, without having found it themselves."
+		},
+		{
+			"id": "found-1",
+			"text": "Here is that happening in the renderer, slowed down, starting from nothing. Every orange pixel holds a sample on the sunlit patch. With reuse over time alone, they appear one by one. Now add the neighbors. Each find is shared with the pixels around it, and within a few frames, most of the room knows where the light is."
+		},
+		{
+			"id": "clips-1",
+			"text": "And this is what it does to the light. One ray per pixel, no reuse. The same ray, with reuse over time. And with reuse across space as well. None of this has been denoised yet. In the original paper, the mean squared error dropped by a factor of nine in one test scene, and by more than a hundred and sixty in another. Plain path tracing would need that many times more rays to match it."
+		},
+		{
+			"id": "jac-1",
+			"section": "Getting the right answer",
+			"text": "Borrowing samples comes with some bookkeeping, and if we skip it, the picture is wrong. The first correction is geometry. My neighbor chose its sample from where it stands. From where I stand, the same patch may be closer, or tilted more toward me, so it covers a different share of my view. The weight has to be scaled by the ratio between my share and my neighbor's. That ratio is called the Jacobian. Here is the light along the floor, averaged over many runs. The gray line is the right answer, and with the Jacobian we land on it. Leave it out, and too much light piles up at the foot of the wall."
+		},
+		{
+			"id": "vis-1",
+			"text": "The second correction is visibility. My neighbor can see the patch, but for me, there may be something in the way. So before we use the sample, we trace one more ray to check, a shadow ray. If it's blocked, the sample brings no light. Without that ray, light leaks into the shadow. There is a subtler side to this. When reservoirs merge, we divide by the number of candidates. But some of those pixels could never have found this sample, so their candidates don't belong in that number. Checking that takes even more rays. So many real-time versions skip it, divide by too much, and accept shadows that come out slightly too dark."
+		},
+		{
+			"id": "cap-1",
+			"text": "The third problem is confidence. Remember the count in each reservoir? If it keeps growing, then after a few hundred frames, a new ray hardly stands a chance. That's a problem when something changes. Here the sun moves. The pixels hold on to a patch that isn't bright anymore, and the old light lingers. So we cap the count. Old samples lose their advantage, and the light catches up much sooner. It's a trade: a short memory reacts quickly, a long one is less noisy. Some renderers also re-trace old samples now and then, and throw out the ones that have changed."
+		},
+		{
+			"id": "bounce-1",
+			"section": "Building the whole frame",
+			"text": "So far, each ray stops at the first surface it hits. But that surface gets bounced light too. This is the box with a single bounce, and this is with all of them. We could follow each ray further, but every bounce costs another ray. A cheaper way is a radiance cache. It isn't part of ReSTIR, but the two work well together."
+		},
+		{
+			"id": "cache-1",
+			"text": "Divide the world into small cells, and let each cell remember how much light arrives there. This is what's in the cache. It's coarse and blotchy, and that's fine, because we never look at it directly. When a ray hits a wall, it reads the cell instead of tracing on. And when a cell is updated, its own ray reads other cells. So frame by frame, the light in the cache travels further, bounce after bounce."
+		},
+		{
+			"id": "frame-1",
+			"text": "Here is a whole frame. First, rasterize what the camera sees. For every pixel, trace one ray for the bounced light, and read the cache where it lands. Merge last frame's reservoir. Merge a few neighbors. Trace a shadow ray to the winner, and shade. The lamps go through the same steps, with points on lamps as the samples. Reflections get a ray of their own. Then a denoiser smooths what is left, and temporal upscaling brings it to full resolution."
+		},
+		{
+			"id": "dn-1",
+			"text": "If there's a denoiser at the end anyway, why bother with ReSTIR? Because a denoiser can only work with what it's given. This is one ray per pixel, denoised. The rare bright pixels turn into blotches, and the blotches crawl. This is the same denoiser, after ReSTIR. The light is smooth, and the soft shadows under the objects hold still."
+		},
+		{
+			"id": "limits-1",
+			"text": "It does have limits. When the camera turns quickly, the pixels that come into view have no history, so they start out noisy. When the light changes fast, reuse lags a little behind. Pixels that share samples also share mistakes, so the noise can turn into patches, and those are harder for a denoiser to remove. And on shiny surfaces, sharing works less well, because each pixel only cares about a narrow set of directions."
+		},
+		{
+			"id": "end-1",
+			"text": "So that's ReSTIR for global illumination. Trace one ray per pixel. Keep the good samples, and give them the right weight. Pass them on to the next frame, and to the neighbors. Correct for the change in view, check for shadows, and don't trust old samples for too long. Cyberpunk 2077 uses it in its path traced mode. And with WebGPU, it now runs in a browser tab. The papers are linked in the description. Thank you for watching."
+		},
+		{
+			"id": "outro",
+			"duration": 3
+		}
+	]
+}

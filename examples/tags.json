@@ -175,6 +175,7 @@
 	"webgpu_shadow_contact": [ "soft" ],
 	"webgpu_shadowmap_array": [ "tile" ],
 	"webgpu_sky": [ "sun" ],
+	"webgpu_split_radiance_cascades_sponza": [ "global illumination", "indirect diffuse", "radiance cascades" ],
 	"webgpu_surfels_baked": [ "global illumination", "indirect diffuse", "lightmap" ],
 	"webgpu_surfels_cornell": [ "global illumination", "indirect diffuse", "compute" ],
 	"webgpu_surfels_dynamic": [ "global illumination", "indirect diffuse", "compute" ],

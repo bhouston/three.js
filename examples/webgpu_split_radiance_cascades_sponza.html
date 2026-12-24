@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - split radiance cascades - sponza</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - split radiance cascades - sponza">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_split_radiance_cascades_sponza.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_split_radiance_cascades_sponza.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Split Radiance Cascades - Sponza</span>
+			</div>
+
+			<small>
+				Diffuse global illumination from sparse probes near visible surfaces. Drag to look, WASD to move.<br />
+				Based on <a href="https://arxiv.org/abs/2607.20384" target="_blank" rel="noopener">Split Radiance Cascades</a> by Freeman, Sannikov and Pitt-Francis.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { builtinIndirectDiffuseContext, builtinIndirectSpecularContext, normalWorld, positionWorld, uniform, vec4 } from 'three/tsl';
+
+			import { SplitRadianceCascades } from 'three/addons/lighting/SplitRadianceCascades.js';
+			import { VXGIVolumeHelper } from 'three/addons/lighting/vxgi/VXGIVolumeHelper.js';
+			import { loadGIScene, setupGISun } from 'three/addons/lighting/GIScenes.js';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			let camera, scene, renderer, controls, timer;
+			let cascades, giSun;
+
+			const params = {
+				exposure: 1.5,
+				hour: 10.5,
+				freeze: false
+			};
+
+			init();
+
+			async function init() {
+
+				timer = new THREE.Timer();
+				timer.connect( document );
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 ); // sky
+
+				scene = new THREE.Scene();
+
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				await renderer.init();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
+
+				const model = await loadGIScene( { id: 'sponza', name: 'Sponza' } );
+				const embeddedLights = [];
+
+				model.traverse( ( child ) => {
+
+					if ( child.isMesh ) child.castShadow = child.receiveShadow = true;
+					if ( child.isLight ) embeddedLights.push( child );
+
+				} );
+
+				for ( const light of embeddedLights ) light.removeFromParent();
+
+				scene.add( model );
+
+				giSun = setupGISun( scene, renderer, model, new THREE.Vector3( 1, 0, 0 ), 20 );
+
+				// global illumination
+
+				cascades = new SplitRadianceCascades();
+				cascades.environment = giSun.environment;
+
+				const intensity = uniform( 1 );
+				const irradiance = cascades.getIrradiance( positionWorld, normalWorld ).toVar();
+				const light = irradiance.rgb.mul( intensity );
+
+				// the probes hold the light of the sky, its reflections are replaced as if they were rough
+
+				renderer.contextNode = builtinIndirectDiffuseContext( vec4( light, irradiance.a ), builtinIndirectSpecularContext( vec4( light.div( Math.PI ), irradiance.a ) ) );
+
+				// gui
+
+				const levelsHelper = new VXGIVolumeHelper( cascades.volume );
+				levelsHelper.visible = false;
+				scene.add( levelsHelper );
+
+				const gui = renderer.inspector.createParameters( 'Split Radiance Cascades' );
+				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'time of day' );
+				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'exposure' );
+				gui.add( intensity, 'value', 0, 4, 0.01 ).name( 'indirect light' );
+				gui.add( cascades.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
+				gui.add( cascades, 'resolutionScale', { '1/8': 0.125, '1/4': 0.25, '1/2': 0.5 } ).name( 'ray resolution' );
+				gui.add( levelsHelper, 'visible' ).name( 'show levels' );
+				gui.add( params, 'freeze' ).name( 'freeze levels' ).onChange( value => {
+
+					cascades.volume.center = value ? camera.position.clone() : null;
+
+				} );
+
+				renderer.setAnimationLoop( animate );
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				timer.update();
+				controls.update( timer.getDelta() );
+
+				giSun.update( params.hour );
+				renderer.toneMappingExposure = params.exposure;
+
+				cascades.update( renderer, scene, camera );
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

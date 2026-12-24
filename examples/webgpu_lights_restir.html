@@ -95,6 +95,7 @@
 					'Solar Eclipse': 'eclipse',
 					'Lantern Walk': 'lanterns',
 					'Original Room': 'room',
+					'Sunlit Room': 'sun',
 					'Cornell Box': 'cornell',
 					'Lamp Rooms': 'lampRooms',
 					'Neon Reflections': 'neon'
@@ -169,6 +170,10 @@
 				} else if ( params.preset === 'lanterns' ) {
 
 					animateScene = createLanterns();
+
+				} else if ( params.preset === 'sun' ) {
+
+					animateScene = createSunlitRoom();
 
 				} else if ( params.preset === 'cornell' ) {
 
@@ -429,6 +434,54 @@
 			}
 
 			// The next three static scenes are based on https://github.com/meshy-dev/ThreeRT/tree/main/scenes (MIT)
+
+			// A low sun shines through a small window, and the patch it lights on the opposite wall lights everything else.
+
+			function createSunlitRoom() {
+
+				camera.fov = 58;
+				camera.position.set( - 0.6, 1.55, 3.7 );
+				controls.target.set( 0.45, 1.35, - 1 );
+				scene.remove( spotLight, spotLight.target );
+
+				const box = new THREE.BoxGeometry();
+				const white = surface( 0xe4ddd2, 0.95 );
+				const blue = surface( 0x4a7fb5, 0.95 );
+				const sand = surface( 0xf6bd80, 0.95 );
+				const plaster = surface( 0xf2efe8, 0.9 );
+
+				floor = mesh( box, surface( 0xb9b2a6, 0.9 ), 0, - 0.1, 0 );
+				floor.scale.set( 8.4, 0.2, 8.4 );
+				mesh( box, white, 0, 3.5, 0 ).scale.set( 8.4, 0.2, 8.4 );
+				mesh( box, white, 0, 1.7, - 4.1 ).scale.set( 8.4, 3.4, 0.2 );
+				mesh( box, white, 0, 1.7, 4.1 ).scale.set( 8.4, 3.4, 0.2 );
+				mesh( box, sand, 4.1, 1.7, 0 ).scale.set( 0.2, 3.4, 8 );
+
+				// the wall around the window
+
+				mesh( box, blue, - 4.1, 1.1, 0 ).scale.set( 0.2, 2.2, 8 );
+				mesh( box, blue, - 4.1, 3.2, 0 ).scale.set( 0.2, 0.4, 8 );
+				mesh( box, blue, - 4.1, 2.6, - 3.05 ).scale.set( 0.2, 0.8, 1.9 );
+				mesh( box, blue, - 4.1, 2.6, 1.45 ).scale.set( 0.2, 0.8, 5.1 );
+
+				mesh( new THREE.CylinderGeometry( 0.28, 0.28, 3.4, 48 ), plaster, - 1.9, 1.7, - 2.9 );
+				mesh( box, plaster, 2.05, 0.25, - 2.15 ).scale.set( 0.9, 0.5, 0.9 );
+				mesh( new THREE.SphereGeometry( 0.38, 64, 32 ), plaster, 2.05, 0.88, - 2.15 );
+				const knot = mesh( new THREE.TorusKnotGeometry( 0.44, 0.15, 192, 32 ), plaster, 0.1, 0.68, - 1.2 );
+
+				const sun = new THREE.DirectionalLight( 0xffe2b8, 100 );
+				sun.position.set( - 4, 2.6, - 1.6 );
+				sun.layers.set( 1 );
+				scene.add( sun, sun.target );
+
+				return () => {
+
+					knot.rotation.set( 0.2, 0.6 + time * 0.25, 0 );
+					sun.target.position.set( 4, 1.35, - 1 + 1.6 * Math.sin( time * 0.5 ) );
+
+				};
+
+			}
 
 			function createCornellBox() {
 
@@ -819,13 +872,19 @@
 					'Diffuse': vec4( diffuse.rgb.div( Math.PI ), 1 ),
 					'Diffuse DN': vec4( diffuseDenoise.getTextureNode().rgb.div( Math.PI ), 1 ),
 					'Specular': vec4( specular.rgb, 1 ),
-					'Specular DN': vec4( specularDenoise.getTextureNode().rgb, 1 )
+					'Specular DN': vec4( specularDenoise.getTextureNode().rgb, 1 ),
+					'Indirect Samples': vec4( diffuse.rgb.div( Math.PI ), 1 ),
+					'Radiance Cache': vec4( diffuse.rgb.div( Math.PI ), 1 )
 				};
+
+				const debugViews = { 'Indirect Samples': 'samples', 'Radiance Cache': 'radianceCache' };
 
 				function updateOutput() {
 
 					const output = outputs[ params.output ];
 					const useDenoise = output === beauty && params.denoise;
+
+					restirNode.debugView = debugViews[ params.output ] ?? null;
 
 					if ( output === beauty ) {
 

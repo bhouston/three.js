@@ -49,7 +49,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Fn, If, Loop, atomicAdd, atomicLoad, builtinIndirectDiffuseContext, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, mix, mrt, negateOnBackSide, normalWorld, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, storage, texture, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec3, vec4 } from 'three/tsl';
+			import { Fn, If, Loop, atomicAdd, atomicLoad, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, cross, cubeTexture, dot, float, getDistanceAttenuation, getViewPosition, hash, instanceIndex, int, mix, mrt, negateOnBackSide, normalWorld, normalWorldGeometry, outputStruct, packNormalToRGB, pass, positionLocal, rtt, sampler, screenUV, select, storage, texture, uint, uniform, uniformArray, unpackRGBToNormal, uv, vec3, vec4 } from 'three/tsl';
 
 			import { BVHComputeData, rayIntersectionResultStruct, rayStruct, wgslTagFn } from 'three-mesh-bvh/webgpu';
 
@@ -994,7 +994,7 @@
 				const beauty = pass( scene, camera );
 				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );
 
-				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ) );
+				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
 				const grid3 = Fn( () => {
 

@@ -890,7 +890,8 @@ class TemporalReprojectNode extends Node {
 			} );
 
 			// a miss is a valid sample with zero coverage, so every frame counts
-			const currentFrameCount = float( 1 ).div( a ).mul( totalConfidence ).add( 1 ).min( this.maxFrames );
+			const historyFrameCount = select( historyFrameWeight.greaterThan( 0 ), float( 1 ).div( a ), float( 0 ) ); // cleared history has no frames
+			const currentFrameCount = historyFrameCount.mul( totalConfidence ).add( 1 ).min( this.maxFrames );
 
 			return resolveStruct( historyColor, float( 1 ).div( currentFrameCount ) );
 

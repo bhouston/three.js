@@ -880,6 +880,32 @@ class SplitRadianceCascades {
 	}
 
 	/**
+	 * Returns a color for the probe that holds the light at a visible surface point, or black if there is none.
+	 * For debugging.
+	 *
+	 * @param {Node<vec3>} position - The surface position in world space.
+	 * @param {number} [cascade=0] - The cascade, from 0 to 3.
+	 * @return {Node<vec3>} The color.
+	 */
+	getProbeColor( position, cascade = 0 ) {
+
+		const probes = this._primary;
+		const state = storage( probes._stateAttribute, 'uint' ).toReadOnly();
+
+		return Fn( () => {
+
+			const { lod, inside } = probes.getLOD( position );
+			const coords = ivec3( floor( position.div( probes.getSpacing( cascade, lod ) ) ) );
+			const probe = probes.findProbe( cascade, lod, coords, index => state.element( index ) ).toConst();
+			const color = vec3( hash( probe.mul( 3 ) ), hash( probe.mul( 3 ).add( 1 ) ), hash( probe.mul( 3 ).add( 2 ) ) ).mul( 0.8 ).add( 0.2 );
+
+			return select( inside.and( probe.greaterThanEqual( 0 ) ), color, vec3( 0 ) );
+
+		} )();
+
+	}
+
+	/**
 	 * Frees the GPU resources.
 	 */
 	dispose() {

@@ -1,0 +1,51 @@
+{
+	"page": "webgpu_surface_sponza",
+	"view": "final",
+	"warmup": 250,
+	"frames": 450,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"position": [
+				-2,
+				3.2,
+				-0.4
+			],
+			"target": [
+				8,
+				3,
+				0.6
+			]
+		},
+		{
+			"frame": 449,
+			"shot": "A",
+			"position": [
+				0.5,
+				3,
+				0.4
+			],
+			"target": [
+				10,
+				3,
+				-0.2
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon",
+			"exposure": 1.1,
+			"azimuth": 195
+		},
+		{
+			"frame": 449,
+			"state": "noon",
+			"exposure": 1.1,
+			"azimuth": 170
+		}
+	]
+}

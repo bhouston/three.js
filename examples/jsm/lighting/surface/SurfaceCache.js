@@ -2,7 +2,7 @@ import { Fn, If, Loop, atomicAdd, atomicExchange, atomicLoad, atomicStore, dot, 
 
 // Rotate before octahedral encoding so the common axis-aligned surface normals do
 // not sit on bin boundaries. The basis is orthonormal and fixed in world space.
-const normalBin = ( normal ) => {
+export const normalBin = ( normal ) => {
 
 	const rotated = vec3(
 		normal.x.mul( 0.788675 ).sub( normal.y.mul( 0.211325 ) ).add( normal.z.mul( 0.57735 ) ),

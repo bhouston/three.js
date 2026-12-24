@@ -1,0 +1,83 @@
+{
+	"page": "webgpu_surface_sponza",
+	"view": "final-slow",
+	"warmup": 300,
+	"frames": 420,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"position": [
+				-7,
+				2.4,
+				0.5
+			],
+			"target": [
+				2,
+				3,
+				-1.5
+			]
+		},
+		{
+			"frame": 97,
+			"shot": "A",
+			"position": [
+				-7,
+				2.4,
+				0.5
+			],
+			"target": [
+				2,
+				3,
+				-1.5
+			],
+			"ease": "inOut"
+		},
+		{
+			"frame": 98,
+			"position": [
+				-8,
+				5.9,
+				3.4
+			],
+			"target": [
+				3,
+				5.2,
+				3.2
+			],
+			"fov": 60
+		},
+		{
+			"frame": 419,
+			"position": [
+				-7.4,
+				5.9,
+				3.4
+			],
+			"target": [
+				3,
+				5.2,
+				3.2
+			],
+			"fov": 60,
+			"ease": "linear"
+		}
+	],
+	"sun": [
+		{
+			"frame": 0,
+			"state": "noon",
+			"exposure": 1.1
+		},
+		{
+			"frame": 97,
+			"state": "noon",
+			"exposure": 1.1
+		},
+		{
+			"frame": 98,
+			"state": "noon",
+			"exposure": 12
+		}
+	]
+}

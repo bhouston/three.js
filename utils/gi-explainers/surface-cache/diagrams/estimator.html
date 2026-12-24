@@ -1,0 +1,95 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="estimator" data-width="1920" data-height="1080">
+		<svg id="estimator-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="estimator-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'estimator-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#estimator-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+			const hide = ( id, time, to = 0, duration = 0.4 ) => tl.to( '#estimator-' + id, { opacity: to, duration }, time );
+
+			// the filter itself, run on noisy samples of a light that jumps once
+			const N = 420, X = 150, W = 1620, Y = 780, H = 520, JUMP = 200;
+			let seed = 7;
+			const random = () => {
+
+				seed = ( seed * 48271 ) % 2147483647;
+				return seed / 2147483647;
+
+			};
+
+			const truth = ( i ) => i < JUMP ? 0.32 : 0.78, samples = [];
+			for ( let i = 0; i < N; i ++ ) samples.push( truth( i ) + ( random() + random() + random() - 1.5 ) * 0.34 );
+			const ema = ( keep ) => {
+
+				let v = truth( 0 );
+				return samples.map( ( s ) => v = s + ( v - s ) * keep );
+
+			};
+
+			const smooth = ( t ) => {
+
+				t = Math.max( 0, Math.min( 1, t ) );
+				return t * t * ( 3 - 2 * t );
+
+			};
+
+			let short = truth( 0 ), variance = 0.01, long = truth( 0 );
+			const shorts = [], longs = [];
+			for ( const s of samples ) {
+
+				const next = s + ( short - s ) * 0.9;
+				variance = ( s - next ) * ( s - short ) * 0.1 + variance * 0.9;
+				short = next;
+				const drift = Math.abs( short - long ) / Math.sqrt( variance ), keep = 0.995 + ( 0.9 - 0.995 ) * smooth( drift / 4 );
+				long = s + ( long - s ) * keep;
+				shorts.push( short );
+				longs.push( long );
+
+			}
+
+			const px = ( i ) => ( X + i / ( N - 1 ) * W ).toFixed( 1 ), py = ( v ) => ( Y - v * H ).toFixed( 1 );
+			const line = ( id, values, color, width ) => `<g id="estimator-${ id }"><clipPath id="estimator-${ id }-clip"><rect id="estimator-${ id }-rect" x="${ X }" y="100" width="${ W }" height="720" /></clipPath><polyline clip-path="url(#estimator-${ id }-clip)" fill="none" stroke="${ color }" stroke-width="${ width }" stroke-linejoin="round" points="${ values.map( ( v, i ) => px( i ) + ',' + py( v ) ).join( ' ' ) }" /></g>`;
+			add( `<path class="dg-thin" d="M ${ X } 190 V ${ Y } H ${ X + W }" /><text class="dg-note" x="${ X + W - 70 }" y="${ Y + 45 }">time</text><text class="dg-note" x="${ X }" y="165">light stored in one patch</text>` );
+			add( `<g opacity="0.45">${ samples.map( ( v, i ) => `<circle cx="${ px( i ) }" cy="${ py( v ) }" r="4" fill="#9aa3ad" />` ).join( '' ) }</g><text class="dg-note" x="${ + px( JUMP ) + 14 }" y="${ Y - 20 }">the sun moves</text><path class="dg-thin" stroke-dasharray="8 10" d="M ${ px( JUMP ) } 190 V ${ Y }" />` );
+			add( line( 'slow', ema( 0.988 ), '#ff6b5e', 8 ) + line( 'fast', ema( 0.6 ), '#ff6b5e', 5 ) + line( 'short', shorts, '#5ad1e6', 5 ) + line( 'long', longs, '#ffb84d', 10 ) );
+			const note = ( id, text, color ) => `<text id="estimator-${ id }" class="dg-text" x="${ X + 640 }" y="165" style="fill: ${ color }">${ text }</text>`;
+			add( note( 'ns', 'forget slowly: it lags', '#ff6b5e' ) + note( 'nf', 'forget quickly: it is noisy', '#ff6b5e' ) + `<text id="estimator-na" class="dg-text" x="${ X + 640 }" y="165"><tspan fill="#5ad1e6">recent average</tspan><tspan dx="40" fill="#ffb84d">stored light</tspan></text>` );
+			const run = ( id, time, duration ) => tl.fromTo( `#estimator-${ id }-rect`, { attr: { width: 0 } }, { attr: { width: W }, duration, ease: 'none' }, time );
+			const slow = cue( 'Forget slowly' ), fast = cue( 'Forget quickly' ), both = cue( 'So each patch' ), jump = cue( 'When they drift' ), part = W * ( JUMP + 2 ) / N;
+			run( 'slow', slow, 2 );
+			show( 'ns', slow );
+			hide( 'slow', fast - 0.3 );
+			hide( 'ns', fast - 0.3, 0, 0.2 );
+			run( 'fast', fast, 2 );
+			show( 'nf', fast );
+			hide( 'fast', both - 0.3 );
+			hide( 'nf', both - 0.3, 0, 0.2 );
+			show( 'na', both );
+			for ( const id of [ 'short', 'long' ] ) {
+
+				tl.fromTo( `#estimator-${ id }-rect`, { attr: { width: 0 } }, { attr: { width: part }, duration: jump - both - 0.4, ease: 'none' }, both );
+				tl.to( `#estimator-${ id }-rect`, { attr: { width: W }, duration: 5, ease: 'none' }, jump );
+
+			}
+
+
+			window.__timelines[ 'estimator' ] = tl;
+
+		}
+	</script>
+</template>

@@ -1,0 +1,72 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="warp" data-width="1920" data-height="1080">
+		<svg id="warp-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="warp-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'warp-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#warp-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+
+			// a floor on the border of two cubes: the straight border flips, the bent one does not
+			const X = 120, Y = 480, N = 30, S = 34, W = N * S;
+			const wave = ( x, a ) => Y + a * ( Math.sin( x / 95 ) + 0.5 * Math.sin( x / 41 + 1.7 ) );
+			const border = ( a, close ) => {
+
+				let p = `M ${ X } ${ wave( 0, a ) }`;
+				for ( let x = 0; x <= W; x += 17 ) p += ` L ${ X + x } ${ wave( x, a ).toFixed( 1 ) }`;
+				return p + ( close === undefined ? '' : ` L ${ X + W } ${ close } L ${ X } ${ close } Z` );
+
+			};
+
+			add( `<path id="warp-top" fill="#ffb84d" fill-opacity="0.16" d="${ border( 0, 220 ) }" /><path id="warp-bottom" fill="#5ad1e6" fill-opacity="0.16" d="${ border( 0, 740 ) }" /><path id="warp-line" class="dg-thin" stroke-dasharray="14 12" d="${ border( 0 ) }" />` );
+			add( `<text class="dg-note" x="${ X + 24 }" y="270" style="fill: #ffb84d">upper cube</text><text class="dg-note" x="${ X + 24 }" y="710" style="fill: #5ad1e6">lower cube</text><path class="dg-line" d="M ${ X } ${ Y } H ${ X + W }" style="stroke-width: 4" /><text id="warp-floor" class="dg-note" x="${ X + W - 100 }" y="${ Y + 62 }">floor</text><text id="warp-note" class="dg-note" x="${ X }" y="800">the bend is exaggerated here</text>` );
+			const bend = cue( 'bend the grid' ), flick = cue( 'the smallest rounding' );
+			for ( let i = 0; i < N; i ++ ) {
+
+				const x = X + ( i + 0.5 ) * S, above = wave( x - X, 40 ) > Y;
+				add( `<circle id="warp-d${ i }" cx="${ x }" cy="${ Y }" r="12" fill="${ i % 2 ? '#ffb84d' : '#5ad1e6' }" />` );
+				for ( let k = 0; flick + k * 0.13 < bend; k ++ ) if ( ( i * 7919 + k * 104729 + i * k * 31 ) % 5 < 2 ) tl.set( `#warp-d${ i }`, { attr: { fill: ( i * 13 + k * 7 + ( i * k ) % 3 ) % 2 ? '#ffb84d' : '#5ad1e6' } }, flick + k * 0.13 );
+				tl.set( `#warp-d${ i }`, { attr: { fill: above ? '#ffb84d' : '#5ad1e6' } }, bend + 0.6 );
+
+			}
+
+			const p = { a: 0 };
+			tl.to( p, { a: 40, duration: 1.2, ease: 'power2.inOut', onUpdate: () => {
+
+				document.getElementById( 'warp-top' ).setAttribute( 'd', border( p.a, 220 ) );
+				document.getElementById( 'warp-bottom' ).setAttribute( 'd', border( p.a, 740 ) );
+				document.getElementById( 'warp-line' ).setAttribute( 'd', border( p.a ) );
+
+			} }, bend );
+			show( 'note', bend + 0.3 );
+			// the bins, as sectors of a circle
+			const CX = 1530, CY = 480, R = 230, sector = ( i ) => {
+
+				const a = i * Math.PI / 4, b = a + Math.PI / 4;
+				return `<path d="M 0 0 L ${ R * Math.cos( a ) } ${ R * Math.sin( a ) } A ${ R } ${ R } 0 0 1 ${ R * Math.cos( b ) } ${ R * Math.sin( b ) } Z" fill="${ i % 2 ? '#2b343d' : '#1b2026' }" stroke="#9aa3ad" stroke-width="3" />`;
+
+			};
+
+			add( `<g id="warp-bins"><text class="dg-text" x="${ CX }" y="190" text-anchor="middle">direction bins</text><g transform="translate( ${ CX } ${ CY } )"><g id="warp-wheel">${ [ 0, 1, 2, 3, 4, 5, 6, 7 ].map( sector ).join( '' ) }</g><path class="dg-sun" d="M 0 0 V -190 M -20 -160 L 0 -192 L 20 -160" style="stroke-width: 9" /><path class="dg-bounce" d="M 0 0 H -190 M -160 -20 L -192 0 L -160 20" style="stroke-width: 9" /></g><text class="dg-note" x="${ CX }" y="770" text-anchor="middle" style="fill: #ffb84d">floor up</text><text class="dg-note" x="${ CX }" y="810" text-anchor="middle" style="fill: #5ad1e6">wall sideways</text></g>` );
+			show( 'bins', cue( 'And it turns' ) );
+			tl.fromTo( '#warp-wheel', { rotation: 0, svgOrigin: '0 0' }, { rotation: 22.5, svgOrigin: '0 0', duration: 1.2, ease: 'power2.inOut' }, cue( 'turns the direction' ) + 0.9 );
+
+			window.__timelines[ 'warp' ] = tl;
+
+		}
+	</script>
+</template>

@@ -1,0 +1,59 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="address" data-width="1920" data-height="1080">
+		<svg id="address-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="address-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'address-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#address-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+
+			const X = 140, Y = 130, C = 140, cube = ( id, x, y, color ) => `<rect id="address-${ id }" x="${ X + x * C }" y="${ Y + y * C }" width="${ C }" height="${ C }" fill="${ color }" fill-opacity="0.3" stroke="${ color }" stroke-width="6" />`;
+			let grid = '';
+			for ( let i = 0; i <= 6; i ++ ) grid += `<path class="dg-thin" d="M ${ X + i * C } ${ Y } V ${ Y + 5 * C }" />`;
+			for ( let i = 0; i <= 5; i ++ ) grid += `<path class="dg-thin" d="M ${ X } ${ Y + i * C } H ${ X + 6 * C }" />`;
+			add( `<path class="dg-line" d="M ${ X } 790 H 890 V ${ Y }" style="stroke-width: 12" /><text class="dg-note" x="180" y="885">floor</text>` );
+			add( `<g id="address-grid" opacity="0.6">${ grid }</g>` );
+			add( cube( 'one', 1, 4, '#ffb84d' ) + cube( 'corner', 5, 4, '#f4f1ea' ) );
+			add( '<circle id="address-pixel" cx="350" cy="790" r="16" fill="#ffb84d" /><text id="address-pixel-text" class="dg-text" x="300" y="655">a pixel</text>' );
+			add( '<g id="address-up"><path d="M 855 782 V 738 M 841 752 L 855 736 L 869 752" class="dg-line" style="stroke: #ffb84d; stroke-width: 9" /></g>' );
+			add( '<g id="address-left"><path d="M 882 712 H 806 M 822 698 L 804 712 L 822 726" class="dg-line" style="stroke: #5ad1e6; stroke-width: 9" /></g>' );
+			let bins = '';
+			for ( let i = 0; i < 16; i ++ ) bins += `<rect class="dg-fill" x="${ 1240 + ( i % 4 ) * 92 }" y="${ 180 + ( i >> 2 ) * 92 }" width="84" height="84" rx="8" />`;
+			add( `<g id="address-bins"><text class="dg-text" x="1240" y="150">Direction: 16 bins</text>${ bins }<rect id="address-bin0" x="1332" y="272" width="84" height="84" rx="8" fill="#ffb84d" /><rect id="address-bin1" x="1516" y="364" width="84" height="84" rx="8" fill="#5ad1e6" /><text class="dg-note" x="1640" y="322" style="fill: #ffb84d">faces up</text><text class="dg-note" x="1640" y="414" style="fill: #5ad1e6">faces left</text></g>` );
+			const box = ( id, x, text, sub, color ) => `<g id="address-${ id }"><rect class="dg-fill" x="${ x }" y="650" width="190" height="130" rx="14" style="stroke: ${ color }" /><text class="dg-text" x="${ x + 95 }" y="712" text-anchor="middle" style="fill: ${ color }">${ text }</text><text class="dg-note" x="${ x + 95 }" y="752" text-anchor="middle">${ sub }</text></g>`;
+			add( box( 'k0', 1060, 'cube', 'position', '#f4f1ea' ) + '<text id="address-plus" class="dg-text" x="1272" y="730" text-anchor="middle">+</text>' + box( 'k1', 1295, 'bin', 'direction', '#f4f1ea' ) + '<text id="address-arrow" class="dg-text" x="1523" y="730" text-anchor="middle">→</text>' + box( 'k2', 1562, 'cell', 'one patch', '#ffb84d' ) );
+			tl.fromTo( '#address-pixel', { attr: { r: 0 } }, { attr: { r: 16 }, duration: 0.4 }, 0.6 );
+			show( 'pixel-text', 0.6 );
+			show( 'grid', cue( 'Space is divided' ) );
+			show( 'one', cue( 'which cube' ) );
+			show( 'corner', cue( 'one cube can hold' ) );
+			show( 'up', cue( 'the floor and the wall' ) );
+			show( 'left', cue( 'the wall' ) + 0.3 );
+			show( 'bins', cue( 'the direction the surface' ) );
+			show( 'bin0', cue( 'sorted into' ) );
+			show( 'bin1', cue( 'sorted into' ) + 0.6 );
+			show( 'k0', cue( 'Position and direction' ) );
+			show( 'plus', cue( 'and direction together' ) );
+			show( 'k1', cue( 'and direction together' ) );
+			show( 'arrow', cue( 'lead to one cell' ) );
+			show( 'k2', cue( 'lead to one cell' ) );
+
+			window.__timelines[ 'address' ] = tl;
+
+		}
+	</script>
+</template>

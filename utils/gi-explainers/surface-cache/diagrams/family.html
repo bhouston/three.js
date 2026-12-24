@@ -1,0 +1,48 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="family" data-width="1920" data-height="1080">
+		<svg id="family-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="family-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'family-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#family-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+
+			const panel = ( id, x, name, sub, color, body ) => `<g id="family-${ id }"><text class="dg-text" x="${ x }" y="170" style="fill: ${ color }">${ name }</text><text class="dg-note" x="${ x }" y="216">${ sub }</text><rect class="dg-fill" x="${ x }" y="250" width="500" height="420" rx="14" /><g transform="translate( ${ x } 250 )">${ body }</g></g>`;
+			const discs = [[ 80, 90 ], [ 180, 60 ], [ 300, 80 ], [ 420, 90 ], [ 120, 190 ], [ 230, 170 ], [ 350, 180 ], [ 440, 220 ], [ 70, 300 ], [ 180, 300 ], [ 290, 290 ], [ 400, 330 ], [ 240, 360 ]];
+			const near = ( [ x, y ] ) => Math.hypot( x - 262, y - 228 ) < 125;
+			add( panel( 's', 110, 'Surfels', 'placed freely', '#b48cff', discs.map( ( [ x, y ] ) => `<circle ${ near( [ x, y ] ) ? 'class="family-near"' : '' } cx="${ x }" cy="${ y }" r="${ Math.min( 78, x - 8, y - 8, 492 - x, 412 - y ) }" fill="#b48cff" fill-opacity="0.22" stroke="#b48cff" stroke-width="4" />` ).join( '' ) + '<circle cx="262" cy="228" r="11" fill="#f4f1ea" />' ) );
+			add( panel( 'c', 710, 'Cards', 'captured into a texture', '#7bd88f', '<path d="M 60 130 L 140 90 L 220 130 L 140 170 Z M 60 130 V 260 L 140 300 V 170 Z M 220 130 V 260 L 140 300 V 170 Z" fill="#7bd88f" fill-opacity="0.25" stroke="#7bd88f" stroke-width="5" stroke-linejoin="round" /><g id="family-atlas"><rect x="290" y="70" width="180" height="280" class="dg-fill" /><rect x="300" y="80" width="75" height="120" fill="#7bd88f" fill-opacity="0.75" /><rect x="385" y="80" width="75" height="120" fill="#7bd88f" fill-opacity="0.5" /><rect x="300" y="210" width="75" height="75" fill="#7bd88f" fill-opacity="0.9" /></g><path d="M 235 200 H 275 M 260 185 L 277 200 L 260 215" class="dg-line" style="stroke-width: 5" />' ) );
+			let tiles = '';
+			for ( let y = 0; y < 5; y ++ ) for ( let x = 0; x < 6; x ++ ) tiles += `<rect ${ x === 3 && y === 2 ? 'id="family-hit"' : '' } x="${ 14 + x * 79 }" y="${ 14 + y * 79 }" width="75" height="75" rx="4" fill="#ffb84d" fill-opacity="${ ( 0.2 + ( ( x * 5 + y * 3 ) % 4 ) * 0.1 ).toFixed( 2 ) }" />`;
+			add( panel( 'p', 1310, 'Patches', 'tied to a grid', '#ffb84d', tiles + '<circle cx="288" cy="210" r="11" fill="#f4f1ea" />' ) );
+			const note = ( id, x, a, b ) => `<g id="family-${ id }"><text class="dg-note" x="${ x }" y="730">${ a }</text><text class="dg-note" x="${ x }" y="774">${ b }</text></g>`;
+			add( note( 'ns', 110, '+ smooth overlap', '− search and blend many' ) + note( 'nc', 710, '+ a texture to look up', '− prepared for each mesh' ) + note( 'np', 1310, '+ no cards to prepare, one lookup', '− hard edges to filter away' ) );
+			show( 's', cue( 'Surfels are' ) );
+			show( 'ns', cue( 'They overlap' ) );
+			tl.to( '.family-near', { attr: { 'fill-opacity': 0.6 }, duration: 0.4 }, cue( 'every pixel has to find' ) );
+			show( 'c', cue( 'places flat cards' ) - 0.8 );
+			show( 'atlas', cue( 'captures its surface' ) );
+			show( 'nc', cue( 'The cards have' ) );
+			show( 'p', cue( 'patches are tied' ) - 0.5 );
+			show( 'np', cue( 'There are no cards' ) );
+			tl.to( '#family-hit', { attr: { 'fill-opacity': 1 }, duration: 0.3 }, cue( 'one lookup finds' ) );
+
+			window.__timelines[ 'family' ] = tl;
+
+		}
+	</script>
+</template>

@@ -1,0 +1,65 @@
+{
+	"page": "webgpu_surface_sponza",
+	"view": "patches-rank",
+	"warmup": 400,
+	"frames": 520,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 89,
+			"shot": "A",
+			"position": [
+				-7.6,
+				1.7,
+				0
+			],
+			"ease": "inOut"
+		},
+		{
+			"frame": 90,
+			"shot": "D",
+			"position": [
+				-2,
+				21,
+				0.01
+			],
+			"target": [
+				-2,
+				0,
+				0
+			]
+		},
+		{
+			"frame": 519,
+			"shot": "D",
+			"position": [
+				1,
+				21,
+				0.01
+			],
+			"target": [
+				1,
+				0,
+				0
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 89,
+			"freezeGI": true
+		}
+	],
+	"anchors": {
+		"camera": [
+			-7.6,
+			1.7,
+			0
+		]
+	}
+}

@@ -1,0 +1,51 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="feedback" data-width="1920" data-height="1080">
+		<svg id="feedback-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="feedback-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'feedback-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#feedback-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+			const draw = ( id, time, duration = 0.6 ) => tl.fromTo( '#feedback-' + id, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration, ease: 'power1.inOut' }, time );
+
+			// a section through a room: sun on the floor, then patch to patch around the corner
+			add( '<path class="dg-line" d="M 420 200 H 200 V 800 H 1500 V 470 H 1080 V 200 H 760" style="stroke-width: 12" /><path d="M 420 200 L 760 200 L 860 800 L 560 800 Z" fill="#ffb84d" fill-opacity="0.16" /><path id="feedback-sunspot" d="M 560 794 H 860" stroke="#ffb84d" stroke-width="16" />' );
+			const patch = ( id, x, y, w, h, tx, ty, name ) => `<rect x="${ x }" y="${ y }" width="${ w }" height="${ h }" rx="8" fill="#1b2026" stroke="#9aa3ad" stroke-width="3" /><rect id="feedback-${ id }" x="${ x }" y="${ y }" width="${ w }" height="${ h }" rx="8" fill="#5ad1e6" /><text class="dg-text" x="${ tx }" y="${ ty }">${ name }</text>`;
+			add( patch( 'a', 1066, 330, 28, 110, 1115, 400, 'A' ) );
+			add( patch( 'b', 940, 786, 110, 28, 980, 865, 'B' ) );
+			add( patch( 'c', 1270, 456, 110, 28, 1310, 435, 'C' ) );
+			const ray = ( id, x0, y0, x1, y1, c ) => `<path id="feedback-${ id }" class="${ c }" pathLength="1" stroke-dasharray="1" d="M ${ x0 } ${ y0 } L ${ x1 } ${ y1 }" />`;
+			add( ray( 'ra', 1062, 385, 740, 786, 'dg-sun' ) + ray( 'rb', 995, 782, 1062, 410, 'dg-bounce' ) + ray( 'rc', 1325, 488, 1010, 782, 'dg-bounce' ) );
+			add( '<text id="feedback-n1" class="dg-text" x="1180" y="180" style="fill: #ffb84d">1 · A sees the sunlit floor</text><text id="feedback-n2" class="dg-text" x="1180" y="240" style="fill: #5ad1e6">2 · B sees A, and adds its light</text><text id="feedback-n3" class="dg-text" x="1180" y="300" style="fill: #5ad1e6">3 · C sees B, around the corner</text>' );
+			const step = ( n, ray, patch, time, level ) => {
+
+				draw( ray, time, 0.8 );
+				show( 'n' + n, time );
+				tl.fromTo( '#feedback-' + patch, { opacity: 0 }, { opacity: level, duration: 0.6 }, time + 0.8 );
+
+			};
+
+			step( 1, 'ra', 'a', 0.3, 1 );
+			step( 2, 'rb', 'b', cue( 'that surface can have' ), 0.7 );
+			tl.fromTo( '#feedback-a', { scale: 1, transformOrigin: '50% 50%' }, { scale: 1.3, transformOrigin: '50% 50%', duration: 0.3, yoyo: true, repeat: 1 }, cue( 'already holding' ) );
+			step( 3, 'rc', 'c', cue( 'One patch passes' ), 0.45 );
+
+			window.__timelines[ 'feedback' ] = tl;
+
+		}
+	</script>
+</template>

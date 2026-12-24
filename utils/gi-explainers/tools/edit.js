@@ -184,10 +184,11 @@ export function edit( video, draft = false ) {
 	fs.rmSync( target, { recursive: true, force: true } );
 	fs.mkdirSync( path.join( target, 'compositions' ), { recursive: true } );
 
-	// HyperFrames wants its media inside the project, so the clips and the audio are linked into it
+	// HyperFrames wants its media inside the project and does not follow links out of it. A copy-on-write clone takes no space where the disk supports it
 
-	fs.symlinkSync( path.join( '..', '..', 'clips', mode ), path.join( target, 'clips' ) );
-	fs.symlinkSync( path.join( '..', '..', 'audio' ), path.join( target, 'audio' ) );
+	const clone = { recursive: true, mode: fs.constants.COPYFILE_FICLONE };
+	fs.cpSync( path.join( target, '..', '..', 'clips', mode ), path.join( target, 'clips' ), clone );
+	fs.cpSync( path.join( target, '..', '..', 'audio' ), path.join( target, 'audio' ), clone );
 
 	// a diagram is written for 1920 by 1080 and takes the size of the edit
 

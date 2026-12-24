@@ -46,7 +46,7 @@ if ( flags.force !== true && fs.existsSync( target ) && fs.existsSync( keyFile )
 	fs.mkdirSync( path.dirname( target ), { recursive: true } );
 	fs.rmSync( keyFile, { force: true } );
 
-	execFileSync( path.join( root, 'node_modules/.bin/hyperframes' ), [ 'render', project, '--output', target, '--quality', draft ? 'draft' : 'delivery', '--fps', '30', '--quiet' ], { stdio: 'inherit', env: { ...process.env, DO_NOT_TRACK: '1' } } );
+	execFileSync( path.join( root, 'node_modules/.bin/hyperframes' ), [ 'render', project, '--output', target, '--quality', draft ? 'draft' : 'delivery', '--fps', '30', '--quiet', '--no-best-effort' ], { stdio: 'inherit', env: { ...process.env, DO_NOT_TRACK: '1' } } );
 
 	fs.writeFileSync( keyFile, key );
 

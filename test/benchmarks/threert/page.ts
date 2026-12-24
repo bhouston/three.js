@@ -62,7 +62,7 @@ export async function run(mod: any): Promise<void> {
     pre.getTexture("velocity").format = THREE.RGBAFormat;
     const pd = pre.getTextureNode("depth"), pv = pre.getTextureNode("velocity");
     const ds: any = depthAwareDownsample(pd, { normal: pre.getTextureNode(), albedo: pre.getTextureNode("albedo"), metalrough: pre.getTextureNode("metalrough"), velocity: pv } as any);
-    ds.level = 0; // starting above 0 copies textures of mismatched formats, so switch after the first frames like the example
+    ds.level = num("down", 0);
     const gd = ds.getTextureNode("depth"), gn = ds.getTextureNode("normal"), gm = ds.getTextureNode("metalrough"), gv = ds.getTextureNode("velocity");
     const normalDecode = (v: any) => unpackOctahedralToNormal(v.rg);
     const sn: any = sample((uv: any) => normalDecode(gn.sample(uv)));
@@ -74,10 +74,10 @@ export async function run(mod: any): Promise<void> {
     dt.setHistoryTexture(dd);
     const st: any = temporalReproject(specular, gd, gn, gv, camera, { mode: "specular", accumulate: false, normalDecode, hitDistance } as any);
     const sd: any = recurrentDenoise(st, camera, { depth: gd, normal: sn, raw: specular, hitDistance, metalRoughness: gm, mode: "specular", accumulate: true } as any);
-    sd.lumaPhi.value = 0.75; sd.depthPhi.value = 20; sd.normalPhi.value = 0.3; sd.radius.value = num("specularRadius", 1.5); sd.strength.value = 0.725;
+    sd.alphaPhi.value = 5; sd.depthPhi.value = 20; sd.normalPhi.value = 0.3; sd.radius.value = num("specularRadius", 30); sd.strength.value = 0.725;
     st.setHistoryTexture(sd);
     for (const n of [dt, st]) { n.maxFrames.value = num("history", 12); n.clampIntensity.value = 0; }
-    for (const n of [dt, dd, st, sd]) n.flickerSuppression.value = 0;
+    for (const n of [dt, st]) n.flickerSuppression.value = 0;
     const beautyPass: any = pass(scene, camera);
     beautyPass.contextNode = builtinIndirectSpecularContext(sd.getTextureNode().sample(screenUV), builtinIndirectDiffuseContext(dd.getTextureNode().sample(screenUV)) as any);
     const beauty: any = taau(beautyPass.getTextureNode(), pd, pv, camera);
@@ -101,11 +101,6 @@ export async function run(mod: any): Promise<void> {
     const grab = async () => { const p = (await renderer.readRenderTargetPixelsAsync(rt, 0, 0, W, H)) as Float32Array; const o = new Float32Array(W * H * 3); for (let i = 0; i < W * H; i++) { o[3 * i] = p[4 * i]; o[3 * i + 1] = p[4 * i + 1]; o[3 * i + 2] = p[4 * i + 2]; } return b64(o); };
     const done = () => device.queue.onSubmittedWorkDone();
     const frames = num("frames", 64), gap = num("gap", 8);
-    if (num("down", 0) > 0) {
-      draw(); draw(); await done();
-      ds.level = num("down", 0); pipeline.needsUpdate = true;
-      for (const n of [node, dt, st, dd, sd, beauty]) n.setSize(1, 1);
-    }
     warm = false;
     const t0 = performance.now(); 
     const curve = q.has("curve") ? [] as number[][] : null; // mean luminance after 1, 2, 4... frames

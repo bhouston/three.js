@@ -59,12 +59,13 @@
 			}
 
 			let camera, scene, renderer, controls, timer;
-			let cascades, giSun;
+			let cascades, giSun, debugMaterials;
 
 			const params = {
 				exposure: 1.5,
 				hour: 10.5,
-				freeze: false
+				freeze: false,
+				view: 'final'
 			};
 
 			init();
@@ -127,6 +128,19 @@
 
 				renderer.contextNode = builtinIndirectDiffuseContext( vec4( light, irradiance.a ), builtinIndirectSpecularContext( vec4( light.div( Math.PI ), irradiance.a ) ) );
 
+				// debug views
+
+				const createDebugMaterial = colorNode => new THREE.MeshBasicNodeMaterial( { colorNode, side: THREE.DoubleSide } );
+
+				debugMaterials = { irradiance: createDebugMaterial( light.div( Math.PI ) ) };
+
+				for ( let i = 0; i < 4; i ++ ) {
+
+					debugMaterials[ `cascade ${ i }` ] = createDebugMaterial( cascades.getProbeColor( positionWorld, i ) );
+					debugMaterials[ `cascade ${ i }` ].toneMapped = false;
+
+				}
+
 				// gui
 
 				const levelsHelper = new VXGIVolumeHelper( cascades.volume );
@@ -139,6 +153,7 @@
 				gui.add( intensity, 'value', 0, 4, 0.01 ).name( 'indirect light' );
 				gui.add( cascades.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
 				gui.add( cascades, 'resolutionScale', { '1/8': 0.125, '1/4': 0.25, '1/2': 0.5 } ).name( 'ray resolution' );
+				gui.add( params, 'view', [ 'final', ...Object.keys( debugMaterials ) ] ).name( 'view' );
 				gui.add( levelsHelper, 'visible' ).name( 'show levels' );
 				gui.add( params, 'freeze' ).name( 'freeze levels' ).onChange( value => {
 
@@ -169,7 +184,10 @@
 				renderer.toneMappingExposure = params.exposure;
 
 				cascades.update( renderer, scene, camera );
+
+				scene.overrideMaterial = debugMaterials[ params.view ] || null;
 				renderer.render( scene, camera );
+				scene.overrideMaterial = null;
 
 			}
 

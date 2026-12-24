@@ -27,9 +27,8 @@ export const patches = {
 
 	'examples/jsm/lighting/restir/ReSTIRNode.js': [
 		[ 'const LIGHT_CANDIDATES = 8;', SWITCHES + 'const LIGHT_CANDIDATES = 8;' ],
-		// ?neighbors= and ?neighborHistory=, to show what more reuse in space does
+		// ?neighbors=, to show what more reuse in space does
 		[ 'const NEIGHBORS = 2;', 'const __url = new URL( location.href ).searchParams;\nconst NEIGHBORS = Number( __url.get( \'neighbors\' ) ?? 2 );' ],
-		[ 'const NEIGHBOR_HISTORY = 3;', 'const NEIGHBOR_HISTORY = Number( __url.get( \'neighborHistory\' ) ?? 3 );' ],
 		[ 'i === 0 ? u.y : u.z', 'random4( pixel, frame, uint( 70 + i ) ).x' ],
 		[ '( i === 0 ? w.x : w.y )', 'random4( pixel, frame, uint( 80 + i ) ).x' ],
 		[ '.max( 0 ).mul( lightWeight ) ).toVar();', '.max( 0 ).mul( lightWeight ) ).mul( __show.direct ).toVar();' ],

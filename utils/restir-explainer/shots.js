@@ -9,7 +9,7 @@ const run = ( seconds, from = 0, speed = 1 ) => key( [ 0, from ], [ seconds, fro
 
 // The sunlit room of the diagrams, raw: the bounced light before any denoiser. Reuse takes more neighbors from further away than
 // the example does by default, as the papers do.
-const REUSE = { neighbors: 5, neighborHistory: 20 };
+const REUSE = { neighbors: 5 };
 const ONE = { temporal: false, spatial: false }, TIME = { spatial: false, cap: 20 }, BOTH = { radius: 30, cap: 20 };
 const sun = ( tracks, { seconds = 10, ...shot } = {} ) => ( { frames: seconds * 30, pixels: true, query: { preset: 'sun', scale: 1, exposure: 2.6, ...REUSE }, ...shot, tracks: { output: 'Shaded', denoise: false, reflection: 0, ...tracks } } );
 

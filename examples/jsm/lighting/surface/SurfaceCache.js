@@ -110,11 +110,11 @@ export function createSurfaceGather( { gridRead, coordinates, listSize, listBase
 		if ( shown !== undefined ) {
 
 			const width = widthAt( level ).toVar();
-			Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<' }, ( { i: z } ) => {
+			Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<', name: 'z' }, ( { z } ) => {
 
-				Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<' }, ( { i: y } ) => {
+				Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<', name: 'y' }, ( { y } ) => {
 
-					Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<' }, ( { i: x } ) => {
+					Loop( { start: int( - 1 ), end: int( 2 ), type: 'int', condition: '<', name: 'x' }, ( { x } ) => {
 
 						const neighbor = cell.add( ivec3( x, y, z ) ).toVar();
 						If( inGrid( neighbor ), () => {

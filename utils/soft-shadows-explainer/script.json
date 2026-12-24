@@ -1,0 +1,145 @@
+{
+	"title": "Soft shadows in three.js",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"three.js": "three J S",
+		"PCSS": "P C S S",
+		"PCF": "P C F",
+		"RTSS": "R T S S",
+		"TRAA": "T R A A",
+		"BVH": "B V H",
+		"NVIDIA": "Nvidia",
+		"1080p": "ten eighty P",
+		"M3": "M three"
+	},
+	"segments": [
+		{
+			"id": "thumb",
+			"duration": 1
+		},
+		{
+			"id": "open-1",
+			"text": "Shadows tell you where things are. They show that an object is resting on the floor, or how far it is from the wall behind it. But look at a real shadow and it's rarely a crisp outline. It's sharp where the object touches the ground, and it gets blurrier the farther it falls from whatever cast it."
+		},
+		{
+			"id": "open-2",
+			"text": "I've built two ways to get that in three.js. This video walks through how we got there: shadow maps, PCF, then PCSS, and then ray traced soft shadows."
+		},
+		{
+			"id": "soft-1",
+			"section": "Why shadows are soft",
+			"text": "A hard shadow comes from a light that is a single point. From any spot on the floor, that point is either visible or it's hidden, so the shadow has a hard edge. Real lights have a size. The sun is a disc in the sky, a lamp has a shade, a window is a rectangle. From the floor you might see all of the light, none of it, or just part of it. Where you see none of it is the umbra. Where you see part of it is the penumbra, and that is the soft edge."
+		},
+		{
+			"id": "soft-2",
+			"text": "The width of the penumbra comes from geometry. Close to the occluder, the edge is tight. Move the occluder away from the surface and the penumbra spreads. A bigger light spreads it more."
+		},
+		{
+			"id": "soft-3",
+			"text": "This is called contact hardening, and your eye reads it as depth. It's how you can tell that a ball is floating and not sitting on the floor. A renderer that blurs every shadow by the same amount throws that cue away."
+		},
+		{
+			"id": "map-1",
+			"section": "Shadow maps",
+			"text": "Real-time shadows start with the shadow map, which Lance Williams described in 1978. Render the scene from the light, and keep only the depth: for each texel, how far the light can see before it hits something."
+		},
+		{
+			"id": "map-2",
+			"text": "Then, when shading a pixel, find where that point lands in the light's image, and compare. If the point is farther from the light than the depth stored there, something is in the way, and the point is in shadow. That's one texture read and one comparison. But the answer is a yes or a no for each texel, so the edge of the shadow is a staircase."
+		},
+		{
+			"id": "map-3",
+			"text": "Here's that in three.js, with the basic shadow map. From a distance it holds up. Up close you can count the texels. More resolution makes the stairs smaller, but the edge stays hard."
+		},
+		{
+			"id": "pcf-1",
+			"section": "PCF: a fixed blur",
+			"text": "The first fix came from Pixar in 1987: percentage closer filtering, or PCF, by Reeves, Salesin and Cook. You can't just blur the depth map, because the average of two depths is a depth where there is no surface. So instead you run the comparison at several texels around the point, and average the answers. The result is the percentage of those texels that are closer to the light, and that's where the name comes from."
+		},
+		{
+			"id": "pcf-2",
+			"text": "This is the default in three.js. The staircase turns into a smooth gradient a few texels wide."
+		},
+		{
+			"id": "pcf-3",
+			"text": "But the width of that filter is a constant. It knows nothing about the size of the light, or the distance to the occluder. Make it wider and every edge gets blurrier by the same amount, including the ones at the point of contact."
+		},
+		{
+			"id": "pcf-4",
+			"text": "Here is PCF with a wide filter. The shadow of each pier is as blurry at its foot as it is far away, and the piers start to look like they float. PCF hides the texels. It isn't physically right. It's just better than blocky."
+		},
+		{
+			"id": "pcss-1",
+			"section": "PCSS: a blur sized by the blocker",
+			"text": "In 2005, Randima Fernando at NVIDIA published percentage closer soft shadows, or PCSS. The idea is to keep PCF, and choose the width of its filter at every pixel, from geometry. Draw the light, the edge of the occluder and the receiver. These two triangles are similar. So the width of the penumbra is the size of the light, times the distance from the occluder to the receiver, divided by the distance from the light to the occluder."
+		},
+		{
+			"id": "pcss-2",
+			"text": "The size of the light we know. The depth of the receiver we know. What's missing is the depth of the occluder, and the shadow map has it. So step one is a blocker search: read a handful of texels around the point, and average the depths of the ones that are closer to the light. If there are none, the pixel is fully lit, and we're done."
+		},
+		{
+			"id": "pcss-3",
+			"text": "Step two puts that average depth into the similar triangles, to get a penumbra width. Step three is plain PCF, with a filter of that width. Near contact the blocker is close, so the filter is small and the edge is sharp. Far from the blocker, the filter is wide."
+		},
+		{
+			"id": "pcss-4",
+			"text": "Here it is in three.js. PCF is on the left, PCSS on the right. The piers are sharp where they meet the floor, and their shadows soften with distance. As the sphere rises, its shadow spreads."
+		},
+		{
+			"id": "pcss-5",
+			"text": "It's a filter you assign to a light's shadow, and it works for directional, spot and point lights. A directional light takes an angle: the angular radius of the sun. Spot and point lights take a radius in world units."
+		},
+		{
+			"id": "pcss-6",
+			"text": "PCSS is an estimate, and you can see where it gives. It assumes a single flat blocker, parallel to the receiver. When occluders at different depths overlap, their depths are averaged into a blocker that isn't there, and the penumbra comes out the wrong width."
+		},
+		{
+			"id": "pcss-7",
+			"text": "The cost is two loops of shadow map reads where PCF has one. At 1080p on an Apple M3 laptop, a directional light with PCSS takes about a quarter of a millisecond more than PCF."
+		},
+		{
+			"id": "rtss-1",
+			"section": "RTSS: rays through the shadow map",
+			"text": "The second filter goes back to the definition. A shadow is the part of the light you can't see. So pick points on the disc of the light, and trace a ray from the pixel to each one. The fraction of rays that get through is the visibility. That is what a path tracer does, with a BVH of the triangles of the scene."
+		},
+		{
+			"id": "rtss-2",
+			"text": "We don't have a BVH here. But we do have a shadow map, and a depth map is a heightfield: the surface that the light sees. In 2000, Maneesh Agrawala of Pixar and his coauthors showed that you can trace shadow rays through depth images. Today Unreal Engine 5 does this in its virtual shadow maps, where it's called shadow map ray tracing, and other modern game engines use the same idea. I call the filter RTSS, for ray traced soft shadows."
+		},
+		{
+			"id": "rtss-3",
+			"text": "Here is the march. Take a ray from the receiver toward a point on the light. Step along it, and at each step look up the shadow map at that position. If the ray is behind the depth stored there, it has gone under the surface that the light sees, and it's blocked. If it reaches the light without going under, it's lit. The steps are packed closer together near the receiver, where contact shadows are decided."
+		},
+		{
+			"id": "rtss-4",
+			"text": "A shadow map holds one depth per texel, so it can't say how thick an occluder is. A ray that passes behind something is not necessarily inside it. So a crossing only counts when it happens within a step, and behind a nearer occluder the filter follows the last surface it could see."
+		},
+		{
+			"id": "rtss-5",
+			"text": "One ray per pixel gives a yes or a no, so a single frame is noise. That is by design. The ray picks a different point on the light at every pixel and on every frame, and temporal anti-aliasing, TRAA, averages those frames. Turn it on, and the noise resolves into a smooth penumbra. Modern engines already run TRAA to smooth out many other stochastic effects, so RTSS adds no cost there."
+		},
+		{
+			"id": "rtss-6",
+			"text": "Because every ray is tested against the depths along its own path, overlapping occluders behave. PCSS is on the left, RTSS on the right. Where the shadows of the knot cross, each one keeps its own width."
+		},
+		{
+			"id": "rtss-7",
+			"text": "It is set up the same way as PCSS, with the same three light types. Grow the light, and the shadows soften with it."
+		},
+		{
+			"id": "rtss-8",
+			"text": "And it's cheap. One ray of a few steps, which stops as soon as it's blocked, takes about a fifth of a millisecond more than PCF in the same scene. That is a little less than PCSS. And since TRAA is already there, that one ray is all it needs."
+		},
+		{
+			"id": "end-1",
+			"section": "Which one to use",
+			"text": "So, PCF hides the texels with a fixed blur. PCSS sizes that blur from an estimate of the blocker, and it is smooth in a single frame. RTSS traces the disc of the light through the shadow map. It is the closest of the three to the real thing, and it relies on the TRAA that a modern pipeline already runs."
+		},
+		{
+			"id": "end-2",
+			"text": "In three.js, both are shadow filters for the WebGPU renderer. You import the filter, and assign it to the shadow of a light. Thanks for watching."
+		}
+	]
+}

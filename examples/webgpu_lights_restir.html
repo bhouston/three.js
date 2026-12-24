@@ -9,21 +9,6 @@
 		<meta property="og:url" content="https://threejs.org/examples/webgpu_lights_restir.html">
 		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_lights_restir.jpg">
 		<link type="text/css" rel="stylesheet" href="example.css">
-		<style>
-			#scene {
-				position: fixed;
-				left: 16px;
-				bottom: 24px;
-				z-index: 100;
-				color-scheme: dark;
-				background: #15151bea;
-				color: white;
-				font: 14px system-ui;
-				border: 1px solid #ffffff50;
-				border-radius: 6px;
-				padding: 8px 12px;
-			}
-		</style>
 	</head>
 	<body>
 
@@ -39,13 +24,6 @@
 				Rays are traced with <a href="https://github.com/gkjohnson/three-mesh-bvh" target="_blank" rel="noopener">three-mesh-bvh</a>.
 			</small>
 		</div>
-
-		<select id="scene" aria-label="Scene" disabled>
-			<option value="tunnel">Pulse Tunnel</option>
-			<option value="eclipse">Solar Eclipse</option>
-			<option value="lanterns">Lantern Walk</option>
-			<option value="room">Original Room</option>
-		</select>
 
 		<script type="importmap">
 			{
@@ -78,14 +56,14 @@
 				output: 'Beauty', resolution: 0.75, downsample: 0,
 				temporalReuse: true, spatialReuse: true, radius: 8,
 				denoise: true,
-				roughness: 0.15, emission: 1, spotLight: true, animate: true
+				preset: 'tunnel', roughness: 0.15, emission: 1, spotLight: true, animate: true
 			};
 
 			let camera, scene, renderer, renderPipeline;
 			let controls, timer, floor, torusKnot, spotLight;
 			let restirScene, restirNode;
 
-			const selector = document.getElementById( 'scene' );
+			let loading = false;
 			const emitters = new Map();
 			const lamps = [];
 			let animateScene, resetHistory;
@@ -109,6 +87,16 @@
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
 
+				// Let Inspector restore the shared preset before building the first BVH.
+
+				const sceneGui = renderer.inspector.createParameters( 'Scene' );
+				sceneGui.add( params, 'preset', {
+					'Pulse Tunnel': 'tunnel',
+					'Solar Eclipse': 'eclipse',
+					'Lantern Walk': 'lanterns',
+					'Original Room': 'room'
+				} ).name( 'Preset' );
+
 				await renderer.init();
 
 				//
@@ -119,15 +107,7 @@
 				//
 
 				await switchScene();
-				createPipeline();
-
-				selector.addEventListener( 'change', () => {
-
-					location.hash = selector.value;
-
-				} );
-
-				window.addEventListener( 'hashchange', switchScene );
+				createPipeline( sceneGui );
 
 				window.addEventListener( 'resize', onWindowResize );
 
@@ -137,11 +117,8 @@
 
 			async function switchScene() {
 
-				selector.disabled = true;
-				selector.value = location.hash.slice( 1 );
-				if ( ! selector.value ) selector.value = 'tunnel';
-
-				const name = selector.value;
+				loading = true;
+				scene.name = params.preset;
 
 				if ( restirScene ) {
 
@@ -177,15 +154,15 @@
 				spotLight.visible = params.spotLight;
 				scene.add( spotLight, spotLight.target );
 
-				if ( name === 'tunnel' ) {
+				if ( params.preset === 'tunnel' ) {
 
 					animateScene = createTunnel();
 
-				} else if ( name === 'eclipse' ) {
+				} else if ( params.preset === 'eclipse' ) {
 
 					animateScene = createEclipse();
 
-				} else if ( name === 'lanterns' ) {
+				} else if ( params.preset === 'lanterns' ) {
 
 					animateScene = createLanterns();
 
@@ -216,7 +193,7 @@
 
 				}
 
-				selector.disabled = false;
+				loading = false;
 
 			}
 
@@ -520,7 +497,7 @@
 
 			}
 
-			function createPipeline() {
+			function createPipeline( sceneGui ) {
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
@@ -714,13 +691,13 @@
 				restirGui.add( params, 'spatialReuse' ).name( 'Spatial reuse' ).onChange( ( value ) => restirNode.spatialReuse.value = value );
 				restirGui.add( params, 'radius', 1, 32 ).name( 'Spatial radius' ).onChange( ( value ) => restirNode.radius.value = value );
 
-				const sceneGui = renderer.inspector.createParameters( 'Scene' );
 				sceneGui.add( params, 'roughness', 0, 1 ).name( 'Floor roughness' ).onChange( ( value ) => floor.material.roughness = value );
 				sceneGui.add( params, 'emission', 0, 3 ).name( 'Emission' ).onChange( updateEmission );
 				sceneGui.add( params, 'spotLight' ).name( 'Spot light' ).onChange( ( value ) => spotLight.visible = value );
 				sceneGui.add( params, 'animate' ).name( 'Animation' );
 
-				renderer.inspector.hide();
+				displayGui.close();
+				restirGui.close();
 
 			}
 
@@ -757,7 +734,14 @@
 
 			function animate() {
 
-				if ( selector.disabled ) return;
+				if ( loading ) return;
+
+				if ( scene.name !== params.preset ) {
+
+					switchScene();
+					return;
+
+				}
 
 				timer.update();
 

@@ -1,0 +1,71 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="leak" data-width="1920" data-height="1080">
+		<svg id="leak-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="leak-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'leak-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#leak-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+			const hide = ( id, time, to = 0, duration = 0.4 ) => tl.to( '#leak-' + id, { opacity: to, duration }, time );
+
+			const Y = 700, X = 260;
+			add( `<rect x="${ X }" y="220" width="700" height="${ Y - 220 }" fill="#ffb84d" fill-opacity="0.22" /><rect x="960" y="220" width="700" height="${ Y - 220 }" fill="#05070a" /><text class="dg-text" x="${ X + 40 }" y="290" style="fill: #ffb84d">lit room</text><text class="dg-text" x="1400" y="290">dark room</text>` );
+			const row = ( id, size, straddle ) => {
+
+				let html = '';
+				for ( let x = X; x < 1660; x += size ) {
+
+					const on = x <= 960 && x + size > 960 && straddle, lit = x + size <= 960; html += `<rect ${ on ? `id="leak-${ id }-mid"` : '' } x="${ x + 3 }" y="${ Y }" width="${ size - 6 }" height="60" rx="6" fill="${ lit ? '#ffb84d' : '#1b2026' }" stroke="#9aa3ad" stroke-width="2" />`;
+
+				}
+
+				return `<g id="leak-${ id }">${ html }</g>`;
+
+			};
+
+			add( row( 'big', 280, true ) + `<g id="leak-small">${ ( () => {
+
+				let html = '';
+				for ( let i = 0; i < 20; i ++ ) {
+
+					const x = X + i * 70, lit = x + 70 <= 945, mid = ! lit && x < 960; html += `<rect x="${ x + 3 }" y="${ Y }" width="64" height="60" rx="6" fill="${ lit ? '#ffb84d' : mid ? '#c08d42' : '#1b2026' }" stroke="#9aa3ad" stroke-width="2" />`;
+
+				}
+
+				return html;
+
+			} )() }</g>` );
+			add( `<path id="leak-glow" d="M 966 ${ Y } H 1096 L 1040 560 L 966 520 Z" fill="#ffb84d" fill-opacity="0.35" /><rect id="leak-wall" x="952" y="200" width="16" height="${ Y - 200 }" fill="#f4f1ea" /><text id="leak-note" class="dg-text" x="1010" y="850" style="fill: #ff6b5e">one patch under both sides: light leaks</text><text id="leak-s" class="dg-text" x="260" y="850" style="fill: #5ad1e6">smaller patches</text><text id="leak-t" class="dg-text" x="700" y="850" style="fill: #5ad1e6">thicker walls</text>` );
+			const share = cue( 'share one value' ), small = cue( 'Smaller patches' ), thick = cue( 'and so do thicker' );
+			show( 'wall', cue( 'Stand a thin' ) );
+			tl.fromTo( '#leak-big-mid', { attr: { fill: '#1b2026' } }, { attr: { fill: '#c08d42' }, duration: 0.4 }, share );
+			show( 'glow', cue( 'light leaks' ) );
+			show( 'note', cue( 'light leaks' ) );
+			hide( 'big', small );
+			show( 'small', small );
+			hide( 'note', small );
+			show( 's', small );
+			tl.to( '#leak-glow', { scaleX: 0.35, scaleY: 0.4, svgOrigin: `966 ${ Y }`, duration: 0.5 }, small );
+			show( 't', thick );
+			tl.to( '#leak-wall', { attr: { x: 890, width: 140 }, duration: 0.6 }, thick );
+			hide( 'glow', thick + 0.2 );
+
+			window.__timelines[ 'leak' ] = tl;
+
+		}
+	</script>
+</template>

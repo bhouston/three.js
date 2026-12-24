@@ -1,0 +1,28 @@
+{
+	"page": "webgpu_surface_sponza",
+	"view": "cells",
+	"warmup": 60,
+	"frames": 420,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A"
+		},
+		{
+			"frame": 419,
+			"shot": "A",
+			"position": [
+				-3,
+				2.4,
+				0.6
+			],
+			"target": [
+				9,
+				2.4,
+				0
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon"
+}

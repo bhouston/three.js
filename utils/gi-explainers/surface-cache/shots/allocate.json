@@ -1,0 +1,44 @@
+{
+	"page": "webgpu_surface_sponza",
+	"view": "cells-slow",
+	"warmup": 0,
+	"frames": 240,
+	"camera": [
+		{
+			"frame": 0,
+			"shot": "A",
+			"position": [
+				-7,
+				2.4,
+				0.5
+			],
+			"target": [
+				2,
+				3,
+				-1.5
+			]
+		},
+		{
+			"frame": 239,
+			"shot": "A",
+			"position": [
+				-6.6,
+				2.4,
+				0.5
+			],
+			"target": [
+				2.4,
+				3,
+				-1.5
+			],
+			"ease": "inOut"
+		}
+	],
+	"sun": "noon",
+	"events": [
+		{
+			"frame": 3,
+			"resetHistory": true
+		}
+	]
+}

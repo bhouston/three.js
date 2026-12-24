@@ -58,6 +58,7 @@
 			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
 			import { loadGIScene, frameGIScene, setupGISun, reportGISetup } from 'three/addons/lighting/GIScenes.js';
 			import { setupGIReference } from 'three/addons/lighting/GIReference.js';
+			import { setupGIExplainer } from 'three/addons/lighting/GIExplainer.js';
 			import { ao } from 'three/addons/tsl/display/GTAONode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
 			import { jointBilateralUpsample } from 'three/addons/tsl/display/JointBilateralUpsample.js';
@@ -67,6 +68,7 @@
 			import { createSurfelDispatchArgs, createSurfelHitSpawn, createSurfelPool, createSurfelRecycle, createSurfelScreenSpawn } from './jsm/lighting/surfels/SurfelPool.js';
 			import { createSurfelAccumulation, createSurfelRegionTest, DEPTH_ROWS, LIGHT } from './jsm/lighting/surfels/SurfelCache.js';
 			import { createSurfaceDeduplicate, createSurfaceGather as createSurfelGather, createSurfaceGridPasses as createSurfelGridPasses } from './jsm/lighting/surface/SurfaceCache.js';
+			import { createSurfaceDebug, createSurfaceDebugOutputs, surfaceDebugViews } from './jsm/lighting/surface/SurfaceDebug.js';
 
 			import { createSurfelTracePasses, GUIDE, MAX_RAYS, RAY_REQUEST_SCALE } from './jsm/lighting/surfels/SurfelTrace.js';
 
@@ -119,15 +121,21 @@
 
 			const views = [ 'Irradiance', 'Coverage', 'Grid', 'Patches', 'Beauty', 'Beauty (no GI)' ];
 
+			// All views: those above and those of the explainer video
+
+			const explainerViews = [ ...views, 'Direct', 'Cells', 'Bins', 'Levels', 'Allocated', 'Raw', 'Samples' ];
+
 
 			const params = { view: 'Beauty', downsample: 1, rays: 32768, surfelSize: 0.04, boostFrames: 32, boostRays: 4, boostShare: 0.9, averageFrames: 256, maxFrames: MAX_FRAMES, clampSamples: true, sampling: 'Cosine', guideShare: GUIDE_SHARE, fineGuide: true, visibility: false, depthProbes: false, filterDepth: true, fourMoments: false, cascades: true, tightGrid: true, indirectDispatch: true, hitTextures: true, rayWeightedHistory: true, exposure: 0.6, hour: 10.5, emissiveBounce: true };
 
 			let camera, scene, renderer, renderPipeline, controls, timer, status, giReference;
 			let giSun, surfelMesh;
 			let simulate, poolAttribute, frameCount = 0, alive = 0, requested = 0;
+			let debug, resetPatches, frozen = false, slow = 1;
 
 			const viewIndex = uniform( 0, 'uint' );
-			const giAmount = uniform( 1 );
+			const giAmount = uniform( 1 ), giCoverage = uniform( 1 );
+			const directional = uniform( true, 'bool' ), multiBounce = uniform( 1 ), spawnChance = uniform( SPAWN_CHANCE );
 			const emissiveBounce = uniform( 1 );
 			const rayScale = uniform( 1 );
 
@@ -195,7 +203,7 @@
 				const gui = renderer.inspector.createParameters( 'Surface Cache GI' );
 
 				const sceneFolder = gui.addFolder( 'Scene' );
-				sceneFolder.add( params, 'view', views ).name( 'View' ).onChange( setView ).listen();
+				sceneFolder.add( params, 'view', explainerViews ).name( 'View' ).onChange( setView ).listen();
 				sceneFolder.add( params, 'downsample', 0, 3, 1 ).name( 'Downsample Level' );
 				sceneFolder.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'Exposure' );
 				sceneFolder.add( params, 'hour', 5, 19, 0.05 ).name( 'Time of Day' );
@@ -244,7 +252,35 @@
 
 				window.addEventListener( 'resize', onWindowResize );
 
-				renderer.setAnimationLoop( animate );
+				const explainer = setupGIExplainer( {
+					renderer, camera, controls, giSun, render: animate,
+					setExposure: ( value ) => params.exposure = value,
+					views: { final: 'Beauty', direct: 'Direct', irradiance: 'Irradiance', patches: 'Patches', ...surfaceDebugViews },
+					setView: ( value ) => {
+
+						const options = typeof value === 'string' ? { view: value } : value;
+
+						params.view = options.view;
+						directional.value = options.directional ?? true;
+						multiBounce.value = options.multiBounce ?? 1;
+						slow = options.slow ?? 1;
+						spawnChance.value = options.spawnChance ?? SPAWN_CHANCE;
+						setView();
+						debug.apply( options );
+
+					},
+					freezeGI: ( value ) => frozen = value,
+					resetHistory: resetPatches
+				} );
+
+				// the patch whose rays the `rays` view draws
+
+				explainer.setRays = ( origin, normal ) => {
+
+					debug.origin.fromArray( origin );
+					debug.normal.fromArray( normal );
+
+				};
 
 			}
 
@@ -595,7 +631,7 @@
 
 					If( depth.lessThan( 1 ), () => {
 
-						gathered.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize(), shown, unpackRGBToNormal( downsample.getTextureNode( 'shaded' ).sample( uv() ).rgb ).normalize() ) );
+						gathered.assign( gather( worldPosition( uv(), depth ), unpackRGBToNormal( lowNormal.sample( uv() ).rgb ).normalize(), shown, unpackRGBToNormal( select( directional, downsample.getTextureNode( 'shaded' ).sample( uv() ), lowNormal.sample( uv() ) ).rgb ).normalize() ) );
 
 					} );
 
@@ -642,7 +678,7 @@
 
 				const spawn = createSurfelScreenSpawn( { tileSize, lowSize, lowDepthTexture, lowNormalTexture, coverageTexture, previousWorld,
 					previousProjectionInverse, inCache, inMovedRegion, random, allocate, cameraPosition, surfelSize, widthAt, levelOf,
-					spawnCoverage: SPAWN_COVERAGE, spawnChance: SPAWN_CHANCE } );
+					spawnCoverage: SPAWN_COVERAGE, spawnChance } );
 
 				// Apply ray-hit candidates only after the trace and accumulation stop reading the surfel pool.
 				const spawnHits = createSurfelHitSpawn( { hitCount, hitBase: HIT_BASE, light, allocate, widthAt, levelOf, rank: 1 } );
@@ -819,7 +855,8 @@
 
 				} );
 
-				const gatherBounce = createGather( geometryRead, light, depthSource );
+				const gatherPatches = createGather( geometryRead, light, depthSource );
+				const gatherBounce = ( ...hit ) => gatherPatches( ...hit ).mul( vec4( vec3( multiBounce ), 1 ) );
 				const skyTexture = giSun.environment;
 				const { traceCosine } = createSurfelTracePasses( {
 					geometryRead, light, gridRead, rayRequest: pool.element( CAPACITY + 1 ), coordinates, listSize: LIST, listBase: LIST_BASE,
@@ -867,6 +904,8 @@
 
 				let guideBank = GUIDE_BASE, depthBank = DEPTH_BASE, motionUntil = 0;
 
+				resetPatches = () => renderer.compute( reset );
+
 				simulate = () => {
 
 					updateLights();
@@ -911,7 +950,7 @@
 
 					spawn.count = getSurfelSpawnCount( width, height, tileSize.value );
 
-					if ( frameCount > 0 && spawn.count > 0 ) {
+					if ( frameCount > 0 && spawn.count > 0 && ! frozen && frameCount % slow === 0 ) {
 
 						lowSize.value.set( width, height );
 						frame.value = frameCount;
@@ -953,6 +992,8 @@
 
 					}
 
+					debug.update();
+
 					renderPipeline.render();
 
 					previousView.value.copy( camera.matrixWorldInverse );
@@ -993,10 +1034,10 @@
 
 				const occlusion = ao( prePassDepth, null, camera ).getTextureNode().sample( screenUV ).r;
 				// Sponza uses the surfel result even where coverage is still building.
-				const amount = giAmount;
+				const amount = giCoverage;
 
 				const beauty = pass( scene, camera );
-				const indirect = upsampled.rgb.mul( occlusion ).mul( amount );
+				const indirect = upsampled.rgb.mul( occlusion ).mul( giAmount );
 
 				beauty.contextNode = builtinIndirectDiffuseContext( vec4( indirect, amount ), builtinIndirectSpecularContext( vec4( indirect.div( Math.PI ), amount ) ) );
 
@@ -1018,6 +1059,12 @@
 				} )();
 
 				const outputs = [ vec4( upsampled.rgb.div( Math.PI ), 1 ), vec4( vec3( upsampled.a.div( MAX_COVERAGE ) ), 1 ), grid3 ];
+				const explainerOutputs = createSurfaceDebugOutputs( { coordinates, prePassDepth, prePassNormal: prePass.getTextureNode(), worldPosition, rawTexture: coverageTexture,
+					gatherSamples: createGather( geometryRead, lightRead, depthTarget, 3, ( rays ) => rays ) } );
+
+				for ( const name in explainerOutputs ) outputs[ explainerViews.indexOf( name ) ] = explainerOutputs[ name ];
+
+				debug = createSurfaceDebug( { renderer, scene, patchMesh: surfelMesh, lightRead, frame, traceDepth } );
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 				renderPipeline.outputNode = outputs.reduce( ( other, output, i ) => select( viewIndex.equal( uint( i ) ), output, other ), beauty );
@@ -1026,10 +1073,11 @@
 
 			function setView() {
 
-				const debugView = params.view === 'Coverage' || params.view === 'Grid';
+				const debugView = [ 'Coverage', 'Grid', 'Cells', 'Bins', 'Levels', 'Allocated' ].includes( params.view );
 
-				viewIndex.value = views.indexOf( params.view );
-				giAmount.value = params.view === 'Beauty (no GI)' ? 0 : 1;
+				viewIndex.value = explainerViews.indexOf( params.view );
+				giAmount.value = params.view === 'Beauty (no GI)' || params.view === 'Direct' ? 0 : 1;
+				giCoverage.value = params.view === 'Beauty (no GI)' ? 0 : 1;
 				surfelMesh.visible = params.view === 'Patches';
 				renderer.toneMapping = debugView ? THREE.NoToneMapping : THREE.NeutralToneMapping;
 
@@ -1058,11 +1106,13 @@
 
 				// the number of surfels in use, read back now and then
 
+				let readback;
+
 				if ( frameCount % 30 === 0 ) {
 
 					// Convert the accumulated fixed-point ray requests into a budget scale.
 
-					renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
+					readback = renderer.getArrayBufferAsync( poolAttribute, null, CAPACITY * 4, 8 ).then( ( buffer ) => {
 
 						const counters = new Int32Array( buffer );
 
@@ -1075,6 +1125,8 @@
 					status.textContent = `${ alive.toLocaleString() } of ${ CAPACITY.toLocaleString() } patches`;
 
 				}
+
+				return readback;
 
 			}
 

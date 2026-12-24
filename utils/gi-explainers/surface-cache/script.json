@@ -1,0 +1,446 @@
+{
+	"title": "Surface Cache GI",
+	"voice": "Samantha",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"rate": 185,
+	"segments": [
+		{
+			"id": "title",
+			"beat": 1,
+			"duration": 3,
+			"visuals": [
+				{
+					"type": "title",
+					"kicker": "real-time global illumination",
+					"text": "Surface Cache GI",
+					"sub": "How Unity's new real-time global illumination works"
+				}
+			]
+		},
+		{
+			"id": "open",
+			"beat": 1,
+			"text": "This is Sponza, lit by one sun and the sky, with nothing baked. Wherever the sun does not reach, you are seeing light from the sky, and light that has bounced. And it keeps up as the sun moves. The method is called a surface cache. It is the new real-time global illumination in Unity's Universal Render Pipeline. This is our own version of the same idea, built with three.js and running in a browser.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "open"
+				},
+				{
+					"type": "label",
+					"text": "Surface cache global illumination",
+					"sub": "a three.js prototype of the method, not Unity itself",
+					"at": 0.4,
+					"duration": 7
+				}
+			]
+		},
+		{
+			"id": "problem",
+			"beat": 2,
+			"section": "Why cache light",
+			"text": "Here is the sun alone. Everything it misses is black. To fill that in, you could trace rays from every pixel, every frame. But a few rays per pixel make a noisy picture, and enough rays for a clean one are too slow.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "drapes-final",
+					"right": "drapes-direct",
+					"labels": [
+						"With sky and bounced light",
+						"Direct light only"
+					],
+					"from": 0,
+					"to": 1
+				}
+			]
+		},
+		{
+			"id": "idea",
+			"beat": 2,
+			"text": "Bounced light has one helpful property. On most surfaces it changes slowly. Two points a hand apart on a wall receive nearly the same light. So work it out once for each small area, store the answer on the surface, and let every pixel in that area share it. Unity calls each of these areas a patch.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "share-raw",
+					"right": "share-smooth",
+					"labels": [
+						"One value per patch",
+						"Bounced light alone"
+					],
+					"from": 0,
+					"to": 1
+				}
+			]
+		},
+		{
+			"id": "address",
+			"beat": 3,
+			"section": "Finding a patch",
+			"text": "So how does a pixel find its patch? There is no search. Space is divided into a grid of cubes, and the position of the pixel says which cube it is in. That is not quite enough, because one cube can hold both the floor and the wall. So the direction the surface faces is part of the address too, sorted into sixteen bins. Position and direction together lead to one cell of a table, and each cell holds one patch.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "address"
+				}
+			]
+		},
+		{
+			"id": "cells",
+			"beat": 3,
+			"text": "Here they are in the scene. Each colored tile is one patch. In Unity, a pixel reaches its own with a single table lookup.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "cells"
+				},
+				{
+					"type": "label",
+					"text": "One color per patch",
+					"sub": "position and direction give the cell",
+					"at": 0.4
+				}
+			]
+		},
+		{
+			"id": "warp",
+			"beat": 3,
+			"text": "A grid has a weak spot. When a floor lies exactly on the border between two cubes, the smallest rounding error flips a pixel from one patch to the other, and the floor flickers. So Unity can bend the grid very slightly. And it turns the direction bins away from the main axes, because that is how most floors and walls are lined up.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "warp"
+				}
+			]
+		},
+		{
+			"id": "levels",
+			"beat": 3,
+			"text": "Near the camera, the cubes are small. Around them sits a second grid, with cubes twice the size, and then a third, twice the size again. These are the cascades. They give fine patches up close and a long reach, without filling the whole world with tiny cubes.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "levels"
+				},
+				{
+					"type": "label",
+					"text": "Cascades",
+					"sub": "each color is one cascade, with cells twice as large as the one before",
+					"at": 0.4
+				}
+			]
+		},
+		{
+			"id": "scroll",
+			"beat": 3,
+			"text": "When the camera moves, the grids move with it, and nothing has to be copied. The table wraps around. Cells that drop out behind the camera are cleared, and the same slots are reused for the cells that appear in front.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "scroll"
+				}
+			]
+		},
+		{
+			"id": "allocate",
+			"beat": 3,
+			"text": "Patches are made on demand. In Unity, each frame, a sparse set of pixels, a different one every time, checks for a patch. If the cell is empty, it gets one.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "allocate"
+				},
+				{
+					"type": "label",
+					"text": "Allocation",
+					"sub": "starting from an empty cache, in slow motion",
+					"at": 0.4
+				}
+			]
+		},
+		{
+			"id": "pool",
+			"beat": 3,
+			"text": "They come from a pool of fixed size, so memory never grows. A patch that has not been needed for a few seconds is given back. And the pool closes the gaps, a little every frame.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "pool"
+				}
+			]
+		},
+		{
+			"id": "rays",
+			"beat": 4,
+			"section": "Filling it with light",
+			"text": "Now for the light. In Unity, every frame, each patch sends a few rays out across the hemisphere above it. Where a ray lands, a second ray checks whether that point can see the sun. If it can, the light bounces back, tinted by the surface it hit. A ray that escapes returns the color of the sky.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "rays"
+				},
+				{
+					"type": "label",
+					"text": "The rays of one patch",
+					"sub": "more rays are drawn here than a patch traces in one frame",
+					"at": 0.4,
+					"duration": 7
+				},
+				{
+					"type": "tag",
+					"text": "hits a surface",
+					"point": [
+						0.06,
+						0.3
+					],
+					"color": "sun",
+					"atWord": "Where a ray lands"
+				},
+				{
+					"type": "tag",
+					"text": "escapes to the sky",
+					"point": [
+						0.06,
+						0.36
+					],
+					"color": "bounce",
+					"atWord": "A ray that escapes"
+				}
+			]
+		},
+		{
+			"id": "feedback",
+			"beat": 4,
+			"text": "That is one bounce. The rest come almost for free. The point a ray hits is on a surface too, and that surface can have a patch of its own, already holding the light it has gathered. So the ray simply adds that in. One patch passes light to the next, and every frame carries it a bounce further.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "feedback"
+				}
+			]
+		},
+		{
+			"id": "bounces",
+			"beat": 4,
+			"duration": 8,
+			"text": "Deep in a corridor like this one, a single bounce leaves the walls almost black. It is the extra bounces that reach them.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "bounce-many",
+					"right": "bounce-one",
+					"labels": [
+						"Many bounces",
+						"One bounce"
+					],
+					"from": 0,
+					"to": 1
+				}
+			]
+		},
+		{
+			"id": "hits",
+			"beat": 4,
+			"text": "But patches are made for what the camera sees. A ray that lands out of view can still find the sun, but no stored light. So, as an option, a visible patch can create patches where its rays land. Those are the cyan ones. They cannot create more themselves, so the chain stops there.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "bounce-patches"
+				},
+				{
+					"type": "label",
+					"text": "Bounce patches",
+					"sub": "seen from above, with the building cut open",
+					"at": 3.4
+				},
+				{
+					"type": "tag",
+					"text": "seen by the camera",
+					"point": [
+						0.06,
+						0.08
+					],
+					"color": "sun",
+					"at": 1
+				},
+				{
+					"type": "tag",
+					"text": "created where a ray landed",
+					"point": [
+						0.06,
+						0.14
+					],
+					"color": "bounce",
+					"atWord": "Those are the cyan"
+				}
+			]
+		},
+		{
+			"id": "lights",
+			"beat": 4,
+			"text": "Lamps need more help. A spotlight brightens one small area, and random rays from a patch seldom land there. So Unity starts from the other end. Each light sends rays into the scene, and wherever they land is a point known to be lit. Each patch looks through a few of these points, favors the one that would send it the most light, and traces one ray to check that nothing is in the way.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "lights"
+				}
+			]
+		},
+		{
+			"id": "accumulate",
+			"beat": 5,
+			"section": "Removing the noise",
+			"pad": 1.2,
+			"text": "A few rays give a very rough answer. This is what the patches gather in a single frame. So each one keeps a running average, and over many frames the noise melts away. Unity can also blend each patch with its neighbors.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "noise-mean",
+					"right": "noise-samples",
+					"labels": [
+						"Averaged over time",
+						"A single frame"
+					],
+					"from": 0,
+					"to": 1
+				}
+			]
+		},
+		{
+			"id": "estimator",
+			"beat": 5,
+			"pad": 1.2,
+			"text": "The hard question is how fast to forget. Forget slowly, and the light lags behind the sun. Forget quickly, and the noise comes back. So each patch also keeps a recent average, and tracks how noisy its samples are. While the two averages agree, to within the noise, it changes slowly. When they drift further apart than noise can explain, the light really has changed, and it catches up fast.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "estimator"
+				}
+			]
+		},
+		{
+			"id": "direction",
+			"beat": 5,
+			"text": "A patch is much bigger than the details on a surface. So it does not store just one color. It also stores which side the light comes from, as spherical harmonics, with four numbers for each color channel. Every pixel then reads its patch using its own normal, and the fine detail comes back.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "lion-sh",
+					"right": "lion-flat",
+					"labels": [
+						"Read with the detailed normal",
+						"Read with the flat normal"
+					],
+					"from": 0,
+					"to": 1
+				}
+			]
+		},
+		{
+			"id": "screen",
+			"beat": 5,
+			"text": "Last, patches have to become pixels. Read directly, they look like tiles. So the lookup runs at low resolution, and each sample does a few lookups, jittered around it, and averages them. A filter that respects edges smooths the result, and it is scaled up to the full screen.",
+			"visuals": [
+				{
+					"type": "wipe",
+					"left": "screen-filtered",
+					"right": "screen-raw",
+					"labels": [
+						"Filtered and upsampled",
+						"One patch per pixel"
+					],
+					"from": 0,
+					"to": 1
+				}
+			]
+		},
+		{
+			"id": "reveal",
+			"beat": 6,
+			"section": "Where it breaks",
+			"text": "The design has weak spots. When a surface first comes into view, its patches are new, and noisy. Unity starts them from last frame's indirect light where it can. Where it cannot, it can give them extra rays at first.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "reveal"
+				},
+				{
+					"type": "label",
+					"text": "Newly visible surfaces",
+					"sub": "in slow motion",
+					"at": 0.4,
+					"atWord": "and noisy"
+				}
+			]
+		},
+		{
+			"id": "leak",
+			"beat": 6,
+			"text": "A patch covers an area, not a point. Stand a thin wall on one, and the lit side and the dark side share one value, so light leaks underneath. Smaller patches help, and so do thicker walls.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "leak"
+				}
+			]
+		},
+		{
+			"id": "limits",
+			"beat": 6,
+			"text": "Light that changes suddenly takes a moment to settle. And all of this is diffuse light only. Sharp reflections need another method, such as reflection probes.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "dynamics"
+				},
+				{
+					"type": "label",
+					"text": "A sudden change of the sun",
+					"sub": "the direct light moves at once, the bounced light follows",
+					"at": 0.4
+				}
+			]
+		},
+		{
+			"id": "family",
+			"beat": 7,
+			"section": "The family",
+			"text": "The idea has relatives. Surfels are discs, placed freely on surfaces. They overlap smoothly, but every pixel has to find and blend all the discs around it. Unreal's Lumen places flat cards around each object, and captures its surface through them into a texture, which Unreal also calls a surface cache. The cards have to be prepared for each mesh. Unity's patches are tied to a grid. There are no cards to prepare, and one lookup finds the patch. The price is hard edges, and that is why the filtering matters so much.",
+			"visuals": [
+				{
+					"type": "diagram",
+					"name": "family"
+				}
+			]
+		},
+		{
+			"id": "why",
+			"beat": 7,
+			"text": "Unity is open about the trade. It chose reach, speed and ease of use over the highest fidelity. So it runs on compute shaders alone, and uses ray tracing hardware where it can.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "screen-final"
+				},
+				{
+					"type": "label",
+					"text": "Reach over fidelity",
+					"sub": "compute shaders are enough · ray tracing hardware is optional",
+					"at": 0.4
+				}
+			]
+		},
+		{
+			"id": "end",
+			"beat": 8,
+			"pad": 2,
+			"text": "So that is a surface cache. Small patches, one lookup away, each gathering a little light every frame, and each one lit by the others. Thank you for watching.",
+			"visuals": [
+				{
+					"type": "clip",
+					"clip": "end"
+				}
+			]
+		}
+	]
+}

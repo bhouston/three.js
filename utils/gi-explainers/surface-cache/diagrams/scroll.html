@@ -1,0 +1,52 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="scroll" data-width="1920" data-height="1080">
+		<svg id="scroll-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="scroll-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'scroll-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+
+			const X = 170, C = 110, ROWS = 3, color = ( c, r ) => `hsl( ${ ( c * 47 + r * 17 ) % 360 } 48% ${ 46 + ( ( c * 3 + r * 5 ) % 4 ) * 5 }% )`;
+			const cell = ( id, x, y, c, r ) => `<rect id="scroll-${ id }" x="${ x + 4 }" y="${ y + 4 }" width="${ C - 8 }" height="${ C - 8 }" rx="8" fill="${ color( c, r ) }" />`;
+			let world = '', table = '';
+			for ( let r = 0; r < ROWS; r ++ ) for ( let c = 0; c < 14; c ++ ) world += cell( `w${ c }-${ r }`, X + c * C, 150 + r * C, c, r );
+			for ( let r = 0; r < ROWS; r ++ ) for ( let c = 0; c < 8; c ++ ) table += `<rect class="dg-fill" x="${ X + c * C + 4 }" y="${ 570 + r * C + 4 }" width="${ C - 8 }" height="${ C - 8 }" rx="8" />` + cell( `t${ c }-${ r }`, X + c * C, 570 + r * C, c, r );
+			add( `<text class="dg-text" x="${ X }" y="120">The world</text><text class="dg-text" x="${ X }" y="545">The table</text>${ world }${ table }` );
+			add( `<rect id="scroll-window" x="${ X }" y="146" width="${ 8 * C }" height="${ 3 * C + 8 }" rx="12" fill="none" stroke="#f4f1ea" stroke-width="9" /><circle id="scroll-camera" cx="${ X + 4 * C }" cy="315" r="20" fill="#f4f1ea" />` );
+			add( '<text class="dg-note" x="1120" y="650">same slots,</text><text class="dg-note" x="1120" y="692">new contents:</text><text class="dg-note" x="1120" y="734">nothing is copied</text>' );
+			for ( let c = 8; c < 14; c ++ ) for ( let r = 0; r < ROWS; r ++ ) tl.set( `#scroll-w${ c }-${ r }`, { opacity: 0.2 }, 0 );
+			const times = [ 0.9, cue( 'The table wraps' ), cue( 'Cells that drop out' ), cue( 'and the same slots' ), cue( 'for the cells that' ) + 0.4 ];
+			times.forEach( ( time, k ) => {
+
+				tl.to( '#scroll-window, #scroll-camera', { x: ( k + 1 ) * C, duration: 0.9, ease: 'power2.inOut' }, time );
+				for ( let r = 0; r < ROWS; r ++ ) {
+
+					tl.to( `#scroll-w${ k }-${ r }`, { opacity: 0.2, duration: 0.3 }, time + 0.3 );
+					tl.to( `#scroll-w${ k + 8 }-${ r }`, { opacity: 1, duration: 0.3 }, time + 0.7 );
+					tl.to( `#scroll-t${ k }-${ r }`, { opacity: 0, duration: 0.3 }, time + 0.3 );
+					tl.set( `#scroll-t${ k }-${ r }`, { attr: { fill: color( k + 8, r ) } }, time + 0.65 );
+					tl.to( `#scroll-t${ k }-${ r }`, { opacity: 1, duration: 0.3 }, time + 0.7 );
+
+				}
+
+			} );
+
+			window.__timelines[ 'scroll' ] = tl;
+
+		}
+	</script>
+</template>

@@ -1,0 +1,59 @@
+<template>
+	<style>
+		#root {
+			position: absolute;
+			inset: 0;
+		}
+	</style>
+	<div id="root" data-composition-id="lights" data-width="1920" data-height="1080">
+		<svg id="lights-svg" class="dg" viewBox="0 0 1920 1080">
+			<rect class="dg-card" width="1920" height="1080" />
+			<g id="lights-g"></g>
+		</svg>
+	</div>
+	<script>
+		/* global gsap, cue */
+
+		{
+
+			const tl = gsap.timeline( { paused: true } );
+			const g = document.getElementById( 'lights-g' );
+			const add = ( html ) => g.insertAdjacentHTML( 'beforeend', html );
+			const show = ( id, time, duration = 0.4 ) => tl.fromTo( '#lights-' + id, { opacity: 0 }, { opacity: 1, duration }, time );
+			const hide = ( id, time, to = 0, duration = 0.4 ) => tl.to( '#lights-' + id, { opacity: to, duration }, time );
+			const draw = ( id, time, duration = 0.6 ) => tl.fromTo( '#lights-' + id, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration, ease: 'power1.inOut' }, time );
+
+			add( '<path class="dg-line" d="M 200 190 V 810 H 1560" style="stroke-width: 12" /><path id="lights-cone" d="M 900 170 L 206 330 L 206 590 Z" fill="#ffb84d" fill-opacity="0.18" /><path id="lights-spot" d="M 208 330 V 590" stroke="#ffb84d" stroke-width="16" /><rect x="880" y="146" width="70" height="44" rx="8" fill="#f4f1ea" transform="rotate( -22 915 168 )" /><text class="dg-note" x="970" y="180">spotlight</text><rect x="1190" y="796" width="130" height="28" rx="8" fill="#5ad1e6" /><text class="dg-text" x="1190" y="880">patch</text><rect x="700" y="690" width="90" height="120" rx="8" class="dg-fill" />' );
+			const from = [ 1255, 792 ];
+			const random = [[ 790, 730 ], [ 1120, 60 ], [ 1230, 60 ], [ 1480, 60 ], [ 1800, 330 ], [ 206, 235 ]];
+			add( `<g id="lights-random">${ random.map( ( [ x, y ], i ) => `<path id="lights-r${ i }" class="dg-thin" style="stroke-width: 5" pathLength="1" stroke-dasharray="1" d="M ${ from } L ${ x } ${ y }" />` ).join( '' ) }<text id="lights-miss" class="dg-text" x="1360" y="880" style="fill: #ff6b5e">random rays miss the spot</text></g>` );
+			const spots = [ 350, 410, 465, 520, 575 ], weight = [ 16, 20, 30, 18, 12 ];
+			spots.forEach( ( y, i ) => add( `<path id="lights-l${ i }" class="dg-sun" style="stroke-width: 4" pathLength="1" stroke-dasharray="1" d="M 900 170 L 214 ${ y }" /><circle id="lights-c${ i }" cx="214" cy="${ y }" r="15" fill="#ffb84d" stroke="#0d0f12" stroke-width="4" />` ) );
+			add( `<text id="lights-lit" class="dg-text" x="260" y="180" style="fill: #ffb84d">points known to be lit</text><path id="lights-check" class="dg-bounce" style="stroke-width: 9" pathLength="1" stroke-dasharray="1" d="M ${ from } L 232 467" /><text id="lights-clear" class="dg-text" x="1190" y="420" style="fill: #5ad1e6">one ray: the way is clear</text><text id="lights-name" class="dg-note" x="1190" y="470">resampled importance sampling</text>` );
+			random.forEach( ( _, i ) => draw( `r${ i }`, cue( 'random rays' ) + i * 0.15 ) );
+			show( 'miss', cue( 'seldom land' ) );
+			hide( 'random', cue( 'Each light sends' ) - 0.2 );
+			spots.forEach( ( _, i ) => {
+
+				draw( `l${ i }`, cue( 'Each light sends' ) + i * 0.12, 0.5 );
+				show( `c${ i }`, cue( 'Each light sends' ) + 0.45 + i * 0.12, 0.2 );
+				hide( `l${ i }`, cue( 'Each patch looks' ), 0.15 );
+
+			} );
+			show( 'lit', cue( 'a point known' ) );
+			spots.forEach( ( _, i ) => tl.to( `#lights-c${ i }`, { attr: { r: weight[ i ] }, duration: 0.4 }, cue( 'Each patch looks' ) + 0.2 + i * 0.1 ) );
+			spots.forEach( ( _, i ) => {
+
+				if ( i !== 2 ) hide( `c${ i }`, cue( 'favors the one' ), 0.35 );
+
+			} );
+			tl.to( '#lights-c2', { attr: { fill: '#5ad1e6' }, duration: 0.3 }, cue( 'favors the one' ) );
+			draw( 'check', cue( 'traces one ray' ), 0.9 );
+			show( 'clear', cue( 'traces one ray' ) + 0.8 );
+			show( 'name', cue( 'traces one ray' ) + 0.8 );
+
+			window.__timelines[ 'lights' ] = tl;
+
+		}
+	</script>
+</template>

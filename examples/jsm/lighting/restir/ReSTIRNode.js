@@ -6,7 +6,6 @@ import { cosineDirection, random4 } from './ReSTIRScene.js';
 
 const LIGHT_CANDIDATES = 8;
 const NEIGHBORS = 2;
-const NEIGHBOR_HISTORY = 3; // the weight of a neighbor, in samples
 const MAX_JACOBIAN = 3;
 const SKY_DISTANCE = 1e4;
 const TRAIN_RATE = 1 / 8; // the share of tiles whose hits update the radiance cache
@@ -168,6 +167,15 @@ class ReSTIRNode extends Node {
 		 */
 		this.indirectHistory = uniform( 8 );
 
+		/**
+		 * What the diffuse output shows instead of the irradiance, for debugging: `'samples'` is the light of the indirect
+		 * sample that each pixel ends up with, `'radianceCache'` the irradiance that the cache of the scene holds.
+		 *
+		 * @type {?('samples'|'radianceCache')}
+		 * @default null
+		 */
+		this.debugView = null;
+
 		this.updateBeforeType = NodeUpdateType.FRAME;
 
 		this._resolution = uniform( new Vector2() );
@@ -227,6 +235,7 @@ class ReSTIRNode extends Node {
 
 		this._banks = banks;
 		this._sceneData = null;
+		this._debugView = null;
 		this._kernels = [];
 		this._createKernels();
 		this._bank = 0;
@@ -305,7 +314,7 @@ class ReSTIRNode extends Node {
 
 		// A newly emissive material can grow the light buffer and change the sampling kernels.
 
-		if ( this._sceneData !== this.scene._data ) this._createKernels();
+		if ( this._sceneData !== this.scene._data || this._debugView !== this.debugView ) this._createKernels();
 
 		this._cameraWorldMatrix.value.copy( camera.matrixWorld );
 		this._cameraProjectionMatrixInverse.value.copy( camera.projectionMatrixInverse );
@@ -348,6 +357,7 @@ class ReSTIRNode extends Node {
 		for ( const kernel of this._kernels.flat() ) kernel.dispose();
 
 		this._sceneData = this.scene._data;
+		this._debugView = this.debugView;
 		this._createFunctions();
 		this._kernels = this._banks.map( ( bank, i ) => [ this._createSampleKernel( bank, this._banks[ 1 - i ] ), this._createShadeKernel( bank ) ] );
 
@@ -809,7 +819,7 @@ class ReSTIRNode extends Node {
 
 									const other = lights.load( neighbor.texel ).toVar();
 									const weight = uintBitsToFloat( other.z ).toVar();
-									const samples = uintBitsToFloat( other.w ).min( NEIGHBOR_HISTORY ).mul( count ).toVar();
+									const samples = uintBitsToFloat( other.w ).mul( count ).toVar();
 
 									If( ownTarget.greaterThan( 0 ), () => {
 
@@ -879,7 +889,7 @@ class ReSTIRNode extends Node {
 									const otherNormal = unpackNormal( otherData.w ).toVar();
 									const otherRadiance = vec3( unpackHalf2x16( neighbor.indirect.x ), otherPacked.x ).toVar();
 									const weight = uintBitsToFloat( neighbor.indirect.z ).toVar();
-									const samples = otherPacked.y.min( NEIGHBOR_HISTORY ).mul( count ).toVar();
+									const samples = otherPacked.y.mul( count ).toVar();
 
 									If( ownTarget.greaterThan( 0 ), () => {
 
@@ -1022,6 +1032,16 @@ class ReSTIRNode extends Node {
 					} );
 
 				} );
+
+				if ( this._debugView === 'samples' ) {
+
+					diffuse.assign( select( indirectWeight.greaterThan( 0 ), radiance.mul( Math.PI ), vec3( 0 ) ) );
+
+				} else if ( this._debugView === 'radianceCache' ) {
+
+					diffuse.assign( scene.hitIrradiance( origin, normal, pixel, uint( DIMENSION_REFLECTION_HIT ), bool( false ), bool( false ) ) );
+
+				}
 
 				const suppressFireflies = ( value ) => value.mul( scene._maxIrradiance.div( max( luminance( value ), 1e-4 ) ).min( 1 ) );
 

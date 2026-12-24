@@ -41,7 +41,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, uniform, mix, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { ReSTIRScene } from 'three/addons/lighting/restir/ReSTIRScene.js';
 			import { restir } from 'three/addons/lighting/restir/ReSTIRNode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
@@ -56,14 +56,17 @@
 				output: 'Beauty', resolution: 0.75, downsample: 0,
 				temporalReuse: true, spatialReuse: true, radius: 8,
 				denoise: true,
-				roughness: 0.15, emission: 1, spotLight: true, animate: true
+				preset: 'tunnel', roughness: 0.15, emission: 1, spotLight: true, animate: true
 			};
 
 			let camera, scene, renderer, renderPipeline;
 			let controls, timer, floor, torusKnot, spotLight;
 			let restirScene, restirNode;
 
+			let loading = false;
+			const emitters = new Map();
 			const lamps = [];
+			let animateScene, resetHistory;
 			let time = 0;
 
 			init();
@@ -71,26 +74,11 @@
 			async function init() {
 
 				camera = new THREE.PerspectiveCamera( 55, window.innerWidth / window.innerHeight, 0.1, 60 );
-				camera.position.set( 0, 2.6, 7.4 );
 
 				scene = new THREE.Scene();
 				scene.background = new THREE.Color( 0x000000 );
 
 				timer = new THREE.Timer();
-
-				createRoom();
-				createObjects();
-				createLamps();
-
-				// the ray tracer lights the scene, so the camera must not see the light
-
-				spotLight = new THREE.SpotLight( 0xfff0dd, 80, 0, 0.35, 0.5 );
-				spotLight.position.set( 3.5, 4.8, 3 );
-				spotLight.target.position.set( - 2.5, 0, - 2 );
-				spotLight.layers.set( 1 );
-				scene.add( spotLight, spotLight.target );
-
-				//
 
 				renderer = new THREE.WebGPURenderer();
 				renderer.setSize( window.innerWidth, window.innerHeight );
@@ -99,31 +87,327 @@
 				renderer.inspector = new Inspector();
 				document.body.appendChild( renderer.domElement );
 
+				// Let Inspector restore the shared preset before building the first BVH.
+
+				const sceneGui = renderer.inspector.createParameters( 'Scene' );
+				sceneGui.add( params, 'preset', {
+					'Pulse Tunnel': 'tunnel',
+					'Solar Eclipse': 'eclipse',
+					'Lantern Walk': 'lanterns',
+					'Original Room': 'room'
+				} ).name( 'Preset' );
+
 				await renderer.init();
 
 				//
 
 				controls = new OrbitControls( camera, renderer.domElement );
-				controls.target.set( 0, 1.4, 0 );
-				controls.enableDamping = true;
-				controls.maxDistance = 7.5;
 				controls.maxPolarAngle = Math.PI / 2;
-				controls.update();
 
 				//
 
-				updateScene();
-
-				restirScene = new ReSTIRScene( scene );
-				await restirScene.init();
-
-				createPipeline();
-
-				//
+				await switchScene();
+				createPipeline( sceneGui );
 
 				window.addEventListener( 'resize', onWindowResize );
 
 				renderer.setAnimationLoop( animate );
+
+			}
+
+			async function switchScene() {
+
+				loading = true;
+				scene.name = params.preset;
+
+				if ( restirScene ) {
+
+					restirScene.dispose();
+
+					const resources = new Set();
+					scene.traverse( object => {
+
+						if ( object.isMesh ) resources.add( object.geometry ).add( object.material );
+
+					} );
+
+					for ( const resource of resources ) resource.dispose();
+					scene.clear();
+
+				}
+
+				time = 0;
+				torusKnot = null;
+				lamps.length = 0;
+				emitters.clear();
+				controls.enableDamping = false;
+				controls.update();
+				controls.enableDamping = true;
+				controls.maxDistance = 12;
+
+				// Keep the spot out of the raster lighting pass.
+
+				spotLight = new THREE.SpotLight( 0xfff0dd, 80, 0, 0.35, 0.5 );
+				spotLight.position.set( 3.5, 4.8, 3 );
+				spotLight.target.position.set( - 2.5, 0, - 2 );
+				spotLight.layers.set( 1 );
+				spotLight.visible = params.spotLight;
+				scene.add( spotLight, spotLight.target );
+
+				if ( params.preset === 'tunnel' ) {
+
+					animateScene = createTunnel();
+
+				} else if ( params.preset === 'eclipse' ) {
+
+					animateScene = createEclipse();
+
+				} else if ( params.preset === 'lanterns' ) {
+
+					animateScene = createLanterns();
+
+				} else {
+
+					controls.target.set( 0, 1.4, 0 );
+					camera.position.set( 0, 2.6, 7.4 );
+					controls.maxDistance = 7.5;
+					createRoom();
+					createObjects();
+					createLamps();
+					animateScene = updateRoom;
+
+				}
+
+				controls.update();
+				controls.saveState();
+				updateEmission();
+				animateScene();
+
+				restirScene = new ReSTIRScene( scene );
+				await restirScene.init();
+
+				if ( restirNode ) {
+
+					restirNode.scene = restirScene;
+					resetHistory();
+
+				}
+
+				loading = false;
+
+			}
+
+			function mesh( geometry, material, x, y, z, parent = scene ) {
+
+				const object = new THREE.Mesh( geometry, material );
+				object.position.set( x, y, z );
+				parent.add( object );
+				return object;
+
+			}
+
+			function surface( color, roughness = 0.6, metalness = 0 ) {
+
+				return new THREE.MeshStandardMaterial( { color, roughness, metalness } );
+
+			}
+
+			function glow( emissive, intensity ) {
+
+				const material = new THREE.MeshStandardMaterial( { color: 0x000000, emissive } );
+				emitters.set( material, intensity );
+				return material;
+
+			}
+
+			function createFloor( color, metalness ) {
+
+				floor = mesh( new THREE.PlaneGeometry( 40, 60 ), surface( color, params.roughness, metalness ), 0, 0, 0 );
+				floor.rotation.x = - Math.PI / 2;
+
+			}
+
+			function createTunnel() {
+
+				camera.position.set( 0, 1.65, 6.85 );
+				controls.target.set( 0, 1.7, 0 );
+				spotLight.color.setHex( 0x9adfff );
+				spotLight.intensity = 28;
+				spotLight.target.position.set( 0, 1.8, 0 );
+				createFloor( 0x74798b, 0.8 );
+
+				const steel = surface( 0x373949, 0.35, 0.55 );
+				const rib = new THREE.BoxGeometry( 0.38, 5.4, 0.55 );
+				const bar = new THREE.BoxGeometry( 0.09, 4, 0.09 );
+				const crossbar = new THREE.BoxGeometry( 2.85, 0.09, 0.09 );
+				const frames = [];
+
+				for ( let i = 0; i < 10; i ++ ) {
+
+					const z = 3 - i * 2;
+					const frame = new THREE.Group();
+					scene.add( frame );
+					frame.position.z = z;
+					frames.push( frame );
+
+					for ( const side of [ - 1, 1 ] ) {
+
+						const light = glow( side < 0 ? 0x00deff : 0xff1466, 5 );
+						mesh( rib, steel, side * 3.7, 2.7, z );
+						mesh( bar, light, side * 2.85, 1.6, 0, frame );
+						mesh( crossbar, light, side * 1.425, 3.6, 0, frame );
+
+					}
+
+				}
+
+				const chrome = surface( 0xe8efff, 0.105, 1 );
+				const knot = mesh( new THREE.TorusKnotGeometry( 0.95, 0.31, 192, 32 ), chrome, 0, 1.65, 0.9 );
+				const plinth = mesh( new THREE.CylinderGeometry( 1.55, 1.65, 0.16, 64 ), steel, 0, 0.08, 0.9 );
+				const rim = mesh( new THREE.TorusGeometry( 1.56, 0.018, 6, 64 ), glow( 0xd4eeff, 5 ), 0, 0.15, plinth.position.z );
+				rim.rotation.x = Math.PI / 2;
+
+				return () => {
+
+					knot.rotation.set( time * 0.16, time * 0.32, 0.4 );
+					knot.position.y = 1.78 + 0.12 * Math.sin( time );
+					for ( let i = 0; i < frames.length; i ++ ) frames[ i ].rotation.z = 0.095 * Math.sin( time + i * 0.65 );
+
+				};
+
+			}
+
+			function createEclipse() {
+
+				camera.position.set( 0, 1.25, 7.3 );
+				controls.target.set( 0, 2, - 1 );
+				spotLight.color.setHex( 0xffad59 );
+				spotLight.position.set( 4, 5, 0 );
+				spotLight.target.position.set( 0, 0, - 1 );
+				spotLight.intensity = 55;
+				createFloor( 0x8a5942, 0.65 );
+
+				const stone = surface( 0x50352f, 0.68 );
+				const obsidian = surface( 0x211c24, 0.24, 0.58 );
+				const gold = surface( 0xffc067, 0.21, 0.95 );
+				const ember = glow( 0xff6414, 7 );
+				const pillar = new THREE.BoxGeometry( 0.74, 1, 0.85 );
+				const seam = new THREE.BoxGeometry( 0.035, 1, 0.05 );
+
+				for ( let i = 0; i < 14; i ++ ) {
+
+					const z = 4 - i * 1.2;
+					const height = 2.3 + Math.cos( i * 0.85 ) * 1.3 + i * 0.22;
+
+					for ( const side of [ - 1, 1 ] ) {
+
+						const x = side * ( 3.3 + 0.35 * Math.sin( i ) );
+						mesh( pillar, stone, x, height / 2, z ).scale.y = height;
+						mesh( seam, ember, x - side * 0.38, height / 2, z ).scale.y = height;
+
+					}
+
+				}
+
+				for ( let i = 0; i < 5; i ++ ) {
+
+					const radius = 2 - i * 0.17;
+					mesh( new THREE.CylinderGeometry( radius, radius, 0.16, 64 ), i === 3 ? gold : obsidian, 0, i * 0.16 + 0.08, - 1 );
+
+				}
+
+				mesh( new THREE.CircleGeometry( 2.7, 96 ), glow( 0xff9d3f, 6 ), 0, 3.2, - 6 );
+				const sphere = mesh( new THREE.SphereGeometry( 1.3, 64, 32 ), obsidian, 0, 2.52, - 1 );
+				const orbit = mesh( new THREE.TorusGeometry( 1.92, 0.045, 12, 96 ), gold, 0, 2.52, - 1 );
+				mesh( new THREE.SphereGeometry( 0.19, 24, 12 ), gold, 1.92, 0, 0, orbit );
+
+				return () => {
+
+					sphere.position.y = 2.52 + 0.16 * Math.sin( time * 0.7 );
+					orbit.position.y = sphere.position.y;
+					orbit.rotation.set( 1.15, 0.42 * Math.cos( time * 0.45 ), time * 0.35 );
+
+				};
+
+			}
+
+			function createLanterns() {
+
+				camera.position.set( 1.35, 1.85, 8.8 );
+				controls.target.set( 0, 1.55, - 1.5 );
+				spotLight.color.setHex( 0x80baff );
+				spotLight.position.set( - 4, 7, 2 );
+				spotLight.intensity = 185;
+				spotLight.angle = 0.75;
+				spotLight.target.position.set( 0, 0, - 2 );
+				createFloor( 0x365a75, 0.9 );
+
+				const lacquer = surface( 0xa52614, 0.28 );
+				const wood = surface( 0x281824, 0.4 );
+				const stone = surface( 0x687687, 0.46 );
+				const post = new THREE.CylinderGeometry( 0.13, 0.18, 3.9, 16 );
+				const beam = new THREE.BoxGeometry( 5.9, 0.19, 0.24 );
+				const roof = new THREE.BoxGeometry( 6.5, 0.15, 0.56 );
+				const step = new THREE.BoxGeometry( 1.85, 0.26, 1 );
+				const paper = new THREE.SphereGeometry( 0.32, 12, 8 );
+				const cap = new THREE.CylinderGeometry( 0.17, 0.17, 0.09, 12 );
+				const cord = new THREE.CylinderGeometry( 0.012, 0.012, 1, 6 );
+				const band = new THREE.TorusGeometry( 0.315, 0.009, 4, 16 );
+				const lights = [ glow( 0xff2604, 3 ), glow( 0xff922e, 3 ) ];
+				const pendants = [];
+
+				for ( let i = 0; i < 7; i ++ ) {
+
+					const z = 3.6 - i * 3;
+					mesh( beam, lacquer, 0, 3.28, z );
+					mesh( beam, lacquer, 0, 3.87, z );
+					mesh( roof, wood, 0, 4.04, z );
+
+					for ( const side of [ - 1, 1 ] ) {
+
+						mesh( post, lacquer, side * 2.28, 1.95, z );
+
+						for ( let j = 0; j < 2; j ++ ) {
+
+							const pendant = new THREE.Group();
+							pendant.position.set( side * ( 1.57 + j * 1.12 ), 3.23, z );
+							scene.add( pendant );
+							pendants.push( pendant );
+							const drop = 0.72 + 0.55 * ( ( i + j ) % 2 );
+							mesh( cord, wood, 0, - drop / 2, 0, pendant ).scale.y = drop;
+							const lantern = mesh( paper, lights[ ( i + j ) % 2 ], 0, - drop, 0, pendant );
+							lantern.scale.y = 1.25;
+							mesh( band, wood, 0, - drop, 0, pendant ).rotation.x = Math.PI / 2;
+							for ( const y of [ - 0.36, 0.36 ] ) mesh( cap, wood, 0, y - drop, 0, pendant );
+
+						}
+
+					}
+
+				}
+
+				const candle = new THREE.BoxGeometry( 0.28, 0.38, 0.28 );
+				const raft = new THREE.BoxGeometry( 0.42, 0.07, 0.42 );
+
+				for ( let i = 0; i < 18; i ++ ) {
+
+					const x = ( i % 2 ? 1 : - 1 ) * ( 2.9 + Math.sin( i * 2.7 ) * 1.45 );
+					const z = 6 - i * 0.8;
+					mesh( raft, wood, x, 0.035, z ).rotation.y = i;
+					mesh( candle, lights[ 1 ], x, 0.26, z ).rotation.y = i;
+
+
+					mesh( step, stone, 0.16 * Math.sin( i ), 0, 6 - i * 1.22 ).rotation.y = 0.12 * Math.cos( i * 2 );
+
+				}
+
+				mesh( new THREE.CircleGeometry( 1.6, 48 ), glow( 0x99cdff, 2 ), 0, 2.1, - 18 );
+
+				return () => {
+
+					for ( let i = 0; i < pendants.length; i ++ ) pendants[ i ].rotation.z = 0.18 * Math.sin( time * 1.2 + i * 1.7 );
+
+				};
 
 			}
 
@@ -205,7 +489,7 @@
 
 					color.setHSL( i * 0.618 % 1, 1, 0.5 );
 
-					const lamp = new THREE.Mesh( geometries[ i % 3 ], new THREE.MeshStandardMaterial( { color: 0x000000, emissive: color.clone() } ) );
+					const lamp = new THREE.Mesh( geometries[ i % 3 ], glow( color.clone(), 8 ) );
 					scene.add( lamp );
 					lamps.push( lamp );
 
@@ -213,7 +497,7 @@
 
 			}
 
-			function createPipeline() {
+			function createPipeline( sceneGui ) {
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
@@ -326,12 +610,10 @@
 
 				// the materials shade the light with their BRDF
 
-				const denoiseEnabled = uniform( 1 );
-				const diffuseLight = mix( diffuse.sample( screenUV ), diffuseDenoise.getTextureNode().sample( screenUV ), denoiseEnabled );
-				const specularLight = mix( specular.sample( screenUV ), specularDenoise.getTextureNode().sample( screenUV ), denoiseEnabled );
+				const rawContext = builtinIndirectSpecularContext( specular.sample( screenUV ), builtinIndirectDiffuseContext( diffuse.sample( screenUV ) ) );
+				const denoisedContext = builtinIndirectSpecularContext( specularDenoise.getTextureNode().sample( screenUV ), builtinIndirectDiffuseContext( diffuseDenoise.getTextureNode().sample( screenUV ) ) );
 
 				const beautyPass = pass( scene, camera );
-				beautyPass.contextNode = builtinIndirectSpecularContext( specularLight, builtinIndirectDiffuseContext( diffuseLight ) );
 
 				const beauty = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
 				beauty.useMotionDepthTest = true;
@@ -345,7 +627,40 @@
 					'Specular DN': vec4( specularDenoise.getTextureNode().rgb, 1 )
 				};
 
-				renderPipeline.outputNode = beauty;
+				function updateOutput() {
+
+					const output = outputs[ params.output ];
+					const useDenoise = output === beauty && params.denoise;
+
+					if ( output === beauty ) {
+
+						beautyPass.contextNode = useDenoise ? denoisedContext : rawContext;
+						beautyPass.needsUpdate = true;
+						beauty.setSize( 1, 1 );
+
+					} else if ( output === renderPipeline.outputNode ) {
+
+						return;
+
+					}
+
+					// Release skipped histories so the temporal passes seed them again when resumed.
+
+					if ( ! useDenoise && output !== outputs[ 'Diffuse DN' ] ) diffuseTemporal.setSize( 1, 1 );
+					if ( ! useDenoise && output !== outputs[ 'Specular DN' ] ) specularTemporal.setSize( 1, 1 );
+
+					renderPipeline.outputNode = output;
+					renderPipeline.needsUpdate = true;
+
+				}
+
+				resetHistory = () => {
+
+					for ( const node of [ restirNode, diffuseTemporal, specularTemporal, diffuseDenoise, specularDenoise, beauty ] ) node.setSize( 1, 1 );
+
+				};
+
+				updateOutput();
 
 				// everything before TAAU runs at the reduced resolution
 
@@ -361,12 +676,7 @@
 				// GUI
 
 				const displayGui = renderer.inspector.createParameters( 'Display' );
-				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( ( value ) => {
-
-					renderPipeline.outputNode = outputs[ value ];
-					renderPipeline.needsUpdate = true;
-
-				} );
+				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( updateOutput );
 				displayGui.add( params, 'resolution', 0.5, 1, 0.05 ).name( 'Resolution' ).onChange( updateResolution );
 				displayGui.add( params, 'downsample', { '1': 0, '2': 1 } ).name( 'Lighting downsample' ).onChange( ( value ) => {
 
@@ -374,22 +684,30 @@
 					renderPipeline.needsUpdate = true;
 
 				} );
-				displayGui.add( params, 'denoise' ).name( 'Denoise' ).onChange( ( value ) => denoiseEnabled.value = Number( value ) );
+				displayGui.add( params, 'denoise' ).name( 'Denoise' ).onChange( updateOutput );
 
 				const restirGui = renderer.inspector.createParameters( 'ReSTIR' );
 				restirGui.add( params, 'temporalReuse' ).name( 'Temporal reuse' ).onChange( ( value ) => restirNode.temporalReuse.value = value );
 				restirGui.add( params, 'spatialReuse' ).name( 'Spatial reuse' ).onChange( ( value ) => restirNode.spatialReuse.value = value );
 				restirGui.add( params, 'radius', 1, 32 ).name( 'Spatial radius' ).onChange( ( value ) => restirNode.radius.value = value );
 
-				const sceneGui = renderer.inspector.createParameters( 'Scene' );
 				sceneGui.add( params, 'roughness', 0, 1 ).name( 'Floor roughness' ).onChange( ( value ) => floor.material.roughness = value );
-				sceneGui.add( params, 'emission', 0, 3 ).name( 'Emission' );
+				sceneGui.add( params, 'emission', 0, 3 ).name( 'Emission' ).onChange( updateEmission );
 				sceneGui.add( params, 'spotLight' ).name( 'Spot light' ).onChange( ( value ) => spotLight.visible = value );
 				sceneGui.add( params, 'animate' ).name( 'Animation' );
 
+				displayGui.close();
+				restirGui.close();
+
 			}
 
-			function updateScene() {
+			function updateEmission() {
+
+				emitters.forEach( ( intensity, material ) => material.emissiveIntensity = params.emission * intensity );
+
+			}
+
+			function updateRoom() {
 
 				for ( let i = 0; i < lamps.length; i ++ ) {
 
@@ -398,7 +716,6 @@
 
 					lamp.position.set( Math.cos( angle ) * ( 1.5 + i % 7 * 0.55 ), 0.6 + i % 9 * 0.45 + Math.sin( time + i ) * 0.2, Math.sin( angle ) * ( 2 + i % 6 * 0.9 ) - 1 );
 					lamp.rotation.set( time * 0.5 + i, time * 0.3 + i, 0 );
-					lamp.material.emissiveIntensity = params.emission * 8;
 
 				}
 
@@ -417,11 +734,20 @@
 
 			function animate() {
 
+				if ( loading ) return;
+
+				if ( scene.name !== params.preset ) {
+
+					switchScene();
+					return;
+
+				}
+
 				timer.update();
 
 				if ( params.animate ) time += Math.min( timer.getDelta(), 0.05 );
 
-				updateScene();
+				animateScene();
 				controls.update();
 
 				renderPipeline.render();

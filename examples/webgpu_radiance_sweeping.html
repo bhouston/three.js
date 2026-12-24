@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - radiance sweeping</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - radiance sweeping">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_radiance_sweeping.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_radiance_sweeping.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Radiance Sweeping</span>
+			</div>
+
+			<small>
+				Noise-free diffuse global illumination without temporal accumulation.<br />
+				Based on <a href="https://fragcoord.xyz/s/3nehib5a" target="_blank" rel="noopener">3D radiance sweeping</a> by abyssmadeuspart,
+				inspired by <a href="https://jason.today/src-explainer" target="_blank" rel="noopener">Jason McGhee</a>.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { Fn, If, abs, atan, cross, exp, float, fwidth, inverseSqrt, length, max, min, mix, normalWorld, normalize, positionWorld, select, sign, smoothstep, sqrt, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
+
+			import { RadianceSweepVolume } from 'three/addons/lighting/RadianceSweepVolume.js';
+			import { PanelLightSweep } from 'three/addons/lighting/PanelLightSweep.js';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			// The room spans one cell less than the grid on each side, the outermost cells are its walls.
+
+			const WIDTH = 15, HEIGHT = 9, DEPTH = 15;
+			const ROOF = HEIGHT - 1;
+			const DIVIDER = 7;
+			const MID_Z = DIVIDER + 0.5;
+
+			// circular openings in the divider ( center, radius )
+
+			const ARCH = new THREE.Vector3( 7, 1, 3.3 );
+			const OCULUS = new THREE.Vector3( 12, 4.35, 1.48 );
+
+			const CUBES = [ new THREE.Vector3( 3, 2, 4 ), new THREE.Vector3( 12, 2, 12 ) ];
+
+			const STONE = new THREE.Color( 0.89, 0.88, 0.84 );
+			const FLOOR = new THREE.Color( 0.76, 0.75, 0.71 );
+			const RED = new THREE.Color( 0.87, 0.075, 0.045 );
+			const GREEN = new THREE.Color( 0.045, 0.79, 0.105 );
+			const CUBE = new THREE.Color( 0.82, 0.82, 0.80 );
+			const RIM = new THREE.Color( 0.16, 0.16, 0.16 );
+
+			const TOUR_SECONDS = 30;
+			const FOCAL_LENGTH = 0.74;
+
+			const params = {
+				cameraTour: true,
+				animateSun: true,
+				progressive: false,
+				lightOnly: false
+			};
+
+			// The position and size of each panel are relative to its section of the ceiling.
+
+			const panels = [
+				{ name: 'Key', x: 0.24, z: 0.30, width: 0.64, depth: 0.58, color: new THREE.Color( 1, 0.78, 0.54 ), power: 0.28, section: [ 1, 1, 2.4, 6.95 ] },
+				{ name: 'Fill', x: 0.78, z: 0.62, width: 0.48, depth: 0.72, color: new THREE.Color( 0.55, 0.77, 1 ), power: 0.18, section: [ 12.6, 8.05, 14, 14 ] },
+				{ name: 'Left', x: 0.50, z: 0.36, width: 0.85, depth: 0.75, color: new THREE.Color( 1, 0.58, 0.38 ), power: 0, section: [ 1, 8.05, 2.4, 14 ] },
+				{ name: 'Right', x: 0.50, z: 0.64, width: 0.85, depth: 0.68, color: new THREE.Color( 0.46, 0.74, 1 ), power: 0, section: [ 12.6, 1, 14, 6.95 ] }
+			];
+
+			const panelRects = panels.map( () => new THREE.Vector4() );
+			const panelRadiance = panels.map( () => new THREE.Vector3() );
+			const panelRadianceNode = uniformArray( panelRadiance, 'vec3' );
+
+			const sunCenter = uniform( new THREE.Vector2() );
+			const sunSlope = uniform( new THREE.Vector2() );
+			const sunColor = uniform( new THREE.Color( 2.5, 2.25, 1.625 ) );
+			const skyColor = uniform( new THREE.Color( 0.52, 0.64, 0.86 ) );
+
+			const exposure = uniform( 2.15 );
+			const whiteSurfaces = uniform( 0 );
+			const directIntensity = uniform( 1 );
+			const bounce1Intensity = uniform( 1 );
+			const bounce2Intensity = uniform( 1 );
+
+			let camera, scene, renderer, controls, timer;
+			let volume, panelSweep;
+			let tourTime = 0, sunTime = 0;
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 70, window.innerWidth / window.innerHeight, 0.05, 50 );
+
+				scene = new THREE.Scene();
+
+				timer = new THREE.Timer();
+				timer.connect( document );
+
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.setAnimationLoop( animate );
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				controls = new OrbitControls( camera, renderer.domElement );
+				controls.enabled = false;
+
+				// global illumination
+
+				volume = new RadianceSweepVolume( WIDTH, HEIGHT, DEPTH );
+				panelSweep = new PanelLightSweep( volume, panelRects );
+
+				fillVolume();
+				updatePanels();
+
+				volume.directNode = ( { position, normal, face } ) => {
+
+					let light = sunColor.mul( getSunExposure( normal ), getSunDistance( position ).mul( - 4 ).add( 0.5 ).saturate() );
+
+					for ( let i = 0; i < panels.length; i ++ ) light = light.add( panelRadianceNode.element( i ).mul( panelSweep.getFaceIrradiance( face, i ) ) );
+
+					return light;
+
+				};
+
+				volume.emissiveNode = ( { position, normal } ) => {
+
+					const opening = getGrateDistance( position.xz ).mul( - 4 ).add( 0.5 ).saturate();
+					return skyColor.mul( select( normal.y.lessThan( - 0.5 ), opening, 0 ) );
+
+				};
+
+				panelSweep.coverageNode = position => getApertureDistance( position.xy ).mul( - 4 ).add( 0.5 ).saturate();
+
+				createScene();
+				createGUI();
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function fillVolume() {
+
+				const isOpen = ( x, y, { x: cx, y: cy, z: radius } ) => Math.hypot( x + 0.5 - cx, y + 0.5 - cy ) < radius;
+				const isCube = ( x, y, z ) => CUBES.some( c => Math.max( Math.abs( x + 0.5 - c.x ), Math.abs( y + 0.5 - c.y ), Math.abs( z + 0.5 - c.z ) ) < 1 );
+
+				for ( let z = 0; z < DEPTH; z ++ ) {
+
+					for ( let y = 0; y < HEIGHT; y ++ ) {
+
+						for ( let x = 0; x < WIDTH; x ++ ) {
+
+							let color = null;
+							let partial = false;
+
+							if ( y === 0 ) color = FLOOR;
+							else if ( y === ROOF ) color = STONE;
+							else if ( x === 0 ) color = RED;
+							else if ( x === WIDTH - 1 ) color = GREEN;
+							else if ( z === 0 || z === DEPTH - 1 ) color = STONE;
+							else if ( isCube( x, y, z ) ) color = CUBE;
+							else if ( z === DIVIDER ) {
+
+								partial = true;
+								if ( ! isOpen( x, y, ARCH ) && ! isOpen( x, y, OCULUS ) ) color = STONE;
+
+							}
+
+							volume.setCell( x, y, z, color, partial );
+
+						}
+
+					}
+
+				}
+
+				volume.updateCells();
+
+			}
+
+			function updatePanels() {
+
+				panels.forEach( ( panel, i ) => {
+
+					const [ x0, z0, x1, z1 ] = panel.section;
+
+					const halfWidth = THREE.MathUtils.lerp( 0.18, Math.min( 2, 0.45 * ( x1 - x0 ) ), panel.width );
+					const halfDepth = THREE.MathUtils.lerp( 0.18, Math.min( 2, 0.45 * ( z1 - z0 ) ), panel.depth );
+
+					panelRects[ i ].set(
+						THREE.MathUtils.lerp( x0 + halfWidth, x1 - halfWidth, panel.x ),
+						THREE.MathUtils.lerp( z0 + halfDepth, z1 - halfDepth, panel.z ),
+						halfWidth,
+						halfDepth
+					);
+
+					panelRadiance[ i ].setFromColor( panel.color ).multiplyScalar( panel.power );
+
+				} );
+
+				panelSweep.needsUpdate = true;
+
+			}
+
+			// Signed distances, negative values are open.
+
+			function getApertureDistance( p ) {
+
+				return min( length( p.sub( vec2( ARCH.x, ARCH.y ) ) ).sub( ARCH.z ), length( p.sub( vec2( OCULUS.x, OCULUS.y ) ) ).sub( OCULUS.z ) );
+
+			}
+
+			const getGrateDistance = Fn( ( [ roof ] ) => {
+
+				const q = abs( roof.sub( sunCenter ) ).toConst();
+				const radius = length( q ).toConst();
+				const spoke = min( q.x, q.y, abs( q.x.sub( q.y ) ).mul( Math.SQRT1_2 ) );
+				const ring = float( 0.085 ).sub( abs( radius.sub( 1.72 ) ) );
+
+				return max( radius.sub( 2.48 ), ring, float( 0.092 ).sub( spoke ), float( 0.5 ).sub( abs( roof.y.sub( MID_Z ) ) ) );
+
+			} );
+
+			// distance to the edge of the sunlight that enters through the grate
+
+			const getSunDistance = Fn( ( [ position ] ) => {
+
+				const roof = position.xz.add( sunSlope.mul( float( ROOF ).sub( position.y ) ) ).toConst();
+				const edge = getGrateDistance( roof ).toVar();
+
+				// light that crosses the divider has to pass both ends of an opening
+
+				If( roof.y.sub( MID_Z ).mul( sunSlope.y ).greaterThan( 0 ).and( abs( sunSlope.y ).greaterThan( 1e-4 ) ), () => {
+
+					const shear = vec2( sunSlope.x, 1 ).div( sunSlope.y ).toConst();
+					const z = position.z.sub( MID_Z ).toConst();
+
+					If( abs( z ).lessThan( 0.499 ), () => {
+
+						edge.assign( max( edge, getApertureDistance( position.xy.add( shear.mul( sign( sunSlope.y ).mul( 0.5 ).sub( z ) ) ) ) ) );
+
+					} ).ElseIf( z.mul( sunSlope.y ).lessThan( 0 ), () => {
+
+						const q = position.xy.sub( shear.mul( z ) ).toConst();
+						const shift = shear.mul( 0.5 ).toConst();
+
+						const port = ( { x, y, z: radius } ) => max( length( q.sub( vec2( x, y ) ).add( shift ) ), length( q.sub( vec2( x, y ) ).sub( shift ) ) ).sub( radius );
+
+						edge.assign( max( edge, min( port( ARCH ), port( OCULUS ) ) ) );
+
+					} );
+
+				} );
+
+				// silhouettes of the cubes along the sun direction
+
+				const axis = getSunDirection().toConst();
+				const extent = abs( axis.yzx ).add( abs( axis.zxy ) ).toConst();
+
+				for ( const cube of CUBES ) {
+
+					const box = position.sub( cube ).toConst();
+					const side = box.mul( sign( axis ) ).toConst();
+					const margin = extent.sub( abs( cross( box, axis ) ) ).toConst();
+					const isLit = max( side.x, side.y, side.z ).greaterThan( 0.999 );
+
+					edge.assign( max( edge, select( isLit, - 1, min( margin.x, margin.y, margin.z ) ) ) );
+
+				}
+
+				return edge;
+
+			} );
+
+			function getSunDirection() {
+
+				return normalize( vec3( sunSlope.x, 1, sunSlope.y ) );
+
+			}
+
+			function getSunExposure( normal ) {
+
+				return normal.dot( getSunDirection() ).max( 0 );
+
+			}
+
+			// irradiance of an unoccluded panel of unit radiance, divided by π
+
+			const getPanelIrradiance = Fn( ( [ rect, position, normal ] ) => {
+
+				const h = float( ROOF ).sub( position.y ).toConst();
+				const lo = rect.xy.sub( rect.zw ).sub( position.xz ).toVar();
+				const hi = rect.xy.add( rect.zw ).sub( position.xz ).toVar();
+
+				// clip the panel to the horizon of the receiver, which is axis-aligned
+
+				If( normal.x.greaterThan( 0.5 ), () => {
+
+					lo.x.assign( lo.x.max( 0 ) );
+
+				} );
+
+				If( normal.x.lessThan( - 0.5 ), () => {
+
+					hi.x.assign( hi.x.min( 0 ) );
+
+				} );
+
+				If( normal.z.greaterThan( 0.5 ), () => {
+
+					lo.y.assign( lo.y.max( 0 ) );
+
+				} );
+
+				If( normal.z.lessThan( - 0.5 ), () => {
+
+					hi.y.assign( hi.y.min( 0 ) );
+
+				} );
+
+
+				const size = hi.sub( lo ).toConst();
+				const offset = vec4( lo.x, hi.y, hi.x, lo.y ).toConst();
+				const distance2 = offset.mul( offset ).add( h.mul( h ) ).toConst();
+				const dots = lo.mul( hi ).toConst();
+
+				const angle = atan( size.yxyx.mul( sqrt( distance2 ) ), distance2.add( dots.yxyx ) ).mul( inverseSqrt( distance2 ) );
+				const projection = vec4( normal.x, normal.z.negate(), normal.x.negate(), normal.z ).mul( h )
+					.add( vec4( lo.x.negate(), hi.y, hi.x, lo.y.negate() ).mul( normal.y ) );
+
+				const isVisible = size.x.greaterThan( 0 ).and( size.y.greaterThan( 0 ) );
+
+				return select( isVisible, angle.dot( projection ).mul( 0.5 / Math.PI ).max( 0 ), 0 );
+
+			} );
+
+			function createMaterial( color, type = 'wall' ) {
+
+				const material = new THREE.MeshBasicNodeMaterial();
+
+				material.colorNode = Fn( () => {
+
+					const albedo = mix( vec3( color.r, color.g, color.b ), vec3( 1 ), whiteSurfaces );
+					const position = positionWorld;
+					const normal = normalWorld.toConst();
+
+					const footprint = fwidth( position ).toConst();
+					const pixelWidth = max( footprint.x, footprint.y, footprint.z ).clamp( 1e-4, 0.12 ).toConst();
+
+					const getIrradiance = sweep => {
+
+						if ( type !== 'rim' ) return volume.getIrradiance( position, normal, sweep );
+
+						// the curved surface blends the two sides of the divider
+
+						const near = volume.getIrradiance( vec3( position.xy, DIVIDER ), vec3( 0, 0, - 1 ), sweep );
+						const far = volume.getIrradiance( vec3( position.xy, DIVIDER + 1 ), vec3( 0, 0, 1 ), sweep );
+
+						return mix( near, far, position.z.sub( DIVIDER ).saturate() );
+
+					};
+
+					const indirect = getIrradiance( 1 ).mul( bounce1Intensity ).add( getIrradiance( 2 ).mul( bounce2Intensity ) ).toConst();
+
+					let light;
+
+					if ( type === 'ceiling' ) {
+
+						const emission = vec3( 0 ).toVar();
+
+						for ( let i = 0; i < panels.length; i ++ ) {
+
+							const rect = panelSweep.panels.element( i );
+							const d = abs( position.xz.sub( rect.xy ) ).sub( rect.zw );
+							emission.addAssign( panelRadianceNode.element( i ).mul( select( max( d.x, d.y ).lessThan( 0 ), 1, 0 ) ) );
+
+						}
+
+						const opening = smoothstep( pixelWidth.negate(), pixelWidth, getGrateDistance( position.xz ) ).oneMinus();
+
+						light = mix( albedo.mul( indirect ).add( emission ), skyColor, opening );
+
+					} else {
+
+						const beam = smoothstep( pixelWidth.negate(), pixelWidth, getSunDistance( position ) ).oneMinus();
+
+						const direct = sunColor.mul( beam, getSunExposure( normal ) )
+							.add( getIrradiance( 0 ) ).toVar();
+
+						if ( type === 'floor' ) {
+
+							for ( let i = 0; i < panels.length; i ++ ) direct.addAssign( panelRadianceNode.element( i ).mul( panelSweep.getFloorIrradiance( position.xz, i ) ) );
+
+						} else if ( type === 'wall' ) {
+
+							const visibility = panelSweep.getVisibility( position, normal ).toConst();
+
+							for ( let i = 0; i < panels.length; i ++ ) {
+
+								const irradiance = getPanelIrradiance( panelSweep.panels.element( i ), position, normal );
+								direct.addAssign( panelRadianceNode.element( i ).mul( visibility.element( i ), irradiance ) );
+
+							}
+
+						}
+
+						light = albedo.mul( indirect.add( direct.mul( directIntensity ) ) );
+
+					}
+
+					return exp( light.mul( exposure ).negate() ).oneMinus();
+
+				} )();
+
+				return material;
+
+			}
+
+			function createScene() {
+
+				const stone = createMaterial( STONE );
+
+				// room
+
+				const room = new THREE.Mesh( new THREE.BoxGeometry( WIDTH - 2, HEIGHT - 2, DEPTH - 2 ), [
+					createMaterial( GREEN ),
+					createMaterial( RED ),
+					createMaterial( STONE, 'ceiling' ),
+					createMaterial( FLOOR, 'floor' ),
+					createMaterial( STONE ),
+					createMaterial( STONE )
+				] );
+
+				// seen from the inside
+
+				for ( const material of room.material ) material.side = THREE.BackSide;
+
+				room.position.set( WIDTH / 2, HEIGHT / 2, DEPTH / 2 );
+				scene.add( room );
+
+				// divider
+
+				const shape = new THREE.Shape();
+				shape.moveTo( 1, 1 );
+				shape.lineTo( ARCH.x - ARCH.z, ARCH.y );
+				shape.absarc( ARCH.x, ARCH.y, ARCH.z, Math.PI, 0, true );
+				shape.lineTo( WIDTH - 1, 1 );
+				shape.lineTo( WIDTH - 1, ROOF );
+				shape.lineTo( 1, ROOF );
+				shape.holes.push( new THREE.Path().absarc( OCULUS.x, OCULUS.y, OCULUS.z, 0, Math.PI * 2, true ) );
+
+				const dividerGeometry = new THREE.ExtrudeGeometry( shape, { depth: 1, bevelEnabled: false, curveSegments: 128 } );
+				const divider = new THREE.Mesh( dividerGeometry, [ stone, createMaterial( RIM, 'rim' ) ] );
+				divider.position.z = DIVIDER;
+				scene.add( divider );
+
+				// cubes
+
+				const cubeGeometry = new THREE.BoxGeometry( 2, 2, 2 );
+				const cubeMaterial = createMaterial( CUBE );
+
+				for ( const position of CUBES ) {
+
+					const cube = new THREE.Mesh( cubeGeometry, cubeMaterial );
+					cube.position.copy( position );
+					scene.add( cube );
+
+				}
+
+			}
+
+			function createGUI() {
+
+				const gui = renderer.inspector.createParameters( 'Radiance Sweeping' );
+
+				gui.add( params, 'cameraTour' ).name( 'camera tour' ).onChange( onTourChange );
+				gui.add( params, 'animateSun' ).name( 'animate sun' );
+				gui.add( params, 'progressive' ).name( 'one bounce per frame' ).onChange( value => {
+
+					volume.progressive = value;
+
+					// the last sweep holds all bounces
+
+					if ( value ) bounce1.hide(); else bounce1.show();
+					bounce2.name( value ? 'all bounces' : 'second bounce' );
+
+				} );
+
+				gui.add( params, 'lightOnly' ).name( 'light only' ).onChange( value => {
+
+					whiteSurfaces.value = value ? 1 : 0;
+
+				} );
+
+				gui.add( exposure, 'value', 0, 6 ).name( 'exposure' );
+				gui.add( directIntensity, 'value', 0, 1 ).name( 'direct' );
+				const bounce1 = gui.add( bounce1Intensity, 'value', 0, 1 ).name( 'first bounce' );
+				const bounce2 = gui.add( bounce2Intensity, 'value', 0, 1 ).name( 'second bounce' );
+
+				for ( const panel of panels ) {
+
+					const folder = gui.addFolder( `${ panel.name } Panel` );
+
+					for ( const key of [ 'x', 'z', 'width', 'depth' ] ) folder.add( panel, key, 0, 1 ).onChange( updatePanels );
+
+					folder.addColor( panel, 'color' ).onChange( updatePanels );
+					folder.add( panel, 'power', 0, 4 ).onChange( updatePanels );
+					folder.close();
+
+				}
+
+			}
+
+			function onTourChange() {
+
+				controls.enabled = ! params.cameraTour;
+
+				if ( controls.enabled === true ) {
+
+					camera.clearViewOffset();
+					camera.getWorldDirection( controls.target ).multiplyScalar( 2 ).add( camera.position );
+
+				}
+
+			}
+
+			function updateSun( phase ) {
+
+				const c = Math.cos( phase ), s = Math.sin( phase );
+
+				sunCenter.value.set( 7.5 + 2.15 * c + 1.4 * s, 7.5 + 3.43 * c - 0.75 * s );
+				sunSlope.value.set( - 0.92 * c + 0.78 * s, 0.82 * c + 0.28 * s );
+
+			}
+
+			// circles through both chambers and slows down in the middle of each
+
+			function updateCamera( phase ) {
+
+				const c = Math.cos( phase ), s = Math.sin( phase );
+				const yaw = 0.56 - phase + 0.43 * Math.sin( 2 * phase );
+
+				camera.position.set( 7 - 1.65 * c - 0.65 * s, 3.04 + 0.24 * Math.sin( 2 * phase ), MID_Z + 5.35 * c );
+				camera.rotation.set( 0, - yaw, 0 );
+
+				// shift the lens instead of tilting the camera to keep vertical lines parallel
+
+				const width = window.innerWidth;
+				const height = window.innerHeight;
+				const scale = Math.max( width / 1.83, Math.min( width, height ) );
+				const shift = 0.025 + 0.1 * Math.cos( 2 * phase );
+
+				camera.fov = THREE.MathUtils.radToDeg( 2 * Math.atan( height / ( 2 * scale * FOCAL_LENGTH ) ) );
+				camera.setViewOffset( width, height, 0, - shift * scale, width, height );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				timer.update();
+
+				const delta = timer.getDelta();
+
+				if ( params.animateSun ) sunTime += delta;
+
+				updateSun( sunTime / TOUR_SECONDS * Math.PI * 2 );
+
+				if ( params.cameraTour ) {
+
+					tourTime += delta;
+					updateCamera( tourTime / TOUR_SECONDS * Math.PI * 2 );
+
+				} else {
+
+					controls.update();
+
+				}
+
+				panelSweep.update( renderer );
+				volume.update( renderer );
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

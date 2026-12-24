@@ -163,6 +163,7 @@
 	"webgpu_postprocessing_sss": [ "shadow" ],
 	"webgpu_postprocessing_traa": [ "taa", "anti-aliasing" ],
 	"webgpu_postprocessing_traa_motion": [ "taa", "anti-aliasing" ],
+	"webgpu_radiance_sweeping": [ "global illumination", "indirect diffuse", "radiance cascades" ],
 	"webgpu_refraction": [ "water" ],
 	"webgpu_rtt": [ "renderTarget" ],
 	"webgpu_shadow_contact": [ "soft" ],

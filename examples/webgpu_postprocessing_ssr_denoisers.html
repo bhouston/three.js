@@ -87,6 +87,18 @@
 
 			const denoisers = {
 				'three.js': { type: 'threejs' },
+				'three.js, resting clamp 0.25': { type: 'threejs', options: { reproject: { restingClamp: 0.25 } } },
+				'A-SVGF, noise floor 4': { type: 'pmndrs', options: { algorithm: 'asvgf', antiLagNoiseFloor: 4 } },
+				'A-SVGF, 3 a-trous passes, noise floor 4': { type: 'pmndrs', options: { algorithm: 'asvgf', atrousIterations: 3, antiLagNoiseFloor: 4 } },
+				'pmndrs A-SVGF': { type: 'pmndrs', options: { algorithm: 'asvgf' } },
+				'pmndrs SVGF': { type: 'pmndrs', options: { algorithm: 'svgf' } },
+				'pmndrs recurrent': { type: 'pmndrs', options: { algorithm: 'recurrent' } },
+				'pmndrs FFX': { type: 'pmndrs', options: { algorithm: 'ffx' } },
+				'AMD FidelityFX': { type: 'ffx', options: { rung: 'A7' } },
+				'NVIDIA ReBLUR': { type: 'reblur', options: { rung: 'N11' } },
+				'Unity SSR accumulation': { type: 'hdrp', options: { mode: 'ssr' } },
+				'Unity RT denoiser': { type: 'hdrp', options: { mode: 'raytraced' } },
+				'Unity ReBlur': { type: 'hdrp', options: { mode: 'reblur' } },
 				'None': { type: 'raw' }
 			};
 
@@ -100,6 +112,15 @@
 				referenceRays: 64,
 				measure: () => measure( { candidates: [ { name: 'Input', type: 'raw' }, { name: params.denoiser, ...denoisers[ params.denoiser ] } ] } ).then( drawPlot )
 			};
+
+			// the settings can be given in the URL, as in ?scene=Motion&denoiser=pmndrs A-SVGF&output=Denoised
+
+			for ( const [ key, value ] of new URLSearchParams( location.search ) ) {
+
+				if ( typeof params[ key ] === 'string' ) params[ key ] = value;
+				if ( typeof params[ key ] === 'boolean' ) params[ key ] = value === 'true';
+
+			}
 
 			let renderer, renderPipeline, environment;
 			let bench = null, candidates = [], run = null, timing = false;

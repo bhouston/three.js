@@ -525,6 +525,15 @@ class TemporalReprojectNode extends Node {
 		this.maxFrames = uniform( 32 );
 		this.hitPointReprojection = uniform( hitPointReprojection, 'bool' );
 		this.clampIntensity = uniform( 1 );
+
+		/**
+		 * Share of the clamp that applies where nothing moves on screen. `null` is 0 with a history set by
+		 * `setHistoryTexture()` and 0.25 without. Compile-time constant.
+		 *
+		 * @type {?number}
+		 * @default null
+		 */
+		this.restingClamp = null;
 		this.flickerSuppression = uniform( 1 );
 
 		// RGB is the signal premultiplied by its coverage in alpha, the second texture holds the frame weight (1 / frame count) and the luminance of the fast history
@@ -836,7 +845,7 @@ class TemporalReprojectNode extends Node {
 
 			// the denoiser shortens an outdated history instead, clipping a resting one flickers
 
-			const minClamp = this._externalHistoryRenderTarget !== null ? 0 : 0.25;
+			const minClamp = this.restingClamp ?? ( this._externalHistoryRenderTarget !== null ? 0 : 0.25 );
 			const clampIntensity = this.clampIntensity.mul( max( motionFactor.mul( 10 ).min( 1 ), minClamp ) ).mul(
 				float( 1 ).add( stretchConfidence.oneMinus().add( historyTrust.oneMinus() ).clamp() )
 			);

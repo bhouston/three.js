@@ -1,0 +1,536 @@
+// Writes the tables of the SSR denoiser research program from results/results.json to results/tables.md:
+// node test/ssr-denoisers/report.js [directory of another results.json]
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { jobs } from './program.js';
+
+const directory = process.argv[ 2 ] ? pathToFileURL( path.resolve( process.argv[ 2 ] ) + path.sep ) : new URL( './results/', import.meta.url );
+const file = JSON.parse( fs.readFileSync( new URL( 'results.json', directory ) ) );
+const results = file.jobs;
+
+const SCENES = [ 'Floor', 'Staircase', 'Motion', 'Edges', 'Light switch', 'Curved gloss' ];
+const BINS = [ '0 - 0.05', '0.05 - 0.15', '0.15 - 0.3', '0.3 - 0.5', '0.5 - 1' ];
+
+// errors are of display values in 0 to 1 and printed times 1000
+const ERRORS = [ 'rmse', 'fine', 'mid', 'blotch', 'large', 'flicker', 'boil', 'trail', 'contact', 'floor' ];
+
+const mean = ( values ) => values.reduce( ( sum, value ) => sum + value, 0 ) / values.length;
+const deviation = ( values ) => Math.sqrt( mean( values.map( ( value ) => ( value - mean( values ) ) ** 2 ) ) * values.length / Math.max( 1, values.length - 1 ) );
+
+// every measured candidate of the selected jobs, with its job
+function select( filter ) {
+
+	const list = [];
+
+	for ( const job of jobs ) {
+
+		const result = results[ job.id ];
+
+		if ( result === undefined || filter( job ) === false ) continue;
+
+		for ( const candidate of result.candidates ) list.push( { job, candidate } );
+
+	}
+
+	return list;
+
+}
+
+// the value of a column for one candidate: 'still.rmse', 'moving.bins.3.rmse' (a roughness bin), 'memory'
+function read( candidate, column ) {
+
+	const path = column.split( '.' );
+	const metric = path[ path.length - 1 ];
+	let value = candidate;
+
+	if ( path[ 1 ] === 'bins' ) value = candidate.bins[ path[ 0 ] ][ path[ 2 ] ] ?? {};
+	else if ( path.length === 2 ) value = candidate[ path[ 0 ] ] ?? {};
+
+	value = value[ metric ];
+
+	if ( value === undefined || value === null || Number.isNaN( value ) ) return null;
+
+	return ERRORS.includes( metric ) ? value * 1000 : value;
+
+}
+
+const digits = ( column ) => /brightness|sharpness|coverage/.test( column ) ? 2 : /fireflies|memory|passes/.test( column ) ? 0 : 1;
+
+function format( value, column, signed = false ) {
+
+	if ( value === null || value === undefined || Number.isNaN( value ) ) return '';
+
+	const text = value.toFixed( digits( column ) );
+
+	return signed && value > 0 ? '+' + text : text;
+
+}
+
+// The mean of each column over the entries of a name. Columns ending in ' Δ' are the difference to the baseline row:
+// the row before ('previous') or the row of a name.
+function table( title, entries, names, columns, { baseline = null, labels = {}, note = '' } = {} ) {
+
+	const rows = [];
+
+	for ( const name of names ) {
+
+		const own = entries.filter( ( entry ) => entry.candidate.name === name );
+
+		if ( own.length === 0 ) continue;
+
+		const row = { name, count: own.length };
+
+		for ( const column of columns ) {
+
+			const values = own.map( ( entry ) => read( entry.candidate, column ) ).filter( ( value ) => value !== null );
+
+			row[ column ] = values.length > 0 ? mean( values ) : null;
+
+		}
+
+		rows.push( row );
+
+	}
+
+	if ( rows.length === 0 ) return '';
+
+	const header = [ 'Candidate' ];
+	const lines = rows.map( ( row ) => [ row.name ] );
+
+	for ( const column of columns ) {
+
+		const label = labels[ column ] ?? column.replace( /\./g, ' ' );
+		const withDelta = baseline !== null && /rmse|sharpness|brightness|flicker|trail|boil/.test( column ) && ! /bins/.test( column );
+
+		header.push( label );
+
+		if ( withDelta ) header.push( 'Δ' );
+
+		rows.forEach( ( row, i ) => {
+
+			lines[ i ].push( format( row[ column ], column ) );
+
+			if ( withDelta === false ) return;
+
+			const reference = baseline === 'previous' ? rows[ i - 1 ] : rows.find( ( other ) => other.name === baseline );
+			const delta = reference !== undefined && reference !== row && row[ column ] !== null && reference[ column ] !== null ? row[ column ] - reference[ column ] : null;
+
+			lines[ i ].push( format( delta, column, true ) );
+
+		} );
+
+	}
+
+	const text = [ header, header.map( () => '---' ), ...lines ].map( ( cells ) => `| ${ cells.join( ' | ' ) } |` ).join( '\n' );
+
+	return `### ${ title }\n\n${ note ? note + '\n\n' : '' }${ text }\n\n`;
+
+}
+
+// one metric of every candidate per scene, and its mean
+function byScene( title, entries, names, column, { scenes = SCENES, baseline = null, note = '' } = {} ) {
+
+	const header = [ 'Candidate', ...scenes, 'Mean' ];
+
+	if ( baseline !== null ) header.push( 'Δ', 'Scenes better', 'Scenes worse' );
+
+	const values = ( name ) => scenes.map( ( scene ) => {
+
+		const own = entries.filter( ( entry ) => entry.candidate.name === name && entry.job.scene === scene ).map( ( entry ) => read( entry.candidate, column ) ).filter( ( value ) => value !== null );
+
+		return own.length > 0 ? mean( own ) : null;
+
+	} );
+
+	const present = names.filter( ( name ) => values( name ).some( ( value ) => value !== null ) );
+	const lines = [];
+
+	present.forEach( ( name, i ) => {
+
+		const own = values( name );
+		const cells = [ name, ...own.map( ( value ) => format( value, column ) ), format( mean( own.filter( ( value ) => value !== null ) ), column ) ];
+
+		if ( baseline !== null ) {
+
+			const referenceName = baseline === 'previous' ? present[ i - 1 ] : baseline;
+			const reference = referenceName !== undefined && referenceName !== name ? values( referenceName ) : null;
+
+			if ( reference === null ) {
+
+				cells.push( '', '', '' );
+
+			} else {
+
+				// a scene counts when the difference is above the spread over seeds
+				const pairs = own.map( ( value, j ) => [ value, reference[ j ] ] ).filter( ( [ a, b ] ) => a !== null && b !== null );
+				const lower = pairs.filter( ( [ a, b ] ) => a < b * ( 1 - SPREAD ) ).length;
+				const higher = pairs.filter( ( [ a, b ] ) => a > b * ( 1 + SPREAD ) ).length;
+				const lowerIsBetter = ! /sharpness/.test( column );
+
+				cells.push( format( mean( pairs.map( ( [ a, b ] ) => a - b ) ), column, true ), lowerIsBetter ? lower : higher, lowerIsBetter ? higher : lower );
+
+			}
+
+		}
+
+		lines.push( cells );
+
+	} );
+
+	if ( lines.length === 0 ) return '';
+
+	const text = [ header, header.map( () => '---' ), ...lines ].map( ( cells ) => `| ${ cells.join( ' | ' ) } |` ).join( '\n' );
+
+	return `### ${ title }\n\n${ note ? note + '\n\n' : '' }${ text }\n\n`;
+
+}
+
+const names = ( entries ) => [ ...new Set( entries.map( ( entry ) => entry.candidate.name ) ) ];
+
+let output = '# SSR denoiser research: tables\n\nGenerated by `node test/ssr-denoisers/report.js` from `results/results.json`. Errors are of display values (x / (1 + x)) times 1000; cold is frames 1 to 8 after a reset, still the last quarter of the still frames, moving the camera or object loop. Δ is the difference to the row named in the title.\n\n';
+
+// the spread over seeds decides which differences count
+
+const seeded = select( ( job ) => job.group === 'seeds' || ( job.group === 'complete' && job.input === 'Production SSR' && [ 'Floor', 'Motion', 'Staircase' ].includes( job.scene ) ) );
+let SPREAD = 0.02;
+
+{
+
+	const lines = [];
+	const spreads = [];
+
+	for ( const name of names( seeded ) ) {
+
+		if ( name === 'Input' ) continue;
+
+		const cells = [ name ];
+
+		for ( const window of [ 'still', 'moving' ] ) {
+
+			const relative = [];
+
+			for ( const scene of [ 'Floor', 'Motion', 'Staircase' ] ) {
+
+				const values = seeded.filter( ( entry ) => entry.candidate.name === name && entry.job.scene === scene ).map( ( entry ) => read( entry.candidate, window + '.rmse' ) );
+
+				if ( values.length < 3 ) continue;
+
+				cells.push( `${ mean( values ).toFixed( 1 ) } ± ${ deviation( values ).toFixed( 2 ) }` );
+				relative.push( deviation( values ) / mean( values ) );
+
+			}
+
+			if ( relative.length > 0 ) {
+
+				cells.push( ( mean( relative ) * 100 ).toFixed( 1 ) + '%' );
+				spreads.push( mean( relative ) );
+
+			}
+
+		}
+
+		if ( cells.length > 1 ) lines.push( cells );
+
+	}
+
+	if ( lines.length > 0 ) {
+
+		SPREAD = Math.max( ...spreads );
+
+		const header = [ 'Candidate', 'Floor still', 'Motion still', 'Staircase still', 'Spread', 'Floor moving', 'Motion moving', 'Staircase moving', 'Spread' ];
+
+		output += `## Spread over seeds\n\nrmse as mean ± standard deviation over 8 seeds of the tracer's noise. The largest relative spread, ${ ( SPREAD * 100 ).toFixed( 1 ) }%, is the threshold for "better" and "worse" in the per-scene tables.\n\n`;
+		output += [ header, header.map( () => '---' ), ...lines ].map( ( cells ) => `| ${ cells.join( ' | ' ) } |` ).join( '\n' ) + '\n\n';
+
+	}
+
+	// error = bias + variance: the variance is half the mean squared difference of two seeds at the same frame
+
+	const split = [];
+
+	for ( const name of names( seeded ) ) {
+
+		const cells = [ name ];
+
+		for ( const window of [ 'still', 'moving' ] ) {
+
+			let squared = 0, noise = 0, pixels = 0, pair = 0, pairPixels = 0;
+
+			// the input is in both batches of a seed, and its second copy is compared with the first of the same seed
+
+			for ( const { candidate } of seeded.filter( ( entry ) => entry.candidate.name === name && entry.candidate.checkpoints?.[ window ]?.pair && ( name !== 'Input' || entry.job.id.endsWith( '/0' ) ) ) ) {
+
+				const checkpoint = candidate.checkpoints[ window ];
+
+				squared += checkpoint.error.squared; noise += checkpoint.error.noise; pixels += checkpoint.error.pixels;
+				pair += checkpoint.pair.squared; pairPixels += checkpoint.pair.pixels;
+
+			}
+
+			if ( pairPixels === 0 ) continue;
+
+			const error = Math.max( 0, ( squared - noise ) / pixels );
+			const variance = pair / pairPixels / 2;
+
+			cells.push( ( Math.sqrt( error ) * 1000 ).toFixed( 1 ), ( Math.sqrt( variance ) * 1000 ).toFixed( 1 ), ( Math.sqrt( Math.max( 0, error - variance ) ) * 1000 ).toFixed( 1 ) );
+
+		}
+
+		if ( cells.length > 1 ) split.push( cells );
+
+	}
+
+	if ( split.length > 0 ) {
+
+		const header = [ 'Candidate', 'Still error', 'Still noise', 'Still bias', 'Moving error', 'Moving noise', 'Moving bias' ];
+
+		output += '### Error split into noise and bias\n\nOver Floor, Motion and Staircase at the last still frame and three frames of the loop. Noise is what changes with the seed, bias is what stays (blur, lag, lost light, ghosting). Squares add: error² = noise² + bias². The noise estimate reads about 4% high: the input has no bias and its noise comes out above its error.\n\n';
+		output += [ header, header.map( () => '---' ), ...split ].map( ( cells ) => `| ${ cells.join( ' | ' ) } |` ).join( '\n' ) + '\n\n';
+
+	}
+
+}
+
+// cards
+
+output += '## Cards\n\n';
+
+for ( const input of [ 'Card: constant', 'Card: clean', 'Card: known noise', 'Card: firefly' ] ) {
+
+	const entries = select( ( job ) => job.group === 'cards' && job.input === input );
+
+	output += table( input, entries, names( entries ), [ 'still.rmse', 'moving.rmse', 'still.brightness', 'moving.brightness', 'still.sharpness', 'still.fireflies', 'moving.fireflies' ] );
+
+}
+
+// ladders
+
+const quality = [ 'cold.rmse', 'still.rmse', 'still.fine', 'still.blotch', 'still.flicker', 'still.brightness', 'still.sharpness', 'moving.rmse', 'moving.flicker', 'moving.boil', 'moving.trail', 'moving.sharpness', 'still.contact', 'moving.fireflies' ];
+const cost = [ 'memory', 'passes' ];
+
+output += '## Ladders\n\nEach rung adds one feature to the rung above it. Mean of the six scenes, production SSR input, matched reference.\n\n';
+
+{
+
+	const entries = select( ( job ) => job.group === 'ladder' );
+	const ladders = { 'Shared base': [ 'Input', 'B1', 'B2', 'B3', 'B4', 'B5' ], 'AMD': [ 'B5', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7' ], 'NVIDIA ReBLUR': [ 'B4', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11' ] };
+
+	for ( const [ title, list ] of Object.entries( ladders ) ) {
+
+		output += table( `${ title }: Δ to the rung before`, entries, list, [ ...quality, ...cost ], { baseline: 'previous' } );
+		output += byScene( `${ title }: still rmse per scene`, entries, list, 'still.rmse', { baseline: 'previous' } );
+		output += byScene( `${ title }: moving rmse per scene`, entries, list, 'moving.rmse', { baseline: 'previous' } );
+		output += byScene( `${ title }: still sharpness per scene`, entries, list, 'still.sharpness', { baseline: 'previous' } );
+
+	}
+
+	output += table( 'three.js (PR #374) on the same runs', entries, [ 'three.js' ], [ ...quality, ...cost ] );
+
+}
+
+// take one out
+
+for ( const [ group, baseline, title ] of [[ 'amd-without', 'AMD (ladder A7)', 'AMD' ], [ 'reblur-without', 'NVIDIA ReBLUR', 'NVIDIA ReBLUR' ]] ) {
+
+	const entries = [ ...select( ( job ) => job.group === group ), ...select( ( job ) => job.group === 'complete' && job.input === 'Production SSR' ).filter( ( entry ) => entry.candidate.name === baseline ) ];
+	const list = [ baseline, ...names( entries ).filter( ( name ) => name !== baseline && name !== 'Input' ) ];
+
+	if ( entries.length <= 6 ) continue;
+
+	output += `## ${ title }: one feature out, pairs, switches and transplants\n\n`;
+	output += table( 'Δ to the complete denoiser, mean of the six scenes', entries, list, quality, { baseline } );
+	output += byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline } );
+	output += byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline } );
+
+}
+
+// complete denoisers
+
+output += '## Complete denoisers\n\n';
+
+for ( const input of [ 'Production SSR', 'Ideal rays' ] ) {
+
+	const entries = select( ( job ) => job.group === 'complete' && job.input === input );
+	const list = names( entries );
+
+	output += table( `${ input }: mean of the six scenes, Δ to three.js`, entries, list, [ ...quality, ...cost ], { baseline: 'three.js' } );
+
+	for ( const column of [ 'still.rmse', 'moving.rmse', 'cold.rmse', 'still.sharpness', 'still.brightness', 'moving.flicker', 'moving.trail' ] ) {
+
+		output += byScene( `${ input }: ${ column.replace( '.', ' ' ) } per scene`, entries, list, column, { baseline: 'three.js' } );
+
+	}
+
+	for ( const window of [ 'still', 'moving' ] ) {
+
+		const floor = entries.filter( ( entry ) => entry.job.scene === 'Floor' );
+
+		output += table( `${ input }: Floor, ${ window } rmse per roughness`, floor, list, BINS.map( ( bin, i ) => `${ window }.bins.${ i }.rmse` ), { labels: Object.fromEntries( BINS.map( ( bin, i ) => [ `${ window }.bins.${ i }.rmse`, bin ] ) ) } );
+		output += table( `${ input }: Floor, ${ window } sharpness per roughness`, floor, list, BINS.map( ( bin, i ) => `${ window }.bins.${ i }.sharpness` ), { labels: Object.fromEntries( BINS.map( ( bin, i ) => [ `${ window }.bins.${ i }.sharpness`, bin ] ) ) } );
+
+	}
+
+}
+
+// full HD
+
+{
+
+	const entries = select( ( job ) => job.group === 'finalists' );
+
+	if ( entries.length > 0 ) output += '## Finalists at 1920 x 1080\n\n' + table( 'Mean of the scenes, Δ to three.js', entries, names( entries ), quality, { baseline: 'three.js' } ) + byScene( 'Still rmse per scene', entries, names( entries ), 'still.rmse', { baseline: 'three.js' } ) + byScene( 'Moving rmse per scene', entries, names( entries ), 'moving.rmse', { baseline: 'three.js' } );
+
+}
+
+// speeds
+
+output += '## Speed of the motion\n\n';
+
+for ( const speed of [ 0.25, 1, 4 ] ) {
+
+	const scenes = [ 'Floor', 'Motion', 'Edges' ];
+	const entries = select( ( job ) => ( job.group === 'speed' || job.group === 'complete' ) && job.input === 'Production SSR' && job.speed === speed && scenes.includes( job.scene ) );
+
+	output += table( `Speed ${ speed }: mean of Floor, Motion and Edges, Δ to three.js`, entries, names( entries ), [ 'moving.rmse', 'moving.flicker', 'moving.boil', 'moving.trail', 'moving.sharpness', 'moving.brightness' ], { baseline: 'three.js' } );
+
+}
+
+// three.js settings
+
+{
+
+	const entries = select( ( job ) => job.group === 'threejs' );
+
+	if ( entries.length > 0 ) output += '## three.js (PR #374) settings\n\n' + table( 'Mean of the six scenes, Δ to the settings of the PR', entries, names( entries ), quality, { baseline: 'three.js' } ) + byScene( 'Still rmse per scene', entries, names( entries ), 'still.rmse', { baseline: 'three.js' } ) + byScene( 'Moving rmse per scene', entries, names( entries ), 'moving.rmse', { baseline: 'three.js' } );
+
+}
+
+// mixes
+
+{
+
+	const entries = [ ...select( ( job ) => job.group === 'mix' ), ...select( ( job ) => job.group === 'complete' && job.input === 'Production SSR' ).filter( ( entry ) => [ 'three.js', 'pmndrs SVGF', 'pmndrs A-SVGF' ].includes( entry.candidate.name ) ), ...select( ( job ) => job.group === 'ladder' ).filter( ( entry ) => entry.candidate.name === 'B4' ) ];
+	const list = [ 'three.js', 'B4', ...names( entries ).filter( ( name ) => ! [ 'three.js', 'B4', 'Input' ].includes( name ) ) ];
+
+	if ( entries.length > 24 ) output += '## Mixes\n\n' + table( 'Mean of the six scenes, Δ to three.js', entries, list, [ ...quality, ...cost ], { baseline: 'three.js' } ) + byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline: 'three.js' } ) + byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline: 'three.js' } ) + byScene( 'Still sharpness per scene', entries, list, 'still.sharpness', { baseline: 'three.js' } ) + byScene( 'Still brightness per scene', entries, list, 'still.brightness' );
+
+}
+
+// SVGF features
+
+{
+
+	const entries = [ ...select( ( job ) => job.group === 'svgf' ), ...select( ( job ) => job.group === 'complete' && job.input === 'Production SSR' ).filter( ( entry ) => [ 'pmndrs SVGF', 'pmndrs A-SVGF' ].includes( entry.candidate.name ) ) ];
+	const list = [ 'pmndrs SVGF', ...names( entries ).filter( ( name ) => name.startsWith( 'SVGF' ) ), 'pmndrs A-SVGF', ...names( entries ).filter( ( name ) => name.startsWith( 'A-SVGF' ) ) ];
+
+	if ( entries.length > 12 ) output += '## SVGF features\n\nThe SVGF filter of the pmndrs package with one option changed.\n\n' + table( 'Mean of the six scenes, Δ to pmndrs SVGF', entries, list, quality, { baseline: 'pmndrs SVGF' } ) + byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline: 'pmndrs SVGF' } ) + byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline: 'pmndrs SVGF' } );
+
+}
+
+// pmndrs variants
+
+{
+
+	const entries = select( ( job ) => job.group === 'pmndrs' );
+
+	if ( entries.length > 0 ) output += '## pmndrs variants\n\n' + table( 'Mean of Floor, Motion and Edges', entries, names( entries ), quality );
+
+}
+
+// the tracer
+
+output += '## Tracer\n\n';
+
+for ( const [ reference, input, title ] of [[ 'ideal', 'Production SSR', 'Production SSR (ray reuse) against rays without reuse' ], [ 'ideal', 'Ideal rays', 'Rays without reuse against their own reference' ], [ 'matched', 'Production SSR', 'Production SSR against its matched reference' ]] ) {
+
+	const entries = select( ( job ) => job.group === 'tracer-bias' && job.reference === reference && job.input === input );
+	const columns = [ 'still.rmse', 'still.large', 'still.brightness', ...BINS.map( ( bin, i ) => `still.bins.${ i }.brightness` ), 'still.sharpness' ];
+
+	output += table( `${ title }: mean of the six scenes, still`, entries, names( entries ), columns, { labels: Object.fromEntries( BINS.map( ( bin, i ) => [ `still.bins.${ i }.brightness`, `brightness ${ bin }` ] ) ) } );
+	output += byScene( `${ title }: brightness per scene`, entries, names( entries ), 'still.brightness' );
+
+}
+
+{
+
+	const scenes = [ 'Floor', 'Motion', 'Edges', 'Light switch' ];
+	const columns = [ 'cold.rmse', 'still.rmse', 'moving.rmse', 'moving.flicker', 'moving.trail' ];
+
+	for ( const input of [ 'Production SSR', 'Ideal rays' ] ) {
+
+		const one = select( ( job ) => ( job.group === 'complete' || job.group === 'ladder' ) && job.input === input && scenes.includes( job.scene ) ).map( ( entry ) => ( { ...entry, job: { ...entry.job, label: '1 ray' } } ) );
+		const more = select( ( job ) => job.group === 'tracer-rays' && job.input === input );
+		const entries = [ ...one, ...more ].filter( ( entry ) => [ 'Input', 'three.js', 'B4', 'AMD (ladder A7)', 'pmndrs SVGF' ].includes( entry.candidate.name ) ).map( ( entry ) => ( { ...entry, candidate: { ...entry.candidate, name: `${ entry.candidate.name }, ${ entry.job.label }` } } ) );
+
+		output += table( `${ input }: rays per pixel, mean of ${ scenes.join( ', ' ) }`, entries, names( entries ).sort(), columns );
+
+	}
+
+	const mask = select( ( job ) => job.group === 'tracer-rays' && job.tracer.adaptive === true ).filter( ( entry ) => entry.candidate.name === 'Extra rays' );
+
+	if ( mask.length > 0 ) {
+
+		output += '### Share of pixels that get the extra rays\n\n| Scene | Cold | Still | Moving |\n| --- | --- | --- | --- |\n';
+
+		for ( const { job, candidate } of mask ) output += `| ${ job.scene } | ${ [ 'cold', 'still', 'moving' ].map( ( window ) => ( candidate[ window ].level * 100 ).toFixed( 2 ) + '%' ).join( ' | ' ) } |\n`;
+
+		output += '\n';
+
+	}
+
+}
+
+// the noise of the tracer
+
+{
+
+	const entries = select( ( job ) => job.group === 'tracer-noise' );
+	const list = names( entries );
+	const columns = [ 'cold.rmse', 'still.rmse', 'still.fine', 'still.blotch', 'still.brightness', 'moving.rmse', 'moving.flicker', 'moving.boil', 'moving.fireflies' ];
+
+	if ( entries.length > 0 ) {
+
+		output += '### Noise of the tracer: mean of Floor, Motion, Edges, Light switch, Δ to Hierarchical Hashed Weyl\n\n';
+
+		for ( const name of list ) {
+
+			const own = entries.filter( ( entry ) => entry.candidate.name === name ).map( ( entry ) => ( { ...entry, candidate: { ...entry.candidate, name: entry.job.label } } ) );
+
+			output += table( name, own, [ 'Hashed Weyl', 'FAST spatial', 'FAST spatio-temporal' ], columns, { baseline: 'Hashed Weyl' } ).replace( '### ', '#### ' );
+
+		}
+
+	}
+
+}
+
+// ray reuse under each denoiser
+
+{
+
+	const entries = select( ( job ) => job.group === 'reuse' );
+	const columns = [ 'cold.rmse', 'still.rmse', 'still.fine', 'still.blotch', 'still.brightness', 'still.sharpness', 'moving.rmse', 'moving.flicker', 'moving.trail', 'moving.sharpness', 'moving.fireflies' ];
+
+	if ( entries.length > 0 ) {
+
+		output += '### Ray reuse under each denoiser: mean of the six scenes against the reference without reuse, Δ to ray reuse\n\n';
+
+		for ( const name of names( entries ) ) {
+
+			const own = entries.filter( ( entry ) => entry.candidate.name === name ).map( ( entry ) => ( { ...entry, candidate: { ...entry.candidate, name: entry.job.label } } ) );
+
+			output += table( name, own, [ 'Ray reuse', 'No reuse' ], columns, { baseline: 'Ray reuse' } ).replace( '### ', '#### ' );
+			output += byScene( `${ name }: still rmse per scene`, own, [ 'Ray reuse', 'No reuse' ], 'still.rmse', { baseline: 'Ray reuse' } ).replace( '### ', '#### ' );
+			output += byScene( `${ name }: moving rmse per scene`, own, [ 'Ray reuse', 'No reuse' ], 'moving.rmse', { baseline: 'Ray reuse' } ).replace( '### ', '#### ' );
+
+		}
+
+	}
+
+}
+
+fs.writeFileSync( new URL( 'tables.md', directory ), output );
+
+console.log( `tables.md: ${ output.split( '\n' ).length } lines` );

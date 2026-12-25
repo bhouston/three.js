@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - SSR denoisers</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - SSR denoisers">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_postprocessing_ssr_denoisers.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_postprocessing_ssr_denoisers.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+		<style>
+			#plot {
+				position: absolute;
+				left: 16px;
+				bottom: 60px;
+				width: 480px;
+				background: rgba( 0, 0, 0, 0.75 );
+				pointer-events: none;
+			}
+		</style>
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>SSR Denoisers</span>
+			</div>
+
+			<small>
+				Runs reflection denoisers on the same rays and compares them with a many-ray reference.<br />
+				Press "Measure loop" to plot the error of the input and the selected denoiser.
+			</small>
+		</div>
+
+		<canvas id="plot" width="960" height="560" hidden></canvas>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"denoiser/three": "https://cdn.jsdelivr.net/npm/denoiser@2.3.0/dist/three.mjs"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { Fn, Loop, builtinIndirectSpecularContext, float, hash, int, ivec2, isBackgroundDepth, luminance, max, metalness, mrt, normalView, outputStruct, packNormalToOctahedral, pass, passTexture, roughness, sample, screenCoordinate, screenUV, struct, texture, textureLoad, uniform, unpackOctahedralToNormal, vec2, vec3, vec4, velocity, velocityViewZ } from 'three/tsl';
+			import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
+			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { rayBudgetLab, temporalLab } from 'three/addons/tsl/display/DenoiseLabNode.js';
+			import { ffxReflectionLab } from 'three/addons/tsl/display/FFXReflectionLabNode.js';
+			import { reblurLab } from 'three/addons/tsl/display/ReblurLabNode.js';
+			import { hdrpReflectionLab } from 'three/addons/tsl/display/HDRPReflectionLabNode.js';
+			import { pmndrsDenoiserLab } from 'three/addons/misc/PmndrsDenoiserLab.js';
+			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { ENV_RAY_LENGTH } from 'three/addons/tsl/utils/SpecularHelpers.js';
+			import { fastNoise, loadFASTNoise } from 'three/addons/tsl/utils/FASTNoise.js';
+			import { scenes, SSRReferenceNode } from 'three/addons/misc/SSRTestScenes.js';
+
+			import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+
+			const LOOP_FRAMES = 120;
+			const PRIME_FRAMES = 4;
+			const BLOCK_SIZE = 8;
+
+			// upper edges of the roughness bins the metrics are also reported for
+			const ROUGHNESS_BINS = [ 0.05, 0.15, 0.3, 0.5, 1 ];
+
+			// how many frames back the reference is compared with to find where it changed
+			const TRAIL_FRAMES = [ 4, 8, 16, 32 ];
+
+			const BOIL_FRAMES = 8;
+			const CONTACT_DISTANCE = 0.15;
+
+			const inputs = [ 'Production SSR', 'Ideal rays', 'Card: constant', 'Card: clean', 'Card: known noise', 'Card: firefly' ];
+
+			const denoisers = {
+				'three.js': { type: 'threejs' },
+				'None': { type: 'raw' }
+			};
+
+			const params = {
+				scene: 'Floor',
+				input: 'Production SSR',
+				reference: 'matched',
+				denoiser: 'three.js',
+				output: 'Beauty',
+				animate: true,
+				referenceRays: 64,
+				measure: () => measure( { candidates: [ { name: 'Input', type: 'raw' }, { name: params.denoiser, ...denoisers[ params.denoiser ] } ] } ).then( drawPlot )
+			};
+
+			let renderer, renderPipeline, environment;
+			let bench = null, candidates = [], run = null, timing = false;
+			const noiseAtlases = {};
+			let loopFrame = 0;
+
+			const ready = init();
+
+			async function init() {
+
+				// the metrics write five float attachments
+				renderer = new THREE.WebGPURenderer( { requiredLimits: { maxColorAttachmentBytesPerSample: 128 } } );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.setAnimationLoop( animate );
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				await renderer.init();
+
+				const room = new RoomEnvironment();
+				const pmremGenerator = new THREE.PMREMGenerator( renderer );
+				environment = pmremGenerator.fromScene( room ).texture;
+				room.dispose();
+				pmremGenerator.dispose();
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+
+				build();
+
+				// GUI
+
+				const gui = renderer.inspector.createParameters( 'Denoisers' );
+				gui.add( params, 'scene', Object.keys( scenes ) ).name( 'Scene' ).onChange( () => build() );
+				gui.add( params, 'input', inputs ).name( 'Input' ).onChange( () => build() );
+				gui.add( params, 'denoiser', Object.keys( denoisers ) ).name( 'Denoiser' ).onChange( () => build() );
+				gui.add( params, 'output', [ 'Beauty', 'Input', 'Denoised', 'Reference', 'Error' ] ).name( 'Output' ).onChange( () => updateOutput() );
+				gui.add( params, 'referenceRays', [ 16, 64, 256 ] ).name( 'Reference rays' );
+				gui.add( params, 'animate' ).name( 'Animate' );
+				gui.add( params, 'measure' ).name( 'Measure loop' );
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			// The metrics compare what a display shows, so the brightest pixels do not decide the result
+
+			const compress = ( value ) => value.div( value.add( 1 ) );
+			const load = ( source, texel ) => textureLoad( source, texel ).max( 0 );
+			const shown = ( source, texel ) => luminance( compress( load( source, texel ).rgb ) );
+
+			const gradient = ( source, texel ) => vec2(
+				shown( source, texel.add( ivec2( 1, 0 ) ) ).sub( shown( source, texel.sub( ivec2( 1, 0 ) ) ) ),
+				shown( source, texel.add( ivec2( 0, 1 ) ) ).sub( shown( source, texel.sub( ivec2( 0, 1 ) ) ) )
+			);
+
+			// Synthetic input with a known answer: color with coverage, hit distance and the expected result
+
+			class CardNode extends THREE.Node {
+
+				static get type() {
+
+					return 'CardNode';
+
+				}
+
+				constructor( kind, depthNode ) {
+
+					super( 'vec4' );
+
+					this.updateBeforeType = THREE.NodeUpdateType.FRAME;
+					this.frame = uniform( 0 );
+					this.seed = uniform( 0 );
+
+					// the frame the bright pixels of the firefly card appear in
+					this.fireflyFrame = uniform( 32 );
+
+					this.target = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.HalfFloatType, count: 3, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } );
+
+					const card = Fn( () => {
+
+						const result = struct( { color: 'vec4', hitDistance: 'vec4', reference: 'vec4' } );
+						const texel = ivec2( screenCoordinate.xy ).toConst();
+
+						isBackgroundDepth( textureLoad( depthNode, texel ).r ).discard();
+
+						if ( kind === 'Card: known noise' ) {
+
+							// half of the rays miss, which leaves no data
+							const index = texel.x.add( texel.y.mul( 8192 ) ).add( int( this.frame ).mul( 7919 ) ).add( int( this.seed ).mul( 104729 ) );
+							const hit = hash( index ).greaterThan( 0.5 ).toConst();
+							const color = vec3( 1, 0.8, 0.6 );
+
+							return result( hit.select( vec4( color, 1 ), vec4( 0 ) ), vec4( hit.select( 2, ENV_RAY_LENGTH ) ), vec4( color.mul( 0.5 ), 0.5 ) );
+
+						}
+
+						if ( kind === 'Card: firefly' ) {
+
+							const bright = texel.mod( 64 ).equal( ivec2( 32 ) ).all().and( this.frame.equal( this.fireflyFrame ) );
+
+							return result( vec4( vec3( bright.select( 10, 0.2 ) ), 1 ), vec4( 2 ), vec4( vec3( 0.2 ), 1 ) );
+
+						}
+
+						return result( vec4( vec3( 0.5 ), 1 ), vec4( 2 ), vec4( vec3( 0.5 ), 1 ) );
+
+					} )();
+
+					this.material = new THREE.NodeMaterial();
+					this.material.name = 'Card';
+					this.material.fragmentNode = outputStruct( card.get( 'color' ), card.get( 'hitDistance' ), card.get( 'reference' ) );
+					this.quad = new THREE.QuadMesh( this.material );
+
+					this.textureNode = passTexture( this, this.target.textures[ 0 ] );
+					this.hitDistanceNode = passTexture( this, this.target.textures[ 1 ] );
+
+				}
+
+				updateBefore( { renderer } ) {
+
+					const size = renderer.getDrawingBufferSize( new THREE.Vector2() );
+					const state = THREE.RendererUtils.resetRendererState( renderer );
+
+					this.target.setSize( size.x, size.y );
+					renderer.setRenderTarget( this.target );
+					renderer.setClearColor( 0x000000, 0 );
+					this.quad.render( renderer );
+					this.frame.value ++;
+
+					THREE.RendererUtils.restoreRendererState( renderer, state );
+
+				}
+
+				setup() {
+
+					return this.textureNode;
+
+				}
+
+				dispose() {
+
+					super.dispose();
+
+					this.target.dispose();
+					this.material.dispose();
+
+				}
+
+			}
+
+			// The mean of two independent halves of the rays, whose difference tells the noise that is left in it
+
+			class Reference {
+
+				constructor( createSSR, bench ) {
+
+					this.nodes = [ new SSRReferenceNode( createSSR, 0 ), new SSRReferenceNode( createSSR, 1 ) ];
+					this.textureNode = this.nodes[ 0 ].textureNode.add( this.nodes[ 1 ].textureNode ).mul( 0.5 );
+
+					const [ a, b ] = this.nodes.map( ( node ) => node.targets[ 0 ].texture );
+					const texel = ivec2( screenCoordinate.xy );
+
+					this.material = new THREE.NodeMaterial();
+					this.material.fragmentNode = textureLoad( a, texel ).add( textureLoad( b, texel ) ).mul( 0.5 );
+					this.quad = new THREE.QuadMesh( this.material );
+
+					// per block, the squared noise of the mean, of its slope and of its change since the previous frame
+
+					const half = ( texel ) => compress( textureLoad( a, texel ).rgb ).sub( compress( textureLoad( b, texel ).rgb ) ).mul( 0.5 );
+
+					this.halfTargets = [ 0, 1 ].map( () => new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } ) );
+					this.previousHalf = texture( this.halfTargets[ 1 ].texture );
+					this.previousHalf.mergeable = false;
+
+					this.halfMaterial = new THREE.NodeMaterial();
+					this.halfMaterial.fragmentNode = vec4( half( texel ), 1 );
+					this.halfQuad = new THREE.QuadMesh( this.halfMaterial );
+
+					const noise = Fn( () => {
+
+						const base = ivec2( screenCoordinate.xy ).mul( BLOCK_SIZE ).toConst();
+						const sum = vec3( 0 ).toVar();
+
+						Loop( BLOCK_SIZE * BLOCK_SIZE, ( { i } ) => {
+
+							const texel = base.add( ivec2( i.mod( BLOCK_SIZE ), i.div( BLOCK_SIZE ) ) ).toConst();
+							const valid = isBackgroundDepth( textureLoad( bench.prePassDepth.value, texel ).r ).select( 0, 1 );
+							const difference = half( texel ).toConst();
+							const change = difference.sub( textureLoad( this.previousHalf, texel ).rgb ).toConst();
+							const slope = gradient( a, texel ).sub( gradient( b, texel ) ).toConst();
+
+							sum.addAssign( vec3( difference.dot( difference ).div( 3 ), slope.dot( slope ).div( 4 ), change.dot( change ).div( 3 ) ).mul( valid ) );
+
+						} );
+
+						return vec4( sum, 1 );
+
+					} )();
+
+					this.noiseMaterial = new THREE.NodeMaterial();
+					this.noiseMaterial.fragmentNode = noise;
+					this.noiseQuad = new THREE.QuadMesh( this.noiseMaterial );
+					this.noiseTarget = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } );
+
+				}
+
+				set rays( value ) {
+
+					for ( const node of this.nodes ) node.rays = value / 2;
+
+				}
+
+				set enabled( value ) {
+
+					for ( const node of this.nodes ) node.enabled = value;
+
+				}
+
+				// Writes the mean into the target and resolves with the noise of its blocks
+
+				async store( target, fresh ) {
+
+					const { width, height } = target;
+					const columns = Math.floor( width / BLOCK_SIZE ), rows = Math.floor( height / BLOCK_SIZE );
+
+					this.noiseTarget.setSize( columns, rows );
+
+					for ( const half of this.halfTargets ) half.setSize( width, height );
+
+					renderer.setRenderTarget( target );
+					this.quad.render( renderer );
+
+					// without a previous frame the change is that of the frame itself
+
+					this.previousHalf.value = this.halfTargets[ fresh ? 0 : 1 ].texture;
+					renderer.setRenderTarget( this.halfTargets[ 0 ] );
+					this.halfQuad.render( renderer );
+					renderer.setRenderTarget( this.noiseTarget );
+					this.noiseQuad.render( renderer );
+					renderer.setRenderTarget( null );
+
+					this.halfTargets.reverse();
+
+					return renderer.readRenderTargetPixelsAsync( this.noiseTarget, 0, 0, columns, rows );
+
+				}
+
+				dispose() {
+
+					for ( const node of this.nodes ) node.dispose();
+
+					this.material.dispose();
+					this.noiseMaterial.dispose();
+					this.halfMaterial.dispose();
+					this.noiseTarget.dispose();
+
+					for ( const half of this.halfTargets ) half.dispose();
+
+				}
+
+			}
+
+			// Compares the candidates with the reference, summed over blocks of pixels, in one target with a column of blocks per candidate
+
+			class Metrics {
+
+				constructor( bench, candidates ) {
+
+					this.bench = bench;
+					this.candidates = candidates;
+					this.target = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.FloatType, count: 5, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } );
+
+					// texture nodes that hold the same texture when the material builds would share one binding
+
+					const swappable = () => {
+
+						const node = texture( bench.referenceCache.get( 0 ).texture );
+						node.mergeable = false;
+
+						return node;
+
+					};
+
+					this.reference = swappable();
+					this.previousReference = swappable();
+					this.trail = TRAIL_FRAMES.map( swappable );
+
+					this.copyMaterial = new THREE.NodeMaterial();
+					this.copySource = swappable();
+					this.copyMaterial.fragmentNode = textureLoad( this.copySource, ivec2( screenCoordinate.xy ) );
+					this.copyQuad = new THREE.QuadMesh( this.copyMaterial );
+
+					this.entries = candidates.map( ( candidate ) => this.createEntry( candidate ) );
+
+				}
+
+				createEntry( candidate ) {
+
+					const { bench } = this;
+					const previous = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } );
+					const offset = uniform( 0, 'int' );
+					const result = struct( { a: 'vec4', b: 'vec4', c: 'vec4', d: 'vec4', e: 'vec4' } );
+
+					const measure = Fn( () => {
+
+						const base = ivec2( screenCoordinate.xy ).sub( ivec2( offset, 0 ) ).mul( BLOCK_SIZE ).toConst();
+
+						const squaredError = float( 0 ).toVar(), fineError = float( 0 ).toVar(), count = float( 0 ).toVar(), fireflies = float( 0 ).toVar();
+						const errorSum = vec3( 0 ).toVar(), change = float( 0 ).toVar();
+						const signalSum = vec4( 0 ).toVar(), referenceSum = vec4( 0 ).toVar();
+						const slope = vec2( 0 ).toVar(), trail = vec2( 0 ).toVar(), contact = vec2( 0 ).toVar();
+						const roughnessSum = float( 0 ).toVar();
+
+						Loop( BLOCK_SIZE * BLOCK_SIZE / 4, ( { i } ) => {
+
+							const group = base.add( ivec2( i.mod( BLOCK_SIZE / 2 ), i.div( BLOCK_SIZE / 2 ) ).mul( 2 ) ).toConst();
+							const errors = [];
+
+							for ( const [ x, y ] of [[ 0, 0 ], [ 1, 0 ], [ 0, 1 ], [ 1, 1 ]] ) {
+
+								const texel = group.add( ivec2( x, y ) ).toConst();
+								const valid = isBackgroundDepth( textureLoad( bench.prePassDepth.value, texel ).r ).select( 0, 1 ).toConst();
+								const signal = load( candidate.texture, texel ).mul( valid ).toConst();
+								const reference = load( this.reference, texel ).mul( valid ).toConst();
+								const shownReference = compress( reference.rgb ).toConst();
+								const error = compress( signal.rgb ).sub( shownReference ).toConst();
+								const squared = error.dot( error ).div( 3 ).toConst();
+								const previousError = compress( load( previous.texture, texel ).rgb ).sub( compress( load( this.previousReference, texel ).rgb ) ).mul( valid );
+
+								errors.push( error );
+								squaredError.addAssign( squared );
+								errorSum.addAssign( error );
+								change.addAssign( error.sub( previousError ).dot( error.sub( previousError ) ).div( 3 ) );
+								signalSum.addAssign( signal );
+								referenceSum.addAssign( reference );
+								count.addAssign( valid );
+								roughnessSum.addAssign( textureLoad( bench.prePassMetalRough.value, texel ).g.mul( valid ) );
+
+								// the slope of the signal along the edges of the reference, 1 when it is as sharp
+
+								const referenceGradient = gradient( this.reference, texel ).toConst();
+								slope.addAssign( vec2( gradient( candidate.texture, texel ).dot( referenceGradient ), referenceGradient.dot( referenceGradient ) ).mul( valid ) );
+
+								// a firefly is far brighter than the reference around it
+
+								const brightest = max( luminance( shownReference ), shown( this.reference, texel.add( ivec2( 1, 0 ) ) ), shown( this.reference, texel.sub( ivec2( 1, 0 ) ) ) )
+									.max( shown( this.reference, texel.add( ivec2( 0, 1 ) ) ), shown( this.reference, texel.sub( ivec2( 0, 1 ) ) ) );
+								fireflies.addAssign( luminance( compress( signal.rgb ) ).greaterThan( brightest.add( 0.3 ) ).select( valid, 0 ) );
+
+								// the error where the reference changed during the last frames
+
+								let moved = float( 0 );
+								for ( const earlier of this.trail ) moved = moved.max( luminance( shownReference.sub( compress( load( earlier, texel ).rgb ) ).abs() ) );
+								const weight = moved.sub( 0.05 ).mul( 10 ).saturate().mul( valid ).toConst();
+								trail.addAssign( vec2( squared.mul( weight ), weight ) );
+
+								// the error where the ray of this frame ends close to its start
+
+								const near = textureLoad( bench.source.hitDistance.value, texel ).r.lessThan( CONTACT_DISTANCE ).select( valid, 0 ).toConst();
+								contact.addAssign( vec2( squared.mul( near ), near ) );
+
+							}
+
+							// the error that changes from pixel to pixel
+
+							const mean = errors[ 0 ].add( errors[ 1 ] ).add( errors[ 2 ] ).add( errors[ 3 ] ).div( 4 ).toConst();
+
+							for ( const error of errors ) fineError.addAssign( error.sub( mean ).dot( error.sub( mean ) ).div( 3 ) );
+
+						} );
+
+						return result(
+							vec4( squaredError, fineError, count, fireflies ),
+							vec4( errorSum, change ),
+							vec4( luminance( signalSum.rgb ), luminance( referenceSum.rgb ), signalSum.a, referenceSum.a ),
+							vec4( slope, trail ),
+							vec4( contact, roughnessSum, 0 )
+						);
+
+					} )();
+
+					const material = new THREE.NodeMaterial();
+					material.name = 'Metrics';
+					material.fragmentNode = outputStruct( ...[ 'a', 'b', 'c', 'd', 'e' ].map( ( name ) => measure.get( name ) ) );
+
+					return { candidate, material, quad: new THREE.QuadMesh( material ), previous, offset, history: [] };
+
+				}
+
+				copy( source, target ) {
+
+					this.copySource.value = source;
+					renderer.setRenderTarget( target );
+					this.copyQuad.render( renderer );
+
+				}
+
+				// Returns a texture as the PNG a display would show, for the report
+
+				async capture( source ) {
+
+					const { width, height } = this.bench.prePassDepth.value.image;
+
+					if ( this.captureTarget === undefined ) {
+
+						this.captureTarget = new THREE.RenderTarget( width, height, { depthBuffer: false } );
+						this.captureMaterial = new THREE.NodeMaterial();
+						this.captureMaterial.fragmentNode = vec4( compress( load( this.copySource, ivec2( screenCoordinate.xy ) ).rgb ).pow( 1 / 2.2 ), 1 );
+						this.captureQuad = new THREE.QuadMesh( this.captureMaterial );
+
+					}
+
+					this.copySource.value = source;
+					renderer.setRenderTarget( this.captureTarget );
+					this.captureQuad.render( renderer );
+					renderer.setRenderTarget( null );
+
+					const pixels = await renderer.readRenderTargetPixelsAsync( this.captureTarget, 0, 0, width, height );
+					const canvas = document.createElement( 'canvas' );
+					canvas.width = width;
+					canvas.height = height;
+					canvas.getContext( '2d' ).putImageData( new ImageData( new Uint8ClampedArray( pixels.buffer, 0, width * height * 4 ), width, height ), 0, 0 );
+
+					return canvas.toDataURL( 'image/png' );
+
+				}
+
+				async measure( frame ) {
+
+					const { bench, entries, target } = this;
+					const { width, height } = bench.prePassDepth.value.image;
+					const columns = Math.floor( width / BLOCK_SIZE ), rows = Math.floor( height / BLOCK_SIZE );
+					const cache = ( index ) => bench.referenceCache.get( bench.cacheIndex( Math.max( 0, index ) ) ).texture;
+
+					target.setSize( columns * entries.length, rows );
+
+					this.reference.value = cache( frame );
+					this.previousReference.value = cache( frame - 1 );
+					this.trail.forEach( ( node, i ) => node.value = cache( frame - TRAIL_FRAMES[ i ] ) );
+
+					const state = THREE.RendererUtils.resetRendererState( renderer );
+
+					// the candidates share the target
+					renderer.autoClear = false;
+
+					entries.forEach( ( entry, i ) => {
+
+						entry.previous.setSize( width, height );
+						entry.offset.value = i * columns;
+						target.viewport.set( i * columns, 0, columns, rows );
+						renderer.setRenderTarget( target );
+						entry.quad.render( renderer );
+
+					} );
+
+					for ( const entry of entries ) this.copy( entry.candidate.texture, entry.previous );
+
+					THREE.RendererUtils.restoreRendererState( renderer, state );
+
+					const data = await Promise.all( [ 0, 1, 2, 3, 4 ].map( ( index ) => renderer.readRenderTargetPixelsAsync( target, 0, 0, columns * entries.length, rows, index ) ) );
+
+					const noise = bench.referenceNoise.get( bench.cacheIndex( frame ) ) ?? null;
+
+					// the noise of the reference only shows in a change where the reference itself changed
+
+					const moved = [ 1, BOIL_FRAMES ].map( ( frames ) => bench.cacheIndex( frame ) !== bench.cacheIndex( Math.max( 0, frame - frames ) ) );
+
+					return entries.map( ( entry, i ) => this.reduce( entry, data, noise, moved, i * columns, columns * entries.length, columns, rows ) );
+
+				}
+
+				// Sums the blocks of a candidate into the numbers of one frame
+
+				reduce( entry, [ a, b, c, d, e ], noise, moved, offset, stride, columns, rows ) {
+
+					const blocks = columns * rows;
+					const blockError = new Float32Array( blocks * 3 ), blockCount = new Float32Array( blocks );
+					const coarseColumns = Math.ceil( columns / 4 ), coarseRows = Math.ceil( rows / 4 );
+					const coarse = new Float64Array( coarseColumns * coarseRows * 4 );
+					const total = new Float64Array( 20 );
+					const bins = ROUGHNESS_BINS.map( () => new Float64Array( 12 ) );
+					const blockBin = new Uint8Array( blocks );
+
+					for ( let y = 0; y < rows; y ++ ) {
+
+						for ( let x = 0; x < columns; x ++ ) {
+
+							const i = ( y * stride + offset + x ) * 4, block = y * columns + x;
+							const count = a[ i + 2 ];
+
+							if ( count === 0 ) continue;
+
+							const bin = bins[ blockBin[ block ] = ROUGHNESS_BINS.findIndex( ( edge ) => e[ i + 2 ] / count <= edge ) ];
+							const cell = ( Math.floor( y / 4 ) * coarseColumns + Math.floor( x / 4 ) ) * 4;
+
+							blockCount[ block ] = count;
+
+							for ( let j = 0; j < 3; j ++ ) {
+
+								blockError[ block * 3 + j ] = b[ i + j ] / count;
+								coarse[ cell + j ] += b[ i + j ];
+
+							}
+
+							coarse[ cell + 3 ] += count;
+
+							for ( let j = 0; j < 4; j ++ ) {
+
+								total[ j ] += a[ i + j ];
+								total[ 4 + j ] += c[ i + j ];
+								total[ 8 + j ] += d[ i + j ];
+
+							}
+
+							total[ 12 ] += b[ i + 3 ];
+							total[ 13 ] += e[ i ];
+							total[ 14 ] += e[ i + 1 ];
+
+							if ( noise !== null ) {
+
+								total[ 15 ] += noise[ block * 4 ]; total[ 16 ] += noise[ block * 4 + 1 ]; total[ 17 ] += noise[ block * 4 + 2 ];
+								bin[ 9 ] += noise[ block * 4 ]; bin[ 10 ] += noise[ block * 4 + 1 ]; bin[ 11 ] += noise[ block * 4 + 2 ];
+
+							}
+
+							bin[ 0 ] += a[ i ]; bin[ 1 ] += a[ i + 1 ]; bin[ 2 ] += count; bin[ 3 ] += b[ i + 3 ];
+							bin[ 4 ] += c[ i ]; bin[ 5 ] += c[ i + 1 ]; bin[ 6 ] += d[ i ]; bin[ 7 ] += d[ i + 1 ];
+
+						}
+
+					}
+
+					// the error of a block splits into the part its 32 pixel surroundings share and the rest
+
+					const previous = entry.history.length === BOIL_FRAMES ? entry.history.shift() : null;
+					let blotch = 0, large = 0, blockSquared = 0, boil = 0;
+
+					for ( let block = 0; block < blocks; block ++ ) {
+
+						const count = blockCount[ block ];
+
+						if ( count === 0 ) continue;
+
+						const cell = ( Math.floor( Math.floor( block / columns ) / 4 ) * coarseColumns + Math.floor( ( block % columns ) / 4 ) ) * 4;
+						let band = 0;
+
+						for ( let j = 0; j < 3; j ++ ) {
+
+							const error = blockError[ block * 3 + j ], mean = coarse[ cell + j ] / coarse[ cell + 3 ];
+
+							band += ( error - mean ) ** 2 / 3;
+							large += count * mean * mean / 3;
+							blockSquared += count * error * error / 3;
+
+							if ( previous !== null ) boil += count * ( error - previous[ block * 3 + j ] ) ** 2 / 3;
+
+						}
+
+						blotch += count * band;
+						bins[ blockBin[ block ] ][ 8 ] += count * band;
+
+					}
+
+					entry.history.push( blockError );
+
+					// sums over the pixels, turned into numbers by summarize()
+
+					return {
+						pixels: total[ 2 ], squared: total[ 0 ], fine: total[ 1 ], mid: total[ 0 ] - total[ 1 ] - blockSquared, blotch, large,
+						boil: previous !== null ? boil : null, boilPixels: previous !== null ? total[ 2 ] : 0,
+						change: total[ 12 ], fireflies: total[ 3 ],
+						signal: total[ 4 ], reference: total[ 5 ], signalCoverage: total[ 6 ], referenceCoverage: total[ 7 ],
+						slope: total[ 8 ], slopeReference: total[ 9 ],
+						trail: total[ 10 ], trailWeight: total[ 11 ], contact: total[ 13 ], contactWeight: total[ 14 ],
+						noise: total[ 15 ], slopeNoise: total[ 16 ], changeNoise: moved[ 0 ] ? total[ 17 ] : 0, boilNoise: moved[ 1 ] ? total[ 15 ] * 2 / ( BLOCK_SIZE * BLOCK_SIZE ) : 0,
+						bins: bins.map( ( bin ) => ( {
+							pixels: bin[ 2 ], squared: bin[ 0 ], fine: bin[ 1 ], blotch: bin[ 8 ], change: bin[ 3 ],
+							signal: bin[ 4 ], reference: bin[ 5 ], slope: bin[ 6 ], slopeReference: bin[ 7 ],
+							noise: bin[ 9 ], slopeNoise: bin[ 10 ], changeNoise: moved[ 0 ] ? bin[ 11 ] : 0
+						} ) )
+					};
+
+				}
+
+				dispose() {
+
+					this.target.dispose();
+					this.copyMaterial.dispose();
+
+					if ( this.captureTarget !== undefined ) {
+
+						this.captureTarget.dispose();
+						this.captureMaterial.dispose();
+
+					}
+
+					for ( const entry of this.entries ) {
+
+						entry.previous.dispose();
+						entry.material.dispose();
+
+					}
+
+				}
+
+			}
+
+			// The part of the reference's own noise that lands in each band of the error, removed from the result
+
+			const NOISE_SHARE = { squared: 1, fine: 3 / 4, mid: 1 / 4 - 1 / 64, blotch: 1 / 64 - 1 / 1024, large: 1 / 1024 };
+
+			// Turns the sums of frames (or of one roughness bin of them) into the numbers of the report
+
+			function summarize( frames, { clean = false } = {} ) {
+
+				const sum = ( key ) => frames.reduce( ( total, frame ) => total + ( frame[ key ] ?? 0 ), 0 );
+				const pixels = sum( 'pixels' );
+
+				if ( pixels === 0 ) return null;
+
+				// the clean card shows the reference with its noise, which then is no error
+
+				const noise = clean ? 0 : sum( 'noise' );
+				const rms = ( value, weight = pixels ) => Math.sqrt( Math.max( 0, value ) / Math.max( weight, 1 ) );
+				const band = ( key ) => rms( sum( key ) - NOISE_SHARE[ key ] * noise );
+				const has = ( key ) => frames.some( ( frame ) => frame[ key ] !== undefined );
+
+				const result = {
+					rmse: band( 'squared' ),
+					fine: band( 'fine' ),
+					blotch: band( 'blotch' ),
+					flicker: rms( sum( 'change' ) - ( clean ? 0 : sum( 'changeNoise' ) ) ),
+					brightness: sum( 'signal' ) / sum( 'reference' ),
+					level: sum( 'signal' ) / sum( 'pixels' ),
+					sharpness: sum( 'slope' ) / ( sum( 'slopeReference' ) - ( clean ? 0 : sum( 'slopeNoise' ) ) ),
+					floor: rms( noise ),
+					pixels: pixels / frames.length
+				};
+
+				if ( has( 'mid' ) ) {
+
+					Object.assign( result, {
+						mid: band( 'mid' ),
+						large: band( 'large' ),
+						boil: rms( sum( 'boil' ) - ( clean ? 0 : frames.reduce( ( total, frame ) => total + ( frame.boil !== null ? frame.boilNoise : 0 ), 0 ) ), sum( 'boilPixels' ) ),
+						fireflies: sum( 'fireflies' ) / pixels * 1e6,
+						coverage: sum( 'signalCoverage' ) / sum( 'referenceCoverage' ),
+						trail: rms( sum( 'trail' ) - noise * sum( 'trailWeight' ) / pixels, sum( 'trailWeight' ) ),
+						contact: rms( sum( 'contact' ) - noise * sum( 'contactWeight' ) / pixels, sum( 'contactWeight' ) )
+					} );
+
+				}
+
+				return result;
+
+			}
+
+			// The difference between the results of two seeds at the same frame is twice the variance of the denoiser's output
+
+			class SeedPairs {
+
+				constructor( bench ) {
+
+					this.bench = bench;
+					this.stored = new Map();
+					this.target = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } );
+
+					const node = () => {
+
+						const textureNode = texture( bench.referenceCache.get( 0 ).texture );
+						textureNode.mergeable = false;
+
+						return textureNode;
+
+					};
+
+					this.current = node();
+					this.other = node();
+
+					this.material = new THREE.NodeMaterial();
+					this.material.fragmentNode = Fn( () => {
+
+						const base = ivec2( screenCoordinate.xy ).mul( BLOCK_SIZE ).toConst();
+						const sum = vec3( 0 ).toVar();
+
+						Loop( BLOCK_SIZE * BLOCK_SIZE, ( { i } ) => {
+
+							const texel = base.add( ivec2( i.mod( BLOCK_SIZE ), i.div( BLOCK_SIZE ) ) ).toConst();
+							const valid = isBackgroundDepth( textureLoad( bench.prePassDepth.value, texel ).r ).select( 0, 1 ).toConst();
+							const difference = compress( load( this.current, texel ).rgb ).sub( compress( load( this.other, texel ).rgb ) ).toConst();
+
+							sum.addAssign( vec3( difference.dot( difference ).div( 3 ), 1, textureLoad( bench.prePassMetalRough.value, texel ).g ).mul( valid ) );
+
+						} );
+
+						return vec4( sum, 1 );
+
+					} )();
+					this.quad = new THREE.QuadMesh( this.material );
+
+				}
+
+				// Compares the result of a candidate with what the previous seed left at this checkpoint, then stores it
+
+				async measure( metrics, candidate, checkpoint ) {
+
+					const { width, height } = this.bench.prePassDepth.value.image;
+					const columns = Math.floor( width / BLOCK_SIZE ), rows = Math.floor( height / BLOCK_SIZE );
+					const key = `${ candidate.name }/${ checkpoint }`;
+					const known = this.stored.has( key );
+
+					if ( known === false ) this.stored.set( key, new THREE.RenderTarget( width, height, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } ) );
+
+					const stored = this.stored.get( key );
+					let result = null;
+
+					if ( known ) {
+
+						this.current.value = candidate.texture;
+						this.other.value = stored.texture;
+						this.target.setSize( columns, rows );
+
+						renderer.setRenderTarget( this.target );
+						this.quad.render( renderer );
+						renderer.setRenderTarget( null );
+
+						const data = await renderer.readRenderTargetPixelsAsync( this.target, 0, 0, columns, rows );
+
+						result = { squared: 0, pixels: 0, bins: ROUGHNESS_BINS.map( () => ( { squared: 0, pixels: 0 } ) ) };
+
+						for ( let i = 0; i < columns * rows * 4; i += 4 ) {
+
+							if ( data[ i + 1 ] === 0 ) continue;
+
+							const bin = result.bins[ ROUGHNESS_BINS.findIndex( ( edge ) => data[ i + 2 ] / data[ i + 1 ] <= edge ) ];
+
+							result.squared += data[ i ]; result.pixels += data[ i + 1 ];
+							bin.squared += data[ i ]; bin.pixels += data[ i + 1 ];
+
+						}
+
+					}
+
+					metrics.copy( candidate.texture, stored );
+					renderer.setRenderTarget( null );
+
+					return result;
+
+				}
+
+				dispose() {
+
+					for ( const target of this.stored.values() ) target.dispose();
+
+					this.target.dispose();
+					this.material.dispose();
+
+				}
+
+			}
+
+			// The denoiser nodes of the lab by type, all take the same inputs and their own options
+
+			const labNodes = { raymask: ( inputs ) => rayBudgetLab( inputs, { adaptive: true, mask: true } ), temporal: temporalLab, ffx: ffxReflectionLab, reblur: reblurLab, hdrp: hdrpReflectionLab, pmndrs: pmndrsDenoiserLab };
+
+			// Builds a denoiser on the shared input, the texture holds the denoised color premultiplied by its coverage in alpha
+
+			function createCandidate( spec ) {
+
+				const { source, prePassDepth, prePassNormal, prePassVelocity, prePassMetalRough, sceneNormal, normalDecode, camera } = bench;
+
+				if ( spec.type === 'raw' ) {
+
+					return { ...spec, textureNode: source.color, texture: source.color.value, reset() {}, dispose() {} };
+
+				}
+
+				if ( spec.type === 'threejs' ) {
+
+					const reprojectNode = temporalReproject( source.color, prePassDepth, prePassNormal, prePassVelocity, camera, {
+						mode: 'specular',
+						normalDecode,
+						hitDistance: source.hitDistance
+					} );
+					reprojectNode.clampIntensity.value = 0.25;
+
+					const denoiseNode = recurrentDenoise( reprojectNode, camera, {
+						depth: prePassDepth,
+						normal: sceneNormal,
+						raw: source.color,
+						hitDistance: source.hitDistance,
+						metalRoughness: prePassMetalRough,
+						mode: 'specular'
+					} );
+					denoiseNode.depthPhi.value = 20;
+					denoiseNode.normalPhi.value = 0.3;
+					denoiseNode.alphaPhi.value = 5;
+					denoiseNode.strength.value = 0.725;
+
+					if ( spec.options?.rounding === true ) denoiseNode.storeScale.value = 1 + 2 ** - 12;
+
+					// settings of the two nodes under test, by the name of their uniform
+
+					for ( const [ name, value ] of Object.entries( spec.options?.reproject ?? {} ) ) {
+
+						if ( name === 'restingClamp' ) reprojectNode.restingClamp = value; else reprojectNode[ name ].value = value;
+
+					}
+
+					for ( const [ name, value ] of Object.entries( spec.options?.denoise ?? {} ) ) denoiseNode[ name ].value = value;
+
+					reprojectNode.setHistoryTexture( denoiseNode );
+
+					return {
+						...spec,
+						textureNode: denoiseNode.getTextureNode(),
+						texture: denoiseNode.getTextureNode().value,
+						reset: () => reprojectNode.setSize( 1, 1 ),
+						dispose() {
+
+							reprojectNode.dispose();
+							denoiseNode.dispose();
+
+						}
+					};
+
+				}
+
+				if ( spec.type in labNodes ) {
+
+					const node = labNodes[ spec.type ]( bench.labInputs( source ), spec.options );
+
+					return {
+						...spec,
+						textureNode: node.getTextureNode(),
+						texture: node.getTextureNode().value,
+						memory: node.memory ?? null,
+						passes: node.passCount ?? null,
+						reset: () => node.reset(),
+						dispose: () => node.dispose()
+					};
+
+				}
+
+				throw new Error( `Unknown denoiser type: ${ spec.type }` );
+
+			}
+
+			// Builds the scene, its input and the candidates from scratch
+
+			function build( specs = [ { name: params.denoiser, ...denoisers[ params.denoiser ] } ] ) {
+
+				if ( bench !== null ) bench.dispose();
+
+				loopFrame = 0;
+
+				const scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x18212c );
+				scene.environment = environment;
+				scene.environmentIntensity = 0.4;
+
+				const camera = new THREE.PerspectiveCamera( 45, window.innerWidth / window.innerHeight, 0.1, 40 );
+
+				const light = new THREE.DirectionalLight( 0xffffff, 3 );
+				light.position.set( 3, 6, 5 );
+				scene.add( light );
+
+				const update = scenes[ params.scene ]( scene, camera );
+				update( 0 );
+
+				// The execution order for this pipeline is: Pre-Pass -> SSR -> Denoisers -> Beauty -> TAAU
+
+				const prePass = pass( scene, camera );
+				prePass.transparent = false;
+				prePass.setMRT( mrt( {
+					output: packNormalToOctahedral( normalView ),
+					metalrough: vec2( metalness, roughness ),
+					velocity: vec3( velocity, velocityViewZ )
+				} ) );
+
+				// octahedral normals can't be filtered across their folds
+
+				const normalTexture = prePass.getTexture( 'output' );
+				normalTexture.format = THREE.RGFormat;
+				normalTexture.minFilter = normalTexture.magFilter = THREE.NearestFilter;
+
+				const metalRoughTexture = prePass.getTexture( 'metalrough' );
+				metalRoughTexture.type = THREE.UnsignedByteType;
+				metalRoughTexture.format = THREE.RGFormat;
+
+				prePass.getTexture( 'velocity' ).format = THREE.RGBAFormat;
+
+				const prePassNormal = prePass.getTextureNode();
+				const prePassDepth = prePass.getTextureNode( 'depth' );
+				const prePassVelocity = prePass.getTextureNode( 'velocity' );
+				const prePassMetalRough = prePass.getTextureNode( 'metalrough' );
+				const normalDecode = ( value ) => unpackOctahedralToNormal( value.rg );
+				const sceneNormal = sample( ( uv ) => normalDecode( prePassNormal.sample( uv ) ) );
+
+				// settings of the tracer under test, and how many rays per pixel it gets
+
+				const tracer = params.tracer ?? {};
+
+				// SSR traces the previous frame without its reflections, so the input and the reference do not depend on the denoiser
+
+				const tracedTarget = new THREE.RenderTarget( 1, 1, { type: THREE.HalfFloatType } );
+				const traced = reprojectedBeauty( { getTexture: () => tracedTarget.texture }, prePass );
+
+				// 'spatial' or 'spatio-temporal' FAST blue noise in place of the tracer's own noise, the reference keeps its own
+
+				const noise = tracer.noise ? { sampleNoise: ( uvNode, index ) => fastNoise( noiseAtlases[ tracer.noise ], new THREE.Vector2(), index ) } : {};
+
+				const createSSR = ( options ) => {
+
+					const node = ssr( traced, prePassDepth, sceneNormal, { camera, stochastic: true, roughnessNode: prePassMetalRough.g, metalnessNode: prePassMetalRough.r, binaryRefine: tracer.binaryRefine ?? false, ...options } );
+					node.maxDistance.value = 20;
+					node.thickness.value = tracer.thickness ?? 0.12;
+					node.quality.value = tracer.quality ?? 0.5;
+					node.mirrorBias.value = tracer.mirrorBias ?? 0;
+
+					return node;
+
+				};
+
+				// the input of the denoisers and what they should arrive at
+
+				const isCard = params.input.startsWith( 'Card' ) && params.input !== 'Card: clean';
+				const ssrNode = isCard ? null : createSSR( { rayReuse: params.input === 'Production SSR', ...noise } );
+				const cardNode = isCard ? new CardNode( params.input, prePassDepth ) : null;
+				const cleanTarget = new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.HalfFloatType } );
+
+				const referenceNoise = new Map();
+				const extraSSR = [];
+				let rayBudgetNode = null;
+
+				const labInputs = ( source ) => ( { color: source.color, hitDistance: source.hitDistance, depth: prePassDepth, normal: prePassNormal, normalDecode, metalRough: prePassMetalRough, velocity: prePassVelocity, camera } );
+				// the reference is the mean of what the denoisers get: with ray reuse for the production input, whose weights change that mean
+
+				const matched = params.input === 'Production SSR' && params.reference !== 'ideal';
+				const referenceNode = isCard ? null : new Reference( ( options ) => createSSR( { rayReuse: matched, ...options } ), { prePassDepth } );
+
+				let source;
+
+				if ( isCard ) {
+
+					source = { color: cardNode.textureNode, hitDistance: cardNode.hitDistanceNode, reference: cardNode.target.textures[ 2 ] };
+
+				} else if ( params.input === 'Card: clean' ) {
+
+					// the reference of the frame is the input, its hit distance stays that of one ray
+					source = { color: texture( cleanTarget.texture ), hitDistance: ssrNode.getHitDistanceNode() };
+
+				} else {
+
+					source = { color: ssrNode.getTextureNode(), hitDistance: ssrNode.getHitDistanceNode() };
+
+					if ( ( tracer.rays ?? 1 ) > 1 ) {
+
+						for ( let i = 1; i < tracer.rays; i ++ ) extraSSR.push( createSSR( { rayReuse: params.input === 'Production SSR', ...noise } ) );
+
+						rayBudgetNode = rayBudgetLab( { ...labInputs( source ), extra: extraSSR.map( ( node ) => node.getTextureNode() ) }, { adaptive: tracer.adaptive === true } );
+						source = { color: rayBudgetNode.getTextureNode(), hitDistance: source.hitDistance };
+
+					}
+
+				}
+
+				const referenceCache = new Map();
+
+				bench = {
+					scene, camera, update, ssrNode, extraSSR, rayBudgetNode, labInputs, referenceNode, cardNode, cleanTarget, source, tracedTarget,
+					prePass, prePassDepth, prePassNormal, prePassVelocity, prePassMetalRough, sceneNormal, normalDecode,
+					referenceCache, referenceNoise,
+					input: params.input,
+					stillFrames: 64,
+					cacheIndex: ( frame ) => Math.max( 0, frame - bench.stillFrames + 1 ),
+					dispose() {
+
+						scene.traverse( ( object ) => {
+
+							if ( object.isMesh !== true ) return;
+
+							object.geometry.dispose();
+							object.material.dispose();
+
+						} );
+
+						disposeCandidates();
+
+						bench.seedPairs.dispose();
+
+						for ( const target of referenceCache.values() ) target.dispose();
+						for ( const node of [ prePass, ssrNode, ...extraSSR, rayBudgetNode, referenceNode, cardNode, cleanTarget, tracedTarget, light ] ) if ( node !== null ) node.dispose();
+
+					}
+				};
+
+				referenceCache.set( 0, new THREE.RenderTarget( 1, 1, { depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter } ) );
+
+				bench.seedPairs = new SeedPairs( bench );
+
+				buildCandidates( specs );
+
+			}
+
+			function disposeCandidates() {
+
+				for ( const candidate of candidates ) candidate.dispose();
+				for ( const node of bench.display ?? [] ) node.dispose();
+
+				candidates = [];
+
+			}
+
+			function buildCandidates( specs ) {
+
+				disposeCandidates();
+
+				candidates = specs.map( createCandidate );
+
+				const { scene, camera, source, referenceNode, prePassDepth, prePassVelocity } = bench;
+				const shown = candidates[ candidates.length - 1 ];
+				const referenceTexture = referenceNode !== null ? referenceNode.textureNode : texture( source.reference );
+
+				const beautyPass = pass( scene, camera );
+				beautyPass.contextNode = builtinIndirectSpecularContext( shown.textureNode.sample( screenUV ) );
+
+				const taauNode = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
+
+				bench.display = [ beautyPass, taauNode ];
+				bench.outputs = {
+					'Beauty': taauNode,
+					'Input': vec4( source.color.rgb, 1 ),
+					'Denoised': vec4( shown.textureNode.rgb, 1 ),
+					'Reference': vec4( referenceTexture.rgb, 1 ),
+					'Error': vec4( shown.textureNode.rgb.sub( referenceTexture.rgb ).abs(), 1 )
+				};
+
+				updateOutput();
+
+			}
+
+			function updateOutput() {
+
+				let output = bench.outputs[ run !== null ? 'Denoised' : params.output ];
+
+				if ( run !== null ) {
+
+					// every candidate and the reference have to render
+
+					for ( const candidate of candidates ) output = output.add( vec4( candidate.textureNode.rgb, 0 ).mul( 0 ) );
+
+					if ( bench.referenceNode !== null ) output = output.add( bench.referenceNode.textureNode.mul( 0 ) );
+
+				}
+
+				renderPipeline.outputNode = output;
+				renderPipeline.needsUpdate = true;
+
+			}
+
+			function renderFrame( time ) {
+
+				const { scene, camera, update, tracedTarget, referenceNode } = bench;
+
+				update( time );
+				camera.updateMatrixWorld();
+
+				if ( run === null && referenceNode !== null ) referenceNode.rays = params.referenceRays;
+
+				renderPipeline.render();
+
+				const size = renderer.getDrawingBufferSize( new THREE.Vector2() );
+				tracedTarget.setSize( size.x, size.y );
+
+				renderer.setRenderTarget( tracedTarget );
+				renderer.render( scene, camera );
+				renderer.setRenderTarget( null );
+
+			}
+
+			// Measurement: the first frame is held while the denoisers converge, then the loop plays. Resolves with the numbers of every frame per candidate.
+
+			async function measure( job ) {
+
+				const { scene = params.scene, input = params.input, candidates: specs, seed = 0, stillFrames = 64, loopFrames = LOOP_FRAMES, speed = 1, referenceRays = 256, reference = 'matched', tracer = null, keepCache = true } = job;
+
+				if ( run !== null ) return run.promise;
+
+				if ( tracer?.noise ) noiseAtlases[ tracer.noise ] ??= await loadFASTNoise( `textures/noises/fast/gauss1-ema01-${ tracer.noise }.png` );
+
+				// the clean card shows the reference, which a first run has to render
+
+				const key = `${ scene }/${ input }/${ stillFrames }/${ loopFrames }/${ speed }/${ referenceRays }/${ reference }/${ JSON.stringify( tracer ) }`;
+
+				if ( input === 'Card: clean' && ( bench.key !== key || keepCache === false ) && job.warm !== true ) {
+
+					await measure( { ...job, candidates: [ { name: 'Input', type: 'raw' } ], keepCache: false, warm: true } );
+
+					return measure( { ...job, keepCache: true, warm: true } );
+
+				}
+
+				// the reference of a pose does not depend on the denoisers, so it is kept for the next measurement
+
+				const reuse = keepCache && bench.key === key && input !== 'Card: known noise';
+
+				params.scene = scene;
+				params.input = input;
+				params.reference = reference;
+				params.tracer = tracer;
+
+				run = { frame: - PRIME_FRAMES, pending: false, seed, stillFrames, loopFrames, speed, frames: specs.map( () => [] ), checkpoints: specs.map( () => [] ), pairs: job.pairs === true, raw: job.raw === true, capture: job.capture ?? [], captures: { reference: {} } };
+				run.promise = new Promise( ( resolve ) => run.resolve = resolve );
+
+				if ( reuse ) buildCandidates( specs ); else build( specs );
+
+				bench.key = key;
+				bench.stillFrames = stillFrames;
+
+				if ( bench.referenceNode !== null ) bench.referenceNode.rays = referenceRays;
+
+				run.metrics = new Metrics( bench, candidates );
+
+				updateOutput();
+
+				return run.promise;
+
+			}
+
+			async function stepMeasurement() {
+
+				const { frame, metrics, frames, seed, stillFrames, loopFrames, speed } = run;
+				const { referenceNode, referenceCache, cardNode, ssrNode, source, cleanTarget } = bench;
+
+				run.pending = true;
+
+				const index = bench.cacheIndex( Math.max( 0, frame ) );
+				const cached = referenceCache.has( index ) && referenceCache.get( index ).filled === true;
+
+				if ( referenceNode !== null ) referenceNode.enabled = frame >= 0 && cached === false;
+
+				// the denoisers start without history, from the same random numbers
+
+				if ( frame === 0 ) {
+
+					for ( const candidate of candidates ) candidate.reset();
+
+					if ( ssrNode !== null ) ssrNode._noiseIndex.value = seed * 4099;
+
+					bench.extraSSR.forEach( ( node, i ) => node._noiseIndex.value = seed * 4099 + ( i + 1 ) * 100003 );
+
+					if ( bench.rayBudgetNode !== null ) bench.rayBudgetNode.reset();
+
+					if ( cardNode !== null ) {
+
+						cardNode.frame.value = 0;
+						cardNode.seed.value = seed;
+
+					}
+
+				}
+
+				const size = renderer.getDrawingBufferSize( new THREE.Vector2() );
+
+				if ( bench.input === 'Card: clean' && cached ) {
+
+					cleanTarget.setSize( size.x, size.y );
+					metrics.copy( referenceCache.get( index ).texture, cleanTarget );
+					renderer.setRenderTarget( null );
+
+				}
+
+				renderFrame( ( Math.max( 0, frame - stillFrames + 1 ) * speed / LOOP_FRAMES ) % 1 );
+
+				if ( frame >= 0 ) {
+
+					if ( cached === false ) {
+
+						if ( referenceCache.has( index ) === false ) referenceCache.set( index, referenceCache.get( 0 ).clone() );
+
+						const target = referenceCache.get( index );
+						target.setSize( size.x, size.y );
+						target.filled = true;
+
+						if ( referenceNode !== null ) {
+
+							bench.referenceNoise.set( index, await referenceNode.store( target, index === 0 ) );
+
+						} else {
+
+							metrics.copy( source.reference, target );
+							renderer.setRenderTarget( null );
+
+						}
+
+					}
+
+					const values = await metrics.measure( frame );
+					values.forEach( ( value, i ) => frames[ i ].push( value ) );
+
+					if ( run.capture.includes( frame ) ) {
+
+						run.captures.reference[ frame ] = await metrics.capture( referenceCache.get( index ).texture );
+
+						for ( const candidate of candidates ) ( run.captures[ candidate.name ] ??= {} )[ frame ] = await metrics.capture( candidate.texture );
+
+					}
+
+					// where the seeds are compared, at the end of the still part and three times along the loop
+
+					const checkpoint = [ stillFrames - 1, ...[ 1, 2, 3 ].map( ( i ) => stillFrames + Math.floor( loopFrames * i / 4 ) - 1 ) ].indexOf( frame );
+
+					if ( checkpoint !== - 1 && run.pairs === true ) {
+
+						for ( let i = 0; i < candidates.length; i ++ ) {
+
+							const pair = await bench.seedPairs.measure( metrics, candidates[ i ], checkpoint );
+
+							run.checkpoints[ i ].push( { moving: checkpoint > 0, frame: values[ i ], pair } );
+
+						}
+
+					}
+
+				}
+
+				run.frame ++;
+				run.pending = false;
+
+				if ( run.frame === stillFrames + loopFrames ) {
+
+					const clean = params.input === 'Card: clean';
+					const windows = { cold: [ 1, 9 ], still: [ stillFrames - Math.ceil( stillFrames / 4 ), stillFrames ], moving: [ stillFrames, stillFrames + loopFrames ] };
+					const squares = ( entries ) => ( { squared: entries.reduce( ( total, entry ) => total + entry.squared, 0 ), pixels: entries.reduce( ( total, entry ) => total + entry.pixels, 0 ), noise: entries.reduce( ( total, entry ) => total + ( entry.noise ?? 0 ), 0 ) } );
+
+					const result = {
+						scene: params.scene, input: params.input, seed, stillFrames, loopFrames, speed, size: [ size.x, size.y ],
+						captures: run.capture.length > 0 ? run.captures : undefined,
+						candidates: candidates.map( ( candidate, i ) => {
+
+							const entry = { name: candidate.name, type: candidate.type, options: candidate.options ?? null, memory: candidate.memory ?? null, passes: candidate.passes ?? null, bins: {}, checkpoints: {} };
+
+							for ( const [ name, [ from, to ]] of Object.entries( windows ) ) {
+
+								const window = frames[ i ].slice( from, to );
+
+								entry[ name ] = summarize( window, { clean } );
+								entry.bins[ name ] = ROUGHNESS_BINS.map( ( edge, bin ) => summarize( window.map( ( frame ) => frame.bins[ bin ] ), { clean } ) );
+
+							}
+
+							// the error and the difference between seeds at the same frames, for the split into bias and variance
+
+							for ( const moving of [ false, true ] ) {
+
+								const points = run.checkpoints[ i ].filter( ( point ) => point.moving === moving );
+								const pairs = points.filter( ( point ) => point.pair !== null ).map( ( point ) => point.pair );
+
+								entry.checkpoints[ moving ? 'moving' : 'still' ] = {
+									error: squares( points.map( ( point ) => point.frame ) ),
+									errorBins: ROUGHNESS_BINS.map( ( edge, bin ) => squares( points.map( ( point ) => point.frame.bins[ bin ] ) ) ),
+									pair: pairs.length > 0 ? squares( pairs ) : null,
+									pairBins: pairs.length > 0 ? ROUGHNESS_BINS.map( ( edge, bin ) => squares( pairs.map( ( pair ) => pair.bins[ bin ] ) ) ) : null
+								};
+
+							}
+
+							entry.series = {
+								rmse: frames[ i ].map( ( frame ) => Math.sqrt( frame.squared / frame.pixels ) ),
+								brightness: frames[ i ].map( ( frame ) => frame.signal / frame.reference ),
+								floor: frames[ i ].map( ( frame ) => Math.sqrt( frame.noise / frame.pixels ) )
+							};
+
+							if ( run.raw ) entry.frames = frames[ i ];
+
+							return entry;
+
+						} )
+					};
+					const { resolve } = run;
+
+					metrics.dispose();
+					run = null;
+					buildCandidates( [ { name: params.denoiser, ...denoisers[ params.denoiser ] } ] );
+					resolve( result );
+
+				}
+
+			}
+
+			function drawPlot( { stillFrames, candidates } ) {
+
+				const canvas = document.getElementById( 'plot' );
+				const context = canvas.getContext( '2d' );
+				const colors = [ '#f0a030', '#40b0ff' ];
+				const left = 80, right = 20, chartHeight = 190;
+				const total = candidates[ 0 ].series.rmse.length;
+
+				canvas.hidden = false;
+				context.clearRect( 0, 0, canvas.width, canvas.height );
+				context.font = '20px sans-serif';
+				context.lineWidth = 3;
+
+				candidates.forEach( ( { name }, i ) => {
+
+					context.fillStyle = colors[ i ];
+					context.fillRect( left + i * 200, 14, 20, 20 );
+					context.fillStyle = '#ffffff';
+					context.fillText( name, left + 28 + i * 200, 31 );
+
+				} );
+
+				const charts = [[ 'rmse', 'Error vs. reference (RMSE)', 0 ], [ 'brightness', 'Brightness / reference', null ]];
+
+				charts.forEach( ( [ key, title, minimum ], c ) => {
+
+					const top = 80 + c * ( chartHeight + 60 );
+					const values = candidates.flatMap( ( { series } ) => series[ key ] );
+					const min = minimum ?? Math.min( 0.9, ...values ), max = minimum === null ? Math.max( 1.1, ...values ) : Math.max( ...values );
+					const x = ( frame ) => left + frame / ( total - 1 ) * ( canvas.width - left - right );
+					const y = ( value ) => top + ( 1 - ( value - min ) / ( max - min ) ) * chartHeight;
+
+					context.fillStyle = '#ffffff';
+					context.fillText( title, left, top - 10 );
+					context.fillText( max.toFixed( 3 ), 10, top + 16 );
+					context.fillText( min.toFixed( 3 ), 10, top + chartHeight );
+
+					// the start of the loop
+
+					context.fillStyle = '#808080';
+					context.fillRect( x( stillFrames ), top, 2, chartHeight );
+					context.fillRect( left, top + chartHeight, canvas.width - left - right, 2 );
+
+					candidates.forEach( ( { series }, i ) => {
+
+						context.strokeStyle = colors[ i ];
+						context.beginPath();
+						series[ key ].forEach( ( value, frame ) => context.lineTo( x( frame ), y( value ) ) );
+						context.stroke();
+
+					} );
+
+				} );
+
+			}
+
+			//
+
+			function onWindowResize() {
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+				if ( bench !== null ) {
+
+					bench.camera.aspect = window.innerWidth / window.innerHeight;
+					bench.camera.updateProjectionMatrix();
+
+				}
+
+			}
+
+			// Speed: frames of the whole pipeline with one candidate that the GPU completes in a few seconds, without waiting for the display.
+
+			async function time( { scene = params.scene, input = params.input, candidate, tracer = null, seconds = 3 } ) {
+
+				timing = true;
+
+				params.scene = scene;
+				params.input = input;
+				params.tracer = tracer;
+				params.output = 'Denoised';
+
+				build( [ candidate ] );
+
+				bench.key = null;
+
+				const queue = renderer.backend.device.queue;
+				let frames = 0;
+
+				const batch = async () => {
+
+					for ( let i = 0; i < 4; i ++ ) renderFrame( ( frames ++ % LOOP_FRAMES ) / LOOP_FRAMES );
+
+					await queue.onSubmittedWorkDone();
+
+				};
+
+				for ( let i = 0; i < 8; i ++ ) await batch();
+
+				frames = 0;
+
+				const start = performance.now();
+
+				while ( performance.now() - start < seconds * 1000 ) await batch();
+
+				const elapsed = ( performance.now() - start ) / 1000;
+
+				timing = false;
+
+				return { name: candidate.name, frames, seconds: elapsed, passes: candidates[ 0 ].passes, memory: candidates[ 0 ].memory };
+
+			}
+
+			function animate() {
+
+				if ( bench === null || timing ) return;
+
+				if ( run !== null ) {
+
+					if ( run.pending === false ) stepMeasurement();
+
+					return;
+
+				}
+
+				renderFrame( loopFrame / LOOP_FRAMES );
+
+				if ( params.animate ) loopFrame = ( loopFrame + 1 ) % LOOP_FRAMES;
+
+			}
+
+			// lets a script run measurements
+
+			window.lab = { ready, measure, time, denoisers, getAdapterInfo: () => renderer.backend.device.adapterInfo ?? null };
+
+		</script>
+
+	</body>
+</html>

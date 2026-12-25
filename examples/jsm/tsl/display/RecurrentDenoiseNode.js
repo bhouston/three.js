@@ -294,6 +294,15 @@ class RecurrentDenoiseNode extends Node {
 		this.maxFrames = uniform( 32 );
 
 		/**
+		 * Scale of the stored color. `1 + 2 ** - 12` cancels the rounding down of half float writes on Apple GPUs,
+		 * which otherwise darkens a result that is fed back as history.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 1
+		 */
+		this.storeScale = uniform( 1 );
+
+		/**
 		 * What the alpha of the raw texture holds for alpha-based edge stopping.
 		 * `'ao'` — alpha encodes AO factor; `'none'` — skip alpha-based edge stopping.
 		 *
@@ -701,7 +710,7 @@ class RecurrentDenoiseNode extends Node {
 		this._material.contextNode = context( builder.getSharedContext() );
 		const denoised = denoiseFn( uv() );
 
-		this._material.fragmentNode = outputStruct( denoised.get( 'color' ), denoised.get( 'data' ) );
+		this._material.fragmentNode = outputStruct( denoised.get( 'color' ).mul( this.storeScale ), denoised.get( 'data' ) );
 		this._material.needsUpdate = true;
 
 		return this._textureNode;

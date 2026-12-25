@@ -44,7 +44,7 @@ Run through these on `speed.md`. If one fails, fix the cause and run again; do n
 
 ## What to hand back
 
-Commit the two result files, and nothing else, to the branch of the pull request:
+Commit the two result files, and nothing else, to the branch of the pull request (bhouston/three.js#418):
 
 ```
 git add test/ssr-denoisers/results/speed.json test/ssr-denoisers/results/speed.md

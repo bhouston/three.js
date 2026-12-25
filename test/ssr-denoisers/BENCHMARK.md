@@ -16,11 +16,10 @@ git clone https://github.com/bhouston/three.js.git
 cd three.js
 git checkout ssr-denoiser-research
 npm ci
-npm run build
 node test/ssr-denoisers/speed.js
 ```
 
-- `npm run build` is required. The examples load `build/`, and the build that is checked in is older than the `src/` of this branch. Never commit `build/`.
+- No build step: the examples load `build/`, and the build that is checked in matches the `src/` of this branch. Do not run `npm run build` or `npm run dev` before the run, both rewrite `build/`.
 - `speed.js` prints one line per run and ends with the adapter it used. It writes `test/ssr-denoisers/results/speed.json` (every run) and `test/ssr-denoisers/results/speed.md` (the tables).
 - Chrome in another place: `CHROME_PATH=/path/to/chrome node test/ssr-denoisers/speed.js`.
 
@@ -51,7 +50,6 @@ Commit the two result files, and nothing else, to the branch of the pull request
 git add test/ssr-denoisers/results/speed.json test/ssr-denoisers/results/speed.md
 git commit -m "SSR denoisers: Add the speed measurement."
 git push
-git checkout -- build
 ```
 
 Report with it: the GPU and its driver or OS version, which checks passed, and the answers to the three questions the report is waiting for, each at 1920 x 1080 as ms per frame with the difference:

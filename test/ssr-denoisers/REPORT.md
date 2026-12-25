@@ -31,7 +31,7 @@ Separate changes, safest first:
 | 4 | Clamp history where nothing moves (`restingClamp` 0.25) | Moving error 27.6 to 19.4, five scenes better and none worse, fireflies 336 to 6; costs 1.1 when still and 4% of the light | Trade, a stopgap for PR #374 |
 | 5 | Replace the recurrent blur with SVGF and anti-lag | The table above | The recommendation |
 
-Ray reuse in the tracer stays: it halves the input's error (102.5 to 57.7), and it is worth more than a second ray.
+Ray reuse in the tracer stays for as long as the denoiser is #374's, and goes with change 5: under A-SVGF the rays without reuse are closer to the true reflection when still on all six scenes (7.4 to 6.0) and within 0.4 in motion, and the tracer loses a pass and a target ([Ray reuse under each denoiser](#ray-reuse-under-each-denoiser)). The example now opens with that configuration.
 
 Not worth taking from the other denoisers: AMD's tile average, outlier pull, hit-or-surface pick and radiance weights; NVIDIA's blur feedback, pre-blur, post-blur, history fix and stabilization. Each made the result worse on SSR input ([Feature cards](#feature-cards)). Worth knowing from them: AMD's clip to the current frame's statistics is the strongest single feature against stale history, and NVIDIA's lobe-shaped kernel, hit-distance weights and reprojection confidence are what make a blur and a virtual-point reprojection safe.
 
@@ -191,6 +191,24 @@ The tracer takes its random numbers from `sampleNoise( uv, index )`, by default 
 - **Why so little:** after any of these denoisers the remaining error is bias, not noise (the table above), and a better-shaped noise does not change what a filter blurs or what a history drags along.
 - **By eye** the three patterns cannot be told apart, in the raw frame or after 32 frames of accumulation, and none of them bands (captures of Floor, `results/captures/Floor, FAST *`).
 - **Verdict: drop for SSR.** The gain is real but does not pay for a 3 MB texture and a fetch per ray against a few lines of arithmetic. It agrees with the upstream choice of Hashed Weyl (#35429).
+
+### Ray reuse under each denoiser
+
+Ray reuse halves the error of the input, but it estimates a slightly different quantity than one ray does, so a denoiser on reused rays can match the reuse reference and still be further from the true reflection. Here both inputs go through the same denoiser and both are compared with the reference without reuse.
+
+| Mean of six scenes, against the reference without reuse | Cold, reuse | No reuse | Δ | Still, reuse | No reuse | Δ | Moving, reuse | No reuse | Δ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Input | 58.0 | 102.5 | +44.5 | 58.0 | 102.5 | +44.5 | 56.0 | 99.4 | +43.4 |
+| three.js (PR #374) | 14.6 | 20.4 | +5.8 | 11.3 | 11.5 | +0.2 | 28.7 | 32.2 | +3.5 |
+| AMD | 15.6 | 29.2 | +13.6 | 13.1 | 33.2 | +20.1 | 24.4 | 42.5 | +18.1 |
+| pmndrs A-SVGF | 9.0 | 7.8 | -1.2 | 8.0 | 6.4 | -1.6 | 11.5 | 11.2 | -0.3 |
+| A-SVGF, noise floor 4 | 8.8 | 7.7 | -1.1 | 7.4 | 6.0 | -1.4 | 11.7 | 12.1 | +0.4 |
+| A-SVGF, 3 a-trous passes, noise floor 4 | 9.6 | 8.6 | -1.0 | 7.6 | 5.9 | -1.8 | 12.0 | 12.2 | +0.2 |
+
+- **Which input is better depends on the denoiser.** PR #374's denoiser needs the reuse (first frames +5.8 and motion +3.5 without it), AMD's cannot do without it, and A-SVGF is better without it: when still on all six scenes for all three settings, in the first frames by about 1, and the same in motion within 0.4 (two to three scenes each way).
+- **Why:** SVGF removes the noise in space by itself, so the reuse buys it nothing, and what the reuse leaves behind is its own bias. Against the true reflection the reused input keeps that bias through every filter; sharpness is 0.90 with reuse and 0.92 without.
+- **The cheaper setting holds without reuse too:** three a-trous passes read 8.6 / 5.9 / 12.2, level with five passes when still.
+- This was found by eye first: the lab's default was switched to rays without reuse and A-SVGF because it looked best, and the measurement followed.
 
 ### Half-float history rounds down on Apple GPUs
 
@@ -595,7 +613,7 @@ Verdicts: **Safe** improves without making anything else worse beyond the seed s
 | N9 fast history | Moving -5.8, six scenes; fireflies 1,646 to 440 | Nothing | Safe (the clip does more) |
 | N10 firefly limit | Covers for N9 when N9 is off | Sharpness -0.02 | Conditional (redundant with N9) |
 | N11 stabilization | Still flicker | Still +1.0, moving +2.5 | Trade |
-| Ray reuse in the tracer | Input rmse 102.5 to 57.7, fireflies -90% | Estimates a different quantity than one ray (4% on Floor) | Safe |
+| Ray reuse in the tracer | Input rmse 102.5 to 57.7, fireflies -90%; PR #374 cold -5.8, moving -3.5; AMD cannot do without it | Under A-SVGF: still +1.4 on six scenes and cold +1.1 against the true reflection; a pass and a target | Conditional (with PR #374's or AMD's denoiser, not with SVGF) |
 | Extra rays where history is missing | Cold -4.1 (three.js) | Under 1% more rays in motion, 37.5% in the first 8 frames | Safe |
 | Half-float writes rounded to nearest | 1% of the light at 32 frames, 5% at 512 | One multiply | Safe |
 | three.js: history of 8 frames instead of 32 | Moving -4.0, six scenes; sharpness +0.15 | Still flicker 2.0 to 5.7 | Trade |

@@ -1491,3 +1491,131 @@ The SVGF filter of the pmndrs package with one option changed.
 | FAST spatial | 5.7 | -0.3 | 4.6 | -0.2 | 1.2 | 2.7 | 0.99 | +0.00 | 7.7 | -0.2 | 6.5 | -0.2 | 7.8 | -0.2 | 0 |
 | FAST spatio-temporal | 5.8 | -0.2 | 4.7 | -0.2 | 1.1 | 2.7 | 0.99 | +0.00 | 7.7 | -0.1 | 6.5 | -0.2 | 7.9 | -0.1 | 0 |
 
+### Ray reuse under each denoiser: mean of the six scenes against the reference without reuse, Δ to ray reuse
+
+#### Input
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still fine | still blotch | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving sharpness | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 58.0 |  | 58.0 |  | 47.2 | 12.4 | 0.99 |  | 0.92 |  | 56.0 |  | 76.8 |  | 78.5 |  | 0.92 |  | 816 |
+| No reuse | 102.5 | +44.5 | 102.5 | +44.5 | 86.7 | 14.0 | 1.00 | +0.01 | 0.93 | +0.01 | 99.4 | +43.4 | 129.0 | +52.2 | 151.6 | +73.1 | 0.93 | +0.00 | 8705 |
+
+#### Input: still rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 64.7 | 52.5 | 58.2 | 47.2 | 61.8 | 63.6 | 58.0 |  |  |  |
+| No reuse | 103.4 | 93.4 | 100.7 | 101.2 | 115.5 | 100.9 | 102.5 | +44.5 | 0 | 6 |
+
+#### Input: moving rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 68.6 | 47.8 | 55.5 | 49.7 | 55.9 | 58.6 | 56.0 |  |  |  |
+| No reuse | 109.8 | 85.3 | 97.6 | 106.0 | 104.3 | 93.7 | 99.4 | +43.4 | 0 | 6 |
+
+#### three.js
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still fine | still blotch | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving sharpness | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 14.6 |  | 11.3 |  | 6.7 | 3.8 | 0.98 |  | 0.57 |  | 28.7 |  | 16.8 |  | 74.2 |  | 0.64 |  | 332 |
+| No reuse | 20.4 | +5.8 | 11.5 | +0.2 | 7.4 | 3.5 | 0.98 | -0.00 | 0.59 | +0.01 | 32.2 | +3.5 | 22.7 | +5.9 | 81.0 | +6.7 | 0.67 | +0.03 | 408 |
+
+#### three.js: still rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 13.5 | 19.2 | 8.7 | 6.7 | 8.2 | 11.5 | 11.3 |  |  |  |
+| No reuse | 13.1 | 17.6 | 9.4 | 7.8 | 9.0 | 12.2 | 11.5 | +0.2 | 2 | 4 |
+
+#### three.js: moving rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 17.7 | 25.9 | 27.5 | 19.1 | 55.6 | 26.4 | 28.7 |  |  |  |
+| No reuse | 21.2 | 25.1 | 31.1 | 26.1 | 57.9 | 31.5 | 32.2 | +3.5 | 1 | 5 |
+
+#### AMD (ladder A7)
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still fine | still blotch | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving sharpness | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 15.6 |  | 13.1 |  | 4.7 | 4.1 | 0.93 |  | 0.74 |  | 24.4 |  | 15.2 |  | 48.1 |  | 0.63 |  | 70 |
+| No reuse | 29.2 | +13.6 | 33.2 | +20.1 | 5.2 | 11.2 | 0.83 | -0.11 | 0.76 | +0.01 | 42.5 | +18.1 | 16.8 | +1.6 | 83.2 | +35.2 | 0.62 | -0.01 | 62 |
+
+#### AMD (ladder A7): still rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 17.4 | 16.5 | 11.2 | 5.1 | 10.7 | 17.6 | 13.1 |  |  |  |
+| No reuse | 40.8 | 29.0 | 28.7 | 19.3 | 42.6 | 38.9 | 33.2 | +20.1 | 0 | 6 |
+
+#### AMD (ladder A7): moving rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 23.8 | 32.8 | 18.3 | 21.9 | 17.2 | 32.6 | 24.4 |  |  |  |
+| No reuse | 49.0 | 39.6 | 32.4 | 37.7 | 45.1 | 51.1 | 42.5 | +18.1 | 0 | 6 |
+
+#### pmndrs A-SVGF
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still fine | still blotch | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving sharpness | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 9.0 |  | 8.0 |  | 3.5 | 3.7 | 0.99 |  | 0.90 |  | 11.5 |  | 9.8 |  | 19.5 |  | 0.86 |  | 0 |
+| No reuse | 7.8 | -1.2 | 6.4 | -1.6 | 3.1 | 3.2 | 0.99 | +0.00 | 0.92 | +0.02 | 11.2 | -0.3 | 9.2 | -0.6 | 20.0 | +0.5 | 0.87 | +0.01 | 1 |
+
+#### pmndrs A-SVGF: still rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 10.2 | 12.7 | 6.5 | 3.7 | 5.1 | 9.8 | 8.0 |  |  |  |
+| No reuse | 7.5 | 9.7 | 5.5 | 2.9 | 3.6 | 9.2 | 6.4 | -1.6 | 6 | 0 |
+
+#### pmndrs A-SVGF: moving rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 11.9 | 17.0 | 8.7 | 11.3 | 4.7 | 15.1 | 11.5 |  |  |  |
+| No reuse | 9.8 | 16.4 | 8.9 | 12.3 | 3.6 | 15.9 | 11.2 | -0.3 | 3 | 3 |
+
+#### A-SVGF, noise floor 4
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still fine | still blotch | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving sharpness | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 8.8 |  | 7.4 |  | 3.3 | 3.2 | 0.99 |  | 0.90 |  | 11.7 |  | 9.5 |  | 20.0 |  | 0.86 |  | 0 |
+| No reuse | 7.7 | -1.1 | 6.0 | -1.4 | 2.8 | 3.0 | 0.99 | +0.01 | 0.92 | +0.02 | 12.1 | +0.4 | 9.2 | -0.3 | 21.6 | +1.6 | 0.86 | +0.00 | 1 |
+
+#### A-SVGF, noise floor 4: still rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 9.7 | 12.3 | 5.9 | 3.3 | 4.4 | 8.9 | 7.4 |  |  |  |
+| No reuse | 7.1 | 9.5 | 4.9 | 2.8 | 3.2 | 8.5 | 6.0 | -1.4 | 6 | 0 |
+
+#### A-SVGF, noise floor 4: moving rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 12.0 | 17.3 | 8.9 | 11.9 | 4.2 | 15.7 | 11.7 |  |  |  |
+| No reuse | 10.7 | 17.5 | 9.8 | 13.7 | 3.3 | 17.7 | 12.1 | +0.4 | 2 | 4 |
+
+#### A-SVGF, 3 a-trous passes, noise floor 4
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still fine | still blotch | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving sharpness | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 9.6 |  | 7.6 |  | 3.3 | 3.5 | 0.99 |  | 0.90 |  | 12.0 |  | 10.0 |  | 20.2 |  | 0.86 |  | 0 |
+| No reuse | 8.6 | -1.0 | 5.9 | -1.8 | 2.9 | 2.9 | 0.99 | +0.01 | 0.92 | +0.02 | 12.2 | +0.2 | 9.7 | -0.4 | 21.6 | +1.4 | 0.86 | +0.00 | 1 |
+
+#### A-SVGF, 3 a-trous passes, noise floor 4: still rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 9.8 | 12.1 | 6.2 | 3.6 | 5.1 | 9.0 | 7.6 |  |  |  |
+| No reuse | 6.9 | 8.8 | 4.6 | 3.0 | 3.7 | 8.2 | 5.9 | -1.8 | 6 | 0 |
+
+#### A-SVGF, 3 a-trous passes, noise floor 4: moving rmse per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Ray reuse | 12.2 | 17.3 | 9.1 | 12.2 | 4.8 | 16.1 | 12.0 |  |  |  |
+| No reuse | 10.6 | 17.2 | 9.7 | 13.9 | 3.9 | 17.9 | 12.2 | +0.2 | 2 | 3 |
+

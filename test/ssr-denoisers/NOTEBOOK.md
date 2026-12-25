@@ -478,3 +478,12 @@ Other tables:
 **Images.** Contact sheets in `images/` (Motion 124, Light switch 100, Curved gloss 124, Floor 63), flip books of the same crops on the pull request. A first set of sheets cut from the animated WebP showed black specks: frames of an animated WebP store only the pixels that changed, so a single extracted frame is not the image. The sheets are cut from the captures. FAST noise by eye on Floor (raw frame and 32 frames of accumulation): the three patterns cannot be told apart, none bands.
 
 **Ray budget of the originals** (question from Ben; from memory of their docs and source, not re-checked): all are built around at most one ray per pixel per frame. Frostbite and PR #374 reuse neighbours' rays; AMD SSSR traces one ray per 2x2 quad by default and adds rays by temporal variance; ReBLUR and the pmndrs package are denoisers only; HDRP's SSR accumulation and ray-traced reflections trace one ray and reuse nothing.
+
+## Ray reuse under each denoiser (Dec 24, late)
+
+Ben switched the lab's defaults to `Ideal rays` and `A-SVGF, noise floor 4` and said it looked best. The existing numbers could not answer that: each input had been compared with its own reference, and the reuse reference carries the bias of reuse. New group `reuse`: both inputs through the same denoiser, both against the reference without reuse, six scenes (cold / still / moving, reuse then no reuse).
+- Input 58.0 / 58.0 / 56.0 against 102.5 / 102.5 / 99.4.
+- three.js 14.6 / 11.3 / 28.7 against 20.4 / 11.5 / 32.2: needs the reuse.
+- AMD 15.6 / 13.1 / 24.4 against 29.2 / 33.2 / 42.5: cannot do without it.
+- A-SVGF 9.0 / 8.0 / 11.5 against 7.8 / 6.4 / 11.2. Noise floor 4: 8.8 / 7.4 / 11.7 against 7.7 / 6.0 / 12.1. 3 passes, floor 4: 9.6 / 7.6 / 12.0 against 8.6 / 5.9 / 12.2. Still better without reuse on 6/6 scenes for all three; moving a draw.
+The eye was right. Recommendation changed: ray reuse is conditional, it goes when the denoiser becomes SVGF. The lab's Denoiser menu now lists the candidates and the page reads its settings from the URL.

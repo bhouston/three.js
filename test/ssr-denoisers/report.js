@@ -506,6 +506,31 @@ for ( const [ reference, input, title ] of [[ 'ideal', 'Production SSR', 'Produc
 
 }
 
+// ray reuse under each denoiser
+
+{
+
+	const entries = select( ( job ) => job.group === 'reuse' );
+	const columns = [ 'cold.rmse', 'still.rmse', 'still.fine', 'still.blotch', 'still.brightness', 'still.sharpness', 'moving.rmse', 'moving.flicker', 'moving.trail', 'moving.sharpness', 'moving.fireflies' ];
+
+	if ( entries.length > 0 ) {
+
+		output += '### Ray reuse under each denoiser: mean of the six scenes against the reference without reuse, Δ to ray reuse\n\n';
+
+		for ( const name of names( entries ) ) {
+
+			const own = entries.filter( ( entry ) => entry.candidate.name === name ).map( ( entry ) => ( { ...entry, candidate: { ...entry.candidate, name: entry.job.label } } ) );
+
+			output += table( name, own, [ 'Ray reuse', 'No reuse' ], columns, { baseline: 'Ray reuse' } ).replace( '### ', '#### ' );
+			output += byScene( `${ name }: still rmse per scene`, own, [ 'Ray reuse', 'No reuse' ], 'still.rmse', { baseline: 'Ray reuse' } ).replace( '### ', '#### ' );
+			output += byScene( `${ name }: moving rmse per scene`, own, [ 'Ray reuse', 'No reuse' ], 'moving.rmse', { baseline: 'Ray reuse' } ).replace( '### ', '#### ' );
+
+		}
+
+	}
+
+}
+
 fs.writeFileSync( new URL( 'tables.md', directory ), output );
 
 console.log( `tables.md: ${ output.split( '\n' ).length } lines` );

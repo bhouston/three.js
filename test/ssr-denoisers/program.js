@@ -283,6 +283,17 @@ for ( const scene of [ 'Floor', 'Motion', 'Edges', 'Light switch' ] ) {
 
 }
 
+// ray reuse against rays without it under the same denoiser, both against the reference without reuse
+
+const reuse = [ threejs, ...complete.filter( ( candidate ) => [ 'AMD (ladder A7)', 'pmndrs A-SVGF' ].includes( candidate.name ) ), svgf.find( ( candidate ) => candidate.name === 'A-SVGF, noise floor 4' ), svgfCheap[ 1 ] ];
+
+for ( const scene of SCENES ) {
+
+	add( 'reuse', reuse, { scene, input: 'Production SSR', reference: 'ideal', label: 'Ray reuse' } );
+	add( 'reuse', reuse, { scene, input: 'Ideal rays', reference: 'ideal', label: 'No reuse' } );
+
+}
+
 // the raw input and its accumulation with each FAST texture, to judge the pattern of the noise by eye
 
 for ( const noise of [ 'spatial', 'spatio-temporal' ] ) captures.push( { ...captures[ 0 ], folder: `Floor, FAST ${ noise }`, capture: [ 3, 63 ], candidates: [ raw, base[ 3 ] ], tracer: { noise } } );

@@ -2998,7 +2998,7 @@ const previousOwner = atomicExchange( owners.element( cellIndex ), instanceIndex
 
 > AI: `atomicExchange()` was added in r188. Use it instead of an `atomicLoad()` followed by an `atomicStore()`, since another invocation can modify the value between the two calls.
 
-::: api atomicCompareExchangeWeak( pointer, compare, value ) : Node - Stores a value in the atomic variable if its current value equals `compare`. Returns a struct with the members `old_value` and `exchanged`. :::
+::: api atomicCompareExchangeWeak( pointer, compare, value ) : Node - Stores a value in the atomic variable if its current value equals `compare`. Returns a struct with the members `oldValue` and `exchanged`. :::
 
 ```js
 // Claim an empty slot: only one invocation can replace 0 with its key
@@ -3008,14 +3008,14 @@ If( result.get( 'exchanged' ), () => {
 
 	// this invocation owns the slot
 
-} ).ElseIf( result.get( 'old_value' ).notEqual( 0 ), () => {
+} ).ElseIf( result.get( 'oldValue' ).notEqual( 0 ), () => {
 
-	// the slot was already taken, `old_value` is the key of its owner
+	// the slot was already taken, `oldValue` is the key of its owner
 
 } );
 ```
 
-> AI: `atomicCompareExchangeWeak()` was added in r188. As in WGSL, the exchange can fail spuriously: if `exchanged` is `false` and `old_value` equals `compare`, retry. Read the members with `get()`, the struct itself can not be stored with `toVar()`.
+> AI: `atomicCompareExchangeWeak()` was added in r188. As in WGSL, the exchange can fail spuriously: if `exchanged` is `false` and `oldValue` equals `compare`, retry. Read the members with `get()`, the struct itself can not be stored with `toVar()`.
 
 </page>
 

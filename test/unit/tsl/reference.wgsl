@@ -622,6 +622,29 @@ if ( ( nodeVarying0.x < 0.5 ) ) {
 
 nodeVar0
 
+// atomic compare exchange
+
+var nodeVar0 : u32 = 0u;
+let nodeConst0 = atomicCompareExchangeWeak( &nodeUniform0.value[ 0u ], 0u, 7u );
+
+if ( nodeConst0.exchanged ) {
+
+	nodeVar0 = 1u;
+
+} else {
+
+	let nodeConst1 = atomicCompareExchangeWeak( &nodeUniform0.value[ 1u ], 0u, nodeConst0.old_value );
+
+	if ( nodeConst1.exchanged ) {
+
+		nodeVar0 = 2u;
+
+	}
+
+}
+
+( nodeVar0 + nodeConst0.old_value )
+
 // switch case
 
 var nodeVar0 : f32 = 0.0;

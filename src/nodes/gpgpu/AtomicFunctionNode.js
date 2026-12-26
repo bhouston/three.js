@@ -123,6 +123,18 @@ class AtomicFunctionNode extends Node {
 
 	}
 
+	/**
+	 * Overwritten since WGSL names the `oldValue` member of a compare-exchange `old_value`.
+	 *
+	 * @param {string} name - The name of the member.
+	 * @return {MemberNode} The member node.
+	 */
+	get( name ) {
+
+		return super.get( name === 'oldValue' ? 'old_value' : name );
+
+	}
+
 	generate( builder ) {
 
 		const method = this.method;
@@ -401,9 +413,9 @@ export const atomicExchange = ( pointerNode, valueNode ) => atomicFunc( AtomicFu
 /**
  * Stores a value in the atomic variable if its current value equals the compare value.
  *
- * Returns a struct with the members `old_value`, the value stored before the operation, and `exchanged`,
+ * Returns a struct with the members `oldValue`, the value stored before the operation, and `exchanged`,
  * whether the value was stored. Read them with `get()`; the struct itself can not be stored with `toVar()`.
- * The exchange may fail spuriously, so `exchanged` can be `false` even if `old_value` equals the compare value.
+ * The exchange may fail spuriously, so `exchanged` can be `false` even if `oldValue` equals the compare value.
  *
  * @tsl
  * @function

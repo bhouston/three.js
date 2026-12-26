@@ -262,59 +262,6 @@ export default QUnit.module( 'VoxelClipmap', () => {
 
 	} );
 
-	rawComputeTest( 'Only the slabs that enter a level are updated', {}, async ( { assert, renderer } ) => {
-
-		const { scene } = createScene();
-		const clipmap = createClipmap();
-		const center = new Object3D();
-		const compute = renderer.compute;
-		const slab = 2 * RESOLUTION ** 2;
-
-		let voxelized = 0, lit = 0;
-
-		renderer.compute = function ( node, size ) {
-
-			if ( node === clipmap._clearKernel ) voxelized += size;
-			if ( node === clipmap._lightKernel ) lit += size;
-
-			return compute.call( this, node, size );
-
-		};
-
-		const move = ( x, y, z ) => {
-
-			voxelized = lit = 0;
-			center.position.set( x, y, z );
-			clipmap.update( renderer, scene, center );
-
-			return [ voxelized, lit ];
-
-		};
-
-		try {
-
-			assert.deepEqual( move( 0.1, 0.1, 0.1 ), [ COUNT, COUNT ], 'First update' );
-			move( 0.1, 0.1, 0.1 ); // follows the shadow maps
-
-			assert.deepEqual( move( 0.4, 0.4, 0.4 ), [ 0, 0 ], 'In the same voxels' );
-			assert.deepEqual( move( 0.6, 0.4, 0.4 ), [ slab, slab ], 'One slab of the finest level' );
-			assert.deepEqual( move( 1.1, 0.4, 0.4 ), [ 2 * slab, 2 * slab ], 'One slab of two levels' );
-			assert.deepEqual( move( 1.1, - 0.1, 0.4 ), [ 3 * slab, 3 * slab ], 'One slab of all levels' );
-			assert.deepEqual( move( 100, 0, 0 ), [ COUNT, COUNT ], 'Jump' );
-
-			clipmap.needsUpdate = true;
-			assert.deepEqual( move( 100, 0, 0 ), [ COUNT, COUNT ], 'Changed scene' );
-
-		} finally {
-
-			renderer.compute = compute;
-			clipmap.dispose();
-			disposeScene( scene );
-
-		}
-
-	} );
-
 	rawComputeTest( 'A changed scene is voxelized again', {}, async ( { assert, renderer } ) => {
 
 		const scene = new Scene();

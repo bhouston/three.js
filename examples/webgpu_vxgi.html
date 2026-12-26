@@ -237,14 +237,14 @@
 					lightZ: 0
 				};
 
-				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
+				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2, Clipmap: 4 };
 
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
-				gui.add( helper, 'visible' ).name( 'voxels' );
-				gui.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'voxel mode' );
-				gui.add( helper.shape, 'value', VoxelClipmapHelper.Shapes ).name( 'voxel shape' );
-				gui.add( helper.level, 'value', - 1, 3, 1 ).name( 'voxel level' );
+				const clipmapMode = gui.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'clipmap mode' );
+				const clipmapShape = gui.add( helper.shape, 'value', VoxelClipmapHelper.Shapes ).name( 'clipmap shape' );
+				clipmapMode.hide();
+				clipmapShape.hide();
 				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
@@ -255,6 +255,12 @@
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				function updatePostprocessing() {
+
+					// the clipmap is drawn into the scene by its helper
+
+					helper.visible = params.output === 4;
+
+					for ( const controller of [ clipmapMode, clipmapShape ] ) helper.visible ? controller.show() : controller.hide();
 
 					if ( params.output === 1 ) {
 

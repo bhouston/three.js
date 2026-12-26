@@ -137,6 +137,7 @@
 				const gui = renderer.inspector.createParameters( 'Radiance Sweeping' );
 				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'time of day' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'exposure' );
+				gui.add( sweep, 'progressive' ).name( 'one bounce per frame' );
 				gui.add( intensity, 'value', 0, 4, 0.01 ).name( 'indirect light' );
 				gui.add( sweep.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
 				gui.add( sweep.volume, 'voxelSize', { '0.125 m': 0.125, '0.25 m': 0.25, '0.5 m': 0.5 } ).name( 'voxel size' );

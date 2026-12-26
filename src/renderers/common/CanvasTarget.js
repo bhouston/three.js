@@ -3,6 +3,8 @@ import { Vector4 } from '../../math/Vector4.js';
 import { FramebufferTexture } from '../../textures/FramebufferTexture.js';
 import { DepthTexture } from '../../textures/DepthTexture.js';
 
+/** @import { Vector2 } from '../../math/Vector2.js' */
+
 /**
  * CanvasTarget is a class that represents the final output destination of the renderer.
  *

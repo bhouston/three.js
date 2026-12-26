@@ -535,7 +535,7 @@ class Renderer {
 		 * like the tone mapping and color space output pass.
 		 *
 		 * @private
-		 * @type {Map<Texture,QuadMesh>}
+		 * @type {Map<RenderTarget,{quad: QuadMesh, cacheKey: string}>}
 		 */
 		this._quadCache = new Map();
 

@@ -37,7 +37,7 @@ class ArrayNode extends Node {
 		/**
 		 * Array size.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.count = count;
 
@@ -63,7 +63,7 @@ class ArrayNode extends Node {
 	 * Returns the number of elements in the node array.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {float64} The number of elements in the node array.
+	 * @return {NonNegativeInteger} The number of elements in the node array.
 	 * @ensures Object.is( result, this.count )
 	 */
 	getArrayCount( /*builder*/ ) {

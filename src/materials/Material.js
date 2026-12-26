@@ -38,7 +38,7 @@ class Material extends EventDispatcher {
 		 * The ID of the material.
 		 *
 		 * @name Material#id
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _materialId ++ } );
@@ -238,7 +238,7 @@ class Material extends EventDispatcher {
 		/**
 		 * The bit mask to use when writing to the stencil buffer.
 		 *
-		 * @type {float64}
+		 * @type {uint32}
 		 * @default 0xff
 		 */
 		this.stencilWriteMask = 0xff;
@@ -254,7 +254,7 @@ class Material extends EventDispatcher {
 		/**
 		 * The value to use when performing stencil comparisons or stencil operations.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 * @default 0
 		 */
 		this.stencilRef = 0;
@@ -262,7 +262,7 @@ class Material extends EventDispatcher {
 		/**
 		 * The bit mask to use when comparing against the stencil buffer.
 		 *
-		 * @type {float64}
+		 * @type {uint32}
 		 * @default 0xff
 		 */
 		this.stencilFuncMask = 0xff;
@@ -1251,7 +1251,7 @@ class Material extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
-	 * @requires Number.isSafeInteger( this.version ) && this.version < Number.MAX_SAFE_INTEGER
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
 	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {

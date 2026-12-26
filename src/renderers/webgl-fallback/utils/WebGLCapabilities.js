@@ -78,7 +78,7 @@ class WebGLCapabilities {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {float64} The maximum number of bytes available for uniform buffers.
+	 * @return {NonNegativeInteger} The maximum number of bytes available for uniform buffers.
 	 */
 	getUniformBufferLimit() {
 
@@ -95,7 +95,7 @@ class WebGLCapabilities {
 	/**
 	 * Returns the maximum number of samples for multisample anti-aliasing (MSAA).
 	 *
-	 * @return {float64} The maximum number of samples.
+	 * @return {NonNegativeInteger} The maximum number of samples.
 	 */
 	getMaxSamples() {
 

@@ -107,7 +107,7 @@ class Mesh extends Object3D {
 		 * The number of instances of this mesh.
 		 * Can only be used with {@link WebGPURenderer}.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.count = 1;

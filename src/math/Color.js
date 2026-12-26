@@ -550,7 +550,7 @@ class Color {
 	 * Returns the hexadecimal value of this color.
 	 *
 	 * @param {string} [colorSpace=SRGBColorSpace] - The color space.
-	 * @return {float64} The hexadecimal value.
+	 * @return {uint32} The hexadecimal value.
 	 */
 	getHex( colorSpace = SRGBColorSpace ) {
 
@@ -1010,7 +1010,7 @@ class Color {
 	 * This methods defines the serialization result of this class. Returns the color
 	 * as a hexadecimal value.
 	 *
-	 * @return {float64} The hexadecimal value.
+	 * @return {uint32} The hexadecimal value.
 	 */
 	toJSON() {
 

@@ -62,7 +62,7 @@ class VideoTexture extends Texture {
 		 * Value of 0 represents no scheduled rVFC.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this._requestVideoFrameCallbackId = 0;
 

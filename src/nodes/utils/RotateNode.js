@@ -58,7 +58,7 @@ class RotateNode extends Node {
 	 * Overwrites the default `customCacheKey()` implementation by including the
 	 * Euler order into the cache key.
 	 *
-	 * @return {float64} The hash.
+	 * @return {NonNegativeInteger} The hash.
 	 */
 	customCacheKey() {
 

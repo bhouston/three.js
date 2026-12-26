@@ -103,7 +103,7 @@ class RenderOutputNode extends Node {
 	/**
 	 * Sets the tone mapping type.
 	 *
-	 * @param {float64} value - The tone mapping type.
+	 * @param {int} value - The tone mapping type.
 	 * @return {RenderOutputNode} A reference to this node.
 	 * @ensures result === this
 	 * @ensures Object.is( this._toneMapping, value )

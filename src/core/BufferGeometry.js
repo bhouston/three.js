@@ -186,7 +186,7 @@ class BufferGeometry extends EventDispatcher {
 		 * Determines the part of the geometry to render. This should not be set directly,
 		 * instead use `setDrawRange()`.
 		 *
-		 * @type {{start:NonNegativeInteger,count:float64}}
+		 * @type {DrawRange}
 		 */
 		this.drawRange = { start: 0, count: Infinity };
 
@@ -359,7 +359,7 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Sets the draw range for this geometry.
 	 *
-	 * @param {float64} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
+	 * @param {NonNegativeInteger} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
 	 * @param {float64} count - For non-indexed BufferGeometry, `count` is the number of vertices to render.
 	 * For indexed BufferGeometry, `count` is the number of indices to render.
 	 * @returns {void}
@@ -1494,3 +1494,9 @@ class BufferGeometry extends EventDispatcher {
 }
 
 export { BufferGeometry };
+
+/**
+ * @typedef {Object} DrawRange
+ * @property {NonNegativeInteger} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
+ * @property {float64} count - The number of vertices or indices to render. `Infinity` renders all.
+ **/

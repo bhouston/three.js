@@ -1053,7 +1053,7 @@ class NodeBuilder {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {float64} The maximum number of bytes available for uniform buffers.
+	 * @return {NonNegativeInteger} The maximum number of bytes available for uniform buffers.
 	 */
 	getUniformBufferLimit() {
 
@@ -1454,7 +1454,7 @@ class NodeBuilder {
 	 * Calling this method increases the usage count for the given node by one.
 	 *
 	 * @param {Node} node - The node to increase the usage count for.
-	 * @return {float64} The updated usage count.
+	 * @return {NonNegativeInteger} The updated usage count.
 	 */
 	increaseUsage( node ) {
 
@@ -1970,7 +1970,7 @@ class NodeBuilder {
 	/**
 	 * Returns the data type for the given the length and component type.
 	 *
-	 * @param {float64} length - The length.
+	 * @param {NonNegativeInteger} length - The length.
 	 * @param {string} [componentType='float'] - The component type.
 	 * @return {string} The type.
 	 */
@@ -2050,7 +2050,7 @@ class NodeBuilder {
 	 * Returns the length for the given data type.
 	 *
 	 * @param {string} type - The data type.
-	 * @return {float64} The length.
+	 * @return {NonNegativeInteger} The length.
 	 */
 	getTypeLength( type ) {
 

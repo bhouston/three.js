@@ -989,7 +989,7 @@ class WebGPUTextureUtils {
 	 * @param {HTMLImageElement|ImageBitmap|HTMLCanvasElement} image - The image data.
 	 * @param {GPUTexture} textureGPU - The GPU texture.
 	 * @param {Object} textureDescriptorGPU - The GPU texture descriptor.
-	 * @param {float64} originDepth - The origin depth.
+	 * @param {NonNegativeInteger} originDepth - The origin depth.
 	 * @param {boolean} flipY - Whether to flip texture data along their vertical axis or not.
 	 * @param {boolean} premultiplyAlpha - Whether the texture should have its RGB channels premultiplied by the alpha channel or not.
 	 * @param {NonNegativeInteger} [mipLevel=0] - The mip level where the data should be copied to.
@@ -1074,7 +1074,7 @@ class WebGPUTextureUtils {
 	 * @private
 	 * @param {GPUTexture} textureGPU - The GPU texture object.
 	 * @param {Object} textureDescriptorGPU - The texture descriptor.
-	 * @param {float64} [originDepth=0] - The origin depth.
+	 * @param {NonNegativeInteger} [originDepth=0] - The origin depth.
 	 */
 	_flipY( textureGPU, textureDescriptorGPU, originDepth = 0 ) {
 
@@ -1089,7 +1089,7 @@ class WebGPUTextureUtils {
 	 * @param {Object} image - An object defining the image buffer data.
 	 * @param {GPUTexture} textureGPU - The GPU texture.
 	 * @param {Object} textureDescriptorGPU - The GPU texture descriptor.
-	 * @param {float64} originDepth - The origin depth.
+	 * @param {NonNegativeInteger} originDepth - The origin depth.
 	 * @param {boolean} flipY - Whether to flip texture data along their vertical axis or not.
 	 * @param {NonNegativeInteger} [depth=0] - The depth offset when copying array or 3D texture data.
 	 * @param {NonNegativeInteger} [mipLevel=0] - The mip level where the data should be copied to.
@@ -1244,7 +1244,7 @@ class WebGPUTextureUtils {
 	 * Converts the three.js uv wrapping constants to GPU address mode constants.
 	 *
 	 * @private
-	 * @param {float64} value - The three.js constant defining a uv wrapping mode.
+	 * @param {int} value - The three.js constant defining a uv wrapping mode.
 	 * @return {string} The GPU address mode.
 	 */
 	_convertAddressMode( value ) {
@@ -1269,7 +1269,7 @@ class WebGPUTextureUtils {
 	 * Converts the three.js filter constants to GPU filter constants.
 	 *
 	 * @private
-	 * @param {float64} value - The three.js constant defining a filter mode.
+	 * @param {int} value - The three.js constant defining a filter mode.
 	 * @return {string} The GPU filter mode.
 	 */
 	_convertFilterMode( value ) {
@@ -1292,7 +1292,7 @@ class WebGPUTextureUtils {
 	 * axis from the combined three.js constant rather than the within-level axis.
 	 *
 	 * @private
-	 * @param {float64} value - The three.js constant defining a filter mode.
+	 * @param {int} value - The three.js constant defining a filter mode.
 	 * @return {string} The GPU mipmap filter mode.
 	 */
 	_convertMipmapFilterMode( value ) {
@@ -1312,7 +1312,7 @@ class WebGPUTextureUtils {
 	 *
 	 * @private
 	 * @param {string} format - The GPU texture format.
-	 * @return {float64} The bytes-per-texel.
+	 * @return {NonNegativeInteger} The bytes-per-texel.
 	 */
 	_getBytesPerTexel( format ) {
 

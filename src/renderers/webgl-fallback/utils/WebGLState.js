@@ -225,7 +225,7 @@ class WebGLState {
 	 * This method caches the state so `gl.cullFace()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} cullFace - Defines which polygons are candidates for culling.
+	 * @param {int} cullFace - Defines which polygons are candidates for culling.
 	 */
 	setCullFace( cullFace ) {
 
@@ -454,7 +454,7 @@ class WebGLState {
 	 * This method caches the state so `gl.blendEquation()`, `gl.blendEquationSeparate()`,
 	 * `gl.blendFunc()`, `gl.blendFuncSeparate()` and `gl.blendColor()` are only called when necessary.
 	 *
-	 * @param {float64} blending - The blending type.
+	 * @param {int} blending - The blending type.
 	 * @param {int} blendEquation - The blending equation.
 	 * @param {int} blendSrc - Only relevant for custom blending. The RGB source blending factor.
 	 * @param {int} blendDst - Only relevant for custom blending. The RGB destination blending factor.
@@ -705,7 +705,7 @@ class WebGLState {
 	 * This method caches the state so `gl.depthFunc()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} depthFunc - The depth compare function.
+	 * @param {int} depthFunc - The depth compare function.
 	 */
 	setDepthFunc( depthFunc ) {
 
@@ -885,9 +885,9 @@ class WebGLState {
 	 * This method caches the state so `gl.stencilFunc()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} stencilFunc - The stencil compare function.
-	 * @param {float64} stencilRef - The reference value for the stencil test.
-	 * @param {float64} stencilMask - A bit-wise mask that is used to AND the reference value and the stored stencil value when the test is done.
+	 * @param {int} stencilFunc - The stencil compare function.
+	 * @param {int} stencilRef - The reference value for the stencil test.
+	 * @param {uint32} stencilMask - A bit-wise mask that is used to AND the reference value and the stored stencil value when the test is done.
 	 */
 	setStencilFunc( stencilFunc, stencilRef, stencilMask ) {
 
@@ -911,9 +911,9 @@ class WebGLState {
 	 * This method caches the state so `gl.stencilOp()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} stencilFail - The function to use when the stencil test fails.
-	 * @param {float64} stencilZFail - The function to use when the stencil test passes, but the depth test fail.
-	 * @param {float64} stencilZPass - The function to use when both the stencil test and the depth test pass,
+	 * @param {int} stencilFail - The function to use when the stencil test fails.
+	 * @param {int} stencilZFail - The function to use when the stencil test passes, but the depth test fail.
+	 * @param {int} stencilZPass - The function to use when both the stencil test and the depth test pass,
 	 * or when the stencil test passes and there is no depth buffer or depth testing is disabled.
 	 */
 	setStencilOp( stencilFail, stencilZFail, stencilZPass ) {
@@ -937,7 +937,7 @@ class WebGLState {
 	 *
 	 * @param {Material} material - The material to configure the state for.
 	 * @param {boolean} frontFaceCW - Whether the front faces are clockwise (mirrored world matrix) or not.
-	 * @param {float64} hardwareClippingPlanes - The number of hardware clipping planes.
+	 * @param {NonNegativeInteger} hardwareClippingPlanes - The number of hardware clipping planes.
 	 */
 	setMaterial( material, frontFaceCW, hardwareClippingPlanes ) {
 
@@ -1125,7 +1125,7 @@ class WebGLState {
 	 * This method caches the state so `gl.bindFramebuffer()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} target - The binding point (target).
+	 * @param {int} target - The binding point (target).
 	 * @param {WebGLFramebuffer} framebuffer - The WebGL framebuffer to bind.
 	 * @return {boolean} Whether a bind has been executed or not.
 	 */
@@ -1234,7 +1234,7 @@ class WebGLState {
 	 * This method caches the state so `gl.activeTexture()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} webglSlot - The texture unit to make active.
+	 * @param {int} webglSlot - The texture unit to make active.
 	 */
 	activeTexture( webglSlot ) {
 
@@ -1257,9 +1257,9 @@ class WebGLState {
 	 * This method caches the state so `gl.bindTexture()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} webglType - The binding point (target).
+	 * @param {int} webglType - The binding point (target).
 	 * @param {WebGLTexture} webglTexture - The WebGL texture to bind.
-	 * @param {float64} webglSlot - The texture.
+	 * @param {int} webglSlot - The texture.
 	 */
 	bindTexture( webglType, webglTexture, webglSlot ) {
 
@@ -1312,7 +1312,7 @@ class WebGLState {
 	 * This method caches the state so `gl.bindBufferBase()` is only
 	 * called when necessary.
 	 *
-	 * @param {float64} target - The target for the bind operation.
+	 * @param {int} target - The target for the bind operation.
 	 * @param {NonNegativeInteger} index - The index of the target.
 	 * @param {WebGLBuffer} buffer - The WebGL buffer.
 	 * @return {boolean} Whether a bind has been executed or not.
@@ -1362,7 +1362,7 @@ class WebGLState {
 	/**
 	 * Returns the value for the given parameter.
 	 *
-	 * @param {float64} name - The parameter to get the value for.
+	 * @param {int} name - The parameter to get the value for.
 	 * @return {any} The value for the given parameter.
 	 */
 	getParameter( name ) {
@@ -1384,7 +1384,7 @@ class WebGLState {
 	/**
 	 * Specifies a pixel storage mode.
 	 *
-	 * @param {float64} name - The parameter to set.
+	 * @param {int} name - The parameter to set.
 	 * @param {any} value - A value to set the parameter to.
 	 */
 	pixelStorei( name, value ) {

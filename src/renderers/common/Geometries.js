@@ -9,7 +9,7 @@ import { Uint16BufferAttribute, Uint32BufferAttribute } from '../../core/BufferA
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {float64} The version.
+ * @return {NonNegativeInteger} The version.
  */
 function getWireframeVersion( geometry ) {
 
@@ -23,7 +23,7 @@ function getWireframeVersion( geometry ) {
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {float64} The ID.
+ * @return {NonNegativeInteger} The ID.
  */
 function getWireframeId( geometry ) {
 

@@ -44,7 +44,7 @@ class Controls extends EventDispatcher {
 		/**
 		 * The internal state of the controls.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 * @default -1
 		 */
 		this.state = - 1;

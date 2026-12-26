@@ -36,7 +36,7 @@ class WebGPUCapabilities {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {float64} The maximum number of bytes available for uniform buffers.
+	 * @return {NonNegativeInteger} The maximum number of bytes available for uniform buffers.
 	 * @ensures Object.is( result, this.backend.device.limits.maxUniformBufferBindingSize )
 	 */
 	getUniformBufferLimit() {

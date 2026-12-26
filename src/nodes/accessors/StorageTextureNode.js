@@ -65,7 +65,7 @@ class StorageTextureNode extends TextureNode {
 		/**
 		 * The mip level to write to for storage textures.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.mipLevel = 0;
@@ -159,7 +159,7 @@ class StorageTextureNode extends TextureNode {
 	/**
 	 * Sets the mip level to write to.
 	 *
-	 * @param {float64} level - The mip level.
+	 * @param {NonNegativeInteger} level - The mip level.
 	 * @return {StorageTextureNode} A reference to this node.
 	 * @ensures result === this
 	 * @ensures Object.is( this.mipLevel, level )

@@ -22,7 +22,7 @@ class Layers {
 		 * A bit mask storing which of the 32 layers this layers object is currently
 		 * a member of.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 */
 		this.mask = 1 | 0;
 

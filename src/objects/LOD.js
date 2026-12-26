@@ -52,7 +52,7 @@ class LOD extends Object3D {
 		 * The current LOD index.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._currentLevel = 0;
@@ -193,7 +193,7 @@ class LOD extends Object3D {
 	/**
 	 * Returns the currently active LOD level index.
 	 *
-	 * @return {float64} The current active LOD level index.
+	 * @return {NonNegativeInteger} The current active LOD level index.
 	 * @ensures Object.is( result, this._currentLevel )
 	 */
 	getCurrentLevel() {

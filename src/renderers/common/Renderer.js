@@ -372,7 +372,7 @@ class Renderer {
 		 * The number of MSAA samples.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._samples = samples || ( antialias === true ? 4 : 0 );
@@ -597,7 +597,7 @@ class Renderer {
 		 * The clear stencil value.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {uint8}
 		 * @default 0
 		 */
 		this._clearStencil = 0;
@@ -615,7 +615,7 @@ class Renderer {
 		 * The active cube face.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._activeCubeFace = 0;
@@ -624,7 +624,7 @@ class Renderer {
 		 * The active mipmap level.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._activeMipmapLevel = 0;
@@ -723,7 +723,7 @@ class Renderer {
 		 * This will reduce rendering quality though.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {int}
 		 * @default HalfFloatType
 		 */
 		this._outputBufferType = outputBufferType;
@@ -1017,7 +1017,7 @@ class Renderer {
 	 * `THREE.WebGPUCoordinateSystem`.
 	 *
 	 * @readonly
-	 * @type {float64}
+	 * @type {int}
 	 */
 	get coordinateSystem() {
 
@@ -1659,7 +1659,7 @@ class Renderer {
 	/**
 	 * Returns the output buffer type.
 	 *
-	 * @return {float64} The output buffer type.
+	 * @return {int} The output buffer type.
 	 * @ensures Object.is( result, this._outputBufferType )
 	 */
 	getOutputBufferType() {
@@ -1672,7 +1672,7 @@ class Renderer {
 	 * Returns the output buffer type.
 	 *
 	 * @deprecated since r182. Use `.getOutputBufferType()` instead.
-	 * @return {float64} The output buffer type.
+	 * @return {int} The output buffer type.
 	 */
 	getColorBufferType() { // @deprecated, r182
 
@@ -2424,7 +2424,7 @@ class Renderer {
 	/**
 	 * Returns the active cube face.
 	 *
-	 * @return {float64} The active cube face.
+	 * @return {NonNegativeInteger} The active cube face.
 	 * @ensures Object.is( result, this._activeCubeFace )
 	 */
 	getActiveCubeFace() {
@@ -2436,7 +2436,7 @@ class Renderer {
 	/**
 	 * Returns the active mipmap level.
 	 *
-	 * @return {float64} The active mipmap level.
+	 * @return {NonNegativeInteger} The active mipmap level.
 	 * @ensures Object.is( result, this._activeMipmapLevel )
 	 */
 	getActiveMipmapLevel() {
@@ -2870,7 +2870,7 @@ class Renderer {
 	/**
 	 * Returns the clear stencil.
 	 *
-	 * @return {float64} The clear stencil.
+	 * @return {uint8} The clear stencil.
 	 * @ensures Object.is( result, this._clearStencil )
 	 */
 	getClearStencil() {
@@ -3081,8 +3081,9 @@ class Renderer {
 	/**
 	 * The number of samples used for multi-sample anti-aliasing (MSAA).
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @default 0
+	 * @return {NonNegativeInteger} The number of samples.
 	 * @ensures Object.is( result, this._samples )
 	 */
 	get samples() {
@@ -3098,7 +3099,7 @@ class Renderer {
 	 * The number of samples is set to 0 when the renderer needs an internal framebuffer target for
 	 * tone mapping or color space conversion, or when rendering a fullscreen quad to screen.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 */
 	get currentSamples() {
 
@@ -3122,7 +3123,7 @@ class Renderer {
 	 * The current tone mapping of the renderer. When not producing screen output,
 	 * the tone mapping is always `NoToneMapping`.
 	 *
-	 * @type {float64}
+	 * @type {int}
 	 */
 	get currentToneMapping() {
 
@@ -3233,7 +3234,7 @@ class Renderer {
 	 * Use `null` as the first argument to reset the state.
 	 *
 	 * @param {?RenderTarget} renderTarget - The render target to set.
-	 * @param {float64} [activeCubeFace=0] - The active cube face.
+	 * @param {NonNegativeInteger} [activeCubeFace=0] - The active cube face.
 	 * @param {NonNegativeInteger} [activeMipmapLevel=0] - The active mipmap level.
 	 */
 	setRenderTarget( renderTarget, activeCubeFace = 0, activeMipmapLevel = 0 ) {

@@ -2953,8 +2953,8 @@ ${vars}
 	 * @param {string} name - The struct name.
 	 * @param {string} vars - The struct variables.
 	 * @param {string} access - The access.
-	 * @param {float64} [binding=0] - The binding index.
-	 * @param {float64} [group=0] - The group index.
+	 * @param {NonNegativeInteger} [binding=0] - The binding index.
+	 * @param {NonNegativeInteger} [group=0] - The group index.
 	 * @return {string} The WGSL snippet representing a struct binding.
 	 */
 	_getWGSLStructBinding( name, vars, access, binding = 0, group = 0 ) {

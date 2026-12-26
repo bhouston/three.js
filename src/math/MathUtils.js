@@ -225,7 +225,7 @@ function smootherstep( x, min, max ) {
  *
  * @param {int} low - The lower value boundary.
  * @param {int} high - The upper value boundary
- * @return {float64} A random integer.
+ * @return {int} A random integer.
  */
 function randInt( low, high ) {
 
@@ -628,7 +628,7 @@ const MathUtils = {
 	 * @method
 	 * @param {int} low - The lower value boundary.
 	 * @param {int} high - The upper value boundary
-	 * @return {float64} A random integer.
+	 * @return {int} A random integer.
 	 */
 	randInt: randInt,
 	/**

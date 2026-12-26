@@ -83,7 +83,7 @@ class RenderLists {
 	/**
 	 * Must be called when a new frame begins.
 	 *
-	 * @param {float64} frameId - The current frame ID.
+	 * @param {NonNegativeInteger} frameId - The current frame ID.
 	 */
 	update( frameId ) {
 

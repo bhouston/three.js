@@ -138,7 +138,7 @@ class WebGPUBindingUtils {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	createBindings( bindGroup, bindings, cacheKey, version = 0 ) {
 

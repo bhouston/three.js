@@ -40,7 +40,7 @@ class Interpolant {
 		 * A cache index.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._cachedIndex = 0;
@@ -62,7 +62,7 @@ class Interpolant {
 		/**
 		 * The value size.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.valueSize = sampleSize;
 

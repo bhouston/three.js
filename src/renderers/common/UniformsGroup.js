@@ -200,7 +200,7 @@ class UniformsGroup extends UniformBuffer {
 	/**
 	 * The byte length of the buffer with correct buffer alignment.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 */
 	get byteLength() {
 
@@ -585,7 +585,7 @@ class UniformsGroup extends UniformBuffer {
  * @private
  * @param {TypedArray} a - The first array.
  * @param {TypedArray} b - The second array.
- * @param {float64} offset - An index offset for the first array.
+ * @param {NonNegativeInteger} offset - An index offset for the first array.
  */
 function setArray( a, b, offset ) {
 
@@ -603,7 +603,7 @@ function setArray( a, b, offset ) {
  * @private
  * @param {TypedArray} a - The first array.
  * @param {TypedArray} b - The second array.
- * @param {float64} offset - An index offset for the first array.
+ * @param {NonNegativeInteger} offset - An index offset for the first array.
  * @return {boolean} Whether the given arrays are equal or not.
  */
 function arraysEqual( a, b, offset ) {

@@ -19,7 +19,7 @@ class GPUCopyExternalImageSourceInfo {
 		/**
 		 * The origin offset within the source.
 		 *
-		 * @type {{x: float64, y: float64}}
+		 * @type {GPUExternalImageOrigin}
 		 */
 		this.origin = { x: 0, y: 0 };
 
@@ -52,3 +52,9 @@ class GPUCopyExternalImageSourceInfo {
 }
 
 export default GPUCopyExternalImageSourceInfo;
+
+/**
+ * @typedef {Object} GPUExternalImageOrigin
+ * @property {float64} x - The x coordinate.
+ * @property {float64} y - The y coordinate.
+ **/

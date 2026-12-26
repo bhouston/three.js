@@ -28,7 +28,7 @@ class GPUTexelCopyTextureInfo {
 		/**
 		 * The origin offset within the texture.
 		 *
-		 * @type {{x: float64, y: float64, z: float64}}
+		 * @type {GPUTexelCopyOrigin}
 		 */
 		this.origin = { x: 0, y: 0, z: 0 };
 
@@ -65,3 +65,10 @@ class GPUTexelCopyTextureInfo {
 }
 
 export default GPUTexelCopyTextureInfo;
+
+/**
+ * @typedef {Object} GPUTexelCopyOrigin
+ * @property {float64} x - The x coordinate.
+ * @property {float64} y - The y coordinate.
+ * @property {float64} z - The z coordinate or the array layer.
+ **/

@@ -50,7 +50,7 @@ class BufferAttribute extends EventDispatcher {
 		 * The ID of the buffer attribute.
 		 *
 		 * @name BufferAttribute#id
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _id ++ } );
@@ -75,7 +75,7 @@ class BufferAttribute extends EventDispatcher {
 		 * For instance, if this attribute is storing a 3-component vector (such as a position,
 		 * normal, or color), then the value should be `3`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.itemSize = itemSize;
 
@@ -83,7 +83,7 @@ class BufferAttribute extends EventDispatcher {
 		 * Represents the number of items this buffer attribute stores. It is internally computed
 		 * by dividing the `array` length by the `itemSize`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.count = array !== undefined ? array.length / itemSize : 0;
@@ -132,7 +132,7 @@ class BufferAttribute extends EventDispatcher {
 		/**
 		 * A version number, incremented every time the `needsUpdate` is set to `true`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = 0;
 
@@ -159,7 +159,7 @@ class BufferAttribute extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
-	 * @requires Number.isSafeInteger( this.version ) && this.version < Number.MAX_SAFE_INTEGER
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
 	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
@@ -190,8 +190,8 @@ class BufferAttribute extends EventDispatcher {
 	 * Adds a range of data in the data array to be updated on the GPU. The ranges are
 	 * applied with the next upload triggered via `needsUpdate` and cleared afterwards.
 	 *
-	 * @param {float64} start - The index into the array (in elements, not items) at which to start the update.
-	 * @param {float64} count - The number of components to update.
+	 * @param {NonNegativeInteger} start - The index into the array (in elements, not items) at which to start the update.
+	 * @param {NonNegativeInteger} count - The number of components to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
 	 * @ensures appended( this.updateRanges, { start, count } )

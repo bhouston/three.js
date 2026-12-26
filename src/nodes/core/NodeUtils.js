@@ -69,7 +69,7 @@ function cyrb53( value, seed = 0 ) {
  * @private
  * @method
  * @param {string} str - The string to be hashed.
- * @return {float64} The hash.
+ * @return {NonNegativeInteger} The hash.
  */
 export const hashString = ( str ) => cyrb53( str );
 
@@ -79,7 +79,7 @@ export const hashString = ( str ) => cyrb53( str );
  * @private
  * @method
  * @param {Array<int>} array - The array to be hashed.
- * @return {float64} The hash.
+ * @return {NonNegativeInteger} The hash.
  */
 export const hashArray = ( array ) => cyrb53( array );
 
@@ -89,7 +89,7 @@ export const hashArray = ( array ) => cyrb53( array );
  * @private
  * @method
  * @param {...int} params - A list of parameters.
- * @return {float64} The hash.
+ * @return {NonNegativeInteger} The hash.
  */
 export const hash = ( ...params ) => cyrb53( params );
 
@@ -109,7 +109,7 @@ const dataFromObject = /*@__PURE__*/ new WeakMap();
  *
  * @private
  * @method
- * @param {float64} length - The length.
+ * @param {NonNegativeInteger} length - The length.
  * @return {string} The data type.
  */
 export function getTypeFromLength( length ) {
@@ -158,7 +158,7 @@ export function getTypedArrayFromType( type ) {
  * @private
  * @method
  * @param {string} type - The data type.
- * @return {float64} The length.
+ * @return {NonNegativeInteger} The length.
  */
 export function getLengthFromType( type ) {
 
@@ -180,7 +180,7 @@ export function getLengthFromType( type ) {
  * @private
  * @method
  * @param {string} type - The data type.
- * @return {float64} The memory length in 4-byte elements.
+ * @return {NonNegativeInteger} The memory length in 4-byte elements.
  */
 export function getMemoryLengthFromType( type ) {
 
@@ -202,7 +202,7 @@ export function getMemoryLengthFromType( type ) {
  * @private
  * @method
  * @param {string} type - The data type.
- * @return {float64} The alignment requirement in 4-byte elements.
+ * @return {NonNegativeInteger} The alignment requirement in 4-byte elements.
  */
 export function getAlignmentFromType( type ) {
 

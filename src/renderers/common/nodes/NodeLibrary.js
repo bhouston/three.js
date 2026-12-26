@@ -70,7 +70,7 @@ class NodeLibrary {
 	 * Adds a tone mapping node function for a tone mapping technique (constant).
 	 *
 	 * @param {Function} toneMappingNode - The tone mapping node function.
-	 * @param {float64} toneMapping - The tone mapping.
+	 * @param {int} toneMapping - The tone mapping.
 	 */
 	addToneMapping( toneMappingNode, toneMapping ) {
 
@@ -81,7 +81,7 @@ class NodeLibrary {
 	/**
 	 * Returns a tone mapping node function for a tone mapping technique (constant).
 	 *
-	 * @param {float64} toneMapping - The tone mapping.
+	 * @param {int} toneMapping - The tone mapping.
 	 * @return {?Function} The tone mapping node function. Returns `null` if no node function is found.
 	 */
 	getToneMappingFunction( toneMapping ) {

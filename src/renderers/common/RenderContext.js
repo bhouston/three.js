@@ -120,7 +120,7 @@ class RenderContext {
 		/**
 		 * The clear stencil value.
 		 *
-		 * @type {float64}
+		 * @type {uint8}
 		 * @default 1
 		 */
 		this.clearStencilValue = 1;
@@ -188,7 +188,7 @@ class RenderContext {
 		/**
 		 * The active cube face.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.activeCubeFace = 0;
@@ -196,7 +196,7 @@ class RenderContext {
 		/**
 		 * The active mipmap level.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.activeMipmapLevel = 0;
@@ -205,7 +205,7 @@ class RenderContext {
 		 * The number of MSAA samples. This value is always `1` when
 		 * MSAA isn't used.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 1
 		 */
 		this.sampleCount = 1;
@@ -272,7 +272,7 @@ class RenderContext {
 	/**
 	 * Returns the cache key of this render context.
 	 *
-	 * @return {float64} The cache key.
+	 * @return {NonNegativeInteger} The cache key.
 	 */
 	getCacheKey() {
 
@@ -288,7 +288,7 @@ class RenderContext {
  * configure the correct attachments in the respective backend.
  *
  * @param {RenderContext} renderContext - The render context.
- * @return {float64} The cache key.
+ * @return {NonNegativeInteger} The cache key.
  */
 export function getCacheKey( renderContext ) {
 

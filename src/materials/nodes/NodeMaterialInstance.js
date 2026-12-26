@@ -94,7 +94,7 @@ class NodeMaterialInstance extends Material {
 	 * The version of the node material. Setting `needsUpdate` on the node material
 	 * updates all its instances, while setting it on an instance has no effect.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 */
 	get version() {
 

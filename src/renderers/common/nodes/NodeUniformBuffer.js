@@ -73,7 +73,7 @@ class NodeUniformBuffer extends UniformBuffer {
 	/**
 	 * Adds a range of data in the data array to be updated on the GPU.
 	 *
-	 * @param {float64} start - Position at which to start update.
+	 * @param {NonNegativeInteger} start - Position at which to start update.
 	 * @param {NonNegativeInteger} count - The number of components to update.
 	 */
 	addUpdateRange( start, count ) {

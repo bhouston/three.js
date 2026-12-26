@@ -37,7 +37,7 @@ class RTTNode extends TextureNode {
 	 * @param {?float64} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
 	 * @param {?float64} [height=null] - The height of the internal render target.
 	 * @param {Object} [options={}] - The options for the internal render target.
-	 * @param {float64} [options.type=HalfFloatType] - The texture type.
+	 * @param {int} [options.type=HalfFloatType] - The texture type.
 	 * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
 	 * @param {float64} [options.resolutionScale=1] - The resolution scale.
 	 */
@@ -351,7 +351,7 @@ export default RTTNode;
  * @param {?float64} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
  * @param {?float64} [height=null] - The height of the internal render target.
  * @param {Object} [options={}] - The options for the internal render target.
- * @param {float64} [options.type=HalfFloatType] - The texture type.
+ * @param {int} [options.type=HalfFloatType] - The texture type.
  * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
  * @param {float64} [options.resolutionScale=1] - The resolution scale.
  * @returns {RTTNode}
@@ -367,7 +367,7 @@ export const rtt = ( node, ...params ) => new RTTNode( nodeObject( node ), ...pa
  * @param {?float64} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
  * @param {?float64} [height=null] - The height of the internal render target.
  * @param {Object} [options={}] - The options for the internal render target.
- * @param {float64} [options.type=HalfFloatType] - The texture type.
+ * @param {int} [options.type=HalfFloatType] - The texture type.
  * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
  * @param {float64} [options.resolutionScale=1] - The resolution scale.
  * @returns {RTTNode}

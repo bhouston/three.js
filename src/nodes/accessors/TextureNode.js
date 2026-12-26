@@ -250,7 +250,7 @@ class TextureNode extends UniformNode {
 	/**
 	 * Overwritten since the texture's type and filters influence the generated shader code.
 	 *
-	 * @return {float64} The custom cache key.
+	 * @return {NonNegativeInteger} The custom cache key.
 	 */
 	customCacheKey() {
 

@@ -278,7 +278,7 @@ class RenderObject {
 		/**
 		 * The initial node cache key.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.initialNodesCacheKey = this.getDynamicCacheKey();
 
@@ -336,7 +336,7 @@ class RenderObject {
 		/**
 		 * The version of the source material this render object was validated against.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.sourceMaterialVersion = this._sourceMaterial !== null ? this._sourceMaterial.version : 0;
 
@@ -460,7 +460,7 @@ class RenderObject {
 	/**
 	 * The number of clipping planes defined in context of hardware clipping.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @readonly
 	 */
 	get hardwareClippingPlanes() {
@@ -809,7 +809,7 @@ class RenderObject {
 	 *
 	 * The material cache key is part of the render object cache key.
 	 *
-	 * @return {float64} The material cache key.
+	 * @return {NonNegativeInteger} The material cache key.
 	 */
 	getMaterialCacheKey() {
 
@@ -1019,7 +1019,7 @@ class RenderObject {
 	/**
 	 * Returns the dynamic cache key which represents a key that is computed per draw command.
 	 *
-	 * @return {float64} The cache key.
+	 * @return {NonNegativeInteger} The cache key.
 	 */
 	getDynamicCacheKey() {
 

@@ -383,7 +383,7 @@ class WebGPUBackend extends Backend {
 	/**
 	 * The coordinate system of the backend.
 	 *
-	 * @type {float64}
+	 * @type {int}
 	 * @readonly
 	 * @ensures result === WebGPUCoordinateSystem
 	 */
@@ -2084,7 +2084,7 @@ class WebGPUBackend extends Backend {
 	 * @param {{vertexCount: NonNegativeInteger, firstVertex: NonNegativeInteger, instanceCount: float64, firstInstance: NonNegativeInteger}} drawParams - The draw parameters.
 	 * @param {GPURenderPassEncoder|GPURenderBundleEncoder} passEncoderGPU - The GPU pass encoder used for recording draw commands.
 	 * @param {Object} currentSets - Tracking object for currently set pipeline, attributes, bind groups, and index state.
-	 * @param {float64} [cameraIndexSlot=-1] - Index of the binding slot holding the camera index bind group.
+	 * @param {int} [cameraIndexSlot=-1] - Index of the binding slot holding the camera index bind group.
 	 */
 	_draw( renderObject, info, renderContextData, pipelineGPU, bindings, vertexBuffers, drawParams, passEncoderGPU, currentSets, cameraIndexSlot = - 1 ) {
 
@@ -2927,7 +2927,7 @@ class WebGPUBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	createBindings( bindGroup, bindings, cacheKey, version ) {
 
@@ -2941,7 +2941,7 @@ class WebGPUBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	updateBindings( bindGroup, bindings, cacheKey, version ) {
 
@@ -3338,7 +3338,7 @@ class WebGPUBackend extends Backend {
 	 * @param {GPUTexture} sourceGPU - The source GPU texture.
 	 * @param {GPUTexture} destinationGPU - The destination GPU texture.
 	 * @param {Object} rectangle - The source rectangle.
-	 * @param {float64} [sourceLayer=0] - The source array layer.
+	 * @param {NonNegativeInteger} [sourceLayer=0] - The source array layer.
 	 * @param {boolean} [generateMipmaps=texture.generateMipmaps] - Whether mipmaps should be generated.
 	 * @private
 	 */

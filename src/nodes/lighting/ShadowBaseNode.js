@@ -71,7 +71,7 @@ const _disposeShadowMaterial = ( light ) => {
  * @function
  * @param {Renderer} renderer - The renderer.
  * @param {LightShadow} shadow - The light shadow object containing shadow properties.
- * @param {float64} shadowType - The type of shadow map (e.g., BasicShadowMap).
+ * @param {int} shadowType - The type of shadow map (e.g., BasicShadowMap).
  * @return {shadowRenderObjectFunction} A function that renders shadow objects.
  */
 const _getShadowRenderObjectFunction = ( renderer, shadow, shadowType ) => {

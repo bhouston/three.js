@@ -459,7 +459,7 @@ class NodeManager extends DataMap {
 	 *
 	 * @param {Scene} scene - The scene.
 	 * @param {LightsNode} lightsNode - The lights node.
-	 * @return {float64} The cache key.
+	 * @return {NonNegativeInteger} The cache key.
 	 */
 	getCacheKey( scene, lightsNode ) {
 
@@ -979,7 +979,7 @@ class NodeManager extends DataMap {
 	 * Returns the refresh type of the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
-	 * @return {float64} The refresh type, see `RenderObjectRefreshType`.
+	 * @return {int} The refresh type, see `RenderObjectRefreshType`.
 	 */
 	needsRefresh( renderObject ) {
 

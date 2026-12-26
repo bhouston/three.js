@@ -93,23 +93,23 @@ class Info {
 		 * @type {Object}
 		 * @readonly
 		 * @property {NonNegativeInteger} attributes - The number of active attributes.
-		 * @property {float64} attributesSize - The memory size of active attributes in bytes.
+		 * @property {NonNegativeInteger} attributesSize - The memory size of active attributes in bytes.
 		 * @property {NonNegativeInteger} geometries - The number of active geometries.
 		 * @property {NonNegativeInteger} indexAttributes - The number of active index attributes.
-		 * @property {float64} indexAttributesSize - The memory size of active index attributes in bytes.
+		 * @property {NonNegativeInteger} indexAttributesSize - The memory size of active index attributes in bytes.
 		 * @property {NonNegativeInteger} indirectStorageAttributes - The number of active indirect storage attributes.
-		 * @property {float64} indirectStorageAttributesSize - The memory size of active indirect storage attributes in bytes.
+		 * @property {NonNegativeInteger} indirectStorageAttributesSize - The memory size of active indirect storage attributes in bytes.
 		 * @property {NonNegativeInteger} programs - The number of active programs.
-		 * @property {float64} programsSize - The memory size of active programs in bytes.
+		 * @property {NonNegativeInteger} programsSize - The memory size of active programs in bytes.
 		 * @property {NonNegativeInteger} readbackBuffers - The number of active readback buffers.
-		 * @property {float64} readbackBuffersSize - The memory size of active readback buffers in bytes.
+		 * @property {NonNegativeInteger} readbackBuffersSize - The memory size of active readback buffers in bytes.
 		 * @property {NonNegativeInteger} renderTargets - The number of active renderTargets.
 		 * @property {NonNegativeInteger} storageAttributes - The number of active storage attributes.
-		 * @property {float64} storageAttributesSize - The memory size of active storage attributes in bytes.
+		 * @property {NonNegativeInteger} storageAttributesSize - The memory size of active storage attributes in bytes.
 		 * @property {NonNegativeInteger} textures - The number of active textures.
 		 * @property {float64} texturesSize - The memory size of active textures in bytes.
 		 * @property {NonNegativeInteger} uniformBuffers - The number of active uniform buffers.
-		 * @property {float64} uniformBuffersSize - The memory size of active uniform buffers in bytes.
+		 * @property {NonNegativeInteger} uniformBuffersSize - The memory size of active uniform buffers in bytes.
 		 * @property {float64} total - The total memory size in bytes.
 		 */
 		this.memory = {
@@ -181,7 +181,7 @@ class Info {
 	 * @param {Object3D} scene - The scene or 3D object to render.
 	 * @param {Camera} camera - The camera.
 	 * @param {?RenderTarget} renderTarget - The render target.
-	 * @param {float64} activeCubeFace - The active cube face.
+	 * @param {NonNegativeInteger} activeCubeFace - The active cube face.
 	 * @param {NonNegativeInteger} activeMipmapLevel - The active mipmap level.
 	 */
 	beginRender( scene, camera, renderTarget, activeCubeFace, activeMipmapLevel ) {
@@ -579,7 +579,7 @@ class Info {
 	 * Calculates the memory size of an attribute in bytes.
 	 *
 	 * @param {BufferAttribute} attribute - The attribute to calculate the size for.
-	 * @return {float64} The calculated size in bytes.
+	 * @return {NonNegativeInteger} The calculated size in bytes.
 	 * @private
 	 */
 	_getAttributeMemorySize( attribute ) {

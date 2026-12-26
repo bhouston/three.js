@@ -49,28 +49,28 @@ class GLBufferAttribute {
 		/**
 		 * The native data type.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 */
 		this.type = type;
 
 		/**
 		 * The item size, see {@link BufferAttribute#itemSize}.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.itemSize = itemSize;
 
 		/**
 		 * The corresponding size (in bytes) for the given `type` parameter.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.elementSize = elementSize;
 
 		/**
 		 * The expected number of vertices in VBO.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.count = count;
 
@@ -88,7 +88,7 @@ class GLBufferAttribute {
 		/**
 		 * A version number, incremented every time the `needsUpdate` is set to `true`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = 0;
 
@@ -101,7 +101,7 @@ class GLBufferAttribute {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
-	 * @requires Number.isSafeInteger( this.version ) && this.version < Number.MAX_SAFE_INTEGER
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
 	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
@@ -127,8 +127,8 @@ class GLBufferAttribute {
 	/**
 	 * Sets the given native data type and element size.
 	 *
-	 * @param {float64} type - The native data type (e.g. `gl.FLOAT`).
-	 * @param {float64} elementSize - The corresponding size (in bytes) for the given `type` parameter.
+	 * @param {int} type - The native data type (e.g. `gl.FLOAT`).
+	 * @param {NonNegativeInteger} elementSize - The corresponding size (in bytes) for the given `type` parameter.
 	 * @return {GLBufferAttribute} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.type, type )
@@ -149,7 +149,7 @@ class GLBufferAttribute {
 	/**
 	 * Sets the item size.
 	 *
-	 * @param {float64} itemSize - The item size.
+	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @return {GLBufferAttribute} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.type, old( this.type ) )
@@ -169,7 +169,7 @@ class GLBufferAttribute {
 	/**
 	 * Sets the count (the expected number of vertices in VBO).
 	 *
-	 * @param {float64} count - The count.
+	 * @param {NonNegativeInteger} count - The count.
 	 * @return {GLBufferAttribute} A reference to this instance.
 	 * @ensures result === this
 	 * @ensures Object.is( this.type, old( this.type ) )

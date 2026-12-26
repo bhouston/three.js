@@ -104,6 +104,7 @@ class ProbeCascades {
 		this._load = index => atomicLoad( this.state.element( index ) );
 		this.points = null;
 		this.prepareNodes = [];
+		this.reorderNodes = [];
 		this.mergeNodes = [];
 		this._pointNodes = [];
 
@@ -138,12 +139,15 @@ class ProbeCascades {
 
 		const cascades = [ 0, 1, 2, 3 ];
 
+		const order = cascades.map( n => this._createOrder( n ) ).reverse();
+
+		this.reorderNodes = [ this._createResetOrder(), ...order ];
 		this.prepareNodes = [
 			...cascades.map( n => this._createMaintain( n ) ),
 			this._createInsert(),
 			this._createClear(),
 			this._createCount(),
-			...cascades.map( n => this._createOrder( n ) ).reverse()
+			...order
 		];
 
 		this.mergeNodes = cascades.map( n => this._createMerge( n ) ).reverse();
@@ -185,6 +189,7 @@ class ProbeCascades {
 		if ( this._pointAttribute !== null ) this._pointAttribute.dispose();
 
 		for ( const node of this.prepareNodes ) node.dispose();
+		if ( this.reorderNodes.length > 0 ) this.reorderNodes[ 0 ].dispose();
 		for ( const node of this.mergeNodes ) node.dispose();
 
 		this._pointNodes.length = 0;
@@ -488,6 +493,18 @@ class ProbeCascades {
 	}
 
 	// Lists the probes, and gives the rays of a probe a contiguous part of the sequence inside of the part of its parent.
+
+	_createResetOrder() {
+
+		const args = this._indirect.map( buffer => storage( buffer, 'uint' ).toAtomic() );
+
+		return Fn( () => {
+
+			for ( const arg of args ) atomicStore( arg.element( uint( 0 ) ), uint( 0 ) );
+
+		} )().compute( 1 ).setName( `${ this.name } / Reset Order` );
+
+	}
 
 	_createOrder( n ) {
 
@@ -1197,13 +1214,13 @@ class SplitRadianceCascades {
 
 		this._traceNodes = [ bounceTrace, lastBounceTrace, trace ];
 
-		const bounce = [ ...secondary.prepareNodes, bounceTrace, ...secondary.mergeNodes ];
-		const lastBounce = [ ...secondary.prepareNodes, lastBounceTrace, ...secondary.mergeNodes, ...primary.prepareNodes, trace, ...primary.mergeNodes ];
+		const bounce = [ ...secondary.reorderNodes, bounceTrace, ...secondary.mergeNodes ];
+		const lastBounce = [ ...secondary.reorderNodes, lastBounceTrace, ...secondary.mergeNodes, ...primary.prepareNodes, trace, ...primary.mergeNodes ];
 
-		this._progressiveNodes = [ gather, ...lastBounce ];
-		this._nodes = [ gather ];
+		this._progressiveNodes = [ gather, ...secondary.prepareNodes, lastBounceTrace, ...secondary.mergeNodes, ...primary.prepareNodes, trace, ...primary.mergeNodes ];
+		this._nodes = [ gather, ...secondary.prepareNodes, bounceTrace, ...secondary.mergeNodes ];
 
-		for ( let i = 1; i < BOUNCES; i ++ ) this._nodes.push( ...bounce );
+		for ( let i = 2; i < BOUNCES; i ++ ) this._nodes.push( ...bounce );
 
 		this._nodes.push( ...lastBounce );
 

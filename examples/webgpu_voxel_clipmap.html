@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - voxel clipmap</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - voxel clipmap">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_voxel_clipmap.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_voxel_clipmap.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Voxel Clipmap</span>
+			</div>
+
+			<small>
+				Nested voxel grids that follow a point. Each level has the same resolution and twice the voxel size of the previous one,<br />
+				and only the slabs that enter a level are voxelized. Drag to look, WASD to move.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { Break, Discard, Fn, If, abs, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, normalize, positionWorld, screenUV, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+
+			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
+
+			const VIEWS = { 'lit': 0, 'direct light': 1, 'albedo': 2, 'normals': 3, 'opacity': 4, 'levels': 5 };
+			const COLORS = [ 0xff5a4d, 0xffb03a, 0xe6e04a, 0x58c96b, 0x4aa3ff, 0xa06bff ];
+
+			const params = {
+				center: 'camera',
+				sun: 12,
+				bounds: true
+			};
+
+			let camera, scene, renderer, controls, timer;
+			let clipmap, center, sun, voxels;
+
+			const helpers = new THREE.Group();
+
+			const view = uniform( VIEWS[ 'lit' ], 'int' );
+			const split = uniform( 0 );
+			const pixelSize = uniform( 0 ); // at a distance of 1
+			const ambient = uniform( 0.5 );
+
+			init();
+
+			async function init() {
+
+				timer = new THREE.Timer();
+				timer.connect( document );
+
+				camera = new THREE.PerspectiveCamera( 60, window.innerWidth / window.innerHeight, 0.1, 200 );
+				camera.position.set( - 7.3, 5, 0 );
+				camera.layers.enable( 1 ); // voxels and helpers
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x8fb4d9 );
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				await renderer.init();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 3.5, 0 );
+
+				const { scene: model } = await new GLTFLoader().loadAsync( SPONZA_URL );
+				const embeddedLights = [];
+
+				model.traverse( ( child ) => {
+
+					if ( child.isMesh ) child.castShadow = child.receiveShadow = true;
+					if ( child.isLight ) embeddedLights.push( child );
+
+				} );
+
+				for ( const light of embeddedLights ) light.removeFromParent();
+
+				scene.add( model );
+
+				// lights
+
+				sun = new THREE.DirectionalLight( 0xfff2dc, 10 );
+				sun.castShadow = true;
+				sun.shadow.mapSize.setScalar( 2048 );
+				sun.shadow.normalBias = 0.07;
+
+				const shadowCamera = sun.shadow.camera;
+				shadowCamera.left = shadowCamera.bottom = - 20;
+				shadowCamera.right = shadowCamera.top = 20;
+				shadowCamera.near = 1;
+				shadowCamera.far = 80;
+
+				scene.add( sun, sun.target, new THREE.AmbientLight( 0xffffff, ambient.value * Math.PI ) );
+
+				// clipmap
+
+				clipmap = new VoxelClipmap();
+
+				center = new THREE.Mesh( new THREE.SphereGeometry( 0.12 ), new THREE.MeshBasicMaterial( { color: 0xffffff } ) );
+				center.layers.set( 1 );
+				center.renderOrder = 2;
+				scene.add( center );
+
+				clipmap.update( renderer, scene, center );
+
+				voxels = createVoxels();
+				scene.add( voxels );
+
+				for ( const color of COLORS ) {
+
+					const helper = new THREE.Box3Helper( new THREE.Box3(), color );
+					helper.layers.set( 1 );
+					helper.renderOrder = 2;
+					helpers.add( helper );
+
+				}
+
+				scene.add( helpers );
+
+				// gui
+
+				const gui = renderer.inspector.createParameters( 'Voxel Clipmap' );
+				gui.add( view, 'value', VIEWS ).name( 'view' );
+				gui.add( split, 'value', 0, 1, 0.01 ).name( 'original scene' );
+				gui.add( params, 'center', [ 'camera', 'moving point', 'frozen' ] ).name( 'center' );
+				gui.add( params, 'bounds' ).name( 'level bounds' );
+				gui.add( params, 'sun', - 60, 60, 1 ).name( 'sun angle' );
+
+				renderer.setAnimationLoop( animate );
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			// Draws the first voxel on each camera ray.
+
+			function createVoxels() {
+
+				const hitPosition = vec3( 0 ).toVar( 'hitPosition' );
+
+				const trace = Fn( () => {
+
+					Discard( screenUV.x.lessThan( split ) );
+
+					const origin = cameraPosition;
+					const direction = normalize( positionWorld.sub( cameraPosition ) ).toConst();
+
+					const color = uniform( scene.background ).toVar();
+					hitPosition.assign( origin.add( direction.mul( camera.far * 0.99 ) ) );
+
+					clipmap.march( origin, direction, ( { level, size, distance, opacity, getDirect, getSurface } ) => {
+
+						const point = origin.add( direction.mul( distance ) ).toConst();
+
+						// the side of the cube
+
+						const offset = point.div( size ).fract().sub( 0.5 ).toConst();
+						const extent = abs( offset ).toConst();
+						const side = step( max( extent.x, extent.y, extent.z ), extent ).toConst();
+						const shade = side.dot( vec3( 0.8, 1, 0.65 ) ).min( 1 ).toVar();
+
+						// outlines, which fade out where the cubes become small
+
+						const middle = extent.x.add( extent.y ).add( extent.z ).sub( max( extent.x, extent.y, extent.z ) ).sub( min( extent.x, extent.y, extent.z ) );
+						const width = distance.mul( pixelSize ).div( size ).toConst();
+						const outline = step( float( 0.5 ).sub( max( width, 0.015 ) ), middle ).mul( smoothstep( 0.02, 0.1, width ).oneMinus() );
+
+						shade.mulAssign( outline.mul( 0.4 ).oneMinus() );
+
+						const { albedo, normal } = getSurface();
+						const direct = getDirect();
+						const levelColor = uniformArray( COLORS.map( color => new THREE.Color( color ) ) ).element( int( level ) );
+
+						const views = [
+							direct.add( albedo.mul( ambient ) ).mul( shade ),
+							direct,
+							albedo.mul( shade ),
+							normal.mul( 0.5 ).add( 0.5 ),
+							vec3( opacity ),
+							levelColor.mul( shade )
+						];
+
+						views.forEach( ( value, i ) => If( view.equal( i ), () => {
+
+							color.assign( value );
+
+						} ) );
+
+						hitPosition.assign( point );
+						Break();
+
+					}, 256 );
+
+					return color;
+
+				} );
+
+				const material = new THREE.MeshBasicNodeMaterial( { side: THREE.BackSide, depthFunc: THREE.AlwaysDepth } );
+				material.colorNode = trace();
+
+				const clip = cameraProjectionMatrix.mul( cameraViewMatrix ).mul( vec4( hitPosition, 1 ) );
+				material.depthNode = clip.z.div( clip.w );
+
+				const mesh = new THREE.Mesh( new THREE.BoxGeometry(), material );
+				mesh.layers.set( 1 );
+				mesh.renderOrder = 1;
+
+				return mesh;
+
+			}
+
+			function updateCenter( time ) {
+
+				if ( params.center === 'camera' ) center.position.copy( camera.position );
+				else if ( params.center === 'moving point' ) center.position.set( Math.sin( time * 0.25 ) * 8, 4 + Math.sin( time * 0.4 ) * 2, Math.sin( time * 0.5 ) * 1.5 );
+
+			}
+
+			function updateBounds() {
+
+				for ( let level = 0; level < clipmap.levelCount; level ++ ) {
+
+					clipmap.getLevelBounds( level, helpers.children[ level ].box );
+
+				}
+
+				helpers.visible = params.bounds;
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				timer.update();
+				controls.update( timer.getDelta() );
+
+				const angle = THREE.MathUtils.degToRad( params.sun );
+				sun.position.set( 0.25, Math.cos( angle ), Math.sin( angle ) ).multiplyScalar( 40 );
+
+				updateCenter( timer.getElapsed() );
+				clipmap.update( renderer, scene, center );
+				updateBounds();
+
+				voxels.position.copy( camera.position );
+				center.visible = params.center !== 'camera';
+				pixelSize.value = 2 * Math.tan( THREE.MathUtils.degToRad( camera.fov / 2 ) ) / window.innerHeight;
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+	</body>
+</html>

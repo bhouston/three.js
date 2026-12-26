@@ -217,7 +217,7 @@ function getMaterialInfo( material, cache, imageCache ) {
 function isVoxelizable( object, layers, exclude ) {
 
 	return object.isMesh === true && object.isSkyMesh !== true && object.isBatchedMesh !== true &&
-		layers.test( object.layers ) === true && exclude.has( object ) === false && object.geometry !== undefined;
+		layers.test( object.layers ) === true && ( exclude === null || exclude.has( object ) === false ) && object.geometry !== undefined;
 
 }
 
@@ -226,7 +226,7 @@ function isVoxelizable( object, layers, exclude ) {
  *
  * @param {Scene} scene - The scene.
  * @param {Layers} layers - Only objects that pass the layer test are considered.
- * @param {Set<Object3D>} exclude - Objects to skip.
+ * @param {?Set<Object3D>} exclude - Objects to skip.
  * @param {Box3} target - The target box.
  * @return {Box3} The bounding box.
  */
@@ -251,22 +251,22 @@ export function computeSceneBounds( scene, layers, exclude, target ) {
 /**
  * Collects the triangles of all meshes in the scene as flat, world-space records suitable
  * for GPU voxelization. Per-triangle albedo and emissive colors are resolved on the CPU
- * (material color multiplied with a texture lookup at the triangle's centroid). Large
- * triangles are subdivided so every record covers a bounded number of voxels.
+ * (material color multiplied with a texture lookup at the triangle's centroid). Triangles
+ * with an edge longer than `maxEdge` sub-voxels are subdivided.
  *
  * @param {Scene} scene - The scene.
  * @param {Object} options - Options.
- * @param {Box3} options.bounds - Triangles outside these bounds are skipped.
  * @param {Layers} options.layers - Objects must pass this layer test.
- * @param {Set<Object3D>} options.exclude - Objects to skip.
- * @param {number} options.subVoxelSize - Size of a sub-voxel in world units.
- * @param {number} options.maxEdge - Maximum triangle edge length in sub-voxels before subdivision.
- * @param {number} options.minOpacity - Triangles with lower opacity are skipped.
+ * @param {?Box3} [options.bounds=null] - Triangles outside these bounds are skipped.
+ * @param {?Set<Object3D>} [options.exclude=null] - Objects to skip.
+ * @param {number} [options.subVoxelSize=1] - Size of a sub-voxel in world units.
+ * @param {number} [options.maxEdge=Infinity] - Maximum triangle edge length in sub-voxels before subdivision.
+ * @param {number} [options.minOpacity=0] - Triangles with lower opacity are skipped.
  * @return {{data: Float32Array, count: number}} The triangle records and triangle count.
  */
 export function collectSceneTriangles( scene, options ) {
 
-	const { bounds, layers, exclude, subVoxelSize, maxEdge, minOpacity } = options;
+	const { layers, bounds = null, exclude = null, subVoxelSize = 1, maxEdge = Infinity, minOpacity = 0 } = options;
 
 	const materialCache = new Map();
 	const imageCache = new Map();
@@ -385,7 +385,7 @@ export function collectSceneTriangles( scene, options ) {
 
 				_box.makeEmpty().expandByPoint( _va ).expandByPoint( _vb ).expandByPoint( _vc );
 
-				if ( bounds.intersectsBox( _box ) === false ) continue;
+				if ( bounds !== null && bounds.intersectsBox( _box ) === false ) continue;
 
 				// skip degenerate triangles
 

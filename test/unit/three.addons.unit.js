@@ -13,6 +13,7 @@ import './addons/lighting/SurfelCache.tests.js';
 import './addons/lighting/SurfelPool.tests.js';
 import './addons/lighting/SurfelTransport.tests.js';
 import './addons/lighting/VXGI.tests.js';
+import './addons/lighting/SplitRadianceCascades.tests.js';
 import './addons/math/ColorConverter.tests.js';
 import './addons/math/ColorSpaces.tests.js';
 import './addons/math/Octree.tests.js';

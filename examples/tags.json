@@ -168,11 +168,13 @@
 	"webgpu_shadow_contact": [ "soft" ],
 	"webgpu_shadowmap_array": [ "tile" ],
 	"webgpu_sky": [ "sun" ],
+	"webgpu_split_radiance_cascades_sponza": [ "global illumination", "indirect diffuse", "radiance cascades" ],
 	"webgpu_tonemapping": [ "gltf" ],
 	"webgpu_tsl_compute_attractors_particles": [ "gpgpu" ],
 	"webgpu_upscaling_taau": [ "traa", "anti-aliasing" ],
 	"webgpu_video_frame": [ "webcodecs" ],
 	"webgpu_volume_lighting_traa": [ "taa", "anti-aliasing" ],
+	"webgpu_voxel_clipmap": [ "voxelization", "global illumination", "ray marching" ],
 	"webgpu_vxgi": [ "global illumination", "indirect diffuse", "voxel cone tracing" ],
 	"webgpu_vxgi_sponza": [ "global illumination", "indirect diffuse", "voxel cone tracing" ],
 	"webxr_xr_ballshooter": [ "physics" ]

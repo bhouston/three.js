@@ -637,6 +637,7 @@ class ProbeCascades {
 
 		const parents = workgroupArray( 'int', 8 );
 		const cone = workgroupArray( 'vec4', WORKGROUP );
+		const irradiance = workgroupArray( 'vec4', ( TILE - 2 ) ** 2 );
 
 		return Fn( () => {
 
@@ -754,22 +755,46 @@ class ProbeCascades {
 
 				workgroupBarrier();
 
-				Loop( { start: uint( 0 ), end: uint( TILE * TILE / WORKGROUP ), type: 'uint', name: 'part' }, ( { part } ) => {
+				// Compute the interior once; the octahedral border repeats its edge texels.
 
-					const i = int( part.mul( uint( WORKGROUP ) ).add( group ) ).toConst();
-					const texel = ivec2( i.mod( TILE ), i.div( TILE ) ).toConst();
-					const light = vec4( 0 ).toVar();
+				Loop( { start: uint( 0 ), end: uint( 2 ), type: 'uint', name: 'part' }, ( { part } ) => {
 
-					Loop( { start: uint( 0 ), end: uint( WORKGROUP ), type: 'uint', name: 'direction' }, ( { direction } ) => {
+					const i = part.mul( uint( WORKGROUP ) ).add( group ).toConst();
 
-						const weight = this.weights.element( direction.mul( uint( TILE * TILE ) ).add( uint( i ) ) );
-						light.addAssign( cone.element( direction ).mul( weight ) );
+					If( i.lessThan( uint( ( TILE - 2 ) ** 2 ) ), () => {
+
+						const texel = i.mod( uint( TILE - 2 ) ).add( uint( 1 ) ).add( i.div( uint( TILE - 2 ) ).add( uint( 1 ) ).mul( uint( TILE ) ) ).toConst();
+						const light = vec4( 0 ).toVar();
+
+						Loop( { start: uint( 0 ), end: uint( WORKGROUP ), type: 'uint', name: 'direction' }, ( { direction } ) => {
+
+							const weight = this.weights.element( direction.mul( uint( TILE * TILE ) ).add( texel ) );
+							light.addAssign( cone.element( direction ).mul( weight ) );
+
+						} );
+
+						irradiance.element( i ).assign( light );
 
 					} );
 
+				} );
+
+				workgroupBarrier();
+
+				Loop( { start: uint( 0 ), end: uint( TILE * TILE / WORKGROUP ), type: 'uint', name: 'part' }, ( { part } ) => {
+
+					const i = part.mul( uint( WORKGROUP ) ).add( group ).toConst();
+					const x = i.mod( uint( TILE ) ).toConst(), y = i.div( uint( TILE ) ).toConst();
+					const edgeX = x.equal( uint( 0 ) ).or( x.equal( uint( TILE - 1 ) ) );
+					const edgeY = y.equal( uint( 0 ) ).or( y.equal( uint( TILE - 1 ) ) );
+					const innerX = x.clamp( uint( 1 ), uint( TILE - 2 ) ).toConst();
+					const innerY = y.clamp( uint( 1 ), uint( TILE - 2 ) ).toConst();
+					const sourceX = select( edgeY, uint( TILE - 1 ).sub( innerX ), innerX );
+					const sourceY = select( edgeX, uint( TILE - 1 ).sub( innerY ), innerY );
+					const source = sourceX.sub( uint( 1 ) ).add( sourceY.sub( uint( 1 ) ).mul( uint( TILE - 2 ) ) );
 					const tile = ivec2( int( probe ).mod( TILES ), int( probe ).div( TILES ) ).mul( TILE );
 
-					textureStore( this.irradiance, tile.add( texel ), light );
+					textureStore( this.irradiance, tile.add( ivec2( int( x ), int( y ) ) ), irradiance.element( source ) );
 
 				} );
 

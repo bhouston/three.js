@@ -104,6 +104,15 @@ class VoxelClipmap {
 		this.needsUpdate = true;
 
 		/**
+		 * Increases when the light of all voxels was updated.
+		 *
+		 * @type {number}
+		 * @readonly
+		 * @default 0
+		 */
+		this.lightVersion = 0;
+
+		/**
 		 * The triangles of the scene, replaced when the scene is voxelized.
 		 *
 		 * @type {?StorageBufferNode}
@@ -158,7 +167,6 @@ class VoxelClipmap {
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
 	 * @param {Object3D} center - The object the levels follow, usually the camera.
-	 * @return {boolean} Whether the light of all voxels was updated.
 	 */
 	update( renderer, scene, center ) {
 
@@ -185,6 +193,8 @@ class VoxelClipmap {
 
 			const { resolution } = this;
 
+			this.lightVersion ++;
+
 			for ( let level = 0; level < this.levelCount; level ++ ) {
 
 				const { x, y, z } = this._origins[ level ];
@@ -200,8 +210,6 @@ class VoxelClipmap {
 		}
 
 		this._regions.length = 0;
-
-		return isRelit;
 
 	}
 

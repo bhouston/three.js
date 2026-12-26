@@ -230,9 +230,11 @@ export default QUnit.module( 'VoxelClipmap', () => {
 
 			if ( i === 14 ) light.position.set( - 3, 1, 2 );
 
-			const isRelit = clipmap.update( renderer, scene, center );
+			const { lightVersion } = clipmap;
 
-			assert.strictEqual( isRelit, i < 2 || i === 14 || i === 15, `Step ${ i } relights all voxels only after a change` );
+			clipmap.update( renderer, scene, center );
+
+			assert.strictEqual( clipmap.lightVersion !== lightVersion, i < 2 || i === 14 || i === 15, `Step ${ i } relights all voxels only after a change` );
 
 			const reference = createClipmap();
 			reference.update( renderer, scene, center );

@@ -2,12 +2,14 @@ import { CubeTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry,
 import { Fn, instancedArray, vec3 } from 'three/tsl';
 import { rawComputeTest } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 import { SplitRadianceCascades } from '../../../../examples/jsm/lighting/SplitRadianceCascades.js';
+import { VoxelClipmap } from '../../../../examples/jsm/lighting/VoxelClipmap.js';
 
 export default QUnit.module( 'SplitRadianceCascades', () => {
 
 	rawComputeTest( 'An environment added after the first update lights ray misses', {}, async ( { assert, renderer } ) => {
 
-		const cascades = new SplitRadianceCascades();
+		const clipmap = new VoxelClipmap();
+		const cascades = new SplitRadianceCascades( clipmap );
 		const scene = new Scene();
 		const camera = new PerspectiveCamera();
 		camera.position.z = 1;
@@ -31,8 +33,10 @@ export default QUnit.module( 'SplitRadianceCascades', () => {
 
 		try {
 
+			clipmap.update( renderer, scene, camera );
 			cascades.update( renderer, scene, camera );
 			cascades.environment = environment;
+			clipmap.update( renderer, scene, camera );
 			cascades.update( renderer, scene, camera );
 
 			renderer.compute( read );
@@ -43,6 +47,7 @@ export default QUnit.module( 'SplitRadianceCascades', () => {
 			read.dispose();
 			value.value.dispose();
 			cascades.dispose();
+			clipmap.dispose();
 			environment.dispose();
 			plane.geometry.dispose();
 			plane.material.dispose();

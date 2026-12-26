@@ -1,8 +1,6 @@
 import { DoubleSide, FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MeshBasicNodeMaterial, NearestFilter, NoBlending, RendererUtils, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
 import { Break, Fn, If, Loop, abs, atomicAdd, atomicLoad, atomicOr, atomicStore, atomicSub, cos, cubeTexture, dot, exp2, float, floatBitsToUint, floor, hash, instanceIndex, int, invocationLocalIndex, ivec2, ivec3, log2, max, min, normalWorld, normalize, packHalf2x16, packSnorm4x8, positionWorld, select, sin, sqrt, storage, texture, textureStore, uint, uintBitsToFloat, uniform, unpackHalf2x16, unpackSnorm4x8, uvec2, uvec3, uvec4, vec2, vec3, vec4, workgroupArray, workgroupBarrier, workgroupId } from 'three/tsl';
 
-import { VoxelClipmap } from './VoxelClipmap.js';
-
 const CASCADES = 4;
 const LODS = 6;
 
@@ -768,18 +766,19 @@ class SplitRadianceCascades {
 	/**
 	 * Constructs new split radiance cascades.
 	 *
+	 * @param {VoxelClipmap} clipmap - The voxels the rays march through. Update it before the cascades.
 	 * @param {Object} [options={}] - The options.
 	 * @param {number} [options.resolutionScale=0.25] - The resolution of the ray origins relative to the drawing buffer.
 	 * @param {number} [options.spacing=0.125] - The probe spacing next to the camera in world units.
 	 */
-	constructor( { resolutionScale = 0.25, spacing = 0.125 } = {} ) {
+	constructor( clipmap, { resolutionScale = 0.25, spacing = 0.125 } = {} ) {
 
 		/**
 		 * The voxels the rays march through. Only layers enabled on both the camera and the clipmap supply ray origins.
 		 *
 		 * @type {VoxelClipmap}
 		 */
-		this.clipmap = new VoxelClipmap();
+		this.clipmap = clipmap;
 
 		/**
 		 * The cube texture that lights the scene from outside.
@@ -836,6 +835,7 @@ class SplitRadianceCascades {
 		this._progressiveNodes = null;
 		this._trianglesNode = null;
 		this._environment = null;
+		this._lightVersion = 0;
 		this._frame = 0;
 		this._reprojectHits = uniform( false, 'bool' );
 		this._history = MAX_HISTORY;
@@ -843,7 +843,7 @@ class SplitRadianceCascades {
 	}
 
 	/**
-	 * Updates the voxels and probes. Call before rendering the scene.
+	 * Updates the probes. Call after updating the clipmap and before rendering the scene.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
@@ -851,7 +851,9 @@ class SplitRadianceCascades {
 	 */
 	update( renderer, scene, camera ) {
 
-		const isRelit = this.clipmap.update( renderer, scene, camera );
+		const isRelit = this._lightVersion !== this.clipmap.lightVersion;
+
+		this._lightVersion = this.clipmap.lightVersion;
 
 		// the probes forget most of the previous light
 
@@ -942,7 +944,7 @@ class SplitRadianceCascades {
 	}
 
 	/**
-	 * Frees the GPU resources.
+	 * Frees the GPU resources. The clipmap is not disposed.
 	 */
 	dispose() {
 
@@ -953,7 +955,6 @@ class SplitRadianceCascades {
 		this._secondary.dispose();
 		this._target.dispose();
 		this._material.dispose();
-		this.clipmap.dispose();
 
 	}
 

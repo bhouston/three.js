@@ -42,6 +42,7 @@
 			import { builtinIndirectDiffuseContext, builtinIndirectSpecularContext, normalWorld, positionWorld, uniform, vec4 } from 'three/tsl';
 
 			import { SplitRadianceCascades } from 'three/addons/lighting/SplitRadianceCascades.js';
+			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -59,7 +60,7 @@
 			}
 
 			let camera, scene, renderer, controls, timer;
-			let cascades, debugMaterials, sun, sky, cubeCamera;
+			let clipmap, cascades, debugMaterials, sun, sky, cubeCamera;
 
 			const bounds = new THREE.Sphere();
 			const sunDirection = new THREE.Vector3();
@@ -124,7 +125,8 @@
 
 				// global illumination
 
-				cascades = new SplitRadianceCascades();
+				clipmap = new VoxelClipmap();
+				cascades = new SplitRadianceCascades( clipmap );
 				cascades.environment = scene.environment;
 
 				const intensity = uniform( 1 );
@@ -252,6 +254,7 @@
 				const sunMoved = updateSun( params.hour );
 				renderer.toneMappingExposure = params.exposure;
 
+				clipmap.update( renderer, scene, camera );
 				cascades.update( renderer, scene, camera );
 
 				// the debug materials are unlit and do not update the shadow map

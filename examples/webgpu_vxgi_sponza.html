@@ -253,6 +253,7 @@
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( helper, 'visible' ).name( 'voxels' );
 				effectFolder.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'voxel mode' );
+				effectFolder.add( helper.shape, 'value', VoxelClipmapHelper.Shapes ).name( 'voxel shape' );
 				effectFolder.add( helper.level, 'value', - 1, 5, 1 ).name( 'voxel level' );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );

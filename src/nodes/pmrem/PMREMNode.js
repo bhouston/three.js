@@ -144,8 +144,8 @@ class PMREMNode extends Node {
 	 * Constructs a new PMREM node.
 	 *
 	 * @param {Texture} value - The input texture.
-	 * @param {Node<vec3>} [uvNode=null] - The world space sampling direction.
-	 * @param {Node<float>} [levelNode=null] - The roughness in the `[0, 1]` range, converted to a mip level internally.
+	 * @param {?Node<vec3>} [uvNode=null] - The world space sampling direction.
+	 * @param {?Node<float>} [levelNode=null] - The roughness in the `[0, 1]` range, converted to a mip level internally.
 	 */
 	constructor( value, uvNode = null, levelNode = null ) {
 

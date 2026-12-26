@@ -12,7 +12,7 @@ class UniformBuffer extends Buffer {
 	 * Constructs a new uniform buffer.
 	 *
 	 * @param {string} name - The buffer's name.
-	 * @param {TypedArray} [buffer=null] - The buffer.
+	 * @param {?TypedArray} [buffer=null] - The buffer.
 	 */
 	constructor( name, buffer = null ) {
 

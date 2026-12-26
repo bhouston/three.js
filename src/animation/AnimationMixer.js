@@ -24,6 +24,7 @@ class AnimationMixer extends EventDispatcher {
 
 		super();
 
+		/** @type {Object3D} */
 		this._root = root;
 		this._initMemoryManager();
 		this._accuIndex = 0;

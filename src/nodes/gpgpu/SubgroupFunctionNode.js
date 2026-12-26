@@ -43,14 +43,14 @@ class SubgroupFunctionNode extends Node {
 		/**
 		 * The method's first argument.
 		 *
-		 * @type {Node}
+		 * @type {?Node}
 		 */
 		this.aNode = aNode;
 
 		/**
 		 * The method's second argument.
 		 *
-		 * @type {Node}
+		 * @type {?Node}
 		 */
 		this.bNode = bNode;
 

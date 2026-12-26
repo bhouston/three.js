@@ -123,6 +123,7 @@ class Node extends EventDispatcher {
 
 		// private
 
+		/** @type {?InspectorNode} */
 		this._inspectorNode = null;
 
 		/**
@@ -137,7 +138,7 @@ class Node extends EventDispatcher {
 		/**
 		 * The UUID of the node.
 		 *
-		 * @type {string}
+		 * @type {?string}
 		 * @default null
 		 * @private
 		 */
@@ -728,7 +729,7 @@ class Node extends EventDispatcher {
 	 * Returns the cache key for this node.
 	 *
 	 * @param {boolean} [force=false] - When set to `true`, a recomputation of the cache key is forced.
-	 * @param {Set<Node>} [ignores=null] - A set of nodes to ignore during the computation of the cache key.
+	 * @param {?Set<Node>} [ignores=null] - A set of nodes to ignore during the computation of the cache key.
 	 * @return {NonNegativeInteger} The cache key of the node.
 	 */
 	getCacheKey( force = false, ignores = null ) {
@@ -857,7 +858,7 @@ class Node extends EventDispatcher {
 	 * Returns the node's type.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @param {string} [output=null] - The output of the node.
+	 * @param {?string} [output=null] - The output of the node.
 	 * @return {string} The type of the node.
 	 */
 	getNodeType( builder, output = null ) {
@@ -902,7 +903,7 @@ class Node extends EventDispatcher {
 	 * Returns the node's type.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @param {string} [output=null] - The output of the node.
+	 * @param {?string} [output=null] - The output of the node.
 	 * @return {string} The type of the node.
 	 */
 	generateNodeType( builder, output = null ) {

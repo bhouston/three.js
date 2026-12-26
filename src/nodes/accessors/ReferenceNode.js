@@ -87,7 +87,7 @@ class ReferenceNode extends Node {
 		/**
 		 * The uniform node that holds the value of the reference node.
 		 *
-		 * @type {UniformNode}
+		 * @type {?UniformNode}
 		 * @default null
 		 */
 		this.node = null;
@@ -95,7 +95,7 @@ class ReferenceNode extends Node {
 		/**
 		 * The uniform group of the internal uniform.
 		 *
-		 * @type {UniformGroupNode}
+		 * @type {?UniformGroupNode}
 		 * @default null
 		 */
 		this.group = null;

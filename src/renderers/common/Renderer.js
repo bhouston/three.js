@@ -360,7 +360,7 @@ class Renderer {
 		 * The current drawing pipeline. See {@link Renderer#drawingPipeline}.
 		 *
 		 * @private
-		 * @type {StandardDrawingPipeline}
+		 * @type {?StandardDrawingPipeline}
 		 */
 		this._drawingPipeline = null;
 

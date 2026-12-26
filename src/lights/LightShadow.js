@@ -182,7 +182,9 @@ class LightShadow {
 		 */
 		this.needsUpdate = false;
 
+		/** @type {Frustum} */
 		this._frustum = new Frustum();
+		/** @type {Vector2} */
 		this._frameExtents = new Vector2( 1, 1 );
 
 		/**

@@ -18,7 +18,7 @@ import { context } from '../core/ContextNode.js';
  * @function
  * @param {function(Node):Node<vec2>|Node<vec2>} callback - A callback that receives the texture node
  * and must return the new uv coordinates.
- * @param {Node} [node=null] - An optional node to which the context will be applied.
+ * @param {?Node} [node=null] - An optional node to which the context will be applied.
  * @return {ContextNode} A context node that replaces the default UV coordinates.
  */
 export function replaceDefaultUV( callback, node = null ) {

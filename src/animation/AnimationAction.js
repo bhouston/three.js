@@ -16,9 +16,11 @@ class AnimationAction {
 	 */
 	constructor( mixer, clip, localRoot = null, blendMode = clip.blendMode ) {
 
+		/** @type {AnimationMixer} */
 		this._mixer = mixer;
 		/** @type {AnimationClip} */
 		this._clip = clip;
+		/** @type {?Object3D} */
 		this._localRoot = localRoot;
 
 		/**
@@ -92,6 +94,7 @@ class AnimationAction {
 		 * @default 1
 		 */
 		this.timeScale = 1;
+		/** @type {float64} */
 		this._effectiveTimeScale = 1;
 
 		/**
@@ -103,6 +106,7 @@ class AnimationAction {
 		 * @default 1
 		 */
 		this.weight = 1;
+		/** @type {float64} */
 		this._effectiveWeight = 1;
 
 		/**

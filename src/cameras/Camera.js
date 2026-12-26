@@ -63,6 +63,7 @@ class Camera extends Object3D {
 		 */
 		this.coordinateSystem = WebGLCoordinateSystem;
 
+		/** @type {boolean} */
 		this._reversedDepth = false;
 
 	}

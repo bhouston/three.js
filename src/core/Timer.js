@@ -28,7 +28,9 @@ class Timer {
 
 		this._timescale = 1;
 
+		/** @type {?Document} */
 		this._document = null;
+		/** @type {?Function} */
 		this._pageVisibilityHandler = null;
 
 	}

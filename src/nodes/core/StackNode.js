@@ -133,7 +133,7 @@ class StackNode extends Node {
 		 * The current conditional node.
 		 *
 		 * @private
-		 * @type {ConditionalNode}
+		 * @type {?ConditionalNode}
 		 * @default null
 		 */
 		this._currentCond = null;
@@ -162,7 +162,7 @@ class StackNode extends Node {
 		 * The current node being processed.
 		 *
 		 * @private
-		 * @type {Node}
+		 * @type {?Node}
 		 * @default null
 		 */
 		this._currentNode = null;

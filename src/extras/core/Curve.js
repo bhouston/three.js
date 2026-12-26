@@ -63,7 +63,7 @@ class Curve {
 	 * @abstract
 	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {(Vector2|Vector3)} [optionalTarget] - The optional target vector the result is written to.
-	 * @return {(Vector2|Vector3)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
+	 * @return {(Vector2|Vector3|undefined)} The position on the curve. It can be a 2D or 3D vector depending on the curve definition.
 	 */
 	getPoint( /* t, optionalTarget */ ) {
 
@@ -163,6 +163,7 @@ class Curve {
 		this.needsUpdate = false;
 
 		const cache = [];
+		/** @type {any} */
 		let current, last = this.getPoint( 0 );
 		let sum = 0;
 
@@ -502,7 +503,7 @@ class Curve {
 	/**
 	 * Deserializes the curve from the given JSON.
 	 *
-	 * @param {Object} json - The JSON holding the serialized curve.
+	 * @param {{arcLengthDivisions: NonNegativeInteger}} json - The JSON holding the serialized curve.
 	 * @return {Curve} A reference to this curve.
 	 */
 	fromJSON( json ) {

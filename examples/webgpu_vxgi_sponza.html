@@ -264,15 +264,16 @@
 
 				updateLightPosition();
 
-				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
+				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2, Clipmap: 4 };
 
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
-				effectFolder.add( helper, 'visible' ).name( 'voxels' );
-				effectFolder.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'voxel mode' );
-				effectFolder.add( helper.level, 'value', - 1, 5, 1 ).name( 'voxel level' );
+				const clipmapMode = effectFolder.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'clipmap mode' );
+				const clipmapShape = effectFolder.add( helper.shape, 'value', VoxelClipmapHelper.Shapes ).name( 'clipmap shape' );
+				clipmapMode.hide();
+				clipmapShape.hide();
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
@@ -316,6 +317,12 @@
 				lightingFolder.add( ambientLight, 'intensity', 0, 1, 0.01 ).name( 'Ambient Intensity' );
 
 				function updatePostprocessing() {
+
+					// the clipmap is drawn into the scene by its helper
+
+					helper.visible = params.output === 4;
+
+					for ( const controller of [ clipmapMode, clipmapShape ] ) helper.visible ? controller.show() : controller.hide();
 
 					if ( params.output === 1 ) {
 

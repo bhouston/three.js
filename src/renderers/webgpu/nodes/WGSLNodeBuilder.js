@@ -328,7 +328,7 @@ class WGSLNodeBuilder extends NodeBuilder {
 		 * A dictionary that holds the assigned binding indices for each uniform group.
 		 * This ensures the same binding index is used across all shader stages.
 		 *
-		 * @type {Object<string,{index: number, id: number}>}
+		 * @type {Object<string,{index: NonNegativeInteger, id: NonNegativeInteger}>}
 		 */
 		this.uniformGroupsBindings = {};
 
@@ -555,7 +555,7 @@ class WGSLNodeBuilder extends NodeBuilder {
 	 * Generates the array declaration string.
 	 *
 	 * @param {string} type - The type.
-	 * @param {?number} [count] - The count.
+	 * @param {?NonNegativeInteger} [count] - The count.
 	 * @return {string} The generated value as a shader string.
 	 */
 	generateArrayDeclaration( type, count ) {
@@ -2108,7 +2108,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @param {string} [qualifier=''] - The variable's qualifier.
 	 * @return {string} The WGSL snippet that defines a variable.
 	 */
@@ -2135,7 +2135,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a const variable.
 	 */
 	generateConstStatement( type, name/*, count = null*/ ) {
@@ -2149,7 +2149,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a variable.
 	 */
 	generateVarStatement( type, name, count = null ) {
@@ -2163,7 +2163,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a let variable.
 	 */
 	generateLetStatement( type, name/*, count = null*/ ) {
@@ -2881,7 +2881,7 @@ fn main( ${shaderData.varyings} ) -> ${shaderData.returnType} {
 	 *
 	 * @private
 	 * @param {Object} shaderData - The shader data.
-	 * @param {Array<number>} workgroupSize - The workgroup size.
+	 * @param {Array<NonNegativeInteger>} workgroupSize - The workgroup size.
 	 * @return {string} The compute shader.
 	 */
 	_getWGSLComputeCode( shaderData, workgroupSize ) {

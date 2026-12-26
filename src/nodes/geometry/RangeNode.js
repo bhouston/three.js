@@ -191,8 +191,8 @@ export default RangeNode;
  *
  * @tsl
  * @function
- * @param {number|Color|Vector2|Vector3|Vector4} minNode - The lower bound of the range.
- * @param {number|Color|Vector2|Vector3|Vector4} maxNode - The upper bound of the range.
+ * @param {float64|Color|Vector2|Vector3|Vector4} minNode - The lower bound of the range.
+ * @param {float64|Color|Vector2|Vector3|Vector4} maxNode - The upper bound of the range.
  * @returns {RangeNode}
  */
 export const range = /*@__PURE__*/ nodeProxy( RangeNode ).setParameterLength( 2 );

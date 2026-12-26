@@ -16,7 +16,7 @@ class ChainMap {
 		/**
 		 * A map of Weak Maps by their key length.
 		 *
-		 * @type {Object<number, WeakMap>}
+		 * @type {Object<int, WeakMap>}
 		 */
 		this.weakMaps = {};
 

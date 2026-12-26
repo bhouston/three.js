@@ -392,19 +392,19 @@ export const Break = () => expression( 'break' ).toStack();
  * The parameters of a loop. A number or int/uint node defines the loop's end value,
  * a bool node defines a `while` loop and an object allows a more detailed configuration.
  *
- * @typedef {number|Node<int>|Node<uint>|Node<bool>|LoopNode~ObjectParams} LoopNode~Params
+ * @typedef {float64|Node<int>|Node<uint>|Node<bool>|LoopNode~ObjectParams} LoopNode~Params
  */
 
 /**
  * A detailed loop configuration.
  *
  * @typedef {Object} LoopNode~ObjectParams
- * @property {number|Node<int>|Node<uint>} [start=0] - The initial value of the loop variable.
- * @property {number|Node<int>|Node<uint>} [end] - The value the loop variable is compared against. If omitted, the loop counts down from `start - 1` to `0`.
+ * @property {float64|Node<int>|Node<uint>} [start=0] - The initial value of the loop variable.
+ * @property {float64|Node<int>|Node<uint>} [end] - The value the loop variable is compared against. If omitted, the loop counts down from `start - 1` to `0`.
  * @property {string} [name] - The name of the loop variable. Defaults to `i`, `j`, `k` and so on.
  * @property {string} [type='int'] - The data type of the loop variable.
  * @property {('<'|'<='|'>'|'>=')} [condition] - The comparison operator. The loop runs as long as the comparison is true. Inferred from `start` and `end` if not set.
- * @property {string|number|Function|Node} [update] - Defines how the loop variable is updated after each iteration. Inferred from `condition` and `type` if not set.
+ * @property {string|float64|Function|Node} [update] - Defines how the loop variable is updated after each iteration. Inferred from `condition` and `type` if not set.
  */
 
 /**

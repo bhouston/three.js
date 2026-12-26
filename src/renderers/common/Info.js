@@ -139,7 +139,7 @@ class Info {
 		 * the resource was created in, see {@link Info#beginRender} and {@link Info#beginCompute},
 		 * or `null` outside of them.
 		 *
-		 * @type {Set<{type: string, name: string, size: number, creator: ?Array<Object>}>}
+		 * @type {Set<{type: string, name: string, size: float64, creator: ?Array<Object>}>}
 		 * @readonly
 		 */
 		this.resources = new Set();

@@ -26,7 +26,7 @@ class NodeLibrary {
 		 * A map that maps tone mapping techniques (constants)
 		 * to tone mapping node functions.
 		 *
-		 * @type {Map<number,Function>}
+		 * @type {Map<int,Function>}
 		 */
 		this.toneMappingNodes = new Map();
 
@@ -148,8 +148,8 @@ class NodeLibrary {
 	 * Adds a node class definition for the given type to the provided type library.
 	 *
 	 * @param {Node.constructor} nodeClass - The node class definition.
-	 * @param {number|string} type - The object type.
-	 * @param {Map<number|string,Node.constructor>} library - The type library.
+	 * @param {int|string} type - The object type.
+	 * @param {Map<int|string,Node.constructor>} library - The type library.
 	 */
 	addType( nodeClass, type, library ) {
 

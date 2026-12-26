@@ -38,7 +38,7 @@ class CompressedArrayTexture extends CompressedTexture {
 		 * The image property of a compressed texture just defines its dimensions.
 		 *
 		 * @name CompressedArrayTexture#image
-		 * @type {{width:number,height:number,depth:number}}
+		 * @type {{width:NonNegativeInteger,height:NonNegativeInteger,depth:NonNegativeInteger}}
 		 */
 		this.image.depth = depth;
 
@@ -54,7 +54,7 @@ class CompressedArrayTexture extends CompressedTexture {
 		/**
 		 * A set of all layers which need to be updated in the texture.
 		 *
-		 * @type {Set<number>}
+		 * @type {Set<int>}
 		 */
 		this.layerUpdates = new Set();
 

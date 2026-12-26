@@ -34,7 +34,7 @@ class DirectionalLightHelper extends Object3D {
 	 *
 	 * @param {DirectionalLight} light - The light to be visualized.
 	 * @param {float64} [size=1] - Half the side length of the plane.
-	 * @param {number|Color|string} [color] - The helper's color. If not set, the helper will take
+	 * @param {float64|Color|string} [color] - The helper's color. If not set, the helper will take
 	 * the color of the light.
 	 */
 	constructor( light, size, color ) {
@@ -55,7 +55,7 @@ class DirectionalLightHelper extends Object3D {
 		 * The color parameter passed in the constructor.
 		 * If not set, the helper will take the color of the light.
 		 *
-		 * @type {number|Color|string}
+		 * @type {float64|Color|string}
 		 */
 		this.color = color;
 

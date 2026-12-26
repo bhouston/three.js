@@ -81,7 +81,7 @@ function arrayNeedsUint32( array ) {
  * Adds a value to an array that is used as a binary min-heap.
  *
  * @private
- * @param {Array<number>} heap - The min-heap.
+ * @param {Array<float64>} heap - The min-heap.
  * @param {float64} value - The value to add.
  */
 function minHeapPush( heap, value ) {
@@ -107,8 +107,8 @@ function minHeapPush( heap, value ) {
  * Removes and returns the smallest value of an array that is used as a binary min-heap.
  *
  * @private
- * @param {Array<number>} heap - The min-heap.
- * @return {number|undefined} The smallest value, or `undefined` if the heap is empty.
+ * @param {Array<float64>} heap - The min-heap.
+ * @return {float64|undefined} The smallest value, or `undefined` if the heap is empty.
  */
 function minHeapPop( heap ) {
 

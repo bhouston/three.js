@@ -11,10 +11,10 @@ class Earcut {
 	/**
 	 * Triangulates the given shape definition by returning an array of triangles.
 	 *
-	 * @param {Array<number>} data - An array with 2D points.
-	 * @param {Array<number>} holeIndices - An array with indices defining holes.
+	 * @param {Array<float64>} data - An array with 2D points.
+	 * @param {Array<NonNegativeInteger>} holeIndices - An array with indices defining holes.
 	 * @param {float64} [dim=2] - The number of coordinates per vertex in the input array.
-	 * @return {Array<number>} An array representing the triangulated faces. Each face is defined by three consecutive numbers
+	 * @return {Array<NonNegativeInteger>} An array representing the triangulated faces. Each face is defined by three consecutive numbers
 	 * representing vertex indices.
 	 */
 	static triangulate( data, holeIndices, dim = 2 ) {

@@ -129,7 +129,7 @@ class Node extends EventDispatcher {
 		 * The cache key of this node.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this._cacheKey = null;
@@ -777,7 +777,7 @@ class Node extends EventDispatcher {
 	 * returns {@link Node#id}. Derived classes can override this method.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number|string} The hash.
+	 * @return {int|string} The hash.
 	 * @ensures Object.is( result, this.id )
 	 */
 	getHash( /*builder*/ ) {
@@ -981,7 +981,7 @@ class Node extends EventDispatcher {
 	 * Returns the number of elements in the node array.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {?number} The number of elements in the node array.
+	 * @return {?NonNegativeInteger} The number of elements in the node array.
 	 */
 	getArrayCount( /*builder*/ ) {
 

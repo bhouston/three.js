@@ -209,7 +209,7 @@ class ShadowNode extends ShadowBaseNode {
 		/**
 		 * The current shadow map type of this shadow node.
 		 *
-		 * @type {?number}
+		 * @type {?int}
 		 * @private
 		 * @default null
 		 */

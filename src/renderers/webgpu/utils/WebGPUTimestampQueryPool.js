@@ -49,14 +49,14 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 		/**
 		 * The timers of each allocated query pair of the current query set, by the index of its first query.
 		 *
-		 * @type {Map<number, Array<Object>>}
+		 * @type {Map<int, Array<Object>>}
 		 */
 		this.queryTimers = new Map();
 
 		/**
 		 * The full query sets waiting for their readback.
 		 *
-		 * @type {Array<{querySet: GPUQuerySet, queryTimers: Map<number, Array<Object>>, queryCount: number}>}
+		 * @type {Array<{querySet: GPUQuerySet, queryTimers: Map<int, Array<Object>>, queryCount: NonNegativeInteger}>}
 		 */
 		this.fullQuerySets = [];
 
@@ -98,7 +98,7 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 	/**
 	 * Allocates a pair of queries for the active timers.
 	 *
-	 * @returns {?number} The index of the first query in {@link WebGPUTimestampQueryPool#querySet}, or `null` without active timers.
+	 * @returns {?NonNegativeInteger} The index of the first query in {@link WebGPUTimestampQueryPool#querySet}, or `null` without active timers.
 	 */
 	allocateQueries() {
 
@@ -127,7 +127,7 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 	 * Returns the GPU time of the given timer, from the earliest begin to the latest end of its passes.
 	 *
 	 * @param {Object} timer - The timer, ended and resolved.
-	 * @returns {?number} The GPU time in milliseconds, or `null` if queries couldn't be read back.
+	 * @returns {?float64} The GPU time in milliseconds, or `null` if queries couldn't be read back.
 	 */
 	getDuration( timer ) {
 
@@ -166,7 +166,7 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 	 *
 	 * @async
 	 * @private
-	 * @param {{querySet: GPUQuerySet, queryTimers: Map<number, Array<Object>>, queryCount: number}} queries - The queries to read back.
+	 * @param {{querySet: GPUQuerySet, queryTimers: Map<int, Array<Object>>, queryCount: NonNegativeInteger}} queries - The queries to read back.
 	 * @returns {Promise} A Promise that resolves when the readback has finished.
 	 */
 	async _resolveQueries( { querySet, queryTimers, queryCount } ) {
@@ -231,7 +231,7 @@ class WebGPUTimestampQueryPool extends TimestampQueryPool {
 	 * Takes the allocated queries of the current query set, its following queries start at the first index.
 	 *
 	 * @private
-	 * @returns {{querySet: GPUQuerySet, queryTimers: Map<number, Array<Object>>, queryCount: number}} The queries.
+	 * @returns {{querySet: GPUQuerySet, queryTimers: Map<int, Array<Object>>, queryCount: NonNegativeInteger}} The queries.
 	 */
 	_takeQueries() {
 

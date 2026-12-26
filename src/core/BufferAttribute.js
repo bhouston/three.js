@@ -140,7 +140,7 @@ class BufferAttribute extends EventDispatcher {
 		 * Cached normalization factor, see {@link MathUtils#getNormalizationScale}.
 		 *
 		 * @private
-		 * @type {number|undefined}
+		 * @type {float64|undefined}
 		 */
 		this._normalizationScale = array !== undefined ? getNormalizationScale( array ) : undefined;
 
@@ -867,7 +867,7 @@ class Int8BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Int8Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Int8Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -890,7 +890,7 @@ class Uint8BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Uint8Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Uint8Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -913,7 +913,7 @@ class Uint8ClampedBufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Uint8ClampedArray)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Uint8ClampedArray)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -936,7 +936,7 @@ class Int16BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Int16Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Int16Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -959,7 +959,7 @@ class Uint16BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Uint16Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Uint16Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -982,7 +982,7 @@ class Int32BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Int32Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Int32Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -1005,7 +1005,7 @@ class Uint32BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Uint32Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Uint32Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -1031,7 +1031,7 @@ class Float16BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Float16Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Float16Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
@@ -1066,7 +1066,7 @@ class Float32BufferAttribute extends BufferAttribute {
 	/**
 	 * Constructs a new buffer attribute.
 	 *
-	 * @param {(Array<number>|Float32Array)} array - The array holding the attribute data.
+	 * @param {(Array<float64>|Float32Array)} array - The array holding the attribute data.
 	 * @param {NonNegativeInteger} itemSize - The item size.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */

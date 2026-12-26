@@ -28,7 +28,7 @@ class GPUTexelCopyTextureInfo {
 		/**
 		 * The origin offset within the texture.
 		 *
-		 * @type {{x: number, y: number, z: number}}
+		 * @type {{x: float64, y: float64, z: float64}}
 		 */
 		this.origin = { x: 0, y: 0, z: 0 };
 

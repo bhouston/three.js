@@ -171,7 +171,7 @@ class StackNode extends Node {
 		 * Stores additional data for nodes that are added to the stack.
 		 *
 		 * @private
-		 * @type {Map<Node, {delta: number}>}
+		 * @type {Map<Node, {delta: int}>}
 		 */
 		this._nodeDataLibrary = new Map();
 

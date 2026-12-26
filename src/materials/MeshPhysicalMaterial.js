@@ -614,7 +614,7 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 * Array of exactly 2 elements, specifying minimum and maximum thickness of the iridescence layer.
 	 *
 	 * @deprecated since r187. Use {@link MeshPhysicalMaterial#iridescenceThicknessMinimum} and {@link MeshPhysicalMaterial#iridescenceThicknessMaximum} instead.
-	 * @type {Array<number,number>}
+	 * @type {Array<float64,float64>}
 	 * @default [100,400]
 	 */
 	get iridescenceThicknessRange() {

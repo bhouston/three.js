@@ -29,7 +29,7 @@ class BoxHelper extends LineSegments {
 	 * Constructs a new box helper.
 	 *
 	 * @param {Object3D} [object] - The 3D object to show the world-axis-aligned bounding box.
-	 * @param {number|Color|string} [color=0xffff00] - The box's color.
+	 * @param {float64|Color|string} [color=0xffff00] - The box's color.
 	 */
 	constructor( object, color = 0xffff00 ) {
 

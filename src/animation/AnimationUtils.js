@@ -38,8 +38,8 @@ function hasTangents( settings ) {
 /**
  * Returns an array by which times and values can be sorted.
  *
- * @param {Array<number>} times - The keyframe time values.
- * @return {Array<number>} The array.
+ * @param {Array<float64>} times - The keyframe time values.
+ * @return {Array<NonNegativeInteger>} The array.
  */
 function getKeyframeOrder( times ) {
 
@@ -62,10 +62,10 @@ function getKeyframeOrder( times ) {
 /**
  * Sorts the given array by the previously computed order via `getKeyframeOrder()`.
  *
- * @param {Array<number>} values - The values to sort.
+ * @param {Array<float64>} values - The values to sort.
  * @param {NonNegativeInteger} stride - The stride.
- * @param {Array<number>} order - The sort order.
- * @return {Array<number>} The sorted values.
+ * @param {Array<NonNegativeInteger>} order - The sort order.
+ * @return {Array<float64>} The sorted values.
  */
 function sortedArray( values, stride, order ) {
 
@@ -92,8 +92,8 @@ function sortedArray( values, stride, order ) {
  * Used for parsing AOS keyframe formats.
  *
  * @param {Array<number>} jsonKeys - A list of JSON keyframes.
- * @param {Array<number>} times - This array will be filled with keyframe times by this function.
- * @param {Array<number>} values - This array will be filled with keyframe values by this function.
+ * @param {Array<float64>} times - This array will be filled with keyframe times by this function.
+ * @param {Array<float64>} values - This array will be filled with keyframe values by this function.
  * @param {string} valuePropertyName - The name of the property to use.
  */
 function flattenJSON( jsonKeys, times, values, valuePropertyName ) {
@@ -439,8 +439,8 @@ class AnimationUtils {
 	 * Returns an array by which times and values can be sorted.
 	 *
 	 * @static
-	 * @param {Array<number>} times - The keyframe time values.
-	 * @return {Array<number>} The array.
+	 * @param {Array<float64>} times - The keyframe time values.
+	 * @return {Array<NonNegativeInteger>} The array.
 	 */
 	static getKeyframeOrder( times ) {
 
@@ -452,10 +452,10 @@ class AnimationUtils {
 	 * Sorts the given array by the previously computed order via `getKeyframeOrder()`.
 	 *
 	 * @static
-	 * @param {Array<number>} values - The values to sort.
+	 * @param {Array<float64>} values - The values to sort.
 	 * @param {NonNegativeInteger} stride - The stride.
-	 * @param {Array<number>} order - The sort order.
-	 * @return {Array<number>} The sorted values.
+	 * @param {Array<NonNegativeInteger>} order - The sort order.
+	 * @return {Array<float64>} The sorted values.
 	 */
 	static sortedArray( values, stride, order ) {
 
@@ -468,8 +468,8 @@ class AnimationUtils {
 	 *
 	 * @static
 	 * @param {Array<number>} jsonKeys - A list of JSON keyframes.
-	 * @param {Array<number>} times - This array will be filled with keyframe times by this method.
-	 * @param {Array<number>} values - This array will be filled with keyframe values by this method.
+	 * @param {Array<float64>} times - This array will be filled with keyframe times by this method.
+	 * @param {Array<float64>} values - This array will be filled with keyframe values by this method.
 	 * @param {string} valuePropertyName - The name of the property to use.
 	 */
 	static flattenJSON( jsonKeys, times, values, valuePropertyName ) {

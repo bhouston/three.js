@@ -1284,9 +1284,9 @@ class BatchedMesh extends Mesh {
 	 * @param {NonNegativeInteger} geometryId - The id of the geometry to get the range of.
 	 * @param {Object} [target] - The target object that is used to store the method's result.
 	 * @return {{
-	 * 	vertexStart:number,vertexCount:number,reservedVertexCount:number,
-	 * 	indexStart:number,indexCount:number,reservedIndexCount:number,
-	 * 	start:number,count:number
+	 * 	vertexStart:int,vertexCount:int,reservedVertexCount:int,
+	 * 	indexStart:int,indexCount:int,reservedIndexCount:int,
+	 * 	start:int,count:int
 	 * }} The result object with range data.
 	 */
 	getGeometryRangeAt( geometryId, target = {} ) {

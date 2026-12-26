@@ -101,7 +101,7 @@ class Color {
 	 * Note that standard method of specifying color in three.js is with a hexadecimal triplet,
 	 * and that method is used throughout the rest of the documentation.
 	 *
-	 * @param {(number|string|Color)} [r] - The red component of the color. If `g` and `b` are
+	 * @param {(float64|string|Color)} [r] - The red component of the color. If `g` and `b` are
 	 * not provided, it can be hexadecimal triplet, a CSS-style string or another `Color` instance.
 	 * @param {float64} [g] - The green component.
 	 * @param {float64} [b] - The blue component.
@@ -148,7 +148,7 @@ class Color {
 	/**
 	 * Sets the colors's components from the given values.
 	 *
-	 * @param {(number|string|Color)} [r] - The red component of the color. If `g` and `b` are
+	 * @param {(float64|string|Color)} [r] - The red component of the color. If `g` and `b` are
 	 * not provided, it can be hexadecimal triplet, a CSS-style string or another `Color` instance.
 	 * @param {float64} [g] - The green component.
 	 * @param {float64} [b] - The blue component.
@@ -576,9 +576,9 @@ class Color {
 	 * Converts the colors RGB values into the HSL format and stores them into the
 	 * given target object.
 	 *
-	 * @param {{h:number,s:number,l:number}} target - The target object that is used to store the method's result.
+	 * @param {{h:float64,s:float64,l:float64}} target - The target object that is used to store the method's result.
 	 * @param {string} [colorSpace=ColorManagement.workingColorSpace] - The color space.
-	 * @return {{h:number,s:number,l:number}} The HSL representation of this color.
+	 * @return {{h:float64,s:float64,l:float64}} The HSL representation of this color.
 	 */
 	getHSL( target, colorSpace = ColorManagement.workingColorSpace ) {
 
@@ -945,7 +945,7 @@ class Color {
 	/**
 	 * Sets this color's RGB components from the given array.
 	 *
-	 * @param {Array<number>} array - An array holding the RGB values.
+	 * @param {Array<float64>} array - An array holding the RGB values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Color} A reference to this color.
 	 * @requires offset === 0

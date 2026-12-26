@@ -71,7 +71,7 @@ class InterleavedBufferAttribute {
 		 * Cached normalization factor, see {@link MathUtils#getNormalizationScale}.
 		 *
 		 * @private
-		 * @type {number|undefined}
+		 * @type {float64|undefined}
 		 */
 		this._normalizationScale = interleavedBuffer !== undefined ? getNormalizationScale( interleavedBuffer.array ) : undefined;
 

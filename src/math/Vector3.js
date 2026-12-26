@@ -1438,7 +1438,7 @@ class Vector3 {
 	 * Sets this vector's x value to be `array[ offset ]`, y value to be `array[ offset + 1 ]`
 	 * and z value to be `array[ offset + 2 ]`.
 	 *
-	 * @param {Array<number>} array - An array holding the vector component values.
+	 * @param {Array<float64>} array - An array holding the vector component values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector3} A reference to this vector.
 	 * @requires offset === 0

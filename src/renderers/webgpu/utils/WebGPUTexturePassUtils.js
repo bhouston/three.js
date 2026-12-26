@@ -313,7 +313,7 @@ fn main_cube( Varys: VarysStruct ) -> @location( 0 ) vec4<f32> {
 	 *
 	 * @param {GPUTexture} textureGPU - The GPU texture object.
 	 * @param {?GPUCommandEncoder} [encoder=null] - An optional command encoder used to generate mipmaps.
-	 * @param {?Set<number>} [layerUpdates=null] - The array layers to generate mipmaps for. All layers if `null` or empty. The set is cleared afterwards.
+	 * @param {?Set<int>} [layerUpdates=null] - The array layers to generate mipmaps for. All layers if `null` or empty. The set is cleared afterwards.
 	 */
 	generateMipmaps( textureGPU, encoder = null, layerUpdates = null ) {
 
@@ -432,7 +432,7 @@ fn main_cube( Varys: VarysStruct ) -> @location( 0 ) vec4<f32> {
 	 *
 	 * @param {GPUCommandEncoder} commandEncoder - The GPU command encoder.
 	 * @param {Array<Object>} passes - An array of render bundles.
-	 * @param {?Set<number>} [layerUpdates=null] - The array layers to execute the passes for. All layers if `null` or empty.
+	 * @param {?Set<int>} [layerUpdates=null] - The array layers to execute the passes for. All layers if `null` or empty.
 	 */
 	_mipmapRunBundles( commandEncoder, passes, layerUpdates = null ) {
 

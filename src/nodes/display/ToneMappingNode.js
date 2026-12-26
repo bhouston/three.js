@@ -133,7 +133,7 @@ export default ToneMappingNode;
  * @tsl
  * @function
  * @param {float64} mapping - The tone mapping type.
- * @param {Node<float> | number} [exposure=toneMappingExposure] - The tone mapping exposure.
+ * @param {Node<float> | float64} [exposure=toneMappingExposure] - The tone mapping exposure.
  * @param {Node<vec3> | Color} [color] - The color node to process. Defaults to the current context color.
  * @returns {ToneMappingNode<vec3>}
  */

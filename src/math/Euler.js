@@ -413,7 +413,7 @@ class Euler {
 	 * entries of the array are assign to the x,y and z components. An optional fourth entry
 	 * defines the Euler order.
 	 *
-	 * @param {Array<number,number,number,?string>} array - An array holding the Euler component values.
+	 * @param {Array<float64,float64,float64,?string>} array - An array holding the Euler component values.
 	 * @return {Euler} A reference to this Euler instance.
 	 */
 	fromArray( array ) {
@@ -433,9 +433,9 @@ class Euler {
 	 * Writes the components of this Euler instance to the given array. If no array is provided,
 	 * the method returns a new instance.
 	 *
-	 * @param {Array<number,number,number,string>} [array=[]] - The target array holding the Euler components.
+	 * @param {Array<float64,float64,float64,string>} [array=[]] - The target array holding the Euler components.
 	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
-	 * @return {Array<number,number,number,string>} The Euler components.
+	 * @return {Array<float64,float64,float64,string>} The Euler components.
 	 */
 	toArray( array = [], offset = 0 ) {
 

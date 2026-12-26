@@ -88,7 +88,7 @@ class Mesh extends Object3D {
 		 * morph targets name, the value its attribute index. This member is `undefined`
 		 * by default and only set when morph targets are detected in the geometry.
 		 *
-		 * @type {Object<string,number>|undefined}
+		 * @type {Object<string,NonNegativeInteger>|undefined}
 		 * @default undefined
 		 */
 		this.morphTargetDictionary = undefined;
@@ -98,7 +98,7 @@ class Mesh extends Object3D {
 		 * is applied. This member is `undefined` by default and only set when morph targets are
 		 * detected in the geometry.
 		 *
-		 * @type {Array<number>|undefined}
+		 * @type {Array<float64>|undefined}
 		 * @default undefined
 		 */
 		this.morphTargetInfluences = undefined;

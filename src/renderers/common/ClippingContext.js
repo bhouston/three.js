@@ -101,7 +101,7 @@ class ClippingContext {
 		/**
 		 * The version of the clipping context's parent context.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @readonly
 		 */
 		this.parentVersion = null;

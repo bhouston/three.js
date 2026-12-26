@@ -10,7 +10,7 @@ class ProjectorLight extends SpotLight {
 	/**
 	 * Constructs a new projector light.
 	 *
-	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
+	 * @param {(float64|Color|string)} [color=0xffffff] - The light's color.
 	 * @param {float64} [intensity=1] - The light's strength/intensity measured in candela (cd).
 	 * @param {float64} [distance=0] - Maximum range of the light. `0` means no limit.
 	 * @param {float64} [angle=Math.PI/3] - Maximum angle of light dispersion from its direction whose upper bound is `Math.PI/2`.
@@ -24,7 +24,7 @@ class ProjectorLight extends SpotLight {
 		/**
 		 * Aspect ratio of the light. Set to `null` to use the texture aspect ratio.
 		 *
-		 * @type {?number}
+		 * @type {?float64}
 		 * @default null
 		 */
 		this.aspect = null;

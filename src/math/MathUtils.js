@@ -414,7 +414,7 @@ function setQuaternionFromProperEuler( q, a, b, c, order ) {
  * or `undefined` if the values are not scaled (float arrays) or the array type is not supported.
  *
  * @param {TypedArray} array - The typed array that defines the data type of the value.
- * @return {number|undefined} The normalization factor.
+ * @return {float64|undefined} The normalization factor.
  */
 function getNormalizationScale( array ) {
 

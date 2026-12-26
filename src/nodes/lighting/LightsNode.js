@@ -73,7 +73,7 @@ const _lightsNodeRef = /*@__PURE__*/ new WeakMap();
  * Array used to temporarily store light IDs and shadow casting states for hashing.
  *
  * @private
- * @type {Array<number>}
+ * @type {Array<int>}
  */
 const _hashData = [];
 

@@ -114,7 +114,7 @@ class XRManager extends EventDispatcher {
 		 * The current near value of the XR camera.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?float64}
 		 * @default null
 		 */
 		this._currentDepthNear = null;
@@ -123,7 +123,7 @@ class XRManager extends EventDispatcher {
 		 * The current far value of the XR camera.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?float64}
 		 * @default null
 		 */
 		this._currentDepthFar = null;
@@ -222,7 +222,7 @@ class XRManager extends EventDispatcher {
 		 * The current pixel ratio.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?float64}
 		 * @default null
 		 */
 		this._currentPixelRatio = null;
@@ -473,7 +473,7 @@ class XRManager extends EventDispatcher {
 	/**
 	 * Returns the foveation value.
 	 *
-	 * @return {number|undefined} The foveation value.
+	 * @return {float64|undefined} The foveation value.
 	 */
 	getFoveation() {
 

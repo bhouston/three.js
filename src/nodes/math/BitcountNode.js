@@ -396,7 +396,7 @@ export default BitcountNode;
  *
  * @tsl
  * @function
- * @param {Node | number} x - The input value.
+ * @param {Node | float64} x - The input value.
  * @returns {Node}
  */
 export const countTrailingZeros = /*@__PURE__*/ nodeProxyAssignable( BitcountNode, BitcountNode.COUNT_TRAILING_ZEROS ).setParameterLength( 1 );
@@ -408,7 +408,7 @@ export const countTrailingZeros = /*@__PURE__*/ nodeProxyAssignable( BitcountNod
  *
  * @tsl
  * @function
- * @param {Node | number} x - The input value.
+ * @param {Node | float64} x - The input value.
  * @returns {Node}
  */
 export const countLeadingZeros = /*@__PURE__*/ nodeProxyAssignable( BitcountNode, BitcountNode.COUNT_LEADING_ZEROS ).setParameterLength( 1 );
@@ -420,7 +420,7 @@ export const countLeadingZeros = /*@__PURE__*/ nodeProxyAssignable( BitcountNode
  *
  * @tsl
  * @function
- * @param {Node | number} x - The input value.
+ * @param {Node | float64} x - The input value.
  * @returns {Node}
  */
 export const countOneBits = /*@__PURE__*/ nodeProxyAssignable( BitcountNode, BitcountNode.COUNT_ONE_BITS ).setParameterLength( 1 );

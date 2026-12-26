@@ -25,7 +25,7 @@ class BufferNode extends UniformNode {
 	/**
 	 * Constructs a new buffer node.
 	 *
-	 * @param {Array<number>} value - Array-like buffer data.
+	 * @param {Array<float64>} value - Array-like buffer data.
 	 * @param {string} bufferType - The data type of the buffer.
 	 * @param {NonNegativeInteger} [bufferCount=0] - The count of buffer elements.
 	 */
@@ -60,7 +60,7 @@ class BufferNode extends UniformNode {
 		/**
 		 * An array of update ranges.
 		 *
-		 * @type {Array<{start: number, count: number}>}
+		 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 		 */
 		this.updateRanges = [];
 
@@ -123,7 +123,7 @@ export default BufferNode;
  *
  * @tsl
  * @function
- * @param {Array<number>} value - Array-like buffer data.
+ * @param {Array<float64>} value - Array-like buffer data.
  * @param {string} type - The data type of a buffer element.
  * @param {NonNegativeInteger} count - The count of buffer elements.
  * @returns {BufferNode}

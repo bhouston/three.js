@@ -25,7 +25,7 @@ const _previousMorphInfluences = /*@__PURE__*/ new WeakMap();
  * Computes the base morph influence for the given geometry and influence array.
  *
  * @param {BufferGeometry} geometry - The geometry.
- * @param {Array<number>|Float32Array} influences - The morph target influences.
+ * @param {Array<float64>|Float32Array} influences - The morph target influences.
  * @return {float64} The base morph influence.
  */
 function getBaseInfluence( geometry, influences ) {

@@ -78,7 +78,7 @@ export const hashString = ( str ) => cyrb53( str );
  *
  * @private
  * @method
- * @param {Array<number>} array - The array to be hashed.
+ * @param {Array<int>} array - The array to be hashed.
  * @return {float64} The hash.
  */
 export const hashArray = ( array ) => cyrb53( array );
@@ -88,7 +88,7 @@ export const hashArray = ( array ) => cyrb53( array );
  *
  * @private
  * @method
- * @param {...number} params - A list of parameters.
+ * @param {...int} params - A list of parameters.
  * @return {float64} The hash.
  */
 export const hash = ( ...params ) => cyrb53( params );

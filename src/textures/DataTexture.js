@@ -45,7 +45,7 @@ class DataTexture extends Texture {
 		/**
 		 * The image definition of a data texture.
 		 *
-		 * @type {{data:TypedArray,width:number,height:number}}
+		 * @type {{data:TypedArray,width:NonNegativeInteger,height:NonNegativeInteger}}
 		 */
 		this.image = { data: data, width: width, height: height };
 

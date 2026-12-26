@@ -1095,7 +1095,7 @@ class PassNode extends Node {
 	 * in sync with the pass's dimensions. To reverse the process and use auto-sizing again, call the method
 	 * with `null` as the single argument.
 	 *
-	 * @param {?(number | Vector4)} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {?(float64 | Vector4)} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
 	 * Instead of passing four arguments, the method also works with a single four-dimensional vector.
 	 * @param {float64} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
 	 * @param {float64} width - The width of the scissor box in logical pixel unit.
@@ -1130,7 +1130,7 @@ class PassNode extends Node {
 	 * with the pass's dimensions. To reverse the process and use auto-sizing again, call the method
 	 * with `null` as the single argument.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
 	 * @param {float64} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
 	 * @param {float64} width - The width of the viewport in logical pixel unit.
 	 * @param {float64} height - The height of the viewport in logical pixel unit.

@@ -49,7 +49,7 @@ class Curve {
 		 * An internal cache that holds precomputed curve length values.
 		 *
 		 * @private
-		 * @type {?Array<number>}
+		 * @type {?Array<float64>}
 		 * @default null
 		 */
 		this.cacheArcLengths = null;
@@ -148,7 +148,7 @@ class Curve {
 	 * Returns an array of cumulative segment lengths of the curve.
 	 *
 	 * @param {NonNegativeInteger} [divisions=this.arcLengthDivisions] - The number of divisions.
-	 * @return {Array<number>} An array holding the cumulative segment lengths.
+	 * @return {Array<float64>} An array holding the cumulative segment lengths.
 	 */
 	getLengths( divisions = this.arcLengthDivisions ) {
 
@@ -202,7 +202,7 @@ class Curve {
 	 * from a curve.
 	 *
 	 * @param {float64} u - The interpolation factor.
-	 * @param {?number} distance - An optional distance on the curve.
+	 * @param {?float64} distance - An optional distance on the curve.
 	 * @return {float64} The updated interpolation factor.
 	 */
 	getUtoTmapping( u, distance = null ) {

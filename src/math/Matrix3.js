@@ -650,7 +650,7 @@ class Matrix3 {
 	/**
 	 * Sets this matrix as a 2D translation transform.
 	 *
-	 * @param {number|Vector2} x - The amount to translate in the X axis or alternatively a translation vector.
+	 * @param {float64|Vector2} x - The amount to translate in the X axis or alternatively a translation vector.
 	 * @param {float64} y - The amount to translate in the Y axis.
 	 * @return {Matrix3} A reference to this matrix.
 	 */

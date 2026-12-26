@@ -599,7 +599,7 @@ class Backend {
 	 *
 	 * @async
 	 * @param {?Object} timer - The value returned by {@link Backend#beginTimer}.
-	 * @return {Promise<?{start: ?number, end: ?number, delta: number}>} The GPU times in milliseconds.
+	 * @return {Promise<?{start: ?float64, end: ?float64, delta: float64}>} The GPU times in milliseconds.
 	 */
 	async endTimer( timer ) {
 

@@ -170,7 +170,7 @@ class WebGPUBackend extends Backend {
 		/**
 		 * A map that manages the resolve buffers for occlusion queries.
 		 *
-		 * @type {Map<number,GPUBuffer>}
+		 * @type {Map<int,GPUBuffer>}
 		 */
 		this.occludedResolveCache = new Map();
 
@@ -1941,7 +1941,7 @@ class WebGPUBackend extends Backend {
 	 * @param {Node} computeNode - The compute node.
 	 * @param {Array<BindGroup>} bindings - The bindings.
 	 * @param {ComputePipeline} pipeline - The compute pipeline.
-	 * @param {number|Array<number>|IndirectStorageBufferAttribute} [dispatchSize=null]
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} [dispatchSize=null]
 	 * An argument that defines the number of compute invocations executed in a compute call
 	 * and the size of the dispatched workgroup grid in which they are executed.
 	 * Depending on the type of the argument, the dispatch size of a compute call will be determined in different ways.
@@ -2081,7 +2081,7 @@ class WebGPUBackend extends Backend {
 	 * @param {GPURenderPipeline} pipelineGPU - The GPU render pipeline.
 	 * @param {Array<BindGroup>} bindings - The bind groups.
 	 * @param {Array<BufferAttribute>} vertexBuffers - The vertex buffers.
-	 * @param {{vertexCount: number, firstVertex: number, instanceCount: number, firstInstance: number}} drawParams - The draw parameters.
+	 * @param {{vertexCount: NonNegativeInteger, firstVertex: NonNegativeInteger, instanceCount: float64, firstInstance: NonNegativeInteger}} drawParams - The draw parameters.
 	 * @param {GPURenderPassEncoder|GPURenderBundleEncoder} passEncoderGPU - The GPU pass encoder used for recording draw commands.
 	 * @param {Object} currentSets - Tracking object for currently set pipeline, attributes, bind groups, and index state.
 	 * @param {float64} [cameraIndexSlot=-1] - Index of the binding slot holding the camera index bind group.

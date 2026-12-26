@@ -211,7 +211,7 @@ class RenderObject {
 		 * attributes. The keys are the attribute names
 		 * and the values are the attribute versions.
 		 *
-		 * @type {?Object<string, number>}
+		 * @type {?Object<string, NonNegativeInteger>}
 		 * @default null
 		 */
 		this.attributesId = null;
@@ -230,7 +230,7 @@ class RenderObject {
 		 * multiple materials. This represents a group entry
 		 * from the respective `BufferGeometry`.
 		 *
-		 * @type {?{start: number, count: number}}
+		 * @type {?{start: NonNegativeInteger, count: float64}}
 		 * @default null
 		 */
 		this.group = null;
@@ -547,7 +547,7 @@ class RenderObject {
 	/**
 	 * Returns the byte offset into the indirect attribute buffer.
 	 *
-	 * @return {number|Array<number>} The byte offset into the indirect attribute buffer.
+	 * @return {NonNegativeInteger|Array<NonNegativeInteger>} The byte offset into the indirect attribute buffer.
 	 */
 	getIndirectOffset() {
 
@@ -676,7 +676,7 @@ class RenderObject {
 	/**
 	 * Returns the draw parameters for the render object.
 	 *
-	 * @return {?{vertexCount: number, firstVertex: number, instanceCount: number, firstInstance: number}} The draw parameters.
+	 * @return {?{vertexCount: NonNegativeInteger, firstVertex: NonNegativeInteger, instanceCount: float64, firstInstance: NonNegativeInteger}} The draw parameters.
 	 */
 	getDrawParameters() {
 

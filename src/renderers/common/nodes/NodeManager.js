@@ -63,7 +63,7 @@ class NodeManager extends DataMap {
 		/**
 		 * A cache for managing node builder states.
 		 *
-		 * @type {Map<number,NodeBuilderState>}
+		 * @type {Map<float64,NodeBuilderState>}
 		 */
 		this.nodeBuilderCache = new Map();
 

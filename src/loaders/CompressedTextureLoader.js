@@ -162,7 +162,7 @@ class CompressedTextureLoader extends Loader {
  * @property {NonNegativeInteger} height - The height of the base mip.
  * @property {boolean} isCubemap - Whether the data represent a cubemap or not.
  * @property {float64} mipmapCount - The mipmap count.
- * @property {Array<{data:TypedArray,width:number,height:number}>} mipmaps - An array holding the mipmaps.
+ * @property {Array<{data:TypedArray,width:NonNegativeInteger,height:NonNegativeInteger}>} mipmaps - An array holding the mipmaps.
  * Each entry holds the data and the dimensions for each level.
  * @property {uint32} format - The texture format.
  **/

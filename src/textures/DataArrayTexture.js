@@ -32,7 +32,7 @@ class DataArrayTexture extends Texture {
 		/**
 		 * The image definition of a data texture.
 		 *
-		 * @type {{data:TypedArray,width:number,height:number,depth:number}}
+		 * @type {{data:TypedArray,width:NonNegativeInteger,height:NonNegativeInteger,depth:NonNegativeInteger}}
 		 */
 		this.image = { data, width, height, depth };
 
@@ -99,7 +99,7 @@ class DataArrayTexture extends Texture {
 		/**
 		 * A set of all layers which need to be updated in the texture.
 		 *
-		 * @type {Set<number>}
+		 * @type {Set<int>}
 		 */
 		this.layerUpdates = new Set();
 

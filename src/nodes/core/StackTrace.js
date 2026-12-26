@@ -73,7 +73,7 @@ class StackTrace {
 		/**
 		 * The stack trace.
 		 *
-		 * @type {Array<{fn: string, file: string, line: number, column: number}>}
+		 * @type {Array<{fn: string, file: string, line: NonNegativeInteger, column: NonNegativeInteger}>}
 		 */
 		this.stack = getFilteredStack( stackMessage ? stackMessage : new Error().stack );
 

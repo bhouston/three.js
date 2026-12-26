@@ -23,7 +23,7 @@ class PlaneHelper extends Line {
 	 *
 	 * @param {Plane} plane - The plane to be visualized.
 	 * @param {float64} [size=1] - The side length of plane helper.
-	 * @param {number|Color|string} [hex=0xffff00] - The helper's color.
+	 * @param {float64|Color|string} [hex=0xffff00] - The helper's color.
 	 */
 	constructor( plane, size = 1, hex = 0xffff00 ) {
 

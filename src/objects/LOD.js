@@ -74,7 +74,7 @@ class LOD extends Object3D {
 			 * This array holds the LOD levels.
 			 *
 			 * @name LOD#levels
-			 * @type {Array<{object:Object3D,distance:number,hysteresis:number}>}
+			 * @type {Array<{object:Object3D,distance:float64,hysteresis:float64}>}
 			 */
 			levels: {
 				enumerable: true,

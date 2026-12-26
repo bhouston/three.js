@@ -51,7 +51,7 @@ class NodeUniformBuffer extends UniformBuffer {
 	/**
 	 * The array of update ranges.
 	 *
-	 * @param {Array<{start: number, count: number}>} value - The update ranges.
+	 * @param {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>} value - The update ranges.
 	 */
 	set updateRanges( value ) {
 
@@ -62,7 +62,7 @@ class NodeUniformBuffer extends UniformBuffer {
 	/**
 	 * The array of update ranges.
 	 *
-	 * @type {Array<{start: number, count: number}>}
+	 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 	 */
 	get updateRanges() {
 

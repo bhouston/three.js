@@ -136,7 +136,7 @@ class Audio extends Object3D {
 		/**
 		 * Overrides the default duration of the audio.
 		 *
-		 * @type {undefined|number}
+		 * @type {undefined|float64}
 		 * @default undefined
 		 */
 		this.duration = undefined;

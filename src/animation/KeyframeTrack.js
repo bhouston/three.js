@@ -22,8 +22,8 @@ class KeyframeTrack {
 	 * Constructs a new keyframe track.
 	 *
 	 * @param {string} name - The keyframe track's name.
-	 * @param {Array<number>} times - A list of keyframe times.
-	 * @param {Array<number|string|boolean>} values - A list of keyframe values.
+	 * @param {Array<float64>} times - A list of keyframe times.
+	 * @param {Array<float64|string|boolean>} values - A list of keyframe values.
 	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth|InterpolateBezier)} [interpolation] - The interpolation type.
 	 */
 	constructor( name, times, values, interpolation ) {

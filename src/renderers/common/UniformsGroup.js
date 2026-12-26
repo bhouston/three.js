@@ -33,7 +33,7 @@ class UniformsGroup extends UniformBuffer {
 		 * An array with the raw uniform values.
 		 *
 		 * @private
-		 * @type {?Array<number>}
+		 * @type {?Array<float64>}
 		 * @default null
 		 */
 		this._values = null;
@@ -69,7 +69,7 @@ class UniformsGroup extends UniformBuffer {
 		 * A cache for the uniform update ranges.
 		 *
 		 * @private
-		 * @type {Map<number, {start: number, count: number}>}
+		 * @type {Map<int, {start: NonNegativeInteger, count: NonNegativeInteger}>}
 		 */
 		this._updateRangeCache = new Map();
 
@@ -78,7 +78,7 @@ class UniformsGroup extends UniformBuffer {
 		 * during the current update cycle. Reset on `clearUpdateRanges()`.
 		 *
 		 * @private
-		 * @type {Set<number>}
+		 * @type {Set<int>}
 		 */
 		this._addedIndices = new Set();
 
@@ -160,7 +160,7 @@ class UniformsGroup extends UniformBuffer {
 	/**
 	 * An array with the raw uniform values.
 	 *
-	 * @type {Array<number>}
+	 * @type {Array<float64>}
 	 */
 	get values() {
 

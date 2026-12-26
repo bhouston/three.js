@@ -51,9 +51,9 @@ class AxesHelper extends LineSegments {
 	/**
 	 * Defines the colors of the axes helper.
 	 *
-	 * @param {number|Color|string} xAxisColor - The color for the x axis.
-	 * @param {number|Color|string} yAxisColor - The color for the y axis.
-	 * @param {number|Color|string} zAxisColor - The color for the z axis.
+	 * @param {float64|Color|string} xAxisColor - The color for the x axis.
+	 * @param {float64|Color|string} yAxisColor - The color for the y axis.
+	 * @param {float64|Color|string} zAxisColor - The color for the z axis.
 	 * @return {AxesHelper} A reference to this axes helper.
 	 */
 	setColors( xAxisColor, yAxisColor, zAxisColor ) {

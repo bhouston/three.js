@@ -15,7 +15,7 @@ class FogExp2 {
 	/**
 	 * Constructs a new fog.
 	 *
-	 * @param {number|Color} color - The fog's color.
+	 * @param {float64|Color} color - The fog's color.
 	 * @param {float64} [density=0.00025] - Defines how fast the fog will grow dense.
 	 */
 	constructor( color, density = 0.00025 ) {

@@ -146,7 +146,7 @@ export default ArrayNode;
  * @function
  * @param {string|Array<Node>} nodeTypeOrValues - A string representing the element type (e.g., 'vec3')
  * or an array containing the default values (e.g., [ vec3() ]).
- * @param {?number} [count] - Size of the array.
+ * @param {?NonNegativeInteger} [count] - Size of the array.
  * @returns {ArrayNode}
  */
 export const array = ( ...params ) => {

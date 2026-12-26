@@ -810,7 +810,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the viewport to render from `(x, y)` to `(x + width, y + height)`.
 		 *
-		 * @param {number | Vector4} x - The horizontal coordinate for the lower left corner of the viewport origin in logical pixel unit.
+		 * @param {float64 | Vector4} x - The horizontal coordinate for the lower left corner of the viewport origin in logical pixel unit.
 		 * Or alternatively a four-component vector specifying all the parameters of the viewport.
 		 * @param {float64} y - The vertical coordinate for the lower left corner of the viewport origin  in logical pixel unit.
 		 * @param {float64} width - The width of the viewport in logical pixel unit.
@@ -847,7 +847,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the scissor region to render from `(x, y)` to `(x + width, y + height)`.
 		 *
-		 * @param {number | Vector4} x - The horizontal coordinate for the lower left corner of the scissor region origin in logical pixel unit.
+		 * @param {float64 | Vector4} x - The horizontal coordinate for the lower left corner of the scissor region origin in logical pixel unit.
 		 * Or alternatively a four-component vector specifying all the parameters of the scissor region.
 		 * @param {float64} y - The vertical coordinate for the lower left corner of the scissor region origin  in logical pixel unit.
 		 * @param {float64} width - The width of the scissor region in logical pixel unit.
@@ -934,7 +934,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the clear color and alpha.
 		 *
-		 * @param {(number|Color|string)} color - The clear color.
+		 * @param {(float64|Color|string)} color - The clear color.
 		 * @param {float64} [alpha=1] - The clear alpha.
 		 */
 		this.setClearColor = function () {
@@ -3375,7 +3375,7 @@ class WebGLRenderer {
 		 * @param {?(Box2|Box3)} [srcRegion=null] - A bounding box which describes the source region. Can be two or three-dimensional.
 		 * @param {?(Vector2|Vector3)} [dstPosition=null] - A vector that represents the origin of the destination region. Can be two or three-dimensional.
 		 * @param {NonNegativeInteger} [srcLevel=0] - The source mipmap level to copy.
-		 * @param {?number} [dstLevel=0] - The destination mipmap level.
+		 * @param {?NonNegativeInteger} [dstLevel=0] - The destination mipmap level.
 		 */
 		this.copyTextureToTexture = function ( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
 

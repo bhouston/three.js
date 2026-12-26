@@ -120,7 +120,7 @@ class UniformNode extends InputNode {
 	 * classes might overwrite this method with a different implementation.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number|string} The uniform hash.
+	 * @return {int|string} The uniform hash.
 	 */
 	getUniformHash( builder ) {
 

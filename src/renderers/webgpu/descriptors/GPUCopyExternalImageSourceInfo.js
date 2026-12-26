@@ -19,7 +19,7 @@ class GPUCopyExternalImageSourceInfo {
 		/**
 		 * The origin offset within the source.
 		 *
-		 * @type {{x: number, y: number}}
+		 * @type {{x: float64, y: float64}}
 		 */
 		this.origin = { x: 0, y: 0 };
 

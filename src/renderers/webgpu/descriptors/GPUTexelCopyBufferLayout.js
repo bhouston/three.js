@@ -19,14 +19,14 @@ class GPUTexelCopyBufferLayout {
 		/**
 		 * The stride, in bytes, between rows of texel blocks.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.bytesPerRow = undefined;
 
 		/**
 		 * The number of texel block rows per single image of the texture.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.rowsPerImage = undefined;
 

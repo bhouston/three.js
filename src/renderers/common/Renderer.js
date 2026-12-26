@@ -788,7 +788,7 @@ class Renderer {
 		 * version being compiled and its compilation, so later calls can wait on it.
 		 *
 		 * @private
-		 * @type {WeakMap<Node,{version:number,promise:Promise}>}
+		 * @type {WeakMap<Node,{version:NonNegativeInteger,promise:Promise}>}
 		 */
 		this._compilingComputeNodes = new WeakMap();
 
@@ -2696,7 +2696,7 @@ class Renderer {
 	 * Defines the scissor rectangle. Only affects rendering to the canvas. When a render
 	 * target is set, its own {@link RenderTarget#scissor} is used.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
 	 * Instead of passing four arguments, the method also works with a single four-dimensional vector.
 	 * @param {float64} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
 	 * @param {float64} width - The width of the scissor box in logical pixel unit.
@@ -2774,7 +2774,7 @@ class Renderer {
 	 * Defines the viewport. Only affects rendering to the canvas. When a render
 	 * target is set, its own {@link RenderTarget#viewport} is used.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
 	 * @param {float64} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
 	 * @param {float64} width - The width of the viewport in logical pixel unit.
 	 * @param {float64} height - The height of the viewport in logical pixel unit.
@@ -2802,7 +2802,7 @@ class Renderer {
 	/**
 	 * Defines the clear color and optionally the clear alpha.
 	 *
-	 * @param {(number|Color|string)} color - The clear color.
+	 * @param {(float64|Color|string)} color - The clear color.
 	 * @param {float64} [alpha=1] - The clear alpha.
 	 */
 	setClearColor( color, alpha = 1 ) {
@@ -3374,7 +3374,7 @@ class Renderer {
 	 * if the renderer has been initialized.
 	 *
 	 * @param {Node|Array<Node>} computeNodes - The compute node(s).
-	 * @param {number|Array<number>|IndirectStorageBufferAttribute} [dispatchSize=null]
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} [dispatchSize=null]
 	 * An argument that defines the number of compute invocations executed in a compute call
 	 * and the size of the dispatched workgroup grid in which they are executed.
 	 * It can only be used with compute nodes created via `computeKernel()`. Nodes created
@@ -3509,7 +3509,7 @@ class Renderer {
 	 *
 	 * @async
 	 * @param {Node|Array<Node>} computeNodes - The compute node(s).
-	 * @param {number|Array<number>|IndirectStorageBufferAttribute} [dispatchSize=null]
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} [dispatchSize=null]
 	 * An argument that defines the number of compute invocations executed in a compute call
 	 * and the size of the dispatched workgroup grid in which they are executed.
 	 * It can only be used with compute nodes created via `computeKernel()`. Nodes created
@@ -4070,7 +4070,7 @@ class Renderer {
 	 *
 	 * @private
 	 * @param {ComputeNode} computeNode - The compute node.
-	 * @param {?(number|Array<number>|IndirectStorageBufferAttribute)} dispatchSize - The dispatch size of the compute call.
+	 * @param {?(NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute)} dispatchSize - The dispatch size of the compute call.
 	 */
 	_updateDispatchSize( computeNode, dispatchSize ) {
 
@@ -4244,7 +4244,7 @@ class Renderer {
 	 * @param {Scene} scene - The scene the 3D object belongs to.
 	 * @param {Camera} camera - The camera the object should be rendered with.
 	 * @param {LightsNode} lightsNode - The current lights node.
-	 * @param {?{start: number, count: number}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
+	 * @param {?{start: NonNegativeInteger, count: float64}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The clipping context.
 	 * @param {string} [passId] - An optional ID for identifying the pass.
 	 */
@@ -4313,7 +4313,7 @@ class Renderer {
 	 * @param {Scene} scene - The scene the 3D object belongs to.
 	 * @param {Camera} camera - The camera the object should be rendered with.
 	 * @param {LightsNode} lightsNode - The current lights node.
-	 * @param {?{start: number, count: number}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
+	 * @param {?{start: NonNegativeInteger, count: float64}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The clipping context.
 	 * @param {string} [passId] - An optional ID for identifying the pass.
 	 */

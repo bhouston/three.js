@@ -30,7 +30,7 @@ class RectAreaLight extends Light {
 	/**
 	 * Constructs a new area light.
 	 *
-	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
+	 * @param {(float64|Color|string)} [color=0xffffff] - The light's color.
 	 * @param {float64} [intensity=1] - The light's strength/intensity measured in nits (cd/m²).
 	 * @param {float64} [width=10] - The width of the light.
 	 * @param {float64} [height=10] - The height of the light.

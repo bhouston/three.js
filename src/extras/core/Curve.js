@@ -69,6 +69,8 @@ class Curve {
 
 		warn( 'Curve: .getPoint() not implemented.' );
 
+		return undefined;
+
 	}
 
 	/**

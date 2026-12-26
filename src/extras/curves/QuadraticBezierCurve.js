@@ -76,6 +76,13 @@ class QuadraticBezierCurve extends Curve {
 	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {Vector2} The position on the curve.
+	 * @ensures result === optionalTarget
+	 * @ensures implies( t === 0, Object.is( result.x, old( this.v0.x ) ) )
+	 * @ensures implies( t === 0, Object.is( result.y, old( this.v0.y ) ) )
+	 * @ensures implies( t === 1, Object.is( result.x, old( this.v2.x ) ) )
+	 * @ensures implies( t === 1, Object.is( result.y, old( this.v2.y ) ) )
+	 * @ensures implies( t !== 0 && t !== 1, Object.is( result.x, ( 1 - t ) * ( 1 - t ) * old( this.v0.x ) + 2 * ( 1 - t ) * t * old( this.v1.x ) + t * t * old( this.v2.x ) ) )
+	 * @ensures implies( t !== 0 && t !== 1, Object.is( result.y, ( 1 - t ) * ( 1 - t ) * old( this.v0.y ) + 2 * ( 1 - t ) * t * old( this.v1.y ) + t * t * old( this.v2.y ) ) )
 	 */
 	getPoint( t, optionalTarget = new Vector2() ) {
 

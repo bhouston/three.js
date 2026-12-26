@@ -168,7 +168,7 @@ class ComputeNode extends Node {
 	/**
 	 * Returns the update type of {@link Node#updateBefore}.
 	 *
-	 * @param {NodeFrame} [frame] - The current node frame.
+	 * @param {NodeFrame} frame - The current node frame.
 	 * @return {NodeUpdateType} The update type.
 	 */
 	getUpdateBeforeType( frame ) {

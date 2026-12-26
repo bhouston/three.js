@@ -324,7 +324,7 @@ class Backend {
 	 *
 	 * @abstract
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	createTexture( /*texture, options={}*/ ) { }
 
@@ -333,7 +333,7 @@ class Backend {
 	 *
 	 * @abstract
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	updateTexture( /*texture, options = {}*/ ) { }
 

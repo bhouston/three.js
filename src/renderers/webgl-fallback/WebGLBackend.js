@@ -1391,7 +1391,7 @@ class WebGLBackend extends Backend {
 	 * Defines a texture on the GPU for the given texture object.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	createTexture( texture, options ) {
 
@@ -1403,7 +1403,7 @@ class WebGLBackend extends Backend {
 	 * Uploads the updated texture data to the GPU.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	updateTexture( texture, options ) {
 

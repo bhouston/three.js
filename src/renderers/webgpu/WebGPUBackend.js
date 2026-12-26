@@ -2608,7 +2608,7 @@ class WebGPUBackend extends Backend {
 	 * Uploads the updated texture data to the GPU.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	updateTexture( texture, options ) {
 

@@ -68,6 +68,23 @@ class VXGIVolume {
 		this.bounceBlend = uniform( 0.05 );
 
 		/**
+		 * The radiance of the exterior as a cube or an equirectangular texture, which the cones
+		 * that leave the scene gather. It is sampled unfiltered and should be of low resolution.
+		 *
+		 * @type {?Texture}
+		 * @default null
+		 */
+		this.environment = null;
+
+		/**
+		 * Multiplier for the environment radiance.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 1
+		 */
+		this.environmentIntensity = uniform( 1 );
+
+		/**
 		 * Maximum cone length in world units. `0` means unbounded.
 		 *
 		 * @type {UniformNode<float>}
@@ -130,9 +147,10 @@ class VXGIVolume {
 
 		this._kernels = null;
 
-		// the state of the clipmap the volume was computed for
+		// the state of the clipmap and the environment the volume was computed for
 
 		this._version = - 1;
+		this._environment = null;
 		this._min = new Vector3( Infinity, Infinity, Infinity );
 
 	}
@@ -157,16 +175,13 @@ class VXGIVolume {
 
 		const { clipmap } = this;
 
-		// the kernels read the triangles of the clipmap
+		// the kernels read the triangles of the clipmap and the environment
 
 		const isVoxelized = clipmap.version !== this._version;
 
-		if ( isVoxelized ) {
+		if ( isVoxelized || this.environment !== this._environment ) this._disposeKernels();
 
-			this._disposeKernels();
-			this._isSeeded = false;
-
-		}
+		if ( isVoxelized ) this._isSeeded = false;
 
 		if ( this._kernels === null ) {
 
@@ -204,6 +219,7 @@ class VXGIVolume {
 		for ( let i = 0; i < 2; i ++ ) this.radianceNodes[ i ].value = this._radianceSets[ this._index ][ i ].value;
 
 		this._version = clipmap.version;
+		this._environment = this.environment;
 		this._isSeeded = true;
 
 	}

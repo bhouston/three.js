@@ -30,7 +30,7 @@ let _rendererState;
  * The quality/performance of the effect mainly depend on the voxel resolution, the number of cones
  * traced per pixel as well as the apeture of the cones.
  *
- * Lights and their shadow maps are picked up by the clipmap. Only direct lights are injected.
+ * Lights and their shadow maps are picked up by the clipmap. Set `volume.environment` for exterior lighting.
  *
  * References:
  * - {@link https://research.nvidia.com/publication/2011-09_interactive-indirect-illumination-using-voxel-cone-tracing}:
@@ -205,9 +205,10 @@ class VXGINode extends Node {
 		this._material = new NodeMaterial();
 		this._material.name = 'VXGI';
 
-		// the shared context of the last build
+		// the shared context of the last build and the environment the material was built with
 
 		this._sharedContext = null;
+		this._environment = null;
 
 		this._aoNode = passTexture( this, aoTexture );
 		this._giNode = passTexture( this, giTexture );
@@ -270,6 +271,10 @@ class VXGINode extends Node {
 
 		this.volume.update( renderer );
 
+		// the cones read the environment of the volume
+
+		if ( this._sharedContext !== null && this._environment !== this.volume.environment ) this._setupMaterial();
+
 		// update temporal uniforms
 
 		if ( this.useTemporalFiltering === true ) {
@@ -325,6 +330,8 @@ class VXGINode extends Node {
 		const volume = this.volume;
 		const clipmap = volume.clipmap;
 		const uvNode = uv();
+
+		this._environment = volume.environment;
 
 		const sampleDepth = ( uv ) => projectionDepth( this.depthNode.sample( uv ).r, this._cameraNear, this._cameraFar );
 

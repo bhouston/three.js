@@ -1,4 +1,4 @@
-import { float, vec3, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
+import { float, vec3, cubeTexture, texture, equirectUV, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
 import { rSequence } from '../../tsl/utils/RNoise.js';
 
 // width of the blend towards the next coarser level at the border of a level, in levels
@@ -70,7 +70,7 @@ export function sampleClipmap( clipmap, nodes, position, lod ) {
  * samples are composited front-to-back with the emission-absorption model, the opacity of a
  * sample is corrected for the step size and the anisotropic opacity is interpolated from the
  * three directional values closest to the cone direction.
- * Cones leaving the clipmap or the bounds of the scene gather nothing.
+ * Cones that leave the clipmap or the bounds of the scene gather the environment of the volume through their remaining transmittance.
  *
  * @param {VXGIVolume} volume - The volume to trace.
  * @param {Object} [options={}] - Options.
@@ -86,6 +86,7 @@ export function createConeTracer( volume, options = {} ) {
 	const voxelSize = clipmap.voxelSize;
 	const maxLevel = clipmap.levelCount - 1;
 	const stepScale = volume.stepScale;
+	const environment = radianceNodes !== null ? volume.environment : null;
 
 	return ( origin, direction, tanHalfAngle, maxDistance, aoDistance = null, minLevel = 0 ) => {
 
@@ -148,6 +149,20 @@ export function createConeTracer( volume, options = {} ) {
 			t.addAssign( clipmap.getVoxelSize( lod ).mul( stepScale ) );
 
 		} );
+
+		if ( environment !== null ) {
+
+			// a cone that ended before its maximum distance without being blocked has left the scene
+
+			If( alpha.lessThan( 0.98 ).and( t.lessThan( maxDistance ) ), () => {
+
+				const sky = environment.isCubeTexture === true ? cubeTexture( environment, direction ).level( 0 ) : texture( environment, equirectUV( direction ) ).level( 0 );
+
+				color.addAssign( sky.rgb.mul( volume.environmentIntensity ).mul( alpha.oneMinus() ) );
+
+			} );
+
+		}
 
 		return { color, alpha, ao };
 

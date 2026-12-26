@@ -43,6 +43,7 @@
 
 			import { SplitRadianceCascades } from 'three/addons/lighting/SplitRadianceCascades.js';
 			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
+			import { VoxelClipmapHelper } from 'three/addons/helpers/VoxelClipmapHelper.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -60,7 +61,7 @@
 			}
 
 			let camera, scene, renderer, renderPipeline, controls, timer;
-			let clipmap, cascades, debugMaterials, sun, sky, cubeCamera;
+			let clipmap, cascades, helper, debugMaterials, sun, sky, cubeCamera;
 
 			const bounds = new THREE.Sphere();
 			const sunDirection = new THREE.Vector3();
@@ -171,6 +172,13 @@
 
 				}
 
+				// the voxels of the clipmap with the radiance of the cascades
+
+				helper = new VoxelClipmapHelper( clipmap, ( position, level ) => cascades.getRadiance( position, level ) );
+				helper.mode.value = VoxelClipmapHelper.Modes.Radiance;
+				helper.visible = false;
+				scene.add( helper );
+
 				// gui
 
 				const gui = renderer.inspector.createParameters( 'Split Radiance Cascades' );
@@ -181,7 +189,17 @@
 				gui.add( cascades.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
 				gui.add( cascades, 'resolutionScale', { '1/8': 0.125, '1/4': 0.25, '1/2': 0.5 } ).name( 'ray resolution' );
 				gui.add( cascades, 'lightChangeHistory', 1, 64, 1 ).name( 'light change history' );
-				gui.add( params, 'view', [ 'final', ...Object.keys( debugMaterials ) ] ).name( 'view' );
+				gui.add( params, 'view', [ 'final', ...Object.keys( debugMaterials ), 'clipmap' ] ).name( 'view' ).onChange( updateView );
+				const clipmapMode = gui.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'clipmap mode' );
+				const clipmapShape = gui.add( helper.shape, 'value', VoxelClipmapHelper.Shapes ).name( 'clipmap shape' );
+
+				function updateView() {
+
+					for ( const controller of [ clipmapMode, clipmapShape ] ) params.view === 'clipmap' ? controller.show() : controller.hide();
+
+				}
+
+				updateView();
 
 				renderer.setAnimationLoop( animate );
 				window.addEventListener( 'resize', onWindowResize );
@@ -275,12 +293,18 @@
 				const sunMoved = updateSun( params.hour );
 				renderer.toneMappingExposure = params.exposure;
 
+				// the clipmap is drawn into the scene by its helper, after the pre-pass of the cascades
+
+				helper.visible = false;
+
 				clipmap.update( renderer, scene, camera );
 				cascades.update( renderer );
 
+				helper.visible = params.view === 'clipmap';
+
 				// the debug materials are unlit and do not update the shadow map
 
-				if ( sunMoved && params.view !== 'final' ) renderer.render( scene, camera );
+				if ( sunMoved && debugMaterials[ params.view ] !== undefined ) renderer.render( scene, camera );
 
 				scene.overrideMaterial = debugMaterials[ params.view ] || null;
 				renderPipeline.render();

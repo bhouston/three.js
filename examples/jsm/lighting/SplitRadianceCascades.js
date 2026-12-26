@@ -997,6 +997,28 @@ class SplitRadianceCascades {
 	}
 
 	/**
+	 * Returns the radiance of the voxel at a position, for the `Radiance` mode of {@link VoxelClipmapHelper}.
+	 *
+	 * @param {Node<vec3>} position - The position in world space.
+	 * @param {Node<float>} level - The level.
+	 * @return {Node<vec3>} The radiance.
+	 */
+	getRadiance( position, level ) {
+
+		const { clipmap } = this;
+		const size = clipmap.getVoxelSize( level ).toConst();
+		const { getSurface, getDirect } = clipmap.getVoxel( ivec3( floor( position.div( size ) ) ), int( level ) );
+		const { normal, albedo } = getSurface();
+
+		// the center of a voxel can lie behind its surface, where no probe lights it
+
+		const irradiance = this.getIrradiance( position.add( normal.mul( size.mul( 0.5 ) ) ), normal );
+
+		return getDirect().add( albedo.mul( irradiance.rgb ).div( Math.PI ) );
+
+	}
+
+	/**
 	 * Returns a color for the probe that holds the light at a visible surface point, or black if there is none.
 	 * For debugging.
 	 *

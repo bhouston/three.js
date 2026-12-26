@@ -1,5 +1,5 @@
-import { CubeTexture, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three/webgpu';
-import { Fn, instancedArray, vec3 } from 'three/tsl';
+import { CubeTexture, HalfFloatType, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from 'three/webgpu';
+import { Fn, instancedArray, mrt, normalView, pass, vec3 } from 'three/tsl';
 import { rawComputeTest } from '../../src/nodes/tsl/gpu-raw-test-utils.js';
 import { SplitRadianceCascades } from '../../../../examples/jsm/lighting/SplitRadianceCascades.js';
 import { VoxelClipmap } from '../../../../examples/jsm/lighting/VoxelClipmap.js';
@@ -8,10 +8,13 @@ export default QUnit.module( 'SplitRadianceCascades', () => {
 
 	rawComputeTest( 'An environment added after the first update lights ray misses', {}, async ( { assert, renderer } ) => {
 
-		const clipmap = new VoxelClipmap();
-		const cascades = new SplitRadianceCascades( clipmap );
 		const scene = new Scene();
 		const camera = new PerspectiveCamera();
+		const prePass = pass( scene, camera, { type: HalfFloatType } );
+		prePass.setMRT( mrt( { output: normalView } ) );
+
+		const clipmap = new VoxelClipmap();
+		const cascades = new SplitRadianceCascades( clipmap, prePass.getTextureNode( 'depth' ), prePass.getTextureNode(), camera );
 		camera.position.z = 1;
 		const plane = new Mesh( new PlaneGeometry( 4, 4 ), new MeshBasicMaterial() );
 		scene.add( plane );
@@ -34,10 +37,10 @@ export default QUnit.module( 'SplitRadianceCascades', () => {
 		try {
 
 			clipmap.update( renderer, scene, camera );
-			cascades.update( renderer, scene, camera );
+			cascades.update( renderer );
 			cascades.environment = environment;
 			clipmap.update( renderer, scene, camera );
-			cascades.update( renderer, scene, camera );
+			cascades.update( renderer );
 
 			renderer.compute( read );
 			assert.ok( new Float32Array( await renderer.getArrayBufferAsync( value.value ) )[ 0 ] > 0, 'The environment lights the plane' );
@@ -47,6 +50,7 @@ export default QUnit.module( 'SplitRadianceCascades', () => {
 			read.dispose();
 			value.value.dispose();
 			cascades.dispose();
+			prePass.dispose();
 			clipmap.dispose();
 			environment.dispose();
 			plane.geometry.dispose();

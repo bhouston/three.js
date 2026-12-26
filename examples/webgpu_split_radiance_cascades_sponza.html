@@ -39,7 +39,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { builtinIndirectDiffuseContext, builtinIndirectSpecularContext, normalWorld, positionWorld, uniform, vec4 } from 'three/tsl';
+			import { builtinIndirectDiffuseContext, builtinIndirectSpecularContext, mrt, normalView, normalWorld, packNormalToRGB, pass, positionWorld, sample, uniform, unpackRGBToNormal, vec4 } from 'three/tsl';
 
 			import { SplitRadianceCascades } from 'three/addons/lighting/SplitRadianceCascades.js';
 			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
@@ -59,7 +59,7 @@
 
 			}
 
-			let camera, scene, renderer, controls, timer;
+			let camera, scene, renderer, renderPipeline, controls, timer;
 			let clipmap, cascades, debugMaterials, sun, sky, cubeCamera;
 
 			const bounds = new THREE.Sphere();
@@ -89,7 +89,7 @@
 
 				scene = new THREE.Scene();
 
-				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer = new THREE.WebGPURenderer();
 				renderer.setPixelRatio( window.devicePixelRatio );
 				renderer.setSize( window.innerWidth, window.innerHeight );
 				renderer.shadowMap.enabled = true;
@@ -125,8 +125,25 @@
 
 				// global illumination
 
+				// pre-pass
+
+				const prePass = pass( scene, camera, { type: THREE.UnsignedByteType } );
+				prePass.name = 'Pre-Pass';
+				prePass.transparent = false;
+
+				prePass.setMRT( mrt( {
+					output: packNormalToRGB( normalView ) // 8-bit normals
+				} ) );
+
+				const prePassDepth = prePass.getTextureNode( 'depth' );
+				const prePassNormal = sample( ( uv ) => {
+
+					return unpackRGBToNormal( prePass.getTextureNode().sample( uv ) );
+
+				} );
+
 				clipmap = new VoxelClipmap();
-				cascades = new SplitRadianceCascades( clipmap );
+				cascades = new SplitRadianceCascades( clipmap, prePassDepth, prePassNormal, camera );
 				cascades.environment = scene.environment;
 
 				const intensity = uniform( 1 );
@@ -135,7 +152,11 @@
 
 				// the probes hold the light of the sky, its reflections are replaced as if they were rough
 
-				renderer.contextNode = builtinIndirectDiffuseContext( vec4( light, irradiance.a ), builtinIndirectSpecularContext( vec4( light.div( Math.PI ), irradiance.a ) ) );
+				const scenePass = pass( scene, camera, { samples: 4 } );
+				scenePass.contextNode = builtinIndirectDiffuseContext( vec4( light, irradiance.a ), builtinIndirectSpecularContext( vec4( light.div( Math.PI ), irradiance.a ) ) );
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+				renderPipeline.outputNode = scenePass;
 
 				// debug views
 
@@ -255,14 +276,14 @@
 				renderer.toneMappingExposure = params.exposure;
 
 				clipmap.update( renderer, scene, camera );
-				cascades.update( renderer, scene, camera );
+				cascades.update( renderer );
 
 				// the debug materials are unlit and do not update the shadow map
 
 				if ( sunMoved && params.view !== 'final' ) renderer.render( scene, camera );
 
 				scene.overrideMaterial = debugMaterials[ params.view ] || null;
-				renderer.render( scene, camera );
+				renderPipeline.render();
 				scene.overrideMaterial = null;
 
 			}

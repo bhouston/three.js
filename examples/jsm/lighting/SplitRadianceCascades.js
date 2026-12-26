@@ -1,5 +1,5 @@
-import { DoubleSide, FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MathUtils, MeshBasicNodeMaterial, NearestFilter, NoBlending, RendererUtils, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
-import { Break, Fn, If, Loop, abs, atomicAdd, atomicLoad, atomicOr, atomicStore, atomicSub, cos, cubeTexture, dot, exp2, float, floatBitsToUint, floor, hash, instanceIndex, int, invocationLocalIndex, ivec2, ivec3, log2, max, min, normalWorld, normalize, packHalf2x16, packSnorm4x8, positionWorld, select, sin, sqrt, storage, texture, textureStore, uint, uintBitsToFloat, uniform, unpackHalf2x16, unpackSnorm4x8, uvec2, uvec3, uvec4, vec2, vec3, vec4, workgroupArray, workgroupBarrier, workgroupId } from 'three/tsl';
+import { FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MathUtils, NearestFilter, NoBlending, NodeMaterial, QuadMesh, RendererUtils, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
+import { Break, Fn, If, Loop, abs, atomicAdd, atomicLoad, atomicOr, atomicStore, atomicSub, cos, cubeTexture, dot, exp2, float, floatBitsToUint, floor, getViewPosition, hash, instanceIndex, int, invocationLocalIndex, ivec2, ivec3, log2, max, min, normalize, packHalf2x16, packSnorm4x8, projectionDepth, reference, select, sin, sqrt, storage, texture, textureStore, uint, uintBitsToFloat, uniform, unpackHalf2x16, unpackSnorm4x8, uv, uvec2, uvec3, uvec4, vec2, vec3, vec4, workgroupArray, workgroupBarrier, workgroupId } from 'three/tsl';
 
 const CASCADES = 4;
 const LODS = 6;
@@ -37,7 +37,7 @@ const BOUNCES = 3;
 const _center = /*@__PURE__*/ new Vector3();
 const _normal = /*@__PURE__*/ new Vector3();
 const _size = /*@__PURE__*/ new Vector2();
-const _view = { enabled: true, fullWidth: 0, fullHeight: 0, offsetX: 0, offsetY: 0, width: 0, height: 0 };
+const _quadMesh = /*@__PURE__*/ new QuadMesh();
 let _rendererState;
 
 /**
@@ -777,7 +777,7 @@ class ProbeCascades {
  * Diffuse global illumination with split radiance cascades: Four cascades of world space probes,
  * which only exist near visible surfaces.
  *
- * One ray is traced from each point of a low resolution view of the scene. It is split into intervals
+ * One ray is traced from each pixel of a low resolution view of the depth and normals of a pre-pass. It is split into intervals
  * and each interval is added to the nearest probe of a cascade. Higher cascades hold longer intervals
  * in more directions, with fewer probes. The cascades are then merged from far to near. The hits of the
  * rays are lit by a second, coarser set of cascades, which gives infinite bounces over time.
@@ -799,18 +799,42 @@ class SplitRadianceCascades {
 	 * Constructs new split radiance cascades.
 	 *
 	 * @param {VoxelClipmap} clipmap - The voxels the rays march through. Update it before the cascades.
+	 * @param {TextureNode} depthNode - A texture node that represents the scene's depth.
+	 * @param {TextureNode} normalNode - A texture node that represents the scene's view space normals.
+	 * @param {Camera} camera - The camera the scene is rendered with.
 	 * @param {Object} [options={}] - The options.
 	 * @param {number} [options.resolutionScale=0.25] - The resolution of the ray origins relative to the drawing buffer.
 	 * @param {number} [options.spacing=0.125] - The probe spacing next to the camera in world units.
 	 */
-	constructor( clipmap, { resolutionScale = 0.25, spacing = 0.125 } = {} ) {
+	constructor( clipmap, depthNode, normalNode, camera, { resolutionScale = 0.25, spacing = 0.125 } = {} ) {
 
 		/**
-		 * The voxels the rays march through. Only layers enabled on both the camera and the clipmap supply ray origins.
+		 * The voxels the rays march through.
 		 *
 		 * @type {VoxelClipmap}
 		 */
 		this.clipmap = clipmap;
+
+		/**
+		 * A texture node that represents the scene's depth.
+		 *
+		 * @type {TextureNode}
+		 */
+		this.depthNode = depthNode;
+
+		/**
+		 * A texture node that represents the scene's view space normals.
+		 *
+		 * @type {TextureNode}
+		 */
+		this.normalNode = normalNode;
+
+		/**
+		 * The camera the scene is rendered with.
+		 *
+		 * @type {Camera}
+		 */
+		this.camera = camera;
 
 		/**
 		 * The cube texture that lights the scene from outside.
@@ -853,10 +877,14 @@ class SplitRadianceCascades {
 		 */
 		this.lightChangeHistory = 8;
 
-		this._material = new MeshBasicNodeMaterial( { side: DoubleSide, blending: NoBlending } );
-		this._material.outputNode = vec4( positionWorld, float( packSnorm4x8( vec4( normalWorld, 0 ) ).bitAnd( uint( 0xffffff ) ) ).add( 1 ) );
+		this._jitter = uniform( new Vector2() );
 
-		this._target = new RenderTarget( 1, 1, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter } );
+		this._material = new NodeMaterial();
+		this._material.name = 'Split RC / Surface';
+		this._material.blending = NoBlending;
+		this._material.fragmentNode = this._createSurface();
+
+		this._target = new RenderTarget( 1, 1, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false } );
 		this._weights = new StorageBufferAttribute( createWeights(), 1 );
 		const weights = storage( this._weights, 'float' ).toReadOnly();
 
@@ -879,10 +907,8 @@ class SplitRadianceCascades {
 	 * Updates the probes. Call after updating the clipmap and before rendering the scene.
 	 *
 	 * @param {Renderer} renderer - The renderer.
-	 * @param {Scene} scene - The scene.
-	 * @param {Camera} camera - The camera.
 	 */
-	update( renderer, scene, camera ) {
+	update( renderer ) {
 
 		const isRelit = this._lightVersion !== this.clipmap.lightVersion;
 
@@ -913,11 +939,11 @@ class SplitRadianceCascades {
 		this._primary.setPointCount( count );
 		this._secondary.setPointCount( Math.ceil( count / 4 ) );
 
-		this._renderPoints( renderer, scene, camera );
+		this._renderPoints( renderer );
 
 		this._frame ++;
 
-		_center.setFromMatrixPosition( camera.matrixWorld );
+		_center.setFromMatrixPosition( this.camera.matrixWorld );
 		const distanceSq = _center.distanceToSquared( this._primary.center.value );
 		this._reprojectHits.value = distanceSq > this._secondary.spacing.value ** 2;
 
@@ -1001,52 +1027,47 @@ class SplitRadianceCascades {
 
 	}
 
-	// renders the position and normal of the surfaces at a low resolution
+	// The position and normal of the surface at a pixel of the pre-pass, with zero in alpha for the background.
 
-	_renderPoints( renderer, scene, camera ) {
+	_createSurface() {
+
+		const { camera } = this;
+
+		const projectionMatrixInverse = uniform( camera.projectionMatrixInverse );
+		const worldMatrix = uniform( camera.matrixWorld );
+
+		return Fn( () => {
+
+			const uvNode = uv().add( this._jitter ).toConst();
+			const depth = projectionDepth( this.depthNode.sample( uvNode ).r, reference( 'near', 'float', camera ), reference( 'far', 'float', camera ) ).toConst();
+
+			const position = worldMatrix.mul( vec4( getViewPosition( uvNode, depth, projectionMatrixInverse ), 1 ) ).xyz;
+			const normal = normalize( worldMatrix.mul( vec4( this.normalNode.sample( uvNode ).rgb, 0 ) ).xyz );
+
+			return vec4( position, select( depth.greaterThanEqual( 1 ), 0, float( packSnorm4x8( vec4( normal, 0 ) ).bitAnd( uint( 0xffffff ) ) ).add( 1 ) ) );
+
+		} )();
+
+	}
+
+	// Renders the surfaces at a low resolution. Every frame reads other pixels of the pre-pass.
+
+	_renderPoints( renderer ) {
 
 		const { width, height } = this._target;
-		const { view } = camera;
-		const { mask } = camera.layers;
 		const jitter = this._frame % 1024;
 
-		// Offset the current view by a fraction of a gather pixel, including tiled views.
+		this._jitter.value.set( ( ( jitter * 0.7548776662 ) % 1 - 0.5 ) / width, ( ( jitter * 0.5698402909 ) % 1 - 0.5 ) / height );
 
-		if ( view !== null && view.enabled ) {
+		_rendererState = RendererUtils.resetRendererState( renderer, _rendererState );
 
-			Object.assign( _view, view );
+		_quadMesh.material = this._material;
+		_quadMesh.name = 'Split RC / Surface';
 
-		} else {
+		renderer.setRenderTarget( this._target );
+		_quadMesh.render( renderer );
 
-			_view.fullWidth = _view.width = width;
-			_view.fullHeight = _view.height = height;
-			_view.offsetX = _view.offsetY = 0;
-
-		}
-
-		_view.offsetX += ( ( jitter * 0.7548776662 ) % 1 - 0.5 ) * _view.width / width;
-		_view.offsetY += ( ( jitter * 0.5698402909 ) % 1 - 0.5 ) * _view.height / height;
-
-		_rendererState = RendererUtils.resetRendererAndSceneState( renderer, scene, _rendererState );
-
-		try {
-
-			camera.view = _view;
-			camera.updateProjectionMatrix();
-			camera.layers.mask &= this.clipmap.layers.mask;
-			scene.overrideMaterial = this._material;
-			renderer.setClearColor( 0x000000, 0 );
-			renderer.setRenderTarget( this._target );
-			renderer.render( scene, camera );
-
-		} finally {
-
-			RendererUtils.restoreRendererAndSceneState( renderer, scene, _rendererState );
-			camera.layers.mask = mask;
-			camera.view = view;
-			camera.updateProjectionMatrix();
-
-		}
+		RendererUtils.restoreRendererState( renderer, _rendererState );
 
 	}
 

@@ -251,10 +251,10 @@ class StorageTextureNode extends TextureNode {
 	 * Stores a value in this storage texture at the given coordinates.
 	 *
 	 * @param {Node<uvec2|uvec3>} uvNode - The integer texel coordinates (not normalized uvs).
-	 * @param {?Node} storeNode - The value node that should be stored in the texture.
+	 * @param {?Node} [storeNode=null] - The value node that should be stored in the texture.
 	 * @return {StorageTextureNode} A storage texture node representing the store operation.
 	 */
-	store( uvNode, storeNode ) {
+	store( uvNode, storeNode = null ) {
 
 		const node = this.clone();
 
@@ -331,7 +331,7 @@ export const storageTexture = /*@__PURE__*/ nodeProxy( StorageTextureNode ).setP
  * @param {?Node} [storeNode=null] - The value node that should be stored in the texture.
  * @returns {StorageTextureNode}
  */
-export const textureStore = ( value, uvNode, storeNode ) => {
+export const textureStore = ( value, uvNode, storeNode = null ) => {
 
 	let node;
 

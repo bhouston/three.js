@@ -111,6 +111,12 @@ class BlendMode {
 	 *
 	 * @param {BlendMode} source - The blending configuration to copy from.
 	 * @return {BlendMode} A reference to this instance.
+	 * @ensures result === this
+	 * @ensures Object.is( this.blending, source.blending )
+	 * @ensures Object.is( this.blendSrc, source.blendSrc )
+	 * @ensures Object.is( this.blendDst, source.blendDst )
+	 * @ensures Object.is( this.blendEquation, source.blendEquation )
+	 * @ensures this.premultiplyAlpha === source.premultiplyAlpha
 	 */
 	copy( source ) {
 

@@ -110,6 +110,9 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The drawing buffer size.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, Math.floor( this._width * this._pixelRatio ) )
+	 * @ensures Object.is( target.y, Math.floor( this._height * this._pixelRatio ) )
 	 */
 	getDrawingBufferSize( target ) {
 

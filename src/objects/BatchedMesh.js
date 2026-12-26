@@ -564,6 +564,8 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @param {Function} func - The custom sort function.
 	 * @return {BatchedMesh} A reference to this batched mesh.
+	 * @ensures this.customSort === func
+	 * @ensures result === this
 	 */
 	setCustomSort( func ) {
 

@@ -37,6 +37,8 @@ import { highpModelNormalViewMatrix, highpModelViewMatrix } from '../../nodes/ac
 import { context } from '../../nodes/core/ContextNode.js';
 import { error, warn, warnOnce, yieldToMain } from '../../utils.js';
 
+/** @import MRTNode from '../../nodes/core/MRTNode.js' */
+
 const _scene = /*@__PURE__*/ new Scene();
 const _drawingBufferSize = /*@__PURE__*/ new Vector2();
 const _screen = /*@__PURE__*/ new Vector4();
@@ -1636,6 +1638,8 @@ class Renderer {
 	 *
 	 * @param {MRTNode} mrt - The MRT node to set.
 	 * @return {Renderer} A reference to this renderer.
+	 * @ensures this._mrt === mrt
+	 * @ensures result === this
 	 */
 	setMRT( mrt ) {
 
@@ -2651,6 +2655,7 @@ class Renderer {
 	 * Pass `null` to use the default sort.
 	 *
 	 * @param {Function} method - The sort function.
+	 * @ensures this._opaqueSort === method
 	 */
 	setOpaqueSort( method ) {
 
@@ -2663,6 +2668,7 @@ class Renderer {
 	 * Pass `null` to use the default sort.
 	 *
 	 * @param {Function} method - The sort function.
+	 * @ensures this._transparentSort === method
 	 */
 	setTransparentSort( method ) {
 
@@ -3124,6 +3130,8 @@ class Renderer {
 	 * the tone mapping is always `NoToneMapping`.
 	 *
 	 * @type {int}
+	 * @ensures implies( ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget ), result === this.toneMapping )
+	 * @ensures implies( ! ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget ), result === NoToneMapping )
 	 */
 	get currentToneMapping() {
 
@@ -3148,6 +3156,7 @@ class Renderer {
 	 * dithering is always disabled.
 	 *
 	 * @type {boolean}
+	 * @ensures result === ( ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget ) && this.dithering )
 	 */
 	get currentDithering() {
 
@@ -3159,6 +3168,7 @@ class Renderer {
 	 * Returns `true` if the rendering settings are set to screen output.
 	 *
 	 * @returns {boolean} True if the current render target is the same of output render target or `null`, otherwise false.
+	 * @ensures result === ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget )
 	 */
 	get isOutputTarget() {
 
@@ -3586,6 +3596,7 @@ class Renderer {
 	 * Returns `true` when the renderer has been initialized.
 	 *
 	 * @return {boolean} Whether the renderer has been initialized or not.
+	 * @ensures result === this._initialized
 	 */
 	hasInitialized() {
 

@@ -2,6 +2,8 @@ import Node from '../core/Node.js';
 import { NodeUpdateType } from '../core/constants.js';
 import { uniform } from '../core/UniformNode.js';
 
+/** @import UniformGroupNode from '../core/UniformGroupNode.js' */
+
 // TODO: Avoid duplicated code and use only ReferenceBaseNode or ReferenceNode
 
 /**
@@ -120,6 +122,8 @@ class ReferenceBaseNode extends Node {
 	 *
 	 * @param {UniformGroupNode} group - The uniform group to set.
 	 * @return {ReferenceBaseNode} A reference to this node.
+	 * @ensures this.group === group
+	 * @ensures result === this
 	 */
 	setGroup( group ) {
 

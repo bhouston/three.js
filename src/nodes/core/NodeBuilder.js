@@ -1586,6 +1586,8 @@ class NodeBuilder {
 	 * @param {string} type - The type.
 	 * @param {NonNegativeInteger} count - The count.
 	 * @return {string} The generated value as a shader string.
+	 * @ensures implies( type === 'color', result === 'vec3[ ' + count + ' ]' )
+	 * @ensures implies( type !== 'color', result === type + '[ ' + count + ' ]' )
 	 */
 	generateArrayDeclaration( type, count ) {
 

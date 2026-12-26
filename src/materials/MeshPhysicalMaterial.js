@@ -379,6 +379,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._anisotropy, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._anisotropy ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set anisotropy( value ) {
 
 		if ( this._anisotropy > 0 !== value > 0 ) {
@@ -406,6 +412,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._clearcoat, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._clearcoat ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set clearcoat( value ) {
 
 		if ( this._clearcoat > 0 !== value > 0 ) {
@@ -433,6 +445,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._diffuseRoughness, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._diffuseRoughness ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set diffuseRoughness( value ) {
 
 		if ( this._diffuseRoughness > 0 !== value > 0 ) {
@@ -459,6 +477,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._iridescence, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._iridescence ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set iridescence( value ) {
 
 		if ( this._iridescence > 0 !== value > 0 ) {
@@ -486,6 +510,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._dispersion, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._dispersion ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set dispersion( value ) {
 
 		if ( this._dispersion > 0 !== value > 0 ) {
@@ -540,6 +570,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._retroreflectivity, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._retroreflectivity ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set retroreflectivity( value ) {
 
 		if ( this._retroreflectivity > 0 !== value > 0 ) {
@@ -567,6 +603,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._sheen, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._sheen ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set sheen( value ) {
 
 		if ( this._sheen > 0 !== value > 0 ) {
@@ -598,6 +640,12 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._transmission, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._transmission ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set transmission( value ) {
 
 		if ( this._transmission > 0 !== value > 0 ) {

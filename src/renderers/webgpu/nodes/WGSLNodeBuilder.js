@@ -1316,6 +1316,7 @@ class WGSLNodeBuilder extends NodeBuilder {
 	 * Returns the output struct name.
 	 *
 	 * @return {string} The name of the output struct.
+	 * @ensures result === 'output'
 	 */
 	getOutputStructName() {
 
@@ -1784,6 +1785,7 @@ ${ flowData.code }
 	 * Returns the clip distances builtin.
 	 *
 	 * @return {string} The clip distances builtin.
+	 * @ensures result === 'varyings.hw_clip_distances'
 	 */
 	getClipDistance() {
 
@@ -2137,6 +2139,7 @@ ${ flowData.code }
 	 * @param {string} name - The variable's name.
 	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a const variable.
+	 * @ensures result === 'const ' + name
 	 */
 	generateConstStatement( type, name/*, count = null*/ ) {
 
@@ -2165,6 +2168,7 @@ ${ flowData.code }
 	 * @param {string} name - The variable's name.
 	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a let variable.
+	 * @ensures result === 'let ' + name
 	 */
 	generateLetStatement( type, name/*, count = null*/ ) {
 
@@ -2708,6 +2712,7 @@ ${ flowData.code }
 	 * @param {string} ifSnippet - The expression to resolve to if the condition is true.
 	 * @param {string} elseSnippet - The expression to resolve to if the condition is false.
 	 * @return {string} The resolved method name.
+	 * @ensures result === 'select( ' + elseSnippet + ', ' + ifSnippet + ', ' + condSnippet + ' )'
 	 */
 	getTernary( condSnippet, ifSnippet, elseSnippet ) {
 
@@ -2936,6 +2941,7 @@ fn main( ${ shaderData.attributes } ) {
 	 * @param {string} name - The struct name.
 	 * @param {string} vars - The struct variables.
 	 * @return {string} The WGSL snippet representing a struct.
+	 * @ensures result === '\nstruct ' + name + ' {\n' + vars + '\n};'
 	 */
 	_getWGSLStruct( name, vars ) {
 

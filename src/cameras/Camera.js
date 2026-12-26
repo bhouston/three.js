@@ -73,6 +73,7 @@ class Camera extends Object3D {
 	 *
 	 * @type {boolean}
 	 * @default false
+	 * @ensures result === this._reversedDepth
 	 */
 	get reversedDepth() {
 

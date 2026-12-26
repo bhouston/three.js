@@ -559,6 +559,7 @@ class AnimationAction {
 	 * Returns the animation mixer of this animation action.
 	 *
 	 * @return {AnimationMixer} The animation mixer.
+	 * @ensures result === this._mixer
 	 */
 	getMixer() {
 

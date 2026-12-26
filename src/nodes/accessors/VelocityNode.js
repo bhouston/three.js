@@ -88,6 +88,7 @@ class VelocityNode extends Node {
 	 * Sets the given projection matrix.
 	 *
 	 * @param {Matrix4} projectionMatrix - The projection matrix to set.
+	 * @ensures this.projectionMatrix === projectionMatrix
 	 */
 	setProjectionMatrix( projectionMatrix ) {
 

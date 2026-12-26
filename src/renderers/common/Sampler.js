@@ -1,5 +1,7 @@
 import Binding from './Binding.js';
 
+/** @import { Texture } from '../../textures/Texture.js' */
+
 /**
  * Represents a sampler binding type.
  *
@@ -65,6 +67,9 @@ class Sampler extends Binding {
 	 * Sets the texture of this sampler.
 	 *
 	 * @param {Texture} value - The texture to set.
+	 * @ensures this._texture === value
+	 * @ensures implies( old( this._texture ) !== value, this.generation === null && this.version === - 1 )
+	 * @ensures implies( old( this._texture ) === value, Object.is( this.version, old( this.version ) ) )
 	 */
 	set texture( value ) {
 

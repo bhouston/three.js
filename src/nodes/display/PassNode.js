@@ -13,6 +13,9 @@ import { DepthTexture } from '../../textures/DepthTexture.js';
 import { RenderTarget } from '../../core/RenderTarget.js';
 import { warn } from '../../utils.js';
 
+/** @import MRTNode from '../core/MRTNode.js' */
+/** @import { Layers } from '../../core/Layers.js' */
+
 const _size = /*@__PURE__*/ new Vector2();
 
 /**
@@ -595,6 +598,8 @@ class PassNode extends Node {
 	 *
 	 * @param {Layers} layers - The layers object to set.
 	 * @return {PassNode} A reference to this pass.
+	 * @ensures this._layers === layers
+	 * @ensures result === this
 	 */
 	setLayers( layers ) {
 
@@ -620,6 +625,8 @@ class PassNode extends Node {
 	 *
 	 * @param {MRTNode} mrt - The MRT object.
 	 * @return {PassNode} A reference to this pass.
+	 * @ensures this._mrt === mrt
+	 * @ensures result === this
 	 */
 	setMRT( mrt ) {
 

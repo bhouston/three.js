@@ -1,5 +1,5 @@
-import { Box3, ClampToEdgeWrapping, HalfFloatType, LinearFilter, RepeatWrapping, RGBAFormat, Storage3DTexture, UnsignedByteType, Vector3, Vector4 } from 'three/webgpu';
-import { Fn, If, computeKernel, countOneBits, float, hash, instanceIndex, int, ivec3, texture3D, textureStore, uint, uniform, vec3, vec4 } from 'three/tsl';
+import { Box3, ClampToEdgeWrapping, HalfFloatType, LinearFilter, MathUtils, RepeatWrapping, RGBAFormat, Storage3DTexture, UnsignedByteType, Vector3, Vector4 } from 'three/webgpu';
+import { Fn, If, computeKernel, countOneBits, float, hash, instanceIndex, int, ivec3, mix, select, texture3D, textureStore, uint, uniform, vec3, vec4 } from 'three/tsl';
 
 import { createConeTracer, gather } from './VXGIConeTracer.js';
 
@@ -22,6 +22,10 @@ const _vector4 = /*@__PURE__*/ new Vector4();
  *
  * The clipmap voxelizes the scene and lights its voxels. Only outgoing diffuse radiance is stored
  * (no incoming direction distribution for glossy cones).
+ *
+ * The bounces are either solved again when the light changes, or traced continuously: one bounce per frame
+ * with a few cones per voxel is blended into the existing radiance, the temporal feedback of NVIDIA VXGI,
+ * which converges to any number of bounces at a fixed cost per frame.
  *
  * References:
  * - {@link https://research.nvidia.com/publication/2011-09_interactive-indirect-illumination-using-voxel-cone-tracing}:
@@ -52,6 +56,7 @@ class VXGIVolume {
 
 		/**
 		 * Number of cached indirect bounces stored in the volume. Should be in the range `[0, 2]`.
+		 * Not used in continuous mode.
 		 *
 		 * @type {number}
 		 * @default 1
@@ -59,7 +64,50 @@ class VXGIVolume {
 		this.bounces = 1;
 
 		/**
-		 * Set to `true` to compute the cached bounces again in the next update.
+		 * Whether to trace one bounce per frame and blend it into the existing radiance.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.continuous = false;
+
+		/**
+		 * Cones traced per occupied voxel in each bounce of the continuous mode. The directions
+		 * rotate between bounces. A single cone also jitters its elevation.
+		 *
+		 * @type {UniformNode<uint>}
+		 * @default 2
+		 */
+		this.continuousTracesPerBounce = uniform( 2, 'uint' );
+
+		/**
+		 * Weight of a new bounce when it is blended with the existing radiance in continuous mode.
+		 * Lower values are smoother, higher values follow light changes faster.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 0.05
+		 */
+		this.continuousAccumulationFactor = uniform( 0.05 );
+
+		/**
+		 * The radiance of the exterior as a cube or an equirectangular texture, which the cones
+		 * that leave the scene gather through their remaining transmittance.
+		 *
+		 * @type {?Texture}
+		 * @default null
+		 */
+		this.environment = null;
+
+		/**
+		 * Multiplier for the environment radiance.
+		 *
+		 * @type {UniformNode<float>}
+		 * @default 1
+		 */
+		this.environmentIntensity = uniform( 1 );
+
+		/**
+		 * Set to `true` to compute the cached bounces again in the next update. Not used in continuous mode.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -97,23 +145,39 @@ class VXGIVolume {
 		 */
 		this.opacityNodes = this._createTextures( 'VXGI.Opacity', UnsignedByteType );
 
+		// private
+
+		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
+
+		// a bounce reads one set of radiance textures and writes the other
+
+		this._radianceSets = [ this._createTextures( 'VXGI.Radiance', HalfFloatType ), this._createTextures( 'VXGI.RadiancePingPong', HalfFloatType ) ];
+		this._index = 0;
+
 		/**
 		 * Opacity-premultiplied radiance of the even and the odd levels including the cached bounces.
 		 *
 		 * @type {Array<Texture3DNode>}
 		 */
-		this.radianceNodes = this._createTextures( 'VXGI.Radiance', HalfFloatType );
+		this.radianceNodes = this._radianceSets[ 0 ].map( node => texture3D( node.value ) );
 
-		// private
+		// the cones, the weight and the seed of a bounce
 
-		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
-		this._pingPongNodes = this._createTextures( 'VXGI.RadiancePingPong', HalfFloatType );
+		this._coneCount = uniform( BOUNCE_CONE_COUNT, 'uint' );
+		this._blend = uniform( 1 );
+		this._frame = uniform( 0, 'uint' );
 
 		// the level a kernel runs on, its minimum corner and the one of the next finer level, both in its voxels
 
 		this._level = uniform( 0, 'int' );
 		this._origin = uniform( new Vector3() );
 		this._innerOrigin = uniform( new Vector3() );
+
+		// the corners the levels had when they were seeded, voxels outside of that are new
+
+		this._origins = Array.from( { length: clipmap.levelCount }, () => new Vector3() );
+		this._previousOrigin = uniform( new Vector3() );
+		this._isSeeded = false;
 
 		this._kernels = null;
 
@@ -123,6 +187,8 @@ class VXGIVolume {
 		this._lightVersion = - 1;
 		this._min = new Vector3( Infinity, Infinity, Infinity );
 		this._settings = new Vector4();
+		this._environment = null;
+		this._environmentIntensity = 1;
 
 	}
 
@@ -139,16 +205,27 @@ class VXGIVolume {
 
 	/**
 	 * Updates the volume if the clipmap, its light or the settings of the bounces have changed.
+	 * In continuous mode a bounce is traced in every update.
 	 *
 	 * @param {Renderer} renderer - The renderer.
+	 * @param {number} [frameId=0] - The frame, which rotates the cones of the continuous mode.
 	 */
-	update( renderer ) {
+	update( renderer, frameId = 0 ) {
 
 		const { clipmap } = this;
 
-		// the kernels read the triangles of the clipmap
+		// the kernels read the triangles of the clipmap and the environment
 
-		if ( clipmap.version !== this._version ) this._disposeKernels();
+		const isVoxelized = clipmap.version !== this._version;
+
+		if ( isVoxelized || this.environment !== this._environment ) {
+
+			this._disposeKernels();
+			this.lightingNeedsUpdate = true;
+
+		}
+
+		if ( isVoxelized ) this._isSeeded = false;
 
 		if ( this._kernels === null ) {
 
@@ -169,33 +246,46 @@ class VXGIVolume {
 		// every level moves with the finest one
 
 		const min = clipmap.getLevelBounds( 0, _box ).min;
-		const hasMoved = clipmap.version !== this._version || min.equals( this._min ) === false;
+		const hasMoved = isVoxelized || min.equals( this._min ) === false;
 
 		this._min.copy( min );
 
 		if ( hasMoved ) this._compute( renderer, kernels.resolve );
 
-		// ponytail: all voxels are lit again when voxels enter a level, bounce only those if moving the camera costs too much
+		if ( this.continuous === true ) {
 
-		if ( hasMoved || this.lightingNeedsUpdate === true || clipmap.lightVersion !== this._lightVersion || settings.equals( this._settings ) === false ) {
+			// the voxels that entered a level start from their direct light
 
+			if ( hasMoved || this._isSeeded === false ) this._compute( renderer, kernels.seed );
+
+			this._coneCount.value = Math.max( this.continuousTracesPerBounce.value, 1 );
+			this._blend.value = MathUtils.clamp( this.continuousAccumulationFactor.value, 0, 1 );
+			this._frame.value = frameId;
+
+			this._bounce( renderer );
+
+		} else if ( hasMoved || this.lightingNeedsUpdate === true || clipmap.lightVersion !== this._lightVersion || settings.equals( this._settings ) === false || this.environmentIntensity.value !== this._environmentIntensity ) {
+
+			// ponytail: all voxels are lit again when voxels enter a level, the continuous mode bounces without that
+
+			this._isSeeded = false;
 			this._compute( renderer, kernels.seed );
 
-			// the order is chosen so the final result always ends up in `radianceNodes`
+			this._coneCount.value = BOUNCE_CONE_COUNT;
+			this._blend.value = 1;
+			this._frame.value = 0;
 
-			for ( let i = 0, index = bounces % 2; i < bounces; i ++, index = 1 - index ) {
-
-				this._compute( renderer, kernels.bounce[ 1 - index ] );
-
-			}
-
-			this._settings.copy( settings );
-			this.lightingNeedsUpdate = false;
+			for ( let i = 0; i < bounces; i ++ ) this._bounce( renderer );
 
 		}
 
+		this._settings.copy( settings );
+		this._environment = this.environment;
+		this._environmentIntensity = this.environmentIntensity.value;
 		this._version = clipmap.version;
 		this._lightVersion = clipmap.lightVersion;
+		this._isSeeded = true;
+		this.lightingNeedsUpdate = false;
 
 	}
 
@@ -206,7 +296,18 @@ class VXGIVolume {
 
 		this._disposeKernels();
 
-		for ( const node of [ ...this.opacityNodes, ...this.radianceNodes, ...this._pingPongNodes ] ) node.value.dispose();
+		for ( const node of [ ...this.opacityNodes, ...this._radianceSets.flat() ] ) node.value.dispose();
+
+	}
+
+	// Traces a bounce of the current radiance into the other set of textures.
+
+	_bounce( renderer ) {
+
+		this._index = 1 - this._index;
+		this._compute( renderer, this._kernels.bounce[ this._index ] );
+
+		for ( let i = 0; i < 2; i ++ ) this.radianceNodes[ i ].value = this._radianceSets[ this._index ][ i ].value;
 
 	}
 
@@ -216,12 +317,27 @@ class VXGIVolume {
 
 		const { clipmap } = this;
 		const { resolution } = clipmap;
+		const isSeed = kernels === this._kernels.seed;
 
 		for ( let level = 0; level < clipmap.levelCount; level ++ ) {
 
+			const origin = this._origin.value;
+
 			this._level.value = level;
-			this._innerOrigin.value.copy( this._origin.value ).multiplyScalar( 0.5 );
-			this._origin.value.copy( clipmap.getLevelBounds( level, _box ).min ).divideScalar( clipmap.voxelSize * 2 ** level ).round();
+			this._innerOrigin.value.copy( origin ).multiplyScalar( 0.5 );
+
+			origin.copy( clipmap.getLevelBounds( level, _box ).min ).divideScalar( clipmap.voxelSize * 2 ** level ).round();
+
+			if ( isSeed ) {
+
+				// without a seed all voxels are new
+
+				if ( this._isSeeded === false ) this._origins[ level ].copy( origin ).addScalar( resolution );
+
+				this._previousOrigin.value.copy( this._origins[ level ] );
+				this._origins[ level ].copy( origin );
+
+			}
 
 			renderer.compute( kernels[ level % 2 ], resolution ** 3 );
 
@@ -379,43 +495,50 @@ class VXGIVolume {
 
 	}
 
-	// Fills both radiance textures with the direct light.
+	// Fills the voxels that entered a level with the direct light.
 
 	_createSeedKernel( parity ) {
+
+		const { resolution } = this.clipmap;
 
 		return computeKernel( Fn( () => {
 
 			const { voxel, isCovered } = this._getVoxel();
-			const radiance = vec4( 0 ).toVar();
+			const offset = voxel.sub( ivec3( this._previousOrigin ) ).toConst();
 
-			If( isCovered, () => {
+			If( offset.lessThan( ivec3( 0 ) ).any().or( offset.greaterThanEqual( ivec3( resolution ) ).any() ), () => {
 
-				for ( const child of this._loadChildren( this.radianceNodes[ 1 - parity ], voxel ) ) radiance.addAssign( child.div( 8 ) );
+				const radiance = vec4( 0 ).toVar();
 
-			} ).Else( () => {
+				If( isCovered, () => {
 
-				const { bits, getDirect } = this.clipmap.getVoxel( voxel, this._level );
-				const occupancy = float( countOneBits( bits ) ).div( 8 ).toConst();
+					for ( const child of this._loadChildren( this._radianceSets[ 0 ][ 1 - parity ], voxel ) ) radiance.addAssign( child.div( 8 ) );
 
-				radiance.assign( vec4( getDirect().mul( occupancy ), occupancy ) );
+				} ).Else( () => {
+
+					const { bits, getDirect } = this.clipmap.getVoxel( voxel, this._level );
+					const occupancy = float( countOneBits( bits ) ).div( 8 ).toConst();
+
+					radiance.assign( vec4( getDirect().mul( occupancy ), occupancy ) );
+
+				} );
+
+				for ( const nodes of this._radianceSets ) this._store( nodes[ parity ], voxel, radiance );
 
 			} );
-
-			this._store( this.radianceNodes[ parity ], voxel, radiance );
-			this._store( this._pingPongNodes[ parity ], voxel, radiance );
 
 		} )() ).setName( 'VXGI / Seed' );
 
 	}
 
-	// Adds a bounce of the light in the other radiance textures to the direct light.
+	// Blends a bounce of the light in the other radiance textures and the direct light into the radiance.
 
 	_createBounceKernel( index, parity ) {
 
 		const { clipmap } = this;
-		const nodes = [ this.radianceNodes, this._pingPongNodes ];
+		const sets = this._radianceSets;
 
-		const trace = createConeTracer( this, { radianceNodes: nodes[ 1 - index ] } );
+		const trace = createConeTracer( this, { radianceNodes: sets[ 1 - index ] } );
 		const tanHalfAngle = this.bounceConeAngle.mul( 0.5 ).radians().tan();
 
 		return computeKernel( Fn( () => {
@@ -426,7 +549,7 @@ class VXGIVolume {
 
 			If( isCovered, () => {
 
-				for ( const child of this._loadChildren( nodes[ index ][ 1 - parity ], voxel ) ) radiance.addAssign( child.div( 8 ) );
+				for ( const child of this._loadChildren( sets[ index ][ 1 - parity ], voxel ) ) radiance.addAssign( child.div( 8 ) );
 
 			} ).ElseIf( bits.notEqual( uint( 0 ) ), () => {
 
@@ -436,17 +559,22 @@ class VXGIVolume {
 				const level = float( this._level ).toConst();
 				const voxelSize = clipmap.getVoxelSize( level ).toConst();
 				const origin = vec3( voxel ).add( 0.5 ).add( normal.mul( 1.5 ) ).mul( voxelSize ).toConst();
-				const rotation = hash( instanceIndex.add( uint( this._level ).mul( clipmap.resolution ** 3 ) ) ).toConst();
+
+				const seed = instanceIndex.add( uint( this._level ).mul( clipmap.resolution ** 3 ) ).add( this._frame.mul( uint( 0x9e3779b9 ) ) ).toConst();
+				const rotation = hash( seed ).toConst();
+				const elevation = select( this._coneCount.equal( uint( 1 ) ), hash( seed.add( uint( 0x85ebca6b ) ) ), 0.5 ).toConst();
 
 				// a voxel gathers from its own level and coarser ones, finer voxels around it would occlude it
 
-				const { color } = gather( trace, origin, normal, BOUNCE_CONE_COUNT, tanHalfAngle, this._traceDistance, rotation, 0.5, null, level );
+				const { color } = gather( trace, origin, normal, this._coneCount, tanHalfAngle, this._traceDistance, rotation, elevation, null, level );
 
-				radiance.assign( vec4( getDirect().add( albedo.mul( color ) ).mul( occupancy ), occupancy ) );
+				const previous = sets[ 1 - index ][ parity ].load( this._getCoords( voxel, this._level ) ).level( 0 ).rgb;
+
+				radiance.assign( vec4( mix( previous, getDirect().add( albedo.mul( color ) ).mul( occupancy ), this._blend ), occupancy ) );
 
 			} );
 
-			this._store( nodes[ index ][ parity ], voxel, radiance );
+			this._store( sets[ index ][ parity ], voxel, radiance );
 
 		} )() ).setName( 'VXGI / Bounce' );
 

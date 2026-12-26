@@ -54,6 +54,7 @@
 			}
 
 			let camera, scene, renderer, renderPipeline, controls, clipmap, center;
+			let animateLight = null;
 
 			init();
 
@@ -118,6 +119,7 @@
 				center.position.y = 7.5;
 
 				const giPass = vxgi( prePassDepth, prePassNormal, camera, clipmap );
+				giPass.continuous = true;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -226,8 +228,7 @@
 				const params = {
 					output: 0,
 					debug: 0,
-					lightX: 0,
-					lightZ: 0
+					animate: true
 				};
 
 				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
@@ -244,7 +245,19 @@
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				gui.add( giPass, 'continuous' ).name( 'continuous' );
+				gui.add( giPass.continuousTracesPerBounce, 'value', 1, 10, 1 ).name( 'continuous traces/bounce' );
+				gui.add( giPass.continuousAccumulationFactor, 'value', 0, 1, 0.01 ).name( 'continuous accumulation' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
+				gui.add( pointLight.position, 'x', - 8, 8, 0.1 ).name( 'Light X' ).listen();
+				gui.add( pointLight.position, 'z', - 8, 8, 0.1 ).name( 'Light Z' );
+				gui.add( params, 'animate' ).name( 'animate light' );
+
+				animateLight = ( time ) => {
+
+					if ( params.animate === true ) pointLight.position.x = Math.sin( time * 0.001 ) * 6;
+
+				};
 
 				function updatePostprocessing() {
 
@@ -295,9 +308,11 @@
 
 			}
 
-			function animate() {
+			function animate( time ) {
 
 				controls.update();
+
+				if ( animateLight !== null ) animateLight( time );
 
 				clipmap.update( renderer, scene, center );
 

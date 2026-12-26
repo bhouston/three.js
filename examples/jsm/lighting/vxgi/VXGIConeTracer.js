@@ -1,4 +1,4 @@
-import { float, vec3, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
+import { float, vec2, vec3, cubeTexture, texture, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
 import { rSequence } from '../../tsl/utils/RNoise.js';
 
 // width of the blend towards the next coarser level at the border of a level, in levels
@@ -70,7 +70,7 @@ export function sampleClipmap( clipmap, nodes, position, lod ) {
  * samples are composited front-to-back with the emission-absorption model, the opacity of a
  * sample is corrected for the step size and the anisotropic opacity is interpolated from the
  * three directional values closest to the cone direction.
- * Cones leaving the clipmap or the bounds of the scene gather nothing.
+ * Cones that leave the clipmap or the bounds of the scene gather environment radiance through the remaining transmittance.
  *
  * @param {VXGIVolume} volume - The volume to trace.
  * @param {Object} [options={}] - Options.
@@ -86,6 +86,7 @@ export function createConeTracer( volume, options = {} ) {
 	const voxelSize = clipmap.voxelSize;
 	const maxLevel = clipmap.levelCount - 1;
 	const stepScale = volume.stepScale;
+	const environment = radianceNodes !== null ? volume.environment : null;
 
 	return ( origin, direction, tanHalfAngle, maxDistance, aoDistance = null, minLevel = 0 ) => {
 
@@ -148,6 +149,32 @@ export function createConeTracer( volume, options = {} ) {
 			t.addAssign( clipmap.getVoxelSize( lod ).mul( stepScale ) );
 
 		} );
+
+		if ( environment !== null ) {
+
+			const hasLeft = t.greaterThanEqual( clipmap.getExitDistance( origin, direction ) ).or( clipmapLevel( clipmap, origin.add( direction.mul( t ) ) ).exponent.greaterThan( maxLevel ) );
+
+			If( hasLeft.and( alpha.lessThan( 0.98 ) ), () => {
+
+				let sky;
+
+				if ( environment.isCubeTexture === true ) {
+
+					sky = cubeTexture( environment, direction ).level( 0 ).rgb;
+
+				} else {
+
+					const u = direction.z.atan( direction.x ).div( 2 * Math.PI ).add( 0.5 );
+					const v = direction.y.clamp( - 1, 1 ).asin().div( Math.PI ).add( 0.5 );
+					sky = texture( environment, vec2( u, v ), 0 ).rgb;
+
+				}
+
+				color.addAssign( sky.mul( volume.environmentIntensity ).mul( alpha.oneMinus() ) );
+
+			} );
+
+		}
 
 		return { color, alpha, ao };
 

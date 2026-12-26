@@ -596,6 +596,29 @@ if ( ( nodeVarying0.x < 0.5 ) ) {
 
 nodeVar0
 
+// atomic compare exchange
+
+uint nodeVar0 = 0u;
+uint nodeConst0 = atomicCompareExchangeWeak( &nodeVarying0, 0u, 7u );
+
+if ( nodeConst0.exchanged ) {
+
+	nodeVar0 = 1u;
+
+} else {
+
+	uint nodeConst1 = atomicCompareExchangeWeak( &nodeVarying0, 0u, nodeConst0.old_value );
+
+	if ( nodeConst1.exchanged ) {
+
+		nodeVar0 = 2u;
+
+	}
+
+}
+
+( nodeVar0 + nodeConst0.old_value )
+
 // switch case
 
 float nodeVar0 = 0.0;

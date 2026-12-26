@@ -1,4 +1,4 @@
-import { Break, Continue, Fn, If, Loop, Switch, array, atomicAdd, bool, clamp, color, context, cubeTexture, determinant, float, grayscale, hue, int, inverse, ivec3, mat2, mat3, mat4, mix, mul, overloadingFn, overrideNode, reference, saturation, select, storage, texture, texture3D, time, transpose, uint, uniform, uniformArray, uv, vec2, vec3, vec4, vibrance } from '../../../src/Three.TSL.js';
+import { Break, Continue, Fn, If, Loop, Switch, array, atomicAdd, atomicCompareExchangeWeak, bool, clamp, color, context, cubeTexture, determinant, float, grayscale, hue, int, inverse, ivec3, mat2, mat3, mat4, mix, mul, overloadingFn, overrideNode, reference, saturation, select, storage, texture, texture3D, time, transpose, uint, uniform, uniformArray, uv, vec2, vec3, vec4, vibrance } from '../../../src/Three.TSL.js';
 import { Texture } from '../../../src/textures/Texture.js';
 import { CubeTexture } from '../../../src/textures/CubeTexture.js';
 import { Data3DTexture } from '../../../src/textures/Data3DTexture.js';
@@ -458,6 +458,38 @@ export const cases = {
 			} );
 
 			return value;
+
+		} )();
+
+	},
+
+	// The result is a struct. Its members can be read in the "if" and "else" blocks, and after them, without running the function again.
+	'atomic compare exchange': () => {
+
+		const slots = storage( new StorageBufferAttribute( new Uint32Array( 2 ), 1 ), 'uint' ).toAtomic();
+
+		return Fn( () => {
+
+			const claimed = uint( 0 );
+			const first = atomicCompareExchangeWeak( slots.element( 0 ), 0, 7 );
+
+			If( first.get( 'exchanged' ), () => {
+
+				claimed.assign( 1 );
+
+			} ).Else( () => {
+
+				const second = atomicCompareExchangeWeak( slots.element( 1 ), 0, first.get( 'oldValue' ) );
+
+				If( second.get( 'exchanged' ), () => {
+
+					claimed.assign( 2 );
+
+				} );
+
+			} );
+
+			return claimed.add( first.get( 'oldValue' ) );
 
 		} )();
 

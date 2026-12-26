@@ -68,6 +68,16 @@ class CubicBezierCurve3 extends Curve {
 	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the curve. Must be in the range `[0,1]`.
 	 * @param {Vector3} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {Vector3} The position on the curve.
+	 * @ensures result === optionalTarget
+	 * @ensures implies( t === 0, Object.is( result.x, old( this.v0.x ) ) )
+	 * @ensures implies( t === 0, Object.is( result.y, old( this.v0.y ) ) )
+	 * @ensures implies( t === 0, Object.is( result.z, old( this.v0.z ) ) )
+	 * @ensures implies( t === 1, Object.is( result.x, old( this.v3.x ) ) )
+	 * @ensures implies( t === 1, Object.is( result.y, old( this.v3.y ) ) )
+	 * @ensures implies( t === 1, Object.is( result.z, old( this.v3.z ) ) )
+	 * @ensures implies( t !== 0 && t !== 1, Object.is( result.x, ( 1 - t ) * ( 1 - t ) * ( 1 - t ) * old( this.v0.x ) + 3 * ( 1 - t ) * ( 1 - t ) * t * old( this.v1.x ) + 3 * ( 1 - t ) * t * t * old( this.v2.x ) + t * t * t * old( this.v3.x ) ) )
+	 * @ensures implies( t !== 0 && t !== 1, Object.is( result.y, ( 1 - t ) * ( 1 - t ) * ( 1 - t ) * old( this.v0.y ) + 3 * ( 1 - t ) * ( 1 - t ) * t * old( this.v1.y ) + 3 * ( 1 - t ) * t * t * old( this.v2.y ) + t * t * t * old( this.v3.y ) ) )
+	 * @ensures implies( t !== 0 && t !== 1, Object.is( result.z, ( 1 - t ) * ( 1 - t ) * ( 1 - t ) * old( this.v0.z ) + 3 * ( 1 - t ) * ( 1 - t ) * t * old( this.v1.z ) + 3 * ( 1 - t ) * t * t * old( this.v2.z ) + t * t * t * old( this.v3.z ) ) )
 	 */
 	getPoint( t, optionalTarget = new Vector3() ) {
 

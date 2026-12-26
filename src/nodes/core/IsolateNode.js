@@ -103,6 +103,9 @@ class IsolateNode extends Node {
 
 	}
 
+	/**
+	 * @ensures result === this.parent
+	 */
 	getParent() {
 
 		return this.parent;

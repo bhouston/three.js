@@ -5,6 +5,8 @@ import { Vector4 } from '../math/Vector4.js';
 import { Frustum } from '../math/Frustum.js';
 import { UnsignedByteType, WebGPUCoordinateSystem } from '../constants.js';
 
+/** @import { Camera } from '../cameras/Camera.js' */
+
 const _projScreenMatrix = /*@__PURE__*/ new Matrix4();
 const _lightPositionWorld = /*@__PURE__*/ new Vector3();
 const _lookTarget = /*@__PURE__*/ new Vector3();
@@ -211,6 +213,7 @@ class LightShadow {
 	 *
 	 * @param {NonNegativeInteger} [viewportIndex=0] - The viewport index.
 	 * @return {Camera} The shadow camera.
+	 * @ensures result === this.camera
 	 */
 	getCamera( /* viewportIndex */ ) {
 

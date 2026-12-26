@@ -33,6 +33,14 @@ class GPUCopyExternalImageDestInfo extends GPUTexelCopyTextureInfo {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.texture === null
+	 * @ensures this.mipLevel === 0
+	 * @ensures this.origin.x === 0
+	 * @ensures this.origin.y === 0
+	 * @ensures this.origin.z === 0
+	 * @ensures this.aspect === 'all'
+	 * @ensures this.colorSpace === 'srgb'
+	 * @ensures this.premultipliedAlpha === false
 	 */
 	reset() {
 

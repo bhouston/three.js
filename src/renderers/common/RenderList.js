@@ -220,6 +220,14 @@ class RenderList {
 	 * structures for the upcoming render lists generation.
 	 *
 	 * @return {RenderList} A reference to this render list.
+	 * @ensures result === this
+	 * @ensures this.renderItemsIndex === 0
+	 * @ensures this.occlusionQueryCount === 0
+	 * @ensures this.opaque.length === 0
+	 * @ensures this.transparentDoublePass.length === 0
+	 * @ensures this.transparent.length === 0
+	 * @ensures this.bundles.length === 0
+	 * @ensures this.lightsArray.length === 0
 	 */
 	begin() {
 

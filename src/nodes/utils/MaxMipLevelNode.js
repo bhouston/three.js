@@ -2,6 +2,8 @@ import UniformNode from '../core/UniformNode.js';
 import { NodeUpdateType } from '../core/constants.js';
 import { nodeProxy } from '../tsl/TSLBase.js';
 
+/** @import TextureNode from '../accessors/TextureNode.js' */
+
 /**
  * A special type of uniform node that computes the
  * maximum mipmap level for a given texture node.
@@ -53,6 +55,7 @@ class MaxMipLevelNode extends UniformNode {
 	 *
 	 * @readonly
 	 * @type {TextureNode}
+	 * @ensures result === this._textureNode
 	 */
 	get textureNode() {
 

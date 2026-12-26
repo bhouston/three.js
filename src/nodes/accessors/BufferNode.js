@@ -106,6 +106,7 @@ class BufferNode extends UniformNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'buffer'
 	 */
 	getInputType( /*builder*/ ) {
 

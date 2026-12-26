@@ -312,6 +312,7 @@ class BufferAttributeNode extends InputNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'bufferAttribute'
 	 */
 	getInputType( /*builder*/ ) {
 

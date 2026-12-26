@@ -82,6 +82,7 @@ class InterleavedBufferAttribute {
 	 *
 	 * @type {float64}
 	 * @readonly
+	 * @ensures Object.is( result, this.data.count )
 	 */
 	get count() {
 

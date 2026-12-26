@@ -94,6 +94,7 @@ class VolumetricLightingModel extends LightingModel {
 	 *
 	 * @param {LightsNode} lightsNode - The lights node.
 	 * @return {boolean} Whether the lighting model is required or not.
+	 * @ensures result === true
 	 */
 	isRequired( /*lightsNode*/ ) {
 

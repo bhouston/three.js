@@ -99,6 +99,7 @@ class CodeNode extends Node {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {Array<Node>} The includes.
+	 * @ensures result === this.includes
 	 */
 	getIncludes( /*builder*/ ) {
 

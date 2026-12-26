@@ -279,6 +279,7 @@ class ClippingContext {
 	 *
 	 * @type {float64}
 	 * @readonly
+	 * @ensures result === this.unionPlanes.length
 	 */
 	get unionClippingCount() {
 

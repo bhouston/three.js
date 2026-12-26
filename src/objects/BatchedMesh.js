@@ -329,6 +329,7 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @type {float64}
 	 * @readonly
+	 * @ensures result === this._instanceInfo.length - this._availableInstanceIds.length
 	 */
 	get instanceCount() {
 

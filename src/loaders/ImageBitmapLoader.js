@@ -93,6 +93,8 @@ class ImageBitmapLoader extends Loader {
 	 *
 	 * @param {Object} options - The loader options to set.
 	 * @return {ImageBitmapLoader} A reference to this image bitmap loader.
+	 * @ensures this.options === options
+	 * @ensures result === this
 	 */
 	setOptions( options ) {
 

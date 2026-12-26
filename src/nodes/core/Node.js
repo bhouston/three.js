@@ -451,6 +451,8 @@ class Node extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
+	 * @requires Number.isSafeInteger( this.version ) && this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
 
@@ -581,6 +583,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {boolean} Whether this node is global or not.
+	 * @ensures result === this.global
 	 */
 	isGlobal( /*builder*/ ) {
 
@@ -842,6 +845,7 @@ class Node extends EventDispatcher {
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @param {string} name - The name of the member.
 	 * @return {string} The type of the node.
+	 * @ensures result === 'void'
 	 */
 	getMemberType( /*builder, name*/ ) {
 

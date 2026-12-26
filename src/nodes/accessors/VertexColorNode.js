@@ -47,6 +47,9 @@ class VertexColorNode extends AttributeNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The attribute name.
+	 * @ensures implies( this.index === 0, result === 'color' )
+	 * @ensures implies( this.index === 1, result === 'color1' )
+	 * @ensures implies( this.index > 0, result === 'color' + this.index )
 	 */
 	getAttributeName( /*builder*/ ) {
 

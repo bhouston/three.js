@@ -182,6 +182,7 @@ class StorageBufferNode extends BufferNode {
 	 * Returns the `isPBO` value.
 	 *
 	 * @return {boolean} Whether the node represents a PBO or not.
+	 * @ensures result === this.isPBO
 	 */
 	getPBO() {
 

@@ -174,6 +174,7 @@ class WorkgroupInfoNode extends Node {
 	 * The data type of the array buffer.
 	 *
 	 * @return {string} The element type.
+	 * @ensures result === this.elementType
 	 */
 	getElementType() {
 
@@ -187,6 +188,7 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === this.scope + 'Array'
 	 */
 	getInputType( /*builder*/ ) {
 

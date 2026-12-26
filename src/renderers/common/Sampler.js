@@ -111,6 +111,8 @@ class Sampler extends Binding {
 	/**
 	 * Resets the version and generation. This is used when the texture
 	 * the binding is pointing to is disposed or exchanged.
+	 * @ensures this.generation === null
+	 * @ensures this.version === - 1
 	 */
 	reset() {
 
@@ -121,6 +123,7 @@ class Sampler extends Binding {
 
 	/**
 	 * Releases the texture reference.
+	 * @ensures this._texture === null
 	 */
 	release() {
 

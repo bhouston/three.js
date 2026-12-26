@@ -561,6 +561,7 @@ class Backend {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === false
 	 */
 	get hasTimestamp() {
 

@@ -26,6 +26,8 @@ class GPUPipelineLayoutDescriptor {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.label === ''
+	 * @ensures this.bindGroupLayouts === null
 	 */
 	reset() {
 

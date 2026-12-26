@@ -3,6 +3,8 @@ import { Ray } from '../math/Ray.js';
 import { Layers } from './Layers.js';
 import { error } from '../utils.js';
 
+/** @import { Vector3 } from '../math/Vector3.js' */
+
 const _matrix = /*@__PURE__*/ new Matrix4();
 
 /**
@@ -100,6 +102,13 @@ class Raycaster {
 	 *
 	 * @param {Vector3} origin - The origin vector where the ray casts from.
 	 * @param {Vector3} direction - The (normalized) direction vector that gives direction to the ray.
+	 * @requires this.ray.origin !== this.ray.direction
+	 * @ensures Object.is( this.ray.origin.x, old( origin.x ) )
+	 * @ensures Object.is( this.ray.origin.y, old( origin.y ) )
+	 * @ensures Object.is( this.ray.origin.z, old( origin.z ) )
+	 * @ensures Object.is( this.ray.direction.x, old( direction.x ) )
+	 * @ensures Object.is( this.ray.direction.y, old( direction.y ) )
+	 * @ensures Object.is( this.ray.direction.z, old( direction.z ) )
 	 */
 	set( origin, direction ) {
 

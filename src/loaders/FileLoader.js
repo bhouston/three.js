@@ -328,6 +328,8 @@ class FileLoader extends Loader {
 	 *
 	 * @param {('arraybuffer'|'blob'|'document'|'json'|'')} value - The response type.
 	 * @return {FileLoader} A reference to this file loader.
+	 * @ensures this.responseType === value
+	 * @ensures result === this
 	 */
 	setResponseType( value ) {
 

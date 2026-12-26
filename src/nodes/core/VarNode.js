@@ -150,6 +150,7 @@ class VarNode extends Node {
 	 * Returns the assignable flag of this node.
 	 *
 	 * @return {boolean} The assignable flag.
+	 * @ensures result === this.assignable
 	 */
 	getAssignable() {
 
@@ -194,6 +195,10 @@ class VarNode extends Node {
 
 	}
 
+	/**
+	 * @ensures implies( this.readOnly || this.assignable, ! result )
+	 * @ensures implies( ! this.readOnly && ! this.assignable, result )
+	 */
 	_isFunctionScope() {
 
 		// see `generate()`, a read-only or local variable is declared where it is generated

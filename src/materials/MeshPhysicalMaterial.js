@@ -507,6 +507,10 @@ class MeshPhysicalMaterial extends MeshStandardMaterial {
 	 *
 	 * @type {float64}
 	 * @default 0.5
+	 * @requires 1 <= this.ior && this.ior <= Float64.MAX_VALUE
+	 * @ensures 0 <= result && result <= 1
+	 * @ensures implies( this.ior === 1, result === 0 )
+	 * @ensures implies( this.ior === 1.5, result === 0.5 )
 	 */
 	get reflectivity() {
 

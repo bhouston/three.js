@@ -34,6 +34,9 @@ class GPUBindGroupDescriptor {
 	/**
 	 * Resets the descriptor to its default state. The internal `entries` array
 	 * is emptied without releasing its backing storage.
+	 * @ensures this.label === ''
+	 * @ensures this.layout === null
+	 * @ensures this.entries.length === 0
 	 */
 	reset() {
 

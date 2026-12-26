@@ -595,6 +595,7 @@ class XRManager extends EventDispatcher {
 	 * sub camera (e.g. the left eye in a stereo setup).
 	 *
 	 * @return {ArrayCamera} The XR camera.
+	 * @ensures result === this._cameraXR
 	 */
 	getCamera() {
 
@@ -939,6 +940,7 @@ class XRManager extends EventDispatcher {
 	 * Returns `true` if the engine renders to a multiview target.
 	 *
 	 * @return {boolean} Whether the engine renders to a multiview render target or not.
+	 * @ensures result === this._useMultiview
 	 */
 	useMultiview() {
 

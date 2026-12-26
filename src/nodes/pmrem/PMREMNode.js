@@ -9,6 +9,8 @@ import { CubeTexture } from '../../textures/CubeTexture.js';
 import PMREMGenerator from '../../renderers/common/extras/PMREMGenerator.js';
 import { materialEnvRotation } from '../accessors/MaterialProperties.js';
 
+/** @import { Texture } from '../../textures/Texture.js' */
+
 const _cache = new WeakMap();
 
 /**
@@ -237,6 +239,7 @@ class PMREMNode extends Node {
 	 * The node's texture value.
 	 *
 	 * @type {Texture}
+	 * @ensures result === this._value
 	 */
 	get value() {
 

@@ -78,6 +78,9 @@ class UniformGroupNode extends Node {
 
 	}
 
+	/**
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;

@@ -35,6 +35,10 @@ class GPUCopyExternalImageSourceInfo {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.source === null
+	 * @ensures this.origin.x === 0
+	 * @ensures this.origin.y === 0
+	 * @ensures this.flipY === false
 	 */
 	reset() {
 

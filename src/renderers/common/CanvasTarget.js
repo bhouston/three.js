@@ -3,6 +3,8 @@ import { Vector4 } from '../../math/Vector4.js';
 import { FramebufferTexture } from '../../textures/FramebufferTexture.js';
 import { DepthTexture } from '../../textures/DepthTexture.js';
 
+/** @import { Vector2 } from '../../math/Vector2.js' */
+
 /**
  * CanvasTarget is a class that represents the final output destination of the renderer.
  *
@@ -120,6 +122,10 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The renderer's size in logical pixels.
+	 * @writes target.x, target.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._width ) )
+	 * @ensures Object.is( target.y, old( this._height ) )
 	 */
 	getSize( target ) {
 
@@ -263,6 +269,7 @@ class CanvasTarget extends EventDispatcher {
 	 * Returns the scissor test value.
 	 *
 	 * @return {boolean} Whether the scissor test should be enabled or not.
+	 * @ensures result === this._scissorTest
 	 */
 	getScissorTest() {
 

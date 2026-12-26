@@ -104,22 +104,22 @@ class Matrix4 {
 	 * Sets the elements of the matrix.The arguments are supposed to be
 	 * in row-major order.
 	 *
-	 * @param {float64} [n11] - 1-1 matrix element.
-	 * @param {float64} [n12] - 1-2 matrix element.
-	 * @param {float64} [n13] - 1-3 matrix element.
-	 * @param {float64} [n14] - 1-4 matrix element.
-	 * @param {float64} [n21] - 2-1 matrix element.
-	 * @param {float64} [n22] - 2-2 matrix element.
-	 * @param {float64} [n23] - 2-3 matrix element.
-	 * @param {float64} [n24] - 2-4 matrix element.
-	 * @param {float64} [n31] - 3-1 matrix element.
-	 * @param {float64} [n32] - 3-2 matrix element.
-	 * @param {float64} [n33] - 3-3 matrix element.
-	 * @param {float64} [n34] - 3-4 matrix element.
-	 * @param {float64} [n41] - 4-1 matrix element.
-	 * @param {float64} [n42] - 4-2 matrix element.
-	 * @param {float64} [n43] - 4-3 matrix element.
-	 * @param {float64} [n44] - 4-4 matrix element.
+	 * @param {float64} n11 - 1-1 matrix element.
+	 * @param {float64} n12 - 1-2 matrix element.
+	 * @param {float64} n13 - 1-3 matrix element.
+	 * @param {float64} n14 - 1-4 matrix element.
+	 * @param {float64} n21 - 2-1 matrix element.
+	 * @param {float64} n22 - 2-2 matrix element.
+	 * @param {float64} n23 - 2-3 matrix element.
+	 * @param {float64} n24 - 2-4 matrix element.
+	 * @param {float64} n31 - 3-1 matrix element.
+	 * @param {float64} n32 - 3-2 matrix element.
+	 * @param {float64} n33 - 3-3 matrix element.
+	 * @param {float64} n34 - 3-4 matrix element.
+	 * @param {float64} n41 - 4-1 matrix element.
+	 * @param {float64} n42 - 4-2 matrix element.
+	 * @param {float64} n43 - 4-3 matrix element.
+	 * @param {float64} n44 - 4-4 matrix element.
 	 * @return {Matrix4} A reference to this matrix.
 	 * @requires this.elements.length === 16
 	 * @ensures result === this

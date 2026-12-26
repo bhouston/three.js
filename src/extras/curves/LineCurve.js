@@ -51,6 +51,14 @@ class LineCurve extends Curve {
 	 * @param {NormalizedFloat} t - A interpolation factor representing a position on the line. Must be in the range `[0,1]`.
 	 * @param {Vector2} [optionalTarget] - The optional target vector the result is written to.
 	 * @return {Vector2} The position on the line.
+	 * @requires optionalTarget !== this.v1
+	 * @ensures result === optionalTarget
+	 * @ensures implies( t === 0 && Number.isFinite( old( this.v2.x ) - old( this.v1.x ) ), result.x === old( this.v1.x ) )
+	 * @ensures implies( t === 0 && Number.isFinite( old( this.v2.y ) - old( this.v1.y ) ), result.y === old( this.v1.y ) )
+	 * @ensures implies( t === 1, Object.is( result.x, old( this.v2.x ) ) )
+	 * @ensures implies( t === 1, Object.is( result.y, old( this.v2.y ) ) )
+	 * @ensures implies( t !== 1, Object.is( result.x, ( old( this.v2.x ) - old( this.v1.x ) ) * t + old( this.v1.x ) ) )
+	 * @ensures implies( t !== 1, Object.is( result.y, ( old( this.v2.y ) - old( this.v1.y ) ) * t + old( this.v1.y ) ) )
 	 */
 	getPoint( t, optionalTarget = new Vector2() ) {
 

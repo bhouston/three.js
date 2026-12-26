@@ -1504,6 +1504,10 @@ class Vector3 {
 	 * `1`, excluding `1`.
 	 *
 	 * @return {Vector3} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures 0 <= this.x && this.x < 1
+	 * @ensures 0 <= this.y && this.y < 1
+	 * @ensures 0 <= this.z && this.z < 1
 	 */
 	random() {
 

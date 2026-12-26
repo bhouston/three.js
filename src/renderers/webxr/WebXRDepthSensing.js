@@ -133,6 +133,8 @@ class WebXRDepthSensing {
 
 	/**
 	 * Resets the module
+	 * @ensures this.texture === null
+	 * @ensures this.mesh === null
 	 */
 	reset() {
 

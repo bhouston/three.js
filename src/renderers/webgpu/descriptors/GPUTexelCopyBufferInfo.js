@@ -42,6 +42,10 @@ class GPUTexelCopyBufferInfo {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.buffer === null
+	 * @ensures this.offset === 0
+	 * @ensures this.bytesPerRow === undefined
+	 * @ensures this.rowsPerImage === undefined
 	 */
 	reset() {
 

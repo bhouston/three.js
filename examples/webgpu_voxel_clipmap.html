@@ -39,9 +39,9 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Break, Discard, Fn, If, abs, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, normalize, positionWorld, screenUV, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 
 			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
+			import { VoxelClipmapHelper } from 'three/addons/helpers/VoxelClipmapHelper.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -59,24 +59,13 @@
 
 			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
 
-			const VIEWS = { 'lit': 0, 'direct light': 1, 'albedo': 2, 'normals': 3, 'opacity': 4, 'levels': 5 };
-			const COLORS = [ 0xff5a4d, 0xffb03a, 0xe6e04a, 0x58c96b, 0x4aa3ff, 0xa06bff ];
-
 			const params = {
 				center: 'camera',
-				sun: 12,
-				bounds: true
+				sun: 12
 			};
 
 			let camera, scene, renderer, controls, timer;
-			let clipmap, center, sun, voxels;
-
-			const helpers = new THREE.Group();
-
-			const view = uniform( VIEWS[ 'lit' ], 'int' );
-			const split = uniform( 0 );
-			const pixelSize = uniform( 0 ); // at a distance of 1
-			const ambient = uniform( 0.5 );
+			let clipmap, center, sun, helper;
 
 			init();
 
@@ -87,7 +76,7 @@
 
 				camera = new THREE.PerspectiveCamera( 60, window.innerWidth / window.innerHeight, 0.1, 200 );
 				camera.position.set( - 7.3, 5, 0 );
-				camera.layers.enable( 1 ); // voxels and helpers
+				camera.layers.enable( 1 ); // the center is not voxelized
 
 				scene = new THREE.Scene();
 				scene.background = new THREE.Color( 0x8fb4d9 );
@@ -137,7 +126,7 @@
 				shadowCamera.near = 1;
 				shadowCamera.far = 80;
 
-				scene.add( sun, sun.target, new THREE.AmbientLight( 0xffffff, ambient.value * Math.PI ) );
+				scene.add( sun, sun.target, new THREE.AmbientLight( 0xffffff, 0.5 * Math.PI ) );
 
 				// clipmap
 
@@ -150,27 +139,17 @@
 
 				clipmap.update( renderer, scene, center );
 
-				voxels = createVoxels();
-				scene.add( voxels );
-
-				for ( const color of COLORS ) {
-
-					const helper = new THREE.Box3Helper( new THREE.Box3(), color );
-					helper.layers.set( 1 );
-					helper.renderOrder = 2;
-					helpers.add( helper );
-
-				}
-
-				scene.add( helpers );
+				helper = new VoxelClipmapHelper( clipmap );
+				scene.add( helper );
 
 				// gui
 
 				const gui = renderer.inspector.createParameters( 'Voxel Clipmap' );
-				gui.add( view, 'value', VIEWS ).name( 'view' );
-				gui.add( split, 'value', 0, 1, 0.01 ).name( 'original scene' );
+				gui.add( helper, 'visible' ).name( 'voxels' );
+				gui.add( helper.mode, 'value', { 'lit': 0, 'direct light': 1, 'albedo': 2, 'normals': 3, 'opacity': 4, 'levels': 5 } ).name( 'mode' );
+				gui.add( helper.level, 'value', - 1, clipmap.levelCount - 1, 1 ).name( 'level' );
 				gui.add( params, 'center', [ 'camera', 'moving point', 'frozen' ] ).name( 'center' );
-				gui.add( params, 'bounds' ).name( 'level bounds' );
+				gui.add( helper, 'showLevelBounds' ).name( 'level bounds' );
 				gui.add( params, 'sun', - 60, 60, 1 ).name( 'sun angle' );
 
 				renderer.setAnimationLoop( animate );
@@ -178,99 +157,10 @@
 
 			}
 
-			// Draws the first voxel on each camera ray.
-
-			function createVoxels() {
-
-				const hitPosition = vec3( 0 ).toVar( 'hitPosition' );
-
-				const trace = Fn( () => {
-
-					Discard( screenUV.x.lessThan( split ) );
-
-					const origin = cameraPosition;
-					const direction = normalize( positionWorld.sub( cameraPosition ) ).toConst();
-
-					const color = uniform( scene.background ).toVar();
-					hitPosition.assign( origin.add( direction.mul( camera.far * 0.99 ) ) );
-
-					clipmap.march( origin, direction, ( { level, size, distance, opacity, getDirect, getSurface } ) => {
-
-						const point = origin.add( direction.mul( distance ) ).toConst();
-
-						// the side of the cube
-
-						const offset = point.div( size ).fract().sub( 0.5 ).toConst();
-						const extent = abs( offset ).toConst();
-						const side = step( max( extent.x, extent.y, extent.z ), extent ).toConst();
-						const shade = side.dot( vec3( 0.8, 1, 0.65 ) ).min( 1 ).toVar();
-
-						// outlines, which fade out where the cubes become small
-
-						const middle = extent.x.add( extent.y ).add( extent.z ).sub( max( extent.x, extent.y, extent.z ) ).sub( min( extent.x, extent.y, extent.z ) );
-						const width = distance.mul( pixelSize ).div( size ).toConst();
-						const outline = step( float( 0.5 ).sub( max( width, 0.015 ) ), middle ).mul( smoothstep( 0.02, 0.1, width ).oneMinus() );
-
-						shade.mulAssign( outline.mul( 0.4 ).oneMinus() );
-
-						const { albedo, normal } = getSurface();
-						const direct = getDirect();
-						const levelColor = uniformArray( COLORS.map( color => new THREE.Color( color ) ) ).element( int( level ) );
-
-						const views = [
-							direct.add( albedo.mul( ambient ) ).mul( shade ),
-							direct,
-							albedo.mul( shade ),
-							normal.mul( 0.5 ).add( 0.5 ),
-							vec3( opacity ),
-							levelColor.mul( shade )
-						];
-
-						views.forEach( ( value, i ) => If( view.equal( i ), () => {
-
-							color.assign( value );
-
-						} ) );
-
-						hitPosition.assign( point );
-						Break();
-
-					}, 256 );
-
-					return color;
-
-				} );
-
-				const material = new THREE.MeshBasicNodeMaterial( { side: THREE.BackSide, depthFunc: THREE.AlwaysDepth } );
-				material.colorNode = trace();
-
-				const clip = cameraProjectionMatrix.mul( cameraViewMatrix ).mul( vec4( hitPosition, 1 ) );
-				material.depthNode = clip.z.div( clip.w );
-
-				const mesh = new THREE.Mesh( new THREE.BoxGeometry(), material );
-				mesh.layers.set( 1 );
-				mesh.renderOrder = 1;
-
-				return mesh;
-
-			}
-
 			function updateCenter( time ) {
 
 				if ( params.center === 'camera' ) center.position.copy( camera.position );
 				else if ( params.center === 'moving point' ) center.position.set( Math.sin( time * 0.25 ) * 8, 4 + Math.sin( time * 0.4 ) * 2, Math.sin( time * 0.5 ) * 1.5 );
-
-			}
-
-			function updateBounds() {
-
-				for ( let level = 0; level < clipmap.levelCount; level ++ ) {
-
-					clipmap.getLevelBounds( level, helpers.children[ level ].box );
-
-				}
-
-				helpers.visible = params.bounds;
 
 			}
 
@@ -293,11 +183,7 @@
 
 				updateCenter( timer.getElapsed() );
 				clipmap.update( renderer, scene, center );
-				updateBounds();
-
-				voxels.position.copy( camera.position );
 				center.visible = params.center !== 'camera';
-				pixelSize.value = 2 * Math.tan( THREE.MathUtils.degToRad( camera.fov / 2 ) ) / window.innerHeight;
 
 				renderer.render( scene, camera );
 

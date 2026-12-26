@@ -1,8 +1,8 @@
-import { RenderTarget, Vector2, Vector3, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat, UnsignedByteType } from 'three/webgpu';
-import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, passTexture, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, floor, pow, min, max, PI, Loop, If, Break, outputStruct, context, projectionDepth } from 'three/tsl';
+import { RenderTarget, Vector2, Node, QuadMesh, NodeMaterial, RendererUtils, HalfFloatType, RGBAFormat, RedFormat, UnsignedByteType } from 'three/webgpu';
+import { Fn, NodeUpdateType, uniform, reference, vec2, vec4, float, uv, mix, passTexture, getViewPosition, getNormalFromDepth, screenCoordinate, interleavedGradientNoise, normalize, pow, PI, outputStruct, context, projectionDepth } from 'three/tsl';
 
 import { VXGIVolume } from './VXGIVolume.js';
-import { createConeTracer, gather, clipmapLevel, sampleClipmap } from './VXGIConeTracer.js';
+import { createConeTracer, gather, clipmapLevel } from './VXGIConeTracer.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
 const _size = /*@__PURE__*/ new Vector2();
@@ -165,23 +165,6 @@ class VXGINode extends Node {
 		this.normalOffset = uniform( 1.5 );
 
 		/**
-		 * Debug visualization of the volume: `0` = off, `1` = radiance voxels, `2` = per-axis opacity voxels.
-		 * The visualization replaces the GI output.
-		 *
-		 * @type {UniformNode<int>}
-		 * @default 0
-		 */
-		this.debug = uniform( 0, 'int' );
-
-		/**
-		 * The clipmap level shown by the debug visualization.
-		 *
-		 * @type {UniformNode<float>}
-		 * @default 0
-		 */
-		this.debugLevel = uniform( 0 );
-
-		/**
 		 * Whether to use temporal filtering or not. Setting this property to `true` requires the
 		 * usage of `TRAANode`. Cone directions are then rotated per frame to converge the noise.
 		 *
@@ -197,7 +180,6 @@ class VXGINode extends Node {
 		this._cameraProjectionMatrix = uniform( camera.projectionMatrix );
 		this._cameraProjectionMatrixInverse = uniform( camera.projectionMatrixInverse );
 		this._cameraWorldMatrix = uniform( camera.matrixWorld );
-		this._cameraPosition = uniform( new Vector3() ).onRenderUpdate( ( _, self ) => self.value.setFromMatrixPosition( camera.matrixWorld ) );
 		this._cameraNear = reference( 'near', 'float', camera );
 		this._cameraFar = reference( 'far', 'float', camera );
 
@@ -469,73 +451,8 @@ class VXGINode extends Node {
 
 			// the mean radiance over the cosine-weighted hemisphere times PI is the irradiance
 
-			const color = radiance.mul( this.giIntensity.mul( PI ) ).toVar();
-
-			const ao = mix( this.aoMinVisibility, float( 1 ), pow( occlusion.oneMinus().clamp(), this.aoIntensity ) ).toVar();
-
-			// debug visualization: march the voxels from the camera
-
-			If( this.debug.greaterThan( 0 ), () => {
-
-				const cameraPosition = this._cameraPosition;
-				const direction = normalize( worldPosition.sub( cameraPosition ) ).toConst();
-				const surfaceDistance = worldPosition.sub( cameraPosition ).length().toConst();
-				const level = this.debugLevel.toConst();
-				const texel = clipmap.getVoxelSize( level ).toConst();
-
-				// the part of the view ray inside the level
-
-				const halfExtent = texel.mul( clipmap.resolution / 2 - 3 );
-				const t0 = clipmap.center.sub( halfExtent ).sub( cameraPosition ).div( direction.add( 1e-6 ) ).toConst();
-				const t1 = clipmap.center.add( halfExtent ).sub( cameraPosition ).div( direction.add( 1e-6 ) ).toConst();
-				const tNear = min( t0, t1 ).toConst();
-				const tFar = max( t0, t1 ).toConst();
-				const tMax = min( tFar.x, tFar.y, tFar.z, surfaceDistance.add( texel ) ).toConst();
-				const t = max( tNear.x, tNear.y, tNear.z, 0 ).toVar();
-
-				color.assign( 0 );
-				ao.assign( 1 );
-
-				Loop( { start: 0, end: 512, type: 'int', condition: '<', name: 's' }, () => {
-
-					If( t.greaterThanEqual( tMax ), () => {
-
-						Break();
-
-					} );
-
-					const position = cameraPosition.add( direction.mul( t ) ).toConst();
-					const snapped = floor( position.div( texel ) ).add( 0.5 ).mul( texel ).toConst();
-
-					If( this.debug.equal( 1 ), () => {
-
-						const radiance = sampleClipmap( clipmap, volume.radianceNodes, snapped, level ).toConst();
-
-						If( radiance.a.greaterThan( 0.01 ), () => {
-
-							color.assign( radiance.rgb.div( radiance.a ) );
-							Break();
-
-						} );
-
-					} ).Else( () => {
-
-						const opacity = sampleClipmap( clipmap, volume.opacityNodes, snapped, level ).toConst();
-
-						If( opacity.w.greaterThan( 0.01 ), () => {
-
-							color.assign( opacity.xyz );
-							Break();
-
-						} );
-
-					} );
-
-					t.addAssign( texel.mul( 0.25 ) );
-
-				} );
-
-			} );
+			const color = radiance.mul( this.giIntensity.mul( PI ) );
+			const ao = mix( this.aoMinVisibility, float( 1 ), pow( occlusion.oneMinus().clamp(), this.aoIntensity ) );
 
 			return vec4( color, ao );
 

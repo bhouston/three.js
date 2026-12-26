@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - split radiance cascades - sponza</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - split radiance cascades - sponza">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_split_radiance_cascades_sponza.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_split_radiance_cascades_sponza.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>Split Radiance Cascades - Sponza</span>
+			</div>
+
+			<small>
+				Diffuse global illumination from sparse probes near visible surfaces. Drag to look, WASD to move.<br />
+				Based on <a href="https://arxiv.org/abs/2607.20384" target="_blank" rel="noopener">Split Radiance Cascades</a> by Freeman, Sannikov and Pitt-Francis.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { builtinIndirectDiffuseContext, builtinIndirectSpecularContext, normalWorld, positionWorld, uniform, vec4 } from 'three/tsl';
+
+			import { SplitRadianceCascades } from 'three/addons/lighting/SplitRadianceCascades.js';
+
+			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+			import { LoadingScreen } from 'three/addons/misc/LoadingScreen.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			import { SkyMesh } from 'three/addons/objects/SkyMesh.js';
+			import WebGPU from 'three/addons/capabilities/WebGPU.js';
+
+			if ( WebGPU.isAvailable() === false ) {
+
+				document.body.appendChild( WebGPU.getErrorMessage() );
+
+				throw new Error( 'No WebGPU support' );
+
+			}
+
+			let camera, scene, renderer, controls, timer;
+			let cascades, debugMaterials, sun, sky, cubeCamera;
+
+			const bounds = new THREE.Sphere();
+			const sunDirection = new THREE.Vector3();
+			const capturedDirection = new THREE.Vector3();
+			const horizonColor = new THREE.Color( 0xff8a3c );
+			const noonColor = new THREE.Color( 0xfff2dc );
+
+			const params = {
+				exposure: 1.5,
+				hour: 10.5,
+				view: 'final'
+			};
+
+			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
+
+			init();
+
+			async function init() {
+
+				timer = new THREE.Timer();
+				timer.connect( document );
+
+				camera = new THREE.PerspectiveCamera( 50, window.innerWidth / window.innerHeight, 0.1, 500 );
+				camera.position.set( - 10.25, 5, 0.4 );
+				camera.layers.enable( 1 ); // sky
+
+				scene = new THREE.Scene();
+
+				renderer = new THREE.WebGPURenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.shadowMap.enabled = true;
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				const loadingScreen = new LoadingScreen( renderer );
+				loadingScreen.show();
+
+				await renderer.init();
+
+				controls = new FirstPersonControls( camera, renderer.domElement );
+				controls.movementSpeed = 2;
+				controls.lookSpeed = 0.2;
+				controls.lookAt( 0, 4, 0 );
+
+				const { scene: model } = await new GLTFLoader().loadAsync( SPONZA_URL );
+				const embeddedLights = [];
+
+				model.traverse( ( child ) => {
+
+					if ( child.isMesh ) child.castShadow = child.receiveShadow = true;
+					if ( child.isLight ) embeddedLights.push( child );
+
+				} );
+
+				for ( const light of embeddedLights ) light.removeFromParent();
+
+				scene.add( model );
+
+				createSun( model );
+
+				// global illumination
+
+				cascades = new SplitRadianceCascades();
+				cascades.environment = scene.environment;
+
+				const intensity = uniform( 1 );
+				const irradiance = cascades.getIrradiance( positionWorld, normalWorld ).toVar();
+				const light = irradiance.rgb.mul( intensity );
+
+				// the probes hold the light of the sky, its reflections are replaced as if they were rough
+
+				renderer.contextNode = builtinIndirectDiffuseContext( vec4( light, irradiance.a ), builtinIndirectSpecularContext( vec4( light.div( Math.PI ), irradiance.a ) ) );
+
+				// debug views
+
+				const createDebugMaterial = colorNode => new THREE.MeshBasicNodeMaterial( { colorNode, side: THREE.DoubleSide } );
+
+				debugMaterials = { irradiance: createDebugMaterial( light.div( Math.PI ) ) };
+
+				for ( let i = 0; i < 4; i ++ ) {
+
+					debugMaterials[ `cascade ${ i }` ] = createDebugMaterial( cascades.getProbeColor( positionWorld, i ) );
+					debugMaterials[ `cascade ${ i }` ].toneMapped = false;
+
+				}
+
+				// gui
+
+				const gui = renderer.inspector.createParameters( 'Split Radiance Cascades' );
+				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'time of day' );
+				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'exposure' );
+				gui.add( cascades, 'progressive' ).name( 'one bounce per frame' );
+				gui.add( intensity, 'value', 0, 4, 0.01 ).name( 'indirect light' );
+				gui.add( cascades.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
+				gui.add( cascades, 'resolutionScale', { '1/8': 0.125, '1/4': 0.25, '1/2': 0.5 } ).name( 'ray resolution' );
+				gui.add( cascades, 'lightChangeHistory', 0, 64, 1 ).name( 'light change history' );
+				gui.add( params, 'view', [ 'final', ...Object.keys( debugMaterials ) ] ).name( 'view' );
+
+				renderer.setAnimationLoop( animate );
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function createSun( model ) {
+
+				new THREE.Box3().setFromObject( model ).getBoundingSphere( bounds );
+
+				sky = new SkyMesh();
+				sky.scale.setScalar( 450 );
+				sky.rayleigh.value = 2;
+				sky.mieCoefficient.value = 0.025;
+				sky.cloudSpeed.value = 0;
+				sky.showSunDisc.value = false;
+				sky.layers.set( 1 );
+
+				sun = new THREE.DirectionalLight();
+				sun.castShadow = true;
+				sun.shadow.mapSize.setScalar( 2048 );
+				sun.shadow.normalBias = bounds.radius * 0.004;
+				sun.target.position.copy( bounds.center );
+
+				const shadowCamera = sun.shadow.camera;
+				shadowCamera.left = shadowCamera.bottom = - bounds.radius;
+				shadowCamera.right = shadowCamera.top = bounds.radius;
+				shadowCamera.near = bounds.radius * 0.1;
+				shadowCamera.far = bounds.radius * 4;
+
+				scene.add( sky, sun, sun.target );
+
+				// the sky lights the scene
+
+				cubeCamera = new THREE.CubeCamera( 1, 1000, new THREE.CubeRenderTarget( 64, { type: THREE.HalfFloatType } ) );
+				cubeCamera.layers.set( 1 );
+				scene.environment = cubeCamera.renderTarget.texture;
+
+			}
+
+			// Places the sun at 40° north in summer and returns whether it moved.
+
+			function updateSun( hour ) {
+
+				const angle = THREE.MathUtils.degToRad( ( hour - 12 ) * 15 );
+				const latitude = THREE.MathUtils.degToRad( 40 ), tilt = THREE.MathUtils.degToRad( 20 );
+
+				sunDirection.set(
+					Math.cos( latitude ) * Math.sin( tilt ) - Math.sin( latitude ) * Math.cos( tilt ) * Math.cos( angle ),
+					Math.sin( latitude ) * Math.sin( tilt ) + Math.cos( latitude ) * Math.cos( tilt ) * Math.cos( angle ),
+					- Math.cos( tilt ) * Math.sin( angle )
+				);
+
+				if ( sky.sunPosition.value.equals( sunDirection ) ) return false;
+
+				sky.sunPosition.value.copy( sunDirection );
+
+				// a low sun is warmer and fades out at the horizon
+
+				sun.color.lerpColors( horizonColor, noonColor, THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.5 ) );
+				sun.intensity = THREE.MathUtils.smoothstep( sunDirection.y, 0, 0.15 ) * 40;
+				sun.position.copy( sunDirection ).multiplyScalar( bounds.radius * 2 ).add( bounds.center );
+
+				// capture the sky again when the sun moved by more than half a degree
+
+				if ( sunDirection.angleTo( capturedDirection ) > 0.0087 ) {
+
+					capturedDirection.copy( sunDirection );
+					cubeCamera.update( renderer, scene );
+
+				}
+
+				return true;
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				timer.update();
+				controls.update( timer.getDelta() );
+
+				const sunMoved = updateSun( params.hour );
+				renderer.toneMappingExposure = params.exposure;
+
+				cascades.update( renderer, scene, camera );
+
+				// the debug materials are unlit and do not update the shadow map
+
+				if ( sunMoved && params.view !== 'final' ) renderer.render( scene, camera );
+
+				scene.overrideMaterial = debugMaterials[ params.view ] || null;
+				renderer.render( scene, camera );
+				scene.overrideMaterial = null;
+
+			}
+
+		</script>
+	</body>
+</html>

@@ -110,7 +110,7 @@ class ReflectorNode extends TextureNode {
 	/**
 	 * A reference to the internal reflector node.
 	 *
-	 * @type {ReflectorBaseNode}
+	 * @type {?ReflectorBaseNode}
 	 * @ensures result === this._reflectorBaseNode
 	 */
 	get reflector() {

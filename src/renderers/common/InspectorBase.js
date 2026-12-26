@@ -77,7 +77,7 @@ class InspectorBase extends EventDispatcher {
 	/**
 	 * Returns the renderer associated with this inspector.
 	 *
-	 * @return {Renderer} The associated renderer.
+	 * @return {?Renderer} The associated renderer.
 	 * @ensures result === this._renderer
 	 */
 	getRenderer() {

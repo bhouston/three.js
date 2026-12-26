@@ -3,7 +3,7 @@
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
  */
-const REVISION = '188';
+const REVISION = '189dev';
 
 /**
  * Represents mouse buttons and interaction types in context of controls.
@@ -6778,7 +6778,7 @@ function createColorManagement() {
 
 			}
 
-			if ( this.spaces[ sourceColorSpace ].primaries !== this.spaces[ targetColorSpace ].primaries ) {
+			if ( ! this.equalsGamut( sourceColorSpace, targetColorSpace ) ) {
 
 				color.applyMatrix3( this.spaces[ sourceColorSpace ].toXYZ );
 				color.applyMatrix3( this.spaces[ targetColorSpace ].fromXYZ );
@@ -6832,6 +6832,30 @@ function createColorManagement() {
 		getLuminanceCoefficients: function ( target, colorSpace = this.workingColorSpace ) {
 
 			return target.fromArray( this.spaces[ colorSpace ].luminanceCoefficients );
+
+		},
+
+		/**
+		 * Returns true if two color spaces are equivalent, by shallow equality
+		 * of primaries, white point, and transfer functions. Derived config
+		 * properties are not compared, for performance reasons.
+		 */
+		equals: function ( a, b ) {
+
+			return this.spaces[ a ].primaries === this.spaces[ b ].primaries
+				&& this.spaces[ a ].whitePoint === this.spaces[ b ].whitePoint
+				&& this.spaces[ a ].transfer === this.spaces[ b ].transfer;
+
+		},
+
+		/**
+		 * Returns true if two color spaces are equivalent, exclusive of their
+		 * transfer functions. See {@link ColorManagement#equals}.
+		 */
+		equalsGamut: function ( a, b ) {
+
+			return this.spaces[ a ].primaries === this.spaces[ b ].primaries
+				&& this.spaces[ a ].whitePoint === this.spaces[ b ].whitePoint;
 
 		},
 
@@ -7836,7 +7860,7 @@ class Texture extends EventDispatcher {
 
 		this.userData = JSON.parse( JSON.stringify( source.userData ) );
 
-		this.needsUpdate = true;
+		this.version ++;
 
 		return this;
 
@@ -25763,11 +25787,15 @@ class InstancedMesh extends Mesh {
 	 */
 	getMorphAt( index, object ) {
 
+		if ( object.morphTargetInfluences === undefined ) object.morphTargetInfluences = [];
+
 		const objectInfluences = object.morphTargetInfluences;
 
 		const array = this.morphTexture.source.data.data;
 
-		const len = objectInfluences.length + 1; // All influences + the baseInfluenceSum
+		const len = this.morphTexture.source.data.width; // All influences + the baseInfluenceSum
+
+		objectInfluences.length = len - 1;
 
 		const dataIndex = index * len + 1; // Skip the baseInfluenceSum at the beginning
 
@@ -25811,6 +25839,8 @@ class InstancedMesh extends Mesh {
 			// the mesh represents this single instance
 
 			_mesh$1.matrixWorld = _instanceWorldMatrix;
+
+			if ( this.morphTexture !== null ) this.getMorphAt( instanceId, _mesh$1 );
 
 			_mesh$1.raycast( raycaster, _instanceIntersects );
 

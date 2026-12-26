@@ -65,8 +65,8 @@ class Triangle {
 	 */
 	static getNormal( a, b, c, target ) {
 
-		target.subVectors( c, b );
 		_v0.subVectors( a, b );
+		target.subVectors( c, b );
 		target.cross( _v0 );
 
 		const targetLengthSq = target.lengthSq();
@@ -172,10 +172,10 @@ class Triangle {
 
 		}
 
-		target.setScalar( 0 );
-		target.addScaledVector( v1, _v3.x );
-		target.addScaledVector( v2, _v3.y );
-		target.addScaledVector( v3, _v3.z );
+		target.x = v1.x * _v3.x + v2.x * _v3.y + v3.x * _v3.z;
+		target.y = v1.y * _v3.x + v2.y * _v3.y + v3.y * _v3.z;
+		if ( 'z' in target ) target.z = v1.z * _v3.x + v2.z * _v3.y + v3.z * _v3.z;
+		if ( 'w' in target ) target.w = v1.w * _v3.x + v2.w * _v3.y + v3.w * _v3.z;
 
 		return target;
 
@@ -202,10 +202,12 @@ class Triangle {
 		_v41.fromBufferAttribute( attr, i2 );
 		_v42.fromBufferAttribute( attr, i3 );
 
+		const { x, y, z } = barycoord;
+
 		target.setScalar( 0 );
-		target.addScaledVector( _v40, barycoord.x );
-		target.addScaledVector( _v41, barycoord.y );
-		target.addScaledVector( _v42, barycoord.z );
+		target.addScaledVector( _v40, x );
+		target.addScaledVector( _v41, y );
+		target.addScaledVector( _v42, z );
 
 		return target;
 
@@ -336,7 +338,8 @@ class Triangle {
 	 */
 	getMidpoint( target ) {
 
-		return target.addVectors( this.a, this.b ).add( this.c ).multiplyScalar( 1 / 3 );
+		_v0.addVectors( this.a, this.b );
+		return target.addVectors( _v0, this.c ).multiplyScalar( 1 / 3 );
 
 	}
 

@@ -228,6 +228,19 @@ export default QUnit.module( 'Extras', () => {
 
 			} );
 
+			QUnit.test( 'getPoint and getPointAt with v1 as target', ( assert ) => {
+
+				const curve = new LineCurve3( new Vector3( 1, 2, 3 ), new Vector3( 5, 6, 7 ) );
+				const expected = new Vector3( 3, 4, 5 );
+
+				curve.getPoint( 0.5, curve.v1 );
+				assert.deepEqual( curve.v1, expected, 'getPoint' );
+				curve.v1.set( 1, 2, 3 );
+				curve.getPointAt( 0.5, curve.v1 );
+				assert.deepEqual( curve.v1, expected, 'getPointAt' );
+
+			} );
+
 		} );
 
 	} );

@@ -34,7 +34,7 @@ node test/vxgi/speed.js
 | Candidate | Commit | What it is |
 | --- | --- | --- |
 | dev | `0fe7e6bb9102` | VXGI on one grid that covers the scene, the base of #420 |
-| Clipmap (#420) | `2f1c9fc0a6a1` | VXGI on the voxel clipmap |
+| Clipmap (#420) | `fa4f13cb2071` | VXGI on the voxel clipmap |
 | Fixed bounces (#421) | `HEAD` | #421 with `continuous` off and no environment, which should match the clipmap |
 | Continuous bounces (#421) | `HEAD` | One bounce per frame, no environment |
 | Continuous bounces and sky (#421) | `HEAD` | The Sponza example as it ships, with the sky as environment |

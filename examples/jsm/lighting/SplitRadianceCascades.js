@@ -28,6 +28,12 @@ const MAX_RADIANCE = 64;
 // The number of frames a direction averages, and the number of rays if it receives less than one per frame.
 const MAX_HISTORY = 64;
 
+// The number of frames a probe lives without a point.
+const LIFETIME = 60;
+
+// A probe keeps the lower ten bits of each of its coordinates.
+const COORDS = 1024;
+
 // Keeps the fixed point sums of a direction below 32 bits.
 const MAX_RAYS = 16384;
 
@@ -59,7 +65,6 @@ class ProbeCascades {
 		this.reset = uniform( false, 'bool' );
 		this.frame = uniform( 0, 'uint' );
 		this.history = uniform( MAX_HISTORY );
-		this.lifetime = uniform( 60, 'uint' );
 
 		// one buffer holds the grids of probe indices, the free and active probes and their metadata
 
@@ -68,7 +73,7 @@ class ProbeCascades {
 
 		this._cells = GRID.map( axis => allocate( LODS * axis ** 3 ) );
 		this._free = capacities.map( allocate );
-		this._active = capacities.map( allocate );
+		this._active = capacities.map( allocate ); // contiguous, Insert lists the new probes of all cascades from the first one
 		this._meta = capacities.map( capacity => allocate( capacity * META ) );
 
 		const state = new Uint32Array( size );
@@ -115,7 +120,7 @@ class ProbeCascades {
 
 		// After a large camera cut the ten-bit coordinates can alias a nearby probe.
 
-		this.reset.value = center.distanceToSquared( this.center.value ) >= ( 512 * this.spacing.value ) ** 2;
+		this.reset.value = center.distanceToSquared( this.center.value ) >= ( COORDS / 2 * this.spacing.value ) ** 2;
 		this.center.value.copy( center );
 		this.frame.value = frame;
 		this.history.value = history;
@@ -130,7 +135,6 @@ class ProbeCascades {
 
 		this._pointAttribute = new StorageBufferAttribute( capacity, 4, Uint32Array );
 		this.points = storage( this._pointAttribute, 'uvec4' );
-		this._pointNodes.length = 0;
 
 		const cascades = [ 0, 1, 2, 3 ];
 
@@ -180,7 +184,10 @@ class ProbeCascades {
 
 		if ( this._pointAttribute !== null ) this._pointAttribute.dispose();
 
-		for ( const node of [ ...this.prepareNodes, ...this.mergeNodes ] ) node.dispose();
+		for ( const node of this.prepareNodes ) node.dispose();
+		for ( const node of this.mergeNodes ) node.dispose();
+
+		this._pointNodes.length = 0;
 
 	}
 
@@ -305,7 +312,7 @@ class ProbeCascades {
 		const packed = atomicLoad( this._getMeta( n, probe, 1 ) ).toConst();
 		const wrapped = ivec3( int( packed.bitAnd( uint( 1023 ) ) ), int( packed.shiftRight( uint( 10 ) ).bitAnd( uint( 1023 ) ) ), int( packed.shiftRight( uint( 20 ) ) ) );
 		const center = ivec3( floor( this.center.div( this.getSpacing( n, lod ) ) ) ).toConst();
-		const offset = ( a ) => wrapped[ a ].sub( center[ a ] ).add( 512 ).bitAnd( 1023 ).sub( 512 );
+		const offset = ( a ) => wrapped[ a ].sub( center[ a ] ).add( COORDS / 2 ).bitAnd( COORDS - 1 ).sub( COORDS / 2 );
 
 		return { center, coords: center.add( ivec3( offset( 'x' ), offset( 'y' ), offset( 'z' ) ) ).toConst() };
 
@@ -342,7 +349,7 @@ class ProbeCascades {
 
 				atomicStore( this._getMeta( n, instanceIndex, 3 ), uint( 0 ) );
 
-				If( this.reset.or( isOutside ).or( this.frame.sub( state.shiftRight( uint( 4 ) ) ).greaterThan( this.lifetime ) ), () => {
+				If( this.reset.or( isOutside ).or( this.frame.sub( state.shiftRight( uint( 4 ) ) ).greaterThan( uint( LIFETIME ) ) ), () => {
 
 					atomicStore( this.state.element( atomicLoad( this._getMeta( n, instanceIndex, 0 ) ) ), uint( 0 ) );
 					atomicStore( this._getMeta( n, instanceIndex, 2 ), uint( 0 ) );
@@ -542,10 +549,11 @@ class ProbeCascades {
 	}
 
 	// Traces one ray from each point and adds it to the nearest probe of every cascade up to its hit.
+	// The caller sets the count of the kernel and disposes it.
 
 	createTrace( shade, bounce, clearPoints = false ) {
 
-		return this._computePoints( Fn( () => {
+		return Fn( () => {
 
 			const { position, normal, lod } = this.readPoint( instanceIndex );
 
@@ -609,7 +617,7 @@ class ProbeCascades {
 
 			if ( clearPoints ) this.points.element( instanceIndex ).assign( uvec4( 0 ) );
 
-		} ), 'Trace' );
+		} )().compute( 1 ).setName( `${ this.name } / Trace` );
 
 	}
 
@@ -890,6 +898,8 @@ class SplitRadianceCascades {
 
 		this._primary = new ProbeCascades( spacing, [ 8192, 2048, 1024, 256 ], 'Split RC', weights );
 		this._secondary = new ProbeCascades( spacing * 8, [ 8192, 2048, 512, 128 ], 'Split RC Bounce', weights );
+		this._gatherNode = null;
+		this._traceNodes = null;
 		this._nodes = null;
 		this._progressiveNodes = null;
 		this._version = 0;
@@ -924,20 +934,30 @@ class SplitRadianceCascades {
 
 		// the points are only allocated again when their number exceeds the capacity
 
-		if ( count > this._capacity || this._version !== this.clipmap.version || this._environment !== this.environment ) {
+		if ( count > this._capacity ) {
 
-			this._capacity = Math.max( this._capacity, MathUtils.ceilPowerOfTwo( count ) );
-			this._version = this.clipmap.version;
-			this._environment = this.environment;
-			this._createNodes();
+			this._capacity = MathUtils.ceilPowerOfTwo( count );
+			this._allocatePoints();
 
 		}
 
+		// the rays read the triangles of the clipmap and the environment
+
+		if ( this._traceNodes === null || this._version !== this.clipmap.version || this._environment !== this.environment ) {
+
+			this._version = this.clipmap.version;
+			this._environment = this.environment;
+			this._createTraceNodes();
+
+		}
+
+		const [ bounceTrace, lastBounceTrace, trace ] = this._traceNodes;
+
 		this._target.setSize( _size.x, _size.y );
 		this._width.value = _size.x;
-		this._nodes[ 0 ].count = count;
+		this._gatherNode.count = trace.count = count;
 		this._primary.setPointCount( count );
-		this._secondary.setPointCount( Math.ceil( count / 4 ) );
+		this._secondary.setPointCount( bounceTrace.count = lastBounceTrace.count = Math.ceil( count / 4 ) );
 
 		this._renderPoints( renderer );
 
@@ -1007,7 +1027,10 @@ class SplitRadianceCascades {
 	 */
 	dispose() {
 
-		this._disposeNodes();
+		this._disposeTraceNodes();
+
+		if ( this._gatherNode !== null ) this._gatherNode.dispose();
+
 		this._weights.dispose();
 		this._primary.dispose();
 		this._secondary.dispose();
@@ -1016,14 +1039,13 @@ class SplitRadianceCascades {
 
 	}
 
-	_disposeNodes() {
+	_disposeTraceNodes() {
 
-		if ( this._nodes === null ) return;
+		if ( this._traceNodes === null ) return;
 
-		new Set( [ ...this._nodes, ...this._progressiveNodes ] ).forEach( node => node.dispose() );
+		for ( const node of this._traceNodes ) node.dispose();
 
-		this._nodes = null;
-		this._progressiveNodes = null;
+		this._traceNodes = null;
 
 	}
 
@@ -1071,19 +1093,23 @@ class SplitRadianceCascades {
 
 	}
 
-	_createNodes() {
+	// Allocates the points of both cascades and the kernel that fills them.
 
-		this._disposeNodes();
+	_allocatePoints() {
 
 		const primary = this._primary, secondary = this._secondary;
 		const width = this._width;
+
+		this._disposeTraceNodes();
+
+		if ( this._gatherNode !== null ) this._gatherNode.dispose();
 
 		primary.allocatePoints( this._capacity );
 		secondary.allocatePoints( Math.ceil( this._capacity / 4 ) );
 
 		const surface = texture( this._target.texture );
 
-		const gather = Fn( () => {
+		this._gatherNode = Fn( () => {
 
 			const i = int( instanceIndex );
 			const texel = surface.load( ivec2( i.mod( width ), i.div( width ) ) ).toConst();
@@ -1115,6 +1141,16 @@ class SplitRadianceCascades {
 
 		} )().compute( 1 ).setName( 'Split RC / Gather' );
 
+	}
+
+	// Creates the kernels that trace the rays, and lists the kernels of a frame.
+
+	_createTraceNodes() {
+
+		this._disposeTraceNodes();
+
+		const primary = this._primary, secondary = this._secondary;
+		const gather = this._gatherNode;
 		const readState = storage( secondary._stateAttribute, 'uint' ).toReadOnly();
 
 		const shade = this._createShade();
@@ -1131,22 +1167,16 @@ class SplitRadianceCascades {
 
 		};
 
-		const createBounce = clearPoints => [
-			...secondary.prepareNodes,
-			secondary.createTrace( shade, { record: () => {}, load: secondary._load }, clearPoints ),
-			...secondary.mergeNodes
-		];
-
-		const lastBounce = [
-			...createBounce( true ),
-			...primary.prepareNodes,
-			primary.createTrace( shade, { record, load: index => readState.element( index ) } ),
-			...primary.mergeNodes
-		];
-
 		// the last bounce clears the points, the others trace from the same ones
 
-		const bounce = createBounce( false );
+		const bounceTrace = secondary.createTrace( shade, { record: () => {}, load: secondary._load }, false );
+		const lastBounceTrace = secondary.createTrace( shade, { record: () => {}, load: secondary._load }, true );
+		const trace = primary.createTrace( shade, { record, load: index => readState.element( index ) } );
+
+		this._traceNodes = [ bounceTrace, lastBounceTrace, trace ];
+
+		const bounce = [ ...secondary.prepareNodes, bounceTrace, ...secondary.mergeNodes ];
+		const lastBounce = [ ...secondary.prepareNodes, lastBounceTrace, ...secondary.mergeNodes, ...primary.prepareNodes, trace, ...primary.mergeNodes ];
 
 		this._progressiveNodes = [ gather, ...lastBounce ];
 		this._nodes = [ gather ];

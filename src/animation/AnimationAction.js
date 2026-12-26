@@ -566,6 +566,7 @@ class AnimationAction {
 	 * Returns the animation clip of this animation action.
 	 *
 	 * @return {AnimationClip} The animation clip.
+	 * @ensures result === this._clip
 	 */
 	getClip() {
 

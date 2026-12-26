@@ -207,6 +207,8 @@ class Loader {
 	 * @param {Object} requestHeader - A [request header](https://developer.mozilla.org/en-US/docs/Glossary/Request_header)
 	 * for configuring the HTTP request.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures this.requestHeader === requestHeader
+	 * @ensures result === this
 	 */
 	setRequestHeader( requestHeader ) {
 
@@ -222,6 +224,8 @@ class Loader {
 	 *
 	 * @param {('high'|'low'|'auto')} value - The request priority hint.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures this.priority === value
+	 * @ensures result === this
 	 */
 	setPriority( value ) {
 
@@ -237,6 +241,8 @@ class Loader {
 	 *
 	 * @param {('default'|'no-store'|'reload'|'no-cache'|'force-cache')} value - The HTTP cache mode.
 	 * @return {Loader} A reference to this instance.
+	 * @ensures this.cache === value
+	 * @ensures result === this
 	 */
 	setCache( value ) {
 

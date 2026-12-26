@@ -183,25 +183,39 @@ class VoxelClipmapHelper extends Mesh {
 				const { albedo, normal } = getSurface();
 				const direct = getDirect();
 
+				// the normal is a disk in the voxel that faces along it, seen from its front only
+
+				const center = voxel.add( 0.5 ).mul( size ).toConst();
+				const radius = size.mul( 0.45 );
+				const facing = direction.dot( normal ).toConst();
+				const disk = origin.add( direction.mul( center.sub( origin ).dot( normal ).div( facing.min( - 1e-6 ) ) ) ).toConst();
+				const isNormals = this.mode.equal( VoxelClipmapHelper.Modes.Normals );
+
 				const modes = [
 					direct.add( albedo.mul( this.ambient ) ).mul( shade ),
 					direct.mul( shade ),
 					albedo.mul( shade ),
-					normal.mul( 0.5 ).add( 0.5 ),
+					normal.mul( 0.5 ).add( 0.5 ).mul( disk.distance( center ).div( radius ).smoothstep( 0.8, 0.85 ).mul( 0.4 ).oneMinus() ),
 					vec3( opacity ).mul( shade ),
 					colors.element( int( level ) ).mul( shade )
 				];
 
-				if ( this._getRadiance !== null ) modes.push( this._getRadiance( voxel.add( 0.5 ).mul( size ), level ).mul( shade ) );
+				if ( this._getRadiance !== null ) modes.push( this._getRadiance( center, level ).mul( shade ) );
 
-				modes.forEach( ( value, i ) => If( this.mode.equal( i ), () => {
+				// a ray that misses the disk goes on to the next voxel
 
-					color.assign( vec4( value, 1 ) );
+				If( isNormals.not().or( facing.lessThan( 0 ).and( disk.distance( center ).lessThan( radius ) ) ), () => {
 
-				} ) );
+					modes.forEach( ( value, i ) => If( this.mode.equal( i ), () => {
 
-				hitPosition.assign( point );
-				Break();
+						color.assign( vec4( value, 1 ) );
+
+					} ) );
+
+					hitPosition.assign( select( isNormals, disk, point ) );
+					Break();
+
+				} );
 
 			}, 256, minLevel, maxLevel );
 

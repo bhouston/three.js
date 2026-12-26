@@ -190,6 +190,21 @@ class EllipseCurve extends Curve {
 
 	}
 
+	/**
+	 * @param {EllipseCurve} source - The curve to copy.
+	 * @return {EllipseCurve} A reference to this curve.
+	 * @ensures result === this
+	 * @ensures this.arcLengthDivisions === source.arcLengthDivisions
+	 * @ensures this.cacheArcLengths === null
+	 * @ensures Object.is( this.aX, source.aX )
+	 * @ensures Object.is( this.aY, source.aY )
+	 * @ensures Object.is( this.xRadius, source.xRadius )
+	 * @ensures Object.is( this.yRadius, source.yRadius )
+	 * @ensures Object.is( this.aStartAngle, source.aStartAngle )
+	 * @ensures Object.is( this.aEndAngle, source.aEndAngle )
+	 * @ensures Object.is( this.aRotation, source.aRotation )
+	 * @ensures this.aClockwise === source.aClockwise
+	 */
 	copy( source ) {
 
 		super.copy( source );

@@ -95,6 +95,17 @@ class CubicBezierCurve3 extends Curve {
 
 	}
 
+	/**
+	 * @param {CubicBezierCurve3} source - The curve to copy.
+	 * @return {CubicBezierCurve3} A reference to this curve.
+	 * @ensures result === this
+	 * @ensures this.arcLengthDivisions === source.arcLengthDivisions
+	 * @ensures this.cacheArcLengths === null
+	 * @ensures implies( this.v1 !== this.v0 && this.v1 !== source.v0 && this.v2 !== this.v0 && this.v2 !== source.v0 && this.v3 !== this.v0 && this.v3 !== source.v0, Object.is( this.v0.x, source.v0.x ) && Object.is( this.v0.y, source.v0.y ) && Object.is( this.v0.z, source.v0.z ) )
+	 * @ensures implies( this.v2 !== this.v1 && this.v2 !== source.v1 && this.v3 !== this.v1 && this.v3 !== source.v1, Object.is( this.v1.x, source.v1.x ) && Object.is( this.v1.y, source.v1.y ) && Object.is( this.v1.z, source.v1.z ) )
+	 * @ensures implies( this.v3 !== this.v2 && this.v3 !== source.v2, Object.is( this.v2.x, source.v2.x ) && Object.is( this.v2.y, source.v2.y ) && Object.is( this.v2.z, source.v2.z ) )
+	 * @ensures Object.is( this.v3.x, source.v3.x ) && Object.is( this.v3.y, source.v3.y ) && Object.is( this.v3.z, source.v3.z )
+	 */
 	copy( source ) {
 
 		super.copy( source );

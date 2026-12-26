@@ -456,6 +456,9 @@ class Curve {
 	 * Returns a new curve with copied values from this instance.
 	 *
 	 * @return {Curve} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.arcLengthDivisions === this.arcLengthDivisions
+	 * @ensures result.cacheArcLengths === null
 	 */
 	clone() {
 
@@ -468,6 +471,9 @@ class Curve {
 	 *
 	 * @param {Curve} source - The curve to copy.
 	 * @return {Curve} A reference to this curve.
+	 * @ensures result === this
+	 * @ensures this.arcLengthDivisions === source.arcLengthDivisions
+	 * @ensures this.cacheArcLengths === null
 	 */
 	copy( source ) {
 

@@ -39,7 +39,7 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { Break, Discard, Fn, If, Loop, abs, bool, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, floor, int, ivec3, max, min, normalWorldGeometry, normalize, positionWorld, screenUV, select, smoothstep, step, uint, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+			import { Break, Discard, Fn, If, abs, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, normalize, positionWorld, screenUV, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 
 			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
 
@@ -59,32 +59,24 @@
 
 			const SPONZA_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/Sponza/glTF/Sponza.gltf';
 
-			const VIEWS = { 'lit': 0, 'direct light': 1, 'albedo': 2, 'normals': 3, 'opacity': 4, 'levels': 5, 'updates': 6, 'missing voxels': 7 };
+			const VIEWS = { 'lit': 0, 'direct light': 1, 'albedo': 2, 'normals': 3, 'opacity': 4, 'levels': 5 };
 			const COLORS = [ 0xff5a4d, 0xffb03a, 0xe6e04a, 0x58c96b, 0x4aa3ff, 0xa06bff ];
 
 			const params = {
 				center: 'camera',
-				level: - 1,
 				sun: 12,
 				bounds: true
 			};
 
 			let camera, scene, renderer, controls, timer;
-			let clipmap, center, sun, voxels, missingMaterial;
+			let clipmap, center, sun, voxels;
 
-			const bounds = new THREE.Box3();
 			const helpers = new THREE.Group();
 
 			const view = uniform( VIEWS[ 'lit' ], 'int' );
-			const singleLevel = uniform( - 1, 'int' );
-			const showSubVoxels = uniform( 0, 'int' );
 			const split = uniform( 0 );
 			const pixelSize = uniform( 0 ); // at a distance of 1
 			const ambient = uniform( 0.5 );
-
-			// the minimum corner of each level before its last move, and a highlight that fades after it
-
-			let origins, previousOrigins, highlights;
 
 			init();
 
@@ -151,10 +143,6 @@
 
 				clipmap = new VoxelClipmap();
 
-				origins = Array.from( { length: clipmap.levelCount }, () => new THREE.Vector3( Infinity ) );
-				previousOrigins = uniformArray( Array.from( { length: clipmap.levelCount }, () => new THREE.Vector3() ) );
-				highlights = uniformArray( new Array( clipmap.levelCount ).fill( 0 ) );
-
 				center = new THREE.Mesh( new THREE.SphereGeometry( 0.12 ), new THREE.MeshBasicMaterial( { color: 0xffffff } ) );
 				center.layers.set( 1 );
 				center.renderOrder = 2;
@@ -164,8 +152,6 @@
 
 				voxels = createVoxels();
 				scene.add( voxels );
-
-				missingMaterial = createMissingMaterial();
 
 				for ( const color of COLORS ) {
 
@@ -180,17 +166,8 @@
 
 				// gui
 
-				const levels = { 'all': - 1 };
-				for ( let level = 0; level < clipmap.levelCount; level ++ ) levels[ `${ level }: ${ clipmap.voxelSize * 2 ** level } m` ] = level;
-
 				const gui = renderer.inspector.createParameters( 'Voxel Clipmap' );
 				gui.add( view, 'value', VIEWS ).name( 'view' );
-				gui.add( params, 'level', levels ).name( 'level' );
-				gui.add( { subVoxels: false }, 'subVoxels' ).name( 'sub-voxels' ).onChange( value => {
-
-					showSubVoxels.value = value ? 1 : 0;
-
-				} );
 				gui.add( split, 'value', 0, 1, 0.01 ).name( 'original scene' );
 				gui.add( params, 'center', [ 'camera', 'moving point', 'frozen' ] ).name( 'center' );
 				gui.add( params, 'bounds' ).name( 'level bounds' );
@@ -215,81 +192,49 @@
 					const direction = normalize( positionWorld.sub( cameraPosition ) ).toConst();
 
 					const color = uniform( scene.background ).toVar();
-					const isHit = bool( false ).toVar();
 					hitPosition.assign( origin.add( direction.mul( camera.far * 0.99 ) ) );
 
-					const onVoxel = ( { voxel, level, size, distance, opacity, getSurface, bits } ) => {
+					clipmap.march( origin, direction, ( { level, size, distance, opacity, getSurface } ) => {
 
-						const point = origin.add( direction.mul( distance ) ).toVar();
-						const cell = size.toVar();
+						const point = origin.add( direction.mul( distance ) ).toConst();
 
-						isHit.assign( true );
+						// the side of the cube
 
-						If( showSubVoxels.equal( 1 ), () => {
+						const offset = point.div( size ).fract().sub( 0.5 ).toConst();
+						const extent = abs( offset ).toConst();
+						const side = step( max( extent.x, extent.y, extent.z ), extent ).toConst();
+						const shade = side.dot( vec3( 0.8, 1, 0.65 ) ).min( 1 ).toVar();
 
-							isHit.assign( findSubVoxel( point, cell, voxel, direction, bits ) );
+						// outlines, which fade out where the cubes become small
 
-						} );
+						const middle = extent.x.add( extent.y ).add( extent.z ).sub( max( extent.x, extent.y, extent.z ) ).sub( min( extent.x, extent.y, extent.z ) );
+						const width = distance.mul( pixelSize ).div( size ).toConst();
+						const outline = step( float( 0.5 ).sub( max( width, 0.015 ) ), middle ).mul( smoothstep( 0.02, 0.1, width ).oneMinus() );
 
-						If( isHit, () => {
+						shade.mulAssign( outline.mul( 0.4 ).oneMinus() );
 
-							// the side of the cube
+						const { direct, albedo, normal } = getSurface();
+						const levelColor = uniformArray( COLORS.map( color => new THREE.Color( color ) ) ).element( int( level ) );
 
-							const offset = point.div( cell ).fract().sub( 0.5 ).toConst();
-							const extent = abs( offset ).toConst();
-							const side = step( max( extent.x, extent.y, extent.z ), extent ).toConst();
-							const shade = side.dot( vec3( 0.8, 1, 0.65 ) ).min( 1 ).toVar();
+						const views = [
+							direct.add( albedo.mul( ambient ) ).mul( shade ),
+							direct,
+							albedo.mul( shade ),
+							normal.mul( 0.5 ).add( 0.5 ),
+							vec3( opacity ),
+							levelColor.mul( shade )
+						];
 
-							// outlines, which fade out where the cubes become small
+						views.forEach( ( value, i ) => If( view.equal( i ), () => {
 
-							const middle = extent.x.add( extent.y ).add( extent.z ).sub( max( extent.x, extent.y, extent.z ) ).sub( min( extent.x, extent.y, extent.z ) );
-							const width = distance.mul( pixelSize ).div( cell ).toConst();
-							const outline = step( float( 0.5 ).sub( max( width, 0.015 ) ), middle ).mul( smoothstep( 0.02, 0.1, width ).oneMinus() );
+							color.assign( value );
 
-							shade.mulAssign( outline.mul( 0.4 ).oneMinus() );
+						} ) );
 
-							const index = int( level );
-							const { direct, albedo, normal } = getSurface();
-							const levelColor = uniformArray( COLORS.map( color => new THREE.Color( color ) ) ).element( index );
+						hitPosition.assign( point );
+						Break();
 
-							// voxels that were outside of the level before its last move
-
-							const relative = voxel.sub( previousOrigins.element( index ) ).toConst();
-							const isNew = min( relative.x, relative.y, relative.z ).lessThan( 0 ).or( max( relative.x, relative.y, relative.z ).greaterThanEqual( clipmap.resolution ) );
-							const highlight = select( isNew, highlights.element( index ), 0 );
-
-							const views = [
-								direct.add( albedo.mul( ambient ) ).mul( shade ),
-								direct,
-								albedo.mul( shade ),
-								normal.mul( 0.5 ).add( 0.5 ),
-								vec3( opacity ),
-								levelColor.mul( shade ),
-								highlight.mix( vec3( 0.25 ), vec3( 1, 0.6, 0 ) ).mul( shade )
-							];
-
-							views.forEach( ( value, i ) => If( view.equal( i ), () => {
-
-								color.assign( value );
-
-							} ) );
-
-							hitPosition.assign( point );
-							Break();
-
-						} );
-
-					};
-
-					If( singleLevel.lessThan( 0 ), () => {
-
-						clipmap.march( origin, direction, onVoxel, 256 );
-
-					} ).Else( () => {
-
-						marchLevel( origin, direction, onVoxel );
-
-					} );
+					}, 256 );
 
 					return color;
 
@@ -309,116 +254,6 @@
 
 			}
 
-			// Marches a ray through a single level.
-
-			function marchLevel( origin, direction, callback ) {
-
-				const levelOrigins = uniformArray( origins );
-				const size = clipmap.getVoxelSize( float( singleLevel ) ).toConst();
-				const inverse = select( abs( direction ).lessThan( 1e-6 ), vec3( 1e6 ), vec3( 1 ).div( direction ) ).toConst();
-
-				const start = levelOrigins.element( singleLevel ).toConst();
-				const a = start.mul( size ).sub( origin ).mul( inverse ).toConst();
-				const b = start.add( clipmap.resolution ).mul( size ).sub( origin ).mul( inverse ).toConst();
-				const near = min( a, b ).toConst(), far = max( a, b ).toConst();
-				const end = min( far.x, far.y, far.z ).toConst();
-
-				const distance = max( near.x, near.y, near.z, 0 ).add( size.mul( 1e-3 ) ).toVar();
-
-				Loop( { start: int( 0 ), end: int( clipmap.resolution * 3 ), type: 'int', name: 'levelStep' }, () => {
-
-					If( distance.greaterThanEqual( end ), () => {
-
-						Break();
-
-					} );
-
-					const point = origin.add( direction.mul( distance ) ).toConst();
-					const voxel = floor( point.div( size ) ).toConst();
-					const { bits, getOpacity, getSurface } = clipmap.getVoxel( ivec3( voxel ), singleLevel );
-
-					If( bits.notEqual( uint( 0 ) ), () => {
-
-						callback( { voxel, level: float( singleLevel ), size, distance, opacity: getOpacity().dot( direction.mul( direction ) ), getSurface, bits } );
-
-					} );
-
-					distance.addAssign( getExit( point, voxel, size, direction, inverse ).add( size.mul( 1e-3 ) ) );
-
-				} );
-
-			}
-
-			// Moves a point to the first occupied sub-voxel of a voxel and returns whether there is one.
-
-			function findSubVoxel( point, cell, voxel, direction, bits ) {
-
-				const isFound = bool( false ).toVar();
-				const inverse = select( abs( direction ).lessThan( 1e-6 ), vec3( 1e6 ), vec3( 1 ).div( direction ) ).toConst();
-
-				cell.mulAssign( 0.5 );
-
-				Loop( { start: int( 0 ), end: int( 4 ), type: 'int', name: 'subStep' }, () => {
-
-					const subVoxel = floor( point.div( cell ) ).toConst();
-					const corner = ivec3( subVoxel.sub( voxel.mul( 2 ) ) ).toConst();
-
-					If( min( corner.x, corner.y, corner.z ).lessThan( 0 ).or( max( corner.x, corner.y, corner.z ).greaterThan( 1 ) ), () => {
-
-						Break();
-
-					} );
-
-					If( bits.shiftRight( uint( corner.x.add( corner.y.mul( 2 ) ).add( corner.z.mul( 4 ) ) ) ).bitAnd( uint( 1 ) ).equal( uint( 1 ) ), () => {
-
-						isFound.assign( true );
-						Break();
-
-					} );
-
-					point.addAssign( direction.mul( getExit( point, subVoxel, cell, direction, inverse ).add( cell.mul( 1e-3 ) ) ) );
-
-				} );
-
-				return isFound;
-
-			}
-
-			// The distance to the border of a voxel.
-
-			function getExit( point, voxel, size, direction, inverse ) {
-
-				const distances = voxel.add( step( 0, direction ) ).mul( size ).sub( point ).mul( inverse );
-				const exit = select( abs( direction ).lessThan( 1e-6 ), vec3( 1e10 ), distances ).toConst();
-
-				return min( exit.x, exit.y, exit.z ).max( 0 );
-
-			}
-
-			// Colors the triangles of the scene red where the clipmap has no voxel.
-
-			function createMissingMaterial() {
-
-				const colorNode = Fn( () => {
-
-					const selected = clipmap.getLevel( positionWorld ).toConst();
-					const level = select( singleLevel.lessThan( 0 ), selected, max( float( singleLevel ), selected ) ).toConst();
-					const size = clipmap.getVoxelSize( level ).toConst();
-
-					// surfaces on the border of two voxels are in one of them
-
-					const getBits = offset => clipmap.getVoxel( ivec3( floor( positionWorld.div( size ).add( normalWorldGeometry.mul( offset ) ) ) ).toConst(), int( level ) ).bits;
-					const isMissing = getBits( 0.01 ).bitOr( getBits( - 0.01 ) ).equal( uint( 0 ) );
-					const shade = abs( normalWorldGeometry ).dot( vec3( 0.8, 1, 0.65 ) ).mul( 0.3 );
-
-					return select( isMissing, vec3( 1, 0, 0 ), vec3( shade ) );
-
-				} )();
-
-				return new THREE.MeshBasicNodeMaterial( { colorNode, side: THREE.DoubleSide } );
-
-			}
-
 			function updateCenter( time ) {
 
 				if ( params.center === 'camera' ) center.position.copy( camera.position );
@@ -426,30 +261,15 @@
 
 			}
 
-			function updateLevels( delta ) {
-
-				// rays only use a level where all of it is up to date, so its new slabs are shown on their own
-
-				singleLevel.value = params.level < 0 && view.value === VIEWS[ 'updates' ] ? 0 : params.level;
+			function updateBounds() {
 
 				for ( let level = 0; level < clipmap.levelCount; level ++ ) {
 
-					clipmap.getLevelBounds( level, bounds );
-					helpers.children[ level ].box.copy( bounds );
-					helpers.children[ level ].visible = params.bounds && ( singleLevel.value < 0 || singleLevel.value === level );
-
-					bounds.min.divideScalar( clipmap.voxelSize * 2 ** level ).round();
-					highlights.array[ level ] = Math.max( highlights.array[ level ] - delta * 2, 0 );
-
-					if ( bounds.min.equals( origins[ level ] ) === false ) {
-
-						previousOrigins.array[ level ].copy( origins[ level ] );
-						origins[ level ].copy( bounds.min );
-						highlights.array[ level ] = 1;
-
-					}
+					clipmap.getLevelBounds( level, helpers.children[ level ].box );
 
 				}
+
+				helpers.visible = params.bounds;
 
 			}
 
@@ -472,18 +292,13 @@
 
 				updateCenter( timer.getElapsed() );
 				clipmap.update( renderer, scene, center );
-				updateLevels( timer.getDelta() );
+				updateBounds();
 
-				const showMissing = view.value === VIEWS[ 'missing voxels' ];
-
-				voxels.visible = showMissing === false;
 				voxels.position.copy( camera.position );
-				center.visible = showMissing === false && params.center !== 'camera';
+				center.visible = params.center !== 'camera';
 				pixelSize.value = 2 * Math.tan( THREE.MathUtils.degToRad( camera.fov / 2 ) ) / window.innerHeight;
 
-				scene.overrideMaterial = showMissing ? missingMaterial : null;
 				renderer.render( scene, camera );
-				scene.overrideMaterial = null;
 
 			}
 

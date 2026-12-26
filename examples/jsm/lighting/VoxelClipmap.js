@@ -1,4 +1,4 @@
-import { Box3, ClampToEdgeWrapping, HalfFloatType, Layers, Matrix4, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3, Vector4 } from 'three/webgpu';
+import { ClampToEdgeWrapping, HalfFloatType, Layers, Matrix4, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3, Vector4 } from 'three/webgpu';
 import { Break, Fn, If, Loop, PI, abs, atomicMax, atomicOr, ceil, computeKernel, countOneBits, cross, cubeTexture, dot, exp2, float, floor, getDistanceAttenuation, instanceIndex, int, ivec3, length, log2, max, min, normalize, select, sign, smoothstep, step, storage, texture, texture3D, textureStore, uint, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
 
 import { collectSceneTriangles, TRIANGLE_STRIDE } from './vxgi/VXGISceneCollector.js';
@@ -11,8 +11,6 @@ const DIRECTIONAL = 0, POINT = 1, SPOT = 2;
 
 const _origin = /*@__PURE__*/ new Vector3();
 const _position = /*@__PURE__*/ new Vector3();
-const _everywhere = /*@__PURE__*/ new Box3( new Vector3( - Infinity, - Infinity, - Infinity ), new Vector3( Infinity, Infinity, Infinity ) );
-const _noExclusions = /*@__PURE__*/ new Set();
 
 /**
  * A voxel clipmap: the surfaces of a scene and their direct light in nested voxel grids around a point.
@@ -26,6 +24,7 @@ const _noExclusions = /*@__PURE__*/ new Set();
  * A voxel holds the occupancy of its 2x2x2 sub-voxels and the triangle closest to its center.
  *
  * The visibility of the lights comes from their shadow maps, lights without one are not shadowed.
+ * A triangle has a single albedo, read from the texture at its center.
  *
  * ```js
  * const clipmap = new VoxelClipmap( { resolution: 64, levelCount: 6, voxelSize: 0.125 } );
@@ -368,7 +367,7 @@ class VoxelClipmap {
 
 	_collectTriangles( scene ) {
 
-		const { data, count } = collectSceneTriangles( scene, { bounds: _everywhere, layers: this.layers, exclude: _noExclusions, subVoxelSize: Infinity, maxEdge: 1, minOpacity: 0.1 } );
+		const { data, count } = collectSceneTriangles( scene, { layers: this.layers, minOpacity: 0.1 } );
 
 		if ( this._triangleAttribute !== null ) this._triangleAttribute.dispose();
 		if ( this._voxelizeKernel !== null ) this._voxelizeKernel.dispose();
@@ -544,7 +543,7 @@ class VoxelClipmap {
 	_getTriangle( index ) {
 
 		const id = storage( this._triangleIdAttribute, 'uint' ).toReadOnly().element( index );
-		const base = id.bitAnd( uint( TRIANGLE_INDEX_MASK ) ).sub( 1 ).mul( 5 ).toConst();
+		const base = id.bitAnd( uint( TRIANGLE_INDEX_MASK ) ).sub( 1 ).mul( TRIANGLE_STRIDE / 4 ).toConst();
 		const load = i => this.trianglesNode.element( base.add( i ) ).toConst();
 
 		const a = load( 0 ).xyz, b = load( 1 ).xyz, c = load( 2 ).xyz;
@@ -591,7 +590,7 @@ class VoxelClipmap {
 
 				// the triangle in sub-voxels of the region
 
-				const base = instanceIndex.mul( 5 ).toConst();
+				const base = instanceIndex.mul( TRIANGLE_STRIDE / 4 ).toConst();
 				const load = i => this.trianglesNode.element( base.add( i ) ).xyz.mul( float( 2 ).div( this.getVoxelSize( float( this._level ) ) ) ).sub( this._regionMin.mul( 2 ) ).toConst();
 
 				const p0 = load( 0 ), p1 = load( 1 ), p2 = load( 2 );

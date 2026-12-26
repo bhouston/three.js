@@ -316,7 +316,7 @@ export const skinning = /*@__PURE__*/ Fn( ( [ skinnedMesh ], builder ) => {
  * @tsl
  * @function
  * @param {SkinnedMesh} skinnedMesh - The skinned mesh.
- * @param {Node<vec3>} [toPosition=null] - The target position node to assign.
+ * @param {?Node<vec3>} [toPosition=null] - The target position node to assign.
  * @returns {Node<vec3>} The computed skinned position node.
  */
 export const computeSkinning = /*@__PURE__*/ Fn( ( [ skinnedMesh, toPosition = null ], builder ) => {

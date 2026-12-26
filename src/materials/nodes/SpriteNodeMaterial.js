@@ -41,6 +41,7 @@ class SpriteNodeMaterial extends NodeMaterial {
 		 */
 		this.isSpriteNodeMaterial = true;
 
+		/** @type {boolean} */
 		this._useSizeAttenuation = true;
 
 		/**
@@ -153,6 +154,7 @@ class SpriteNodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default true
+	 * @ensures result === this._useSizeAttenuation
 	 */
 	get sizeAttenuation() {
 

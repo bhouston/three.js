@@ -156,6 +156,8 @@ class ComputeNode extends Node {
 	 *
 	 * @param {Function} callback - The callback function.
 	 * @return {ComputeNode} A reference to this node.
+	 * @ensures this.onInitFunction === callback
+	 * @ensures result === this
 	 */
 	onInit( callback ) {
 

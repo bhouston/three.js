@@ -45,6 +45,7 @@ class Skeleton {
 	 */
 	constructor( bones = [], boneInverses = [] ) {
 
+		/** @type {string} */
 		this.uuid = generateUUID();
 
 		/**

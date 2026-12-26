@@ -511,8 +511,11 @@ class Line2NodeMaterial extends NodeMaterial {
 		 */
 		this.blending = NoBlending;
 
+		/** @type {boolean} */
 		this._useDash = parameters.dashed;
+		/** @type {boolean} */
 		this._useAlphaToCoverage = true;
+		/** @type {boolean} */
 		this._useWorldUnits = false;
 
 		this.setValues( parameters );

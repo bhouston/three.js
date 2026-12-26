@@ -182,7 +182,9 @@ class LightShadow {
 		 */
 		this.needsUpdate = false;
 
+		/** @type {Frustum} */
 		this._frustum = new Frustum();
+		/** @type {Vector2} */
 		this._frameExtents = new Vector2( 1, 1 );
 
 		/**
@@ -229,6 +231,7 @@ class LightShadow {
 	 * Gets the shadow cameras frustum. Used internally by the renderer to cull objects.
 	 *
 	 * @return {Frustum} The shadow camera frustum.
+	 * @ensures result === this._frustum
 	 */
 	getFrustum() {
 
@@ -314,6 +317,7 @@ class LightShadow {
 	 * Returns the frame extends.
 	 *
 	 * @return {Vector2} The frame extends.
+	 * @ensures result === this._frameExtents
 	 */
 	getFrameExtents() {
 

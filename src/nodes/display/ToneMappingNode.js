@@ -24,7 +24,7 @@ class ToneMappingNode extends Node {
 	 *
 	 * @param {int} toneMapping - The tone mapping type.
 	 * @param {Node} exposureNode - The tone mapping exposure.
-	 * @param {Node} [colorNode=null] - The color node to process.
+	 * @param {?Node} [colorNode=null] - The color node to process.
 	 */
 	constructor( toneMapping, exposureNode = toneMappingExposure, colorNode = null ) {
 

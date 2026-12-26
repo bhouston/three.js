@@ -21,7 +21,7 @@ class BasicEnvironmentNode extends LightingNode {
 	/**
 	 * Constructs a new basic environment node.
 	 *
-	 * @param {Node} [envNode=null] - A node representing the environment.
+	 * @param {?Node} [envNode=null] - A node representing the environment.
 	 */
 	constructor( envNode = null ) {
 

@@ -6,6 +6,8 @@ import { PropertyMixer } from './PropertyMixer.js';
 import { AnimationClip } from './AnimationClip.js';
 import { NormalAnimationBlendMode } from '../constants.js';
 
+/** @import { Object3D } from '../core/Object3D.js' */
+
 const _controlInterpolantsResultBuffer = new Float32Array( 1 );
 
 /**
@@ -24,6 +26,7 @@ class AnimationMixer extends EventDispatcher {
 
 		super();
 
+		/** @type {Object3D} */
 		this._root = root;
 		this._initMemoryManager();
 		this._accuIndex = 0;
@@ -737,6 +740,7 @@ class AnimationMixer extends EventDispatcher {
 	 * Returns this mixer's root object.
 	 *
 	 * @return {Object3D} The mixer's root object.
+	 * @ensures result === this._root
 	 */
 	getRoot() {
 

@@ -49,7 +49,7 @@ class UniformArrayNode extends BufferNode {
 		/**
 		 * The data type of an array element.
 		 *
-		 * @type {string}
+		 * @type {?string}
 		 */
 		this.elementType = elementType === null ? getValueType( value[ 0 ] ) : elementType;
 

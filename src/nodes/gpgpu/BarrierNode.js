@@ -20,6 +20,7 @@ class BarrierNode extends Node {
 
 		super();
 
+		/** @type {string} */
 		this.scope = scope;
 
 		this.isBarrierNode = true;

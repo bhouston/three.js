@@ -30,6 +30,7 @@ class GPUTimer {
 		 */
 		this.renderer = renderer;
 
+		/** @type {boolean} */
 		this._active = false;
 		this._measurement = null;
 

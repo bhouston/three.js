@@ -24,7 +24,9 @@ class EventNode extends Node {
 
 		super( 'void' );
 
+		/** @type {string} */
 		this.eventType = eventType;
+		/** @type {Function} */
 		this.callback = callback;
 
 		if ( eventType === EventNode.OBJECT ) {

@@ -317,10 +317,13 @@ class BatchedMesh extends Mesh {
 		this._mergedDrawCount = 0;
 
 		// Local matrix and color per geometry by using data texture
+		/** @type {?DataTexture} */
 		this._matricesTexture = null;
+		/** @type {?DataTexture} */
 		this._colorsTexture = null;
 
 		// instance id per draw, written by the per-camera culling and sorting
+		/** @type {DataTexture} */
 		this._indirectTexture = this._createIndirectTexture();
 		this._indirectTextures = []; // indirect textures of nested renders, only needed for WebGPU
 
@@ -561,6 +564,8 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @param {Function} func - The custom sort function.
 	 * @return {BatchedMesh} A reference to this batched mesh.
+	 * @ensures this.customSort === func
+	 * @ensures result === this
 	 */
 	setCustomSort( func ) {
 

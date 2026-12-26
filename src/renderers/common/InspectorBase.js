@@ -17,7 +17,7 @@ class InspectorBase extends EventDispatcher {
 		/**
 		 * The renderer associated with this inspector.
 		 *
-		 * @type {Renderer}
+		 * @type {?Renderer}
 		 * @private
 		 */
 		this._renderer = null;
@@ -25,7 +25,7 @@ class InspectorBase extends EventDispatcher {
 		/**
 		 * The current frame being processed.
 		 *
-		 * @type {Object}
+		 * @type {?Object}
 		 */
 		this.currentFrame = null;
 

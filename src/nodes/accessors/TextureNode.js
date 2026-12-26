@@ -130,7 +130,7 @@ class TextureNode extends UniformNode {
 		/**
 		 * The reference node.
 		 *
-		 * @type {?Node}
+		 * @type {TextureNode|null|undefined}
 		 * @default null
 		 */
 		this.referenceNode = null;

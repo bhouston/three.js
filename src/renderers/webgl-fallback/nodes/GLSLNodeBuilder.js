@@ -8,6 +8,8 @@ import { NodeSampledTexture, NodeSampledCubeTexture, NodeSampledTexture3D } from
 import { NoColorSpace, UnsignedIntType, IntType } from '../../../constants.js';
 import { error } from '../../../utils.js';
 
+/** @import { Texture } from '../../../textures/Texture.js' */
+
 const glslPolyfills = {
 	textureGather: new CodeNode( /* glsl */`
 vec4 tsl_textureGather( const int comp, sampler2D map, vec2 coord, ivec2 offset, bool flipY ) {
@@ -330,6 +332,7 @@ class GLSLNodeBuilder extends NodeBuilder {
 	 * @param {string} ifSnippet - The expression to resolve to if the condition is true.
 	 * @param {string} elseSnippet - The expression to resolve to if the condition is false.
 	 * @return {string} The resolved method name.
+	 * @ensures result === condSnippet + ' ? ' + ifSnippet + ' : ' + elseSnippet
 	 */
 	getTernary( condSnippet, ifSnippet, elseSnippet ) {
 
@@ -382,6 +385,7 @@ class GLSLNodeBuilder extends NodeBuilder {
 	 * Returns the output struct name. Not relevant for GLSL.
 	 *
 	 * @return {string}
+	 * @ensures result === ''
 	 */
 	getOutputStructName() {
 
@@ -685,6 +689,7 @@ ${ flowData.code }
 	 * @param {string} textureProperty - The name of the texture uniform in the shader.
 	 * @param {string} levelSnippet - A GLSL snippet that represents the mip level.
 	 * @return {string} The GLSL snippet.
+	 * @ensures result === 'textureSize( ' + textureProperty + ', ' + levelSnippet + ' )'
 	 */
 	generateTextureSize( texture, textureProperty, levelSnippet ) {
 
@@ -1316,6 +1321,7 @@ ${ flowData.code }
 	 * Returns the vertex index builtin.
 	 *
 	 * @return {string} The vertex index.
+	 * @ensures result === 'uint( gl_VertexID )'
 	 */
 	getVertexIndex() {
 
@@ -1328,6 +1334,7 @@ ${ flowData.code }
 	 * or the linearized index of an compute invocation within a grid of workgroups.
 	 *
 	 * @return {string} The instance index.
+	 * @ensures result === 'uint( gl_InstanceID )'
 	 */
 	getInstanceIndex() {
 
@@ -1432,6 +1439,7 @@ ${ flowData.code }
 	 * Returns the front facing builtin.
 	 *
 	 * @return {string} The front facing builtin.
+	 * @ensures result === 'gl_FrontFacing'
 	 */
 	getFrontFacing() {
 
@@ -1443,6 +1451,7 @@ ${ flowData.code }
 	 * Returns the frag coord builtin.
 	 *
 	 * @return {string} The frag coord builtin.
+	 * @ensures result === 'gl_FragCoord.xy'
 	 */
 	getFragCoord() {
 
@@ -1454,6 +1463,7 @@ ${ flowData.code }
 	 * Returns the frag depth builtin.
 	 *
 	 * @return {string} The frag depth builtin.
+	 * @ensures result === 'gl_FragDepth'
 	 */
 	getFragDepth() {
 
@@ -1526,6 +1536,7 @@ ${ flowData.code }
 	 * Returns the clip distances builtin.
 	 *
 	 * @return {string} The clip distances builtin.
+	 * @ensures result === 'gl_ClipDistance'
 	 */
 	getClipDistance() {
 
@@ -1663,6 +1674,7 @@ ${ flowData.code }
 	 * @param {string} name - The struct name.
 	 * @param {string} vars - The struct variables.
 	 * @return {string} The GLSL snippet representing a struct.
+	 * @ensures result === '\nlayout( std140 ) uniform ' + name + ' {\n' + vars + '\n};'
 	 */
 	_getGLSLUniformStruct( name, vars ) {
 

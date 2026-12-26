@@ -1,25 +1,42 @@
-import { Fn, If, cross, distance, dot, float, getViewPosition, int, luminance, max, min, mix, mul, nodeObject, normalize, outputStruct, passTexture, reference, reflect, struct, sub, texture, textureSize, trunc, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
-import { HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, NodeMaterial, NodeUpdateType, QuadMesh, RedFormat, RenderTarget, RendererUtils, Node, Vector2, Vector3 } from 'three/webgpu';
+import { D_GGX, F_Schlick, Fn, If, V_GGX_SmithCorrelated, cos, cross, distance, dot, float, getViewPosition, int, ivec2, luminance, max, min, mix, mul, nodeObject, normalize, outputStruct, passTexture, reference, reflect, struct, sin, sqrt, sub, texture, textureLoad, textureSize, trunc, uniform, uv, vec2, vec3, vec4, context, isBackgroundDepth, projectionDepth, getScreenPositionAndDepth } from 'three/tsl';
+import { FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, NearestFilter, NodeMaterial, NodeUpdateType, QuadMesh, RedFormat, RenderTarget, RendererUtils, Node, Vector2, Vector3 } from 'three/webgpu';
+import { bindHierarchicalHashedWeyl } from '../utils/HierarchicalHashedWeyl.js';
 import { bindAnalyticNoise } from '../utils/RNoise.js';
 import { ENV_RAY_LENGTH, getSpecularDominantFactor, ggxReflectionSample } from '../utils/SpecularHelpers.js';
 import { boxBlur } from './boxBlur.js';
 import { traceLinear } from '../utils/traceLinear.js';
 
 const _quadMesh = /*@__PURE__*/ new QuadMesh();
-const _size = /*@__PURE__*/ new Vector2();
 let _rendererState;
 
 // Maximum ray-march step count; `quality` (0..1) scales it to a fixed per-ray count.
 const MAX_STEPS = 64;
 
+// Texel offsets of the neighbors whose rays a pixel reuses, rotated per pixel and frame.
+const REUSE_OFFSETS = [[ 1.5, 0.5 ], [ - 0.5, 1.5 ], [ - 1.5, - 0.5 ], [ 0.5, - 1.5 ]];
+
+// D( H ) over the pdf of the bounded VNDF sampler of `ggxReflectionSample()` (Eto & Tokuyoshi 2023, eq. 8).
+const vndfPdfScale = ( NdotV, alpha ) => {
+
+	const sinV2 = NdotV.mul( NdotV ).oneMinus().max( 0 );
+	const s2 = sqrt( sinV2 ).add( 1 ).pow2();
+	const a2 = alpha.mul( alpha );
+	const k = a2.oneMinus().mul( s2 ).div( s2.add( a2.mul( NdotV ).mul( NdotV ) ) );
+
+	return k.mul( NdotV ).add( sqrt( a2.mul( sinV2 ).add( NdotV.mul( NdotV ) ) ) ).mul( 2 );
+
+};
+
 /**
  * @typedef {Object} SSRNodeOptions
  * @property {boolean} [stochastic=false] - When `false`, traces a single mirror reflection and softens roughness with a blur pass (first-generation SSR). When `true`, varies the reflection direction per pixel with stochastic GGX rays (second-generation SSR); higher quality on rough/glossy surfaces but noisier, so it expects a temporal/spatial denoiser downstream.
- * @property {Node<float>} [metalnessNode=null] - Per-pixel metalness. Only used when `stochastic=false` with `reflectNonMetals=false` for the non-metal early-out.
+ * @property {Node<float>} [metalnessNode=null] - Per-pixel metalness. Used when `stochastic=false` with `reflectNonMetals=false` for the non-metal early-out, and by `rayReuse` for the Fresnel term of its weights.
  * @property {Node<float>} [roughnessNode=null] - Per-pixel roughness. Drives GGX sampling and the blur mip selection.
  * @property {boolean} [reflectNonMetals=false] - Only used when `stochastic=false`. When `false`, non-metallic surfaces are discarded for a noticeable performance gain; set `true` to also reflect dielectrics (e.g. marble, polished wood, plastic).
  * @property {boolean} [binaryRefine=false] - Sub-step binary-search refinement of detected hits. Compile-time constant (baked into the shader at construction).
+ * @property {boolean} [rayReuse=false] - Only used when `stochastic=true`. Resolves each pixel from its own ray and those of four neighbors.
  * @property {Camera} [camera=null] - Camera the scene is rendered with. Inferred from the color pass when omitted.
+ * @property {?Function} [sampleNoise=null] - Returns the random numbers of a ray as a `vec4` for the given uv and sample index. Only used when `stochastic=true`. Defaults to Hierarchical Hashed Weyl noise.
  */
 
 /**
@@ -45,7 +62,7 @@ class SSRNode extends Node {
 	 * Constructs a new SSR node.
 	 *
 	 * @param {Node<vec4>} colorNode - The node that represents the beauty pass.
-	 * @param {Node<float>} depthNode - A node that represents the beauty pass's depth.
+	 * @param {TextureNode} depthNode - A texture node that represents the beauty pass's depth.
 	 * @param {Node<vec3>} normalNode - A node that represents the beauty pass's unit view-space normals.
 	 * @param {SSRNodeOptions} [options] - Optional inputs for material data.
 	 */
@@ -58,7 +75,9 @@ class SSRNode extends Node {
 			metalnessNode = null,
 			roughnessNode = null,
 			reflectNonMetals = false,
-			binaryRefine = false
+			binaryRefine = false,
+			rayReuse = false,
+			sampleNoise = null
 		} = options;
 
 		let camera = options.camera ?? null;
@@ -73,6 +92,14 @@ class SSRNode extends Node {
 		this.stochastic = stochastic;
 
 		/**
+		 * Returns the random numbers of a ray for the given uv and sample index.
+		 *
+		 * @type {?Function}
+		 * @default null
+		 */
+		this.sampleNoise = sampleNoise;
+
+		/**
 		 * The node that represents the beauty pass.
 		 *
 		 * @type {Node<vec4>}
@@ -80,9 +107,9 @@ class SSRNode extends Node {
 		this.colorNode = colorNode;
 
 		/**
-		 * A node that represents the beauty pass's depth.
+		 * A texture node that represents the beauty pass's depth.
 		 *
-		 * @type {Node<float>}
+		 * @type {TextureNode}
 		 */
 		this.depthNode = depthNode;
 
@@ -119,17 +146,6 @@ class SSRNode extends Node {
 		 * @default false
 		 */
 		this._reflectNonMetals = reflectNonMetals;
-
-		/**
-		 * The resolution scale. Valid values are in the range
-		 * `[0,1]`. `1` means best quality but also results in
-		 * more computational overhead. Setting to `0.5` means
-		 * the effect is computed in half-resolution.
-		 *
-		 * @type {number}
-		 * @default 1
-		 */
-		this.resolutionScale = 1;
 
 		/**
 		 * The `updateBeforeType` is set to `NodeUpdateType.FRAME` since the node renders
@@ -241,6 +257,14 @@ class SSRNode extends Node {
 		 */
 		this._stepExponent = 2;
 
+		/**
+		 * Whether each pixel is resolved from its own ray and those of four neighbors.
+		 *
+		 * @private
+		 * @type {boolean}
+		 */
+		this._rayReuse = rayReuse;
+
 		//
 
 		if ( camera === null ) {
@@ -337,6 +361,19 @@ class SSRNode extends Node {
 		}
 
 		/**
+		 * The render target the rays are traced into when they are reused: radiance, hit distance, and ray direction with its pdf.
+		 *
+		 * @private
+		 * @type {RenderTarget}
+		 */
+		this._traceRenderTarget = new RenderTarget( 1, 1, { depthBuffer: false, type: HalfFloatType, count: 3, minFilter: NearestFilter, magFilter: NearestFilter } );
+		this._traceRenderTarget.textures[ 0 ].name = 'SSR / Trace';
+		this._traceRenderTarget.textures[ 1 ].name = 'SSR / Trace Hit Distance';
+		this._traceRenderTarget.textures[ 1 ].format = RedFormat;
+		this._traceRenderTarget.textures[ 2 ].name = 'SSR / Ray';
+		this._traceRenderTarget.textures[ 2 ].type = FloatType; // half floats cannot hold the pdf of a smooth surface
+
+		/**
 		 * The render target for the blurred SSR reflections.
 		 *
 		 * @private
@@ -363,7 +400,25 @@ class SSRNode extends Node {
 		 * @private
 		 */
 		this._ssrFn = null;
+		this._resolveFn = null;
 		this._sharedContext = null;
+
+		/**
+		 * The material that resolves the reused rays.
+		 *
+		 * @private
+		 * @type {NodeMaterial}
+		 */
+		this._resolveMaterial = new NodeMaterial();
+		this._resolveMaterial.name = 'SSRNode.Resolve';
+
+		/**
+		 * Whether the built materials reuse rays.
+		 *
+		 * @private
+		 * @type {boolean}
+		 */
+		this._reusesRays = false;
 
 		/**
 		 * The blur material.
@@ -502,6 +557,30 @@ class SSRNode extends Node {
 	}
 
 	/**
+	 * Whether each pixel is resolved from its own ray and those of four neighbors, each weighted by
+	 * the BRDF of the pixel over the pdf the ray was sampled with (Stachowiak 2015). Lowers the noise
+	 * of the stochastic path for one extra pass. Assigning a new value rebuilds the SSR material.
+	 *
+	 * @type {boolean}
+	 */
+	get rayReuse() {
+
+		return this._rayReuse;
+
+	}
+
+	set rayReuse( value ) {
+
+		if ( value !== this._rayReuse ) {
+
+			this._rayReuse = value;
+			this._buildSSRMaterial();
+
+		}
+
+	}
+
+	/**
 	 * Whether dielectrics are reflected in the non-stochastic path (compile-time constant).
 	 * Assigning a new value rebuilds the SSR material.
 	 *
@@ -536,11 +615,25 @@ class SSRNode extends Node {
 
 		if ( this._ssrFn === null ) return;
 
+		this._reusesRays = this.stochastic === true && this._rayReuse === true;
+
 		const result = this._ssrFn();
 
 		this._ssrMaterial.contextNode = context( this._sharedContext );
-		this._ssrMaterial.fragmentNode = this.stochastic === true ? outputStruct( result.get( 'color' ), result.get( 'hitDistance' ) ) : result;
+		this._ssrMaterial.fragmentNode = this.stochastic === false ? result : this._reusesRays
+			? outputStruct( result.get( 'color' ), result.get( 'hitDistance' ), result.get( 'ray' ) )
+			: outputStruct( result.get( 'color' ), result.get( 'hitDistance' ) );
 		this._ssrMaterial.needsUpdate = true;
+
+		if ( this._reusesRays ) {
+
+			const resolved = this._resolveFn();
+
+			this._resolveMaterial.contextNode = context( this._sharedContext );
+			this._resolveMaterial.fragmentNode = outputStruct( resolved.get( 'color' ), resolved.get( 'hitDistance' ) );
+			this._resolveMaterial.needsUpdate = true;
+
+		}
 
 	}
 
@@ -592,12 +685,10 @@ class SSRNode extends Node {
 	 */
 	setSize( width, height ) {
 
-		width = Math.round( this.resolutionScale * width );
-		height = Math.round( this.resolutionScale * height );
-
 		this._resolution.value.set( width, height );
 		this._ssrRenderTarget.setSize( width, height );
 		this._blurRenderTarget.setSize( width, height );
+		if ( this._reusesRays ) this._traceRenderTarget.setSize( width, height );
 
 	}
 
@@ -618,11 +709,11 @@ class SSRNode extends Node {
 		const ssrRenderTarget = this._ssrRenderTarget;
 		const blurRenderTarget = this._blurRenderTarget;
 
-		const size = renderer.getDrawingBufferSize( _size );
+		const { width, height } = this.depthNode.value.image;
 
 		_quadMesh.material = this._ssrMaterial;
 
-		this.setSize( size.width, size.height );
+		this.setSize( width, height );
 
 		// Advance the noise index once per frame (matches SSGI / Denoise).
 		this._noiseIndex.value = ( this._noiseIndex.value + 1 ) % 0x7fffffff;
@@ -634,9 +725,21 @@ class SSRNode extends Node {
 
 		// ssr
 
-		renderer.setRenderTarget( ssrRenderTarget );
+		renderer.setRenderTarget( this._reusesRays ? this._traceRenderTarget : ssrRenderTarget );
 		_quadMesh.name = 'SSR / Trace';
 		_quadMesh.render( renderer );
+
+		// resolve the reused rays (optional)
+
+		if ( this._reusesRays ) {
+
+			_quadMesh.material = this._resolveMaterial;
+
+			renderer.setRenderTarget( ssrRenderTarget );
+			_quadMesh.name = 'SSR / Resolve';
+			_quadMesh.render( renderer );
+
+		}
 
 		// blur (optional)
 
@@ -671,6 +774,10 @@ class SSRNode extends Node {
 	 */
 	setup( builder ) {
 
+		// the depth node defines the resolution of the effect and must be updated first
+
+		builder.getNodeProperties( this ).depthNode = this.depthNode;
+
 		const uvNode = uv();
 
 		const pointToLineDistance = Fn( ( [ point, linePointA, linePointB ] ) => {
@@ -696,7 +803,7 @@ class SSRNode extends Node {
 
 		const sampleDepth = ( uv ) => projectionDepth( this.depthNode.sample( uv ).r, this._cameraNear, this._cameraFar );
 
-		const sampleMarchNoise = this.stochastic === true ? bindAnalyticNoise( this._resolution, 47 ) : null;
+		const sampleMarchNoise = this.stochastic === true ? ( this.sampleNoise ?? bindHierarchicalHashedWeyl( this._resolution, 47 ) ) : null;
 
 		const computeScreenBorderFactor = Fn( ( [ uvCoord, borderWidth ] ) => {
 
@@ -715,22 +822,18 @@ class SSRNode extends Node {
 
 		}, { uvCoord: 'vec2', borderWidth: 'float', return: 'float' } );
 
-		const outputs = struct( { color: 'vec4', hitDistance: 'float' } );
+		const outputs = struct( { color: 'vec4', hitDistance: 'float', ray: 'vec4' } );
 
 		const ssr = Fn( () => {
 
 			const noise = this.stochastic === true ? sampleMarchNoise( uvNode, this._noiseIndex ) : null;
-			// reconstruct at the depth texel center
 
-			const depthSize = vec2( textureSize( this.depthNode ) ).toConst();
-			const uvPos = uvNode.mul( depthSize ).floor().add( 0.5 ).div( depthSize ).toVar();
-
-			const depth = sampleDepth( uvPos ).toVar();
+			const depth = sampleDepth( uvNode ).toVar();
 
 			// Skip background pixels (cleared far-plane depth); the target is cleared each frame.
 			isBackgroundDepth( depth ).discard();
 
-			const viewPosition = getViewPosition( uvPos, depth, this._cameraProjectionMatrixInverse ).toVar();
+			const viewPosition = getViewPosition( uvNode, depth, this._cameraProjectionMatrixInverse ).toVar();
 			const worldPosition = this._cameraWorldMatrix.mul( vec4( viewPosition, 1.0 ) ).xyz.toVar();
 			const viewNormal = this.normalNode.rgb.toVar();
 
@@ -753,6 +856,7 @@ class SSRNode extends Node {
 			// the material applies its BRDF, so the rays gather plain radiance
 
 			let viewReflectDir, specDominantFactor;
+			let ray = vec4( 0 );
 
 			if ( this.stochastic === false ) {
 
@@ -776,6 +880,18 @@ class SSRNode extends Node {
 
 				specDominantFactor = getSpecularDominantFactor( dot( viewNormal, V ).max( 0 ), roughness ).toVar();
 
+				// the direction and its pdf, which ray reuse weights it by
+				// ponytail: the plain VNDF pdf, mirrorBias and the re-sample above are not accounted for
+
+				if ( this._reusesRays ) {
+
+					const alpha = roughness.mul( roughness ).max( 0.001 );
+					const dotNH = dot( viewNormal, normalize( V.add( viewReflectDir ) ) ).max( 0 );
+
+					ray = vec4( viewReflectDir, D_GGX( { alpha, dotNH } ).div( vndfPdfScale( dot( viewNormal, V ).max( 1e-4 ), alpha ) ) );
+
+				}
+
 			}
 
 			const maxReflectRayLen = this.maxDistance.div( dot( viewIncidentDir.negate(), viewNormal ).max( 1e-4 ) ).toVar();
@@ -797,17 +913,17 @@ class SSRNode extends Node {
 
 			// the ray in UV and projected depth, where it is linear, clipped to the screen so all steps land on visible texels
 
-			const origin = vec3( uvPos, depth ).toConst();
+			const origin = vec3( uvNode, depth ).toConst();
 			const rayEnd = getScreenPositionAndDepth( d1viewPosition, this._cameraProjectionMatrix ).toConst();
-			const extent = rayEnd.xy.sub( uvPos ).toConst();
+			const extent = rayEnd.xy.sub( uvNode ).toConst();
 			const exitT = vec2(
-				extent.x.greaterThanEqual( 0 ).select( uvPos.x.oneMinus(), uvPos.x ),
-				extent.y.greaterThanEqual( 0 ).select( uvPos.y.oneMinus(), uvPos.y )
+				extent.x.greaterThanEqual( 0 ).select( uvNode.x.oneMinus(), uvNode.x ),
+				extent.y.greaterThanEqual( 0 ).select( uvNode.y.oneMinus(), uvNode.y )
 			).div( extent.abs().max( 1e-9 ) );
 			const end = mix( origin, rayEnd, min( exitT.x, exitT.y ).min( 1 ) ).toConst();
 
 			// dominant-axis ray length in texels (used for the per-step floor below)
-			const pixels = end.xy.sub( uvPos ).mul( this._resolution ).abs().toConst();
+			const pixels = end.xy.sub( uvNode ).mul( this._resolution ).abs().toConst();
 			const rayLen = max( pixels.x, pixels.y ).max( 1 ).toVar();
 
 			// Blur traces a single mirror ray, so spend steps in proportion to the ray's screen-space
@@ -951,12 +1067,115 @@ class SSRNode extends Node {
 
 			output.a.mulAssign( this.intensity );
 
-			return this.stochastic === true ? outputs( output.max( 0 ), hitDistance ) : output.max( 0 );
+			return this.stochastic === true ? outputs( output.max( 0 ), hitDistance, ray ) : output.max( 0 );
 
 		} );
 
+		// Ray reuse, Stachowiak 2015: each ray is weighted by the BRDF of the pixel that reuses it over the
+		// pdf it was sampled with, and the sum is normalized by the weights (a ratio estimator). The result
+		// stays radiance premultiplied by coverage: the material applies its BRDF.
+
+		const resolve = Fn( () => {
+
+			const depthSize = vec2( textureSize( this.depthNode ) ).toConst();
+			const uvPos = uvNode.mul( depthSize ).floor().add( 0.5 ).div( depthSize ).toVar();
+			const depth = sampleDepth( uvPos ).toVar();
+
+			isBackgroundDepth( depth ).discard();
+
+			const traceColor = texture( this._traceRenderTarget.textures[ 0 ] );
+			const traceRay = texture( this._traceRenderTarget.textures[ 2 ] );
+
+			const viewPosition = getViewPosition( uvPos, depth, this._cameraProjectionMatrixInverse ).toVar();
+			const N = this.normalNode.rgb.toVar();
+			const V = ( this.camera.isPerspectiveCamera ? normalize( viewPosition ).negate() : vec3( 0, 0, 1 ) ).toVar();
+			const dotNV = dot( N, V ).max( 1e-4 ).toVar();
+			const alpha = float( this.roughnessNode ?? 0 ).pow2().max( 0.001 ).toVar();
+			const pdfScale = vndfPdfScale( dotNV, alpha ).toVar();
+
+			// the Fresnel term varies across the lobe of a dielectric, so it is part of the weight
+
+			const f0 = this.metalnessNode !== null ? mix( float( 0.04 ), float( 1 ), float( this.metalnessNode ) ).toVar() : null;
+
+			const pixelWidth = getViewPosition( uvPos.add( vec2( this._resolution.x.reciprocal(), 0 ) ), depth, this._cameraProjectionMatrixInverse ).x.sub( viewPosition.x ).toVar();
+
+			const coord = ivec2( uvNode.mul( this._resolution ) ).toVar();
+			const last = ivec2( this._resolution ).sub( 1 ).toVar();
+			const own = textureLoad( traceColor, coord ).toVar();
+
+			const angle = bindAnalyticNoise( this._resolution, 71 )( uvNode, this._noiseIndex ).x.mul( 2 * Math.PI ).toVar();
+			const rotation = vec2( cos( angle ), sin( angle ) ).toVar();
+
+			const sum = vec4( 0 ).toVar();
+			const total = float( 0 ).toVar();
+
+			const accumulate = ( texel, isOwn ) => {
+
+				// The direction of the ray is reused, not its hit point: aiming at a hit that is as near as
+				// the neighbor itself changes the direction, and with it the weight, by a large amount.
+
+				const ray = textureLoad( traceRay, texel ).toVar();
+				const L = ray.xyz;
+				const dotNL = dot( N, L ).toVar();
+
+				// a ray is usable when it was traced and leaves the surface of this pixel
+
+				let usable = ray.w.greaterThan( 0 ).and( dotNL.greaterThan( 0 ) );
+
+				if ( isOwn === false ) {
+
+					// a neighbor on another surface sees other things
+
+					const neighborUV = vec2( texel ).add( 0.5 ).div( this._resolution ).toVar();
+					const neighborPosition = getViewPosition( neighborUV, sampleDepth( neighborUV ), this._cameraProjectionMatrixInverse );
+
+					usable = usable.and( texel.notEqual( coord ).any() )
+						.and( dot( N, this.normalNode.sample( neighborUV ).rgb ).greaterThan( 0.9 ) )
+						.and( dot( N, neighborPosition.sub( viewPosition ) ).abs().lessThan( pixelWidth.mul( 2 ) ) );
+
+				}
+
+				If( usable, () => {
+
+					const H = normalize( V.add( L ) ).toVar();
+
+					// the distribution cancels against the pdf of the pixel's own ray, which keeps a mirror stable
+
+					const lobe = isOwn ? pdfScale : D_GGX( { alpha, dotNH: dot( N, H ).max( 0 ) } ).div( ray.w );
+
+					let weight = V_GGX_SmithCorrelated( { alpha, dotNL, dotNV } ).mul( dotNL ).mul( lobe );
+
+					if ( f0 !== null ) weight = weight.mul( F_Schlick( { f0, f90: float( 1 ), dotVH: dot( V, H ).max( 0 ) } ) );
+
+					weight = weight.toVar();
+
+					sum.addAssign( textureLoad( traceColor, texel ).mul( weight ) );
+					total.addAssign( weight );
+
+				} );
+
+			};
+
+			accumulate( coord, true );
+
+			for ( const [ x, y ] of REUSE_OFFSETS ) {
+
+				const offset = vec2( rotation.x.mul( x ).sub( rotation.y.mul( y ) ), rotation.y.mul( x ).add( rotation.x.mul( y ) ) );
+
+				accumulate( coord.add( ivec2( offset.round() ) ).clamp( ivec2( 0 ), last ).toVar(), false );
+
+			}
+
+			// without a usable ray the pixel keeps its own result
+
+			const color = total.greaterThan( 0 ).select( sum.div( total.max( 1e-6 ) ), own );
+
+			return outputs( color, textureLoad( texture( this._traceRenderTarget.textures[ 1 ] ), coord ).r, vec4( 0 ) );
+
+		} );
 
 		this._ssrFn = ssr;
+		this._resolveFn = resolve;
 		this._sharedContext = builder.getSharedContext();
 		this._buildSSRMaterial();
 
@@ -992,9 +1211,11 @@ class SSRNode extends Node {
 		super.dispose();
 
 		this._ssrRenderTarget.dispose();
+		this._traceRenderTarget.dispose();
 		this._blurRenderTarget.dispose();
 
 		this._ssrMaterial.dispose();
+		this._resolveMaterial.dispose();
 		this._blurMaterial.dispose();
 		this._copyMaterial.dispose();
 
@@ -1010,7 +1231,7 @@ export default SSRNode;
  * @tsl
  * @function
  * @param {Node<vec4>} colorNode - The node that represents the beauty pass.
- * @param {Node<float>} depthNode - A node that represents the beauty pass's depth.
+ * @param {TextureNode} depthNode - A texture node that represents the beauty pass's depth.
  * @param {Node<vec3>} normalNode - A node that represents the beauty pass's unit view-space normals.
  * @param {SSRNodeOptions} [options] - Optional inputs for material data.
  * @returns {SSRNode}

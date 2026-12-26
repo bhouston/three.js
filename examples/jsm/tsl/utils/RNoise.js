@@ -1,4 +1,4 @@
-import { float, Fn, fract, int, uint, uvec2, uvec3, uvec4, vec2, vec3, vec4 } from 'three/tsl';
+import { float, Fn, uint, uvec2, uvec3, uvec4, vec2, vec3, vec4 } from 'three/tsl';
 
 /**
  * Per-dimension steps (0.32 fixed point) of the R1, R2, R3 and R4 generalized golden ratio
@@ -31,47 +31,40 @@ export const rSequence = ( index, dimensions ) => {
 };
 
 /**
- * Returns a TSL function that samples texture-free analytic R² noise.
- * Index 0 uses continuous screen pixels; other indices tile-shift with an R²
- * sequence into a 64×64 period. Values are four independent R² dimensions
- * hashed from the sample coordinates.
+ * Returns a TSL function that samples texture-free analytic noise with four independent dimensions.
+ * Each pixel gets a hashed offset per dimension, and each dimension advances with the sample index
+ * by its own step of the R4 sequence.
  *
  * @param {UniformNode<Vector2>} resolution
- * @param {number} [seed=0] - Added to the coordinate hash so each pass gets an independent R² phase.
+ * @param {number} [seed=0] - Hashed with the pixel so each pass gets independent noise.
+ * @return {Function} Takes a uv and a frame or sample index, returns a `vec4` of samples in [0,1).
  */
 export function bindAnalyticNoise( resolution, seed = 0 ) {
 
-	const seedOffset = int( seed );
-
-	const r4 = ( coords ) => {
-
-		const P = 1.32471795724474602596;
-
-		const t = coords.x.mul( 1 / P ).add( coords.y.mul( 1 / P ** 2 ) ).add( float( seed ) );
-
-		return vec4(
-			fract( t.mul( P ).mul( 1 / P ) ),
-			fract( t.mul( P * 2 ).mul( 1 / P ** 2 ) ),
-			fract( t.mul( P * 3 ).mul( 0.4198754210 ) ), // this is not 1 / P ** 3, however this magic constant gives better noise
-			fract( t.mul( P * 4 ).mul( 1 / P ** 3 ) )
-		);
-
-	};
-
 	return Fn( ( [ uvCoord, sampleIndex ] ) => {
 
-		const index = int( sampleIndex ).add( seedOffset );
-		const noise = vec4().toVar();
+		const pixel = uvec2( uvCoord.mul( resolution ).floor() );
 
-		const tileSize = float( 32 );
+		// pcg4d, Jarzynski and Olano 2020, "Hash Functions for GPU Rendering"
 
-		const screenPixel = uvCoord.mul( resolution ).floor();
-		const offset = rSequence( index, 2 ).mul( tileSize ).floor();
-		const coords = screenPixel.add( offset ).mod( tileSize );
+		const v = uvec4( pixel.x, pixel.y, uint( seed ), uint( 0x9e3779b9 ) ).mul( uint( 1664525 ) ).add( uint( 1013904223 ) ).toVar();
 
-		noise.assign( r4( coords ) );
+		const mix = () => {
 
-		return noise;
+			v.x.addAssign( v.y.mul( v.w ) );
+			v.y.addAssign( v.z.mul( v.x ) );
+			v.z.addAssign( v.x.mul( v.y ) );
+			v.w.addAssign( v.y.mul( v.z ) );
+
+		};
+
+		mix();
+		v.assign( v.bitXor( v.shiftRight( uvec4( 16 ) ) ) );
+		mix();
+
+		const values = v.add( uvec4( ...R4_STEPS ).mul( uint( sampleIndex ) ) );
+
+		return vec4( values.shiftRight( uvec4( 8 ) ) ).mul( 2 ** - 24 );
 
 	} );
 

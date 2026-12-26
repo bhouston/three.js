@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js webgpu - ReSTIR</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<meta property="og:title" content="three.js webgpu - ReSTIR">
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://threejs.org/examples/webgpu_lights_restir.html">
+		<meta property="og:image" content="https://threejs.org/examples/screenshots/webgpu_lights_restir.jpg">
+		<link type="text/css" rel="stylesheet" href="example.css">
+	</head>
+	<body>
+
+		<div id="info">
+			<a href="https://threejs.org/" target="_blank" rel="noopener" class="logo-link"></a>
+
+			<div class="title-wrapper">
+				<a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a><span>ReSTIR</span>
+			</div>
+
+			<small>
+				Real-time ray traced lighting from moving emissive meshes, inspired by <a href="https://github.com/meshy-dev/ThreeRT" target="_blank" rel="noopener">ThreeRT</a>.<br />
+				Rays are traced with <a href="https://github.com/gkjohnson/three-mesh-bvh" target="_blank" rel="noopener">three-mesh-bvh</a>.
+			</small>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.webgpu.js",
+					"three/webgpu": "../build/three.webgpu.js",
+					"three/tsl": "../build/three.tsl.js",
+					"three/addons/": "./jsm/",
+					"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/index.js",
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/webgpu/index.js",
+					"denoiser/three": "https://cdn.jsdelivr.net/npm/denoiser@2.3.0/dist/three.mjs"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three/webgpu';
+			import { pass, mrt, getViewPosition, uniform, normalView, diffuseColor, metalness, roughness, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { ReSTIRScene } from 'three/addons/lighting/restir/ReSTIRScene.js';
+			import { restir } from 'three/addons/lighting/restir/ReSTIRNode.js';
+			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
+			import { ENV_RAY_LENGTH_THRESHOLD, getSpecularDominantFactor } from 'three/addons/tsl/utils/SpecularHelpers.js';
+			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { realtimeDiffuseSpecular } from 'denoiser/three';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { Inspector } from 'three/addons/inspector/Inspector.js';
+
+			const params = {
+				output: 'Beauty', resolution: 0.75, downsample: 0,
+				temporalReuse: true, spatialReuse: true, radius: 8,
+				denoise: true,
+				preset: 'tunnel', roughness: 0.15, emission: 1, spotLight: true, animate: true
+			};
+
+			let camera, scene, renderer, renderPipeline;
+			let controls, timer, floor, torusKnot, spotLight;
+			let restirScene, restirNode;
+
+			let loading = false;
+			const emitters = new Map();
+			const lamps = [];
+			let animateScene, resetHistory;
+			let time = 0;
+
+			init();
+
+			async function init() {
+
+				camera = new THREE.PerspectiveCamera( 55, window.innerWidth / window.innerHeight, 0.1, 60 );
+
+				scene = new THREE.Scene();
+				scene.background = new THREE.Color( 0x000000 );
+
+				timer = new THREE.Timer();
+
+				renderer = new THREE.WebGPURenderer();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.toneMapping = THREE.NeutralToneMapping;
+				renderer.toneMappingExposure = 1.6;
+				renderer.inspector = new Inspector();
+				document.body.appendChild( renderer.domElement );
+
+				// Let Inspector restore the shared preset before building the first BVH.
+
+				const sceneGui = renderer.inspector.createParameters( 'Scene' );
+				sceneGui.add( params, 'preset', {
+					'Pulse Tunnel': 'tunnel',
+					'Solar Eclipse': 'eclipse',
+					'Lantern Walk': 'lanterns',
+					'Original Room': 'room',
+					'Sunlit Room': 'sun',
+					'Cornell Box': 'cornell',
+					'Lamp Rooms': 'lampRooms',
+					'Neon Reflections': 'neon'
+				} ).name( 'Preset' );
+
+				await renderer.init();
+
+				//
+
+				controls = new OrbitControls( camera, renderer.domElement );
+				controls.maxPolarAngle = Math.PI / 2;
+
+				//
+
+				await switchScene();
+				createPipeline( sceneGui );
+
+				window.addEventListener( 'resize', onWindowResize );
+
+				renderer.setAnimationLoop( animate );
+
+			}
+
+			async function switchScene() {
+
+				loading = true;
+				scene.name = params.preset;
+
+				if ( restirScene ) {
+
+					restirScene.dispose();
+
+					const resources = new Set();
+					scene.traverse( object => {
+
+						if ( object.isMesh ) resources.add( object.geometry ).add( object.material );
+
+					} );
+
+					for ( const resource of resources ) resource.dispose();
+					scene.clear();
+
+				}
+
+				time = 0;
+				torusKnot = null;
+				lamps.length = 0;
+				emitters.clear();
+				controls.enableDamping = false;
+				controls.update();
+				controls.enableDamping = true;
+				controls.maxDistance = 12;
+				camera.fov = 55;
+
+				// Keep the spot out of the raster lighting pass.
+
+				spotLight = new THREE.SpotLight( 0xfff0dd, 80, 0, 0.35, 0.5 );
+				spotLight.position.set( 3.5, 4.8, 3 );
+				spotLight.target.position.set( - 2.5, 0, - 2 );
+				spotLight.layers.set( 1 );
+				spotLight.visible = params.spotLight;
+				scene.add( spotLight, spotLight.target );
+
+				if ( params.preset === 'tunnel' ) {
+
+					animateScene = createTunnel();
+
+				} else if ( params.preset === 'eclipse' ) {
+
+					animateScene = createEclipse();
+
+				} else if ( params.preset === 'lanterns' ) {
+
+					animateScene = createLanterns();
+
+				} else if ( params.preset === 'sun' ) {
+
+					animateScene = createSunlitRoom();
+
+				} else if ( params.preset === 'cornell' ) {
+
+					animateScene = createCornellBox();
+
+				} else if ( params.preset === 'lampRooms' ) {
+
+					animateScene = createLampRooms();
+
+				} else if ( params.preset === 'neon' ) {
+
+					animateScene = createNeonReflections();
+
+				} else {
+
+					controls.target.set( 0, 1.4, 0 );
+					camera.position.set( 0, 2.6, 7.4 );
+					controls.maxDistance = 7.5;
+					createRoom();
+					createObjects();
+					createLamps();
+					animateScene = updateRoom;
+
+				}
+
+				camera.updateProjectionMatrix();
+				controls.update();
+				controls.saveState();
+				updateEmission();
+				animateScene();
+
+				restirScene = new ReSTIRScene( scene );
+				await restirScene.init();
+
+				if ( restirNode ) {
+
+					restirNode.scene = restirScene;
+					resetHistory();
+
+				}
+
+				loading = false;
+
+			}
+
+			function mesh( geometry, material, x, y, z, parent = scene ) {
+
+				const object = new THREE.Mesh( geometry, material );
+				object.position.set( x, y, z );
+				parent.add( object );
+				return object;
+
+			}
+
+			function surface( color, roughness = 0.6, metalness = 0 ) {
+
+				return new THREE.MeshStandardMaterial( { color, roughness, metalness } );
+
+			}
+
+			function glow( emissive, intensity ) {
+
+				const material = new THREE.MeshStandardMaterial( { color: 0x000000, emissive } );
+				emitters.set( material, intensity );
+				return material;
+
+			}
+
+			function createFloor( color, metalness ) {
+
+				floor = mesh( new THREE.PlaneGeometry( 40, 60 ), surface( color, params.roughness, metalness ), 0, 0, 0 );
+				floor.rotation.x = - Math.PI / 2;
+
+			}
+
+			function createTunnel() {
+
+				camera.position.set( 0, 1.65, 6.85 );
+				controls.target.set( 0, 1.7, 0 );
+				spotLight.color.setHex( 0x9adfff );
+				spotLight.intensity = 28;
+				spotLight.target.position.set( 0, 1.8, 0 );
+				createFloor( 0x74798b, 0.8 );
+
+				const steel = surface( 0x373949, 0.35, 0.55 );
+				const rib = new THREE.BoxGeometry( 0.38, 5.4, 0.55 );
+				const bar = new THREE.BoxGeometry( 0.09, 4, 0.09 );
+				const crossbar = new THREE.BoxGeometry( 2.85, 0.09, 0.09 );
+				const frames = [];
+
+				for ( let i = 0; i < 10; i ++ ) {
+
+					const z = 3 - i * 2;
+					const frame = new THREE.Group();
+					scene.add( frame );
+					frame.position.z = z;
+					frames.push( frame );
+
+					for ( const side of [ - 1, 1 ] ) {
+
+						const light = glow( side < 0 ? 0x00deff : 0xff1466, 5 );
+						mesh( rib, steel, side * 3.7, 2.7, z );
+						mesh( bar, light, side * 2.85, 1.6, 0, frame );
+						mesh( crossbar, light, side * 1.425, 3.6, 0, frame );
+
+					}
+
+				}
+
+				const chrome = surface( 0xe8efff, 0.105, 1 );
+				const knot = mesh( new THREE.TorusKnotGeometry( 0.95, 0.31, 192, 32 ), chrome, 0, 1.65, 0.9 );
+				const plinth = mesh( new THREE.CylinderGeometry( 1.55, 1.65, 0.16, 64 ), steel, 0, 0.08, 0.9 );
+				const rim = mesh( new THREE.TorusGeometry( 1.56, 0.018, 6, 64 ), glow( 0xd4eeff, 5 ), 0, 0.15, plinth.position.z );
+				rim.rotation.x = Math.PI / 2;
+
+				return () => {
+
+					knot.rotation.set( time * 0.16, time * 0.32, 0.4 );
+					knot.position.y = 1.78 + 0.12 * Math.sin( time );
+					for ( let i = 0; i < frames.length; i ++ ) frames[ i ].rotation.z = 0.095 * Math.sin( time + i * 0.65 );
+
+				};
+
+			}
+
+			function createEclipse() {
+
+				camera.position.set( 0, 1.25, 7.3 );
+				controls.target.set( 0, 2, - 1 );
+				spotLight.color.setHex( 0xffad59 );
+				spotLight.position.set( 4, 5, 0 );
+				spotLight.target.position.set( 0, 0, - 1 );
+				spotLight.intensity = 55;
+				createFloor( 0x8a5942, 0.65 );
+
+				const stone = surface( 0x50352f, 0.68 );
+				const obsidian = surface( 0x211c24, 0.24, 0.58 );
+				const gold = surface( 0xffc067, 0.21, 0.95 );
+				const ember = glow( 0xff6414, 7 );
+				const pillar = new THREE.BoxGeometry( 0.74, 1, 0.85 );
+				const seam = new THREE.BoxGeometry( 0.035, 1, 0.05 );
+
+				for ( let i = 0; i < 14; i ++ ) {
+
+					const z = 4 - i * 1.2;
+					const height = 2.3 + Math.cos( i * 0.85 ) * 1.3 + i * 0.22;
+
+					for ( const side of [ - 1, 1 ] ) {
+
+						const x = side * ( 3.3 + 0.35 * Math.sin( i ) );
+						mesh( pillar, stone, x, height / 2, z ).scale.y = height;
+						mesh( seam, ember, x - side * 0.38, height / 2, z ).scale.y = height;
+
+					}
+
+				}
+
+				for ( let i = 0; i < 5; i ++ ) {
+
+					const radius = 2 - i * 0.17;
+					mesh( new THREE.CylinderGeometry( radius, radius, 0.16, 64 ), i === 3 ? gold : obsidian, 0, i * 0.16 + 0.08, - 1 );
+
+				}
+
+				mesh( new THREE.CircleGeometry( 2.7, 96 ), glow( 0xff9d3f, 6 ), 0, 3.2, - 6 );
+				const sphere = mesh( new THREE.SphereGeometry( 1.3, 64, 32 ), obsidian, 0, 2.52, - 1 );
+				const orbit = mesh( new THREE.TorusGeometry( 1.92, 0.045, 12, 96 ), gold, 0, 2.52, - 1 );
+				mesh( new THREE.SphereGeometry( 0.19, 24, 12 ), gold, 1.92, 0, 0, orbit );
+
+				return () => {
+
+					sphere.position.y = 2.52 + 0.16 * Math.sin( time * 0.7 );
+					orbit.position.y = sphere.position.y;
+					orbit.rotation.set( 1.15, 0.42 * Math.cos( time * 0.45 ), time * 0.35 );
+
+				};
+
+			}
+
+			function createLanterns() {
+
+				camera.position.set( 1.35, 1.85, 8.8 );
+				controls.target.set( 0, 1.55, - 1.5 );
+				spotLight.color.setHex( 0x80baff );
+				spotLight.position.set( - 4, 7, 2 );
+				spotLight.intensity = 185;
+				spotLight.angle = 0.75;
+				spotLight.target.position.set( 0, 0, - 2 );
+				createFloor( 0x365a75, 0.9 );
+
+				const lacquer = surface( 0xa52614, 0.28 );
+				const wood = surface( 0x281824, 0.4 );
+				const stone = surface( 0x687687, 0.46 );
+				const post = new THREE.CylinderGeometry( 0.13, 0.18, 3.9, 16 );
+				const beam = new THREE.BoxGeometry( 5.9, 0.19, 0.24 );
+				const roof = new THREE.BoxGeometry( 6.5, 0.15, 0.56 );
+				const step = new THREE.BoxGeometry( 1.85, 0.26, 1 );
+				const paper = new THREE.SphereGeometry( 0.32, 12, 8 );
+				const cap = new THREE.CylinderGeometry( 0.17, 0.17, 0.09, 12 );
+				const cord = new THREE.CylinderGeometry( 0.012, 0.012, 1, 6 );
+				const band = new THREE.TorusGeometry( 0.315, 0.009, 4, 16 );
+				const lights = [ glow( 0xff2604, 3 ), glow( 0xff922e, 3 ) ];
+				const pendants = [];
+
+				for ( let i = 0; i < 7; i ++ ) {
+
+					const z = 3.6 - i * 3;
+					mesh( beam, lacquer, 0, 3.28, z );
+					mesh( beam, lacquer, 0, 3.87, z );
+					mesh( roof, wood, 0, 4.04, z );
+
+					for ( const side of [ - 1, 1 ] ) {
+
+						mesh( post, lacquer, side * 2.28, 1.95, z );
+
+						for ( let j = 0; j < 2; j ++ ) {
+
+							const pendant = new THREE.Group();
+							pendant.position.set( side * ( 1.57 + j * 1.12 ), 3.23, z );
+							scene.add( pendant );
+							pendants.push( pendant );
+							const drop = 0.72 + 0.55 * ( ( i + j ) % 2 );
+							mesh( cord, wood, 0, - drop / 2, 0, pendant ).scale.y = drop;
+							const lantern = mesh( paper, lights[ ( i + j ) % 2 ], 0, - drop, 0, pendant );
+							lantern.scale.y = 1.25;
+							mesh( band, wood, 0, - drop, 0, pendant ).rotation.x = Math.PI / 2;
+							for ( const y of [ - 0.36, 0.36 ] ) mesh( cap, wood, 0, y - drop, 0, pendant );
+
+						}
+
+					}
+
+				}
+
+				const candle = new THREE.BoxGeometry( 0.28, 0.38, 0.28 );
+				const raft = new THREE.BoxGeometry( 0.42, 0.07, 0.42 );
+
+				for ( let i = 0; i < 18; i ++ ) {
+
+					const x = ( i % 2 ? 1 : - 1 ) * ( 2.9 + Math.sin( i * 2.7 ) * 1.45 );
+					const z = 6 - i * 0.8;
+					mesh( raft, wood, x, 0.035, z ).rotation.y = i;
+					mesh( candle, lights[ 1 ], x, 0.26, z ).rotation.y = i;
+
+
+					mesh( step, stone, 0.16 * Math.sin( i ), 0, 6 - i * 1.22 ).rotation.y = 0.12 * Math.cos( i * 2 );
+
+				}
+
+				mesh( new THREE.CircleGeometry( 1.6, 48 ), glow( 0x99cdff, 2 ), 0, 2.1, - 18 );
+
+				return () => {
+
+					for ( let i = 0; i < pendants.length; i ++ ) pendants[ i ].rotation.z = 0.18 * Math.sin( time * 1.2 + i * 1.7 );
+
+				};
+
+			}
+
+			// The next three static scenes are based on https://github.com/meshy-dev/ThreeRT/tree/main/scenes (MIT)
+
+			// A low sun shines through a small window, and the patch it lights on the opposite wall lights everything else.
+
+			function createSunlitRoom() {
+
+				camera.fov = 58;
+				camera.position.set( - 0.6, 1.55, 3.7 );
+				controls.target.set( 0.45, 1.35, - 1 );
+				scene.remove( spotLight, spotLight.target );
+
+				const box = new THREE.BoxGeometry();
+				const white = surface( 0xe4ddd2, 0.95 );
+				const blue = surface( 0x4a7fb5, 0.95 );
+				const sand = surface( 0xf6bd80, 0.95 );
+				const plaster = surface( 0xf2efe8, 0.9 );
+
+				floor = mesh( box, surface( 0xb9b2a6, 0.9 ), 0, - 0.1, 0 );
+				floor.scale.set( 8.4, 0.2, 8.4 );
+				mesh( box, white, 0, 3.5, 0 ).scale.set( 8.4, 0.2, 8.4 );
+				mesh( box, white, 0, 1.7, - 4.1 ).scale.set( 8.4, 3.4, 0.2 );
+				mesh( box, white, 0, 1.7, 4.1 ).scale.set( 8.4, 3.4, 0.2 );
+				mesh( box, sand, 4.1, 1.7, 0 ).scale.set( 0.2, 3.4, 8 );
+
+				// the wall around the window
+
+				mesh( box, blue, - 4.1, 1.1, 0 ).scale.set( 0.2, 2.2, 8 );
+				mesh( box, blue, - 4.1, 3.2, 0 ).scale.set( 0.2, 0.4, 8 );
+				mesh( box, blue, - 4.1, 2.6, - 3.05 ).scale.set( 0.2, 0.8, 1.9 );
+				mesh( box, blue, - 4.1, 2.6, 1.45 ).scale.set( 0.2, 0.8, 5.1 );
+
+				mesh( new THREE.CylinderGeometry( 0.28, 0.28, 3.4, 48 ), plaster, - 1.9, 1.7, - 2.9 );
+				mesh( box, plaster, 2.05, 0.25, - 2.15 ).scale.set( 0.9, 0.5, 0.9 );
+				mesh( new THREE.SphereGeometry( 0.38, 64, 32 ), plaster, 2.05, 0.88, - 2.15 );
+				const knot = mesh( new THREE.TorusKnotGeometry( 0.44, 0.15, 192, 32 ), plaster, 0.1, 0.68, - 1.2 );
+
+				const sun = new THREE.DirectionalLight( 0xffe2b8, 100 );
+				sun.position.set( - 4, 2.6, - 1.6 );
+				sun.layers.set( 1 );
+				scene.add( sun, sun.target );
+
+				return () => {
+
+					knot.rotation.set( 0.2, 0.6 + time * 0.25, 0 );
+					sun.target.position.set( 4, 1.35, - 1 + 1.6 * Math.sin( time * 0.5 ) );
+
+				};
+
+			}
+
+			function createCornellBox() {
+
+				camera.fov = 39;
+				camera.position.set( 0, 1, 3.9 );
+				controls.target.set( 0, 1, 0 );
+				scene.remove( spotLight, spotLight.target );
+
+				const box = new THREE.BoxGeometry();
+				const white = surface( new THREE.Color( 0.73, 0.73, 0.73 ), 0.9 );
+				const red = surface( new THREE.Color( 0.63, 0.065, 0.05 ), 0.9 );
+				const green = surface( new THREE.Color( 0.14, 0.45, 0.091 ), 0.9 );
+
+				floor = mesh( box, white.clone(), 0, - 0.1, - 0.1 );
+				floor.scale.set( 2.4, 0.2, 2.2 );
+				mesh( box, white, 0, 2.1, - 0.1 ).scale.set( 2.4, 0.2, 2.2 );
+				mesh( box, white, 0, 1, - 1.1 ).scale.set( 2.4, 2, 0.2 );
+				mesh( box, red, - 1.1, 1, 0 ).scale.set( 0.2, 2, 2 );
+				mesh( box, green, 1.1, 1, 0 ).scale.set( 0.2, 2, 2 );
+
+				const tall = mesh( box, white, - 0.33, 0.6, - 0.28 );
+				tall.scale.set( 0.6, 1.2, 0.6 );
+				tall.rotation.y = 0.28;
+
+				const short = mesh( box, white, 0.35, 0.3, 0.32 );
+				short.scale.set( 0.6, 0.6, 0.6 );
+				short.rotation.y = - 0.3;
+
+				const light = mesh( new THREE.PlaneGeometry( 0.5, 0.4 ), glow( new THREE.Color( 1, 0.85, 0.65 ), 44 ), 0, 1.995, 0 );
+				light.rotation.x = Math.PI / 2;
+
+				return () => {};
+
+			}
+
+			function createLampRooms() {
+
+				camera.fov = 72;
+				camera.position.set( - 4.5, 1.5, 1.9 );
+				controls.target.set( - 2.91, 1.42, 0.68 );
+				scene.remove( spotLight, spotLight.target );
+
+				const geometry = new THREE.BoxGeometry();
+				const plaster = surface( 0xd6d1c8, 0.9 );
+				const wood = surface( 0x7a5533, 0.6 );
+				const steel = surface( new THREE.Color( 0.6, 0.62, 0.65 ), 0.35, 1 );
+				const tints = [ 0xffd9a8, 0xbcd4ff, 0xffb38a, 0xc8ffd0, 0xffe6c4, 0xd9c2ff ];
+
+				const box = ( material, width, height, depth, x, y, z ) => {
+
+					const object = mesh( geometry, material, x, y, z );
+					object.scale.set( width, height, depth );
+					return object;
+
+				};
+
+				const wall = ( x, z, alongX, solid ) => {
+
+					const part = ( length, height, offset, y ) => alongX ? box( plaster, length, height, 0.2, x + offset, y, z ) : box( plaster, 0.2, height, length, x, y, z + offset );
+
+					if ( solid ) {
+
+						part( 5, 3, 0, 1.5 );
+
+					} else {
+
+						// a doorway
+
+						part( 1.9, 3, - 1.55, 1.5 );
+						part( 1.9, 3, 1.55, 1.5 );
+						part( 1.2, 0.8, 0, 2.6 );
+
+					}
+
+				};
+
+				const lamp = ( light, x, y, z ) => {
+
+					light.position.set( x, y, z );
+					light.layers.set( 1 );
+					scene.add( light );
+
+				};
+
+				// 4 x 3 rooms with 8 lamps each
+
+				floor = box( surface( 0x9a9da3, 0.3 ), 21, 0.2, 15.8, 0, - 0.1, 0 );
+				box( plaster, 21, 0.2, 15.8, 0, 3.1, 0 );
+
+				for ( let i = 0; i <= 4; i ++ ) {
+
+					for ( let j = 0; j <= 3; j ++ ) {
+
+						const x = ( i - 1.5 ) * 5.2;
+						const z = ( j - 1 ) * 5.2;
+
+						box( plaster, 0.2, 3, 0.2, x - 2.6, 1.5, z - 2.6 );
+						if ( j < 3 ) wall( x - 2.6, z, false, i === 0 || i === 4 );
+						if ( i < 4 ) wall( x, z - 2.6, true, j === 0 || j === 3 );
+						if ( i === 4 || j === 3 ) continue;
+
+						const k = i * 3 + j;
+						const tint = tints[ k % tints.length ];
+						const sx = k % 2 ? 1 : - 1;
+						const sz = k % 3 ? 1 : - 1;
+						const tableX = x + 0.9 * sx;
+						const tableZ = z - 0.7 * sz;
+
+						box( wood, 1.3, 0.06, 0.8, tableX, 0.74, tableZ );
+						box( wood, 0.4, 1.9, 1.4, x - 2.25 * sx, 0.95, z + 0.9 * sz );
+						box( steel, 0.7, 0.7, 0.7, x - 1.1 * sx, 0.35, z - 1.4 * sz );
+
+						for ( const dx of [ - 1, 1 ] ) {
+
+							for ( const dz of [ - 1, 1 ] ) {
+
+								box( wood, 0.06, 0.71, 0.06, tableX + dx * 0.55, 0.355, tableZ + dz * 0.3 );
+
+								const spot = new THREE.SpotLight( tint, 3.8, 7, THREE.MathUtils.degToRad( 52 ), 0.4 );
+								spot.target.position.set( x + dx * 1.25, 0, z + dz * 1.25 );
+								scene.add( spot.target );
+								lamp( spot, x + dx * 1.25, 2.88, z + dz * 1.25 );
+
+							}
+
+						}
+
+						lamp( new THREE.PointLight( tint, 0.68, 6 ), tableX, 1.05, tableZ );
+						lamp( new THREE.PointLight( tint, 0.55, 6 ), x - 1.95 * sx, 2.05, z + 0.9 * sz );
+						lamp( new THREE.PointLight( 0xffffff, 0.51, 6 ), x + 2.1 * sx, 2, z + 1.5 * sz );
+						lamp( new THREE.PointLight( 0xffffff, 0.51, 6 ), x - 1.5 * sx, 2, z - 2.1 * sz );
+
+					}
+
+				}
+
+				return () => {};
+
+			}
+
+			function createNeonReflections() {
+
+				camera.fov = 40;
+				camera.position.set( 0.3, 1.5, 5.6 );
+				controls.target.set( 0.2, 0.9, - 0.6 );
+
+				spotLight.color.setRGB( 1, 0.9, 0.8 );
+				spotLight.intensity = 24.4;
+				spotLight.angle = 0.45;
+				spotLight.penumbra = 0.35;
+				spotLight.position.set( 2.5, 4.5, 3 );
+				spotLight.target.position.set( 0, 0.6, - 0.5 );
+
+				const rim = new THREE.SpotLight( new THREE.Color( 0.5, 0.6, 1 ), 14.6, 0, 0.6, 0.5 );
+				rim.position.set( - 3.5, 3.5, - 1.5 );
+				rim.target.position.set( - 0.5, 0.5, - 0.5 );
+				rim.layers.set( 1 );
+				scene.add( rim, rim.target );
+
+				floor = mesh( new THREE.PlaneGeometry( 40, 40 ), surface( 0x0c0c0e, 0.06 ), 0, 0, 0 );
+				floor.rotation.x = - Math.PI / 2;
+				mesh( new THREE.BoxGeometry( 14, 6, 0.4 ), surface( 0x3a3a3c, 0.8 ), 0, 3, - 3.2 );
+
+				mesh( new THREE.SphereGeometry( 0.75, 128, 96 ), surface( 0xf4f4f4, 0.03, 1 ), - 1.6, 0.75, - 0.4 );
+				mesh( new THREE.TorusKnotGeometry( 0.55, 0.18, 384, 48 ), surface( new THREE.Color( 1, 0.766, 0.336 ), 0.22, 1 ), 0.6, 1, - 0.8 ).rotation.set( 0.3, 0.5, 0 );
+				mesh( new THREE.BoxGeometry( 0.8, 0.8, 0.8 ), surface( new THREE.Color( 0.955, 0.637, 0.538 ), 0.45, 1 ), 2.3, 0.4, 0.2 ).rotation.y = 0.6;
+
+				const tube = ( color, length, x, y ) => mesh( new THREE.CylinderGeometry( 0.035, 0.035, length, 24 ), glow( color, 17.6 ), x, y, - 2.95 );
+				tube( new THREE.Color( 1, 0.08, 0.55 ), 2.6, - 2.2, 2.4 ).rotation.z = Math.PI / 2;
+				tube( new THREE.Color( 0.05, 0.75, 1 ), 2, 1.8, 2.9 ).rotation.z = Math.PI / 2;
+				tube( new THREE.Color( 1, 0.45, 0.05 ), 1.8, 3.3, 1.6 );
+
+				return () => {};
+
+			}
+
+			function createRoom() {
+
+				const addWall = ( width, height, color, x, y, z, rotationX, rotationY ) => {
+
+					const wall = new THREE.Mesh( new THREE.PlaneGeometry( width, height ), new THREE.MeshStandardMaterial( { color, roughness: 0.9 } ) );
+					wall.position.set( x, y, z );
+					wall.rotation.set( rotationX, rotationY, 0 );
+					scene.add( wall );
+
+					return wall;
+
+				};
+
+				floor = addWall( 12, 16, 0x9a9a9a, 0, 0, 0, - Math.PI / 2, 0 );
+				floor.material.roughness = params.roughness;
+
+				addWall( 12, 16, 0xdddddd, 0, 5, 0, Math.PI / 2, 0 );
+				addWall( 12, 5, 0xdddddd, 0, 2.5, - 8, 0, 0 );
+				addWall( 12, 5, 0xdddddd, 0, 2.5, 8, 0, Math.PI );
+				addWall( 16, 5, 0xc04030, - 6, 2.5, 0, 0, Math.PI / 2 );
+				addWall( 16, 5, 0x3060b0, 6, 2.5, 0, 0, - Math.PI / 2 );
+
+				const columnGeometry = new THREE.CylinderGeometry( 0.35, 0.35, 5, 48 );
+				const columnMaterial = new THREE.MeshStandardMaterial( { color: 0xe8e0d0, roughness: 0.7 } );
+
+				for ( const x of [ - 4, 4 ] ) {
+
+					for ( const z of [ - 5, - 1.5, 2 ] ) {
+
+						const column = new THREE.Mesh( columnGeometry, columnMaterial );
+						column.position.set( x, 2.5, z );
+						scene.add( column );
+
+					}
+
+				}
+
+			}
+
+			function createObjects() {
+
+				const pedestalGeometry = new THREE.BoxGeometry( 1, 0.8, 1 );
+				const pedestalMaterial = new THREE.MeshStandardMaterial( { color: 0xcccccc, roughness: 0.6 } );
+				const sphereGeometry = new THREE.SphereGeometry( 0.55, 64, 32 );
+
+				for ( let i = 0; i < 4; i ++ ) {
+
+					const x = ( i - 1.5 ) * 1.7;
+
+					const pedestal = new THREE.Mesh( pedestalGeometry, pedestalMaterial );
+					pedestal.position.set( x, 0.4, - 3 );
+					scene.add( pedestal );
+
+					const sphere = new THREE.Mesh( sphereGeometry, new THREE.MeshStandardMaterial( {
+						color: 0xf0d0a0,
+						metalness: 1,
+						roughness: 0.05 + i * 0.2
+					} ) );
+					sphere.position.set( x, 1.35, - 3 );
+					scene.add( sphere );
+
+				}
+
+				torusKnot = new THREE.Mesh( new THREE.TorusKnotGeometry( 0.6, 0.2, 160, 24 ), new THREE.MeshStandardMaterial( { color: 0xffffff, roughness: 0.5 } ) );
+				torusKnot.position.set( 0, 1.3, 0.3 );
+				scene.add( torusKnot );
+
+			}
+
+			function createLamps() {
+
+				const geometries = [ new THREE.IcosahedronGeometry( 0.12, 1 ), new THREE.BoxGeometry( 0.08, 0.7, 0.08 ), new THREE.TorusGeometry( 0.16, 0.04, 6, 16 ) ];
+				const color = new THREE.Color();
+
+				for ( let i = 0; i < 36; i ++ ) {
+
+					color.setHSL( i * 0.618 % 1, 1, 0.5 );
+
+					const lamp = new THREE.Mesh( geometries[ i % 3 ], glow( color.clone(), 8 ) );
+					scene.add( lamp );
+					lamps.push( lamp );
+
+				}
+
+			}
+
+			function createPipeline( sceneGui ) {
+
+				renderPipeline = new THREE.RenderPipeline( renderer );
+
+				// The execution order for this pipeline is: Pre-Pass -> Downsample -> ReSTIR -> Denoise -> Beauty -> TAAU
+
+				const prePass = pass( scene, camera );
+				prePass.transparent = false;
+				prePass.setMRT( mrt( {
+					output: packNormalToOctahedral( normalView ), // the normals take the color attachment, so the pre-pass does not compute lighting
+					albedo: diffuseColor,
+					metalrough: vec2( metalness, roughness ),
+					velocity: vec3( velocity, velocityViewZ )
+				} ) );
+
+				// octahedral normals can't be filtered across their folds
+
+				const normalTexture = prePass.getTexture( 'output' );
+				normalTexture.format = THREE.RGFormat;
+				normalTexture.minFilter = normalTexture.magFilter = THREE.NearestFilter;
+
+				const metalRoughTexture = prePass.getTexture( 'metalrough' );
+				metalRoughTexture.type = THREE.UnsignedByteType;
+				metalRoughTexture.format = THREE.RGFormat;
+
+				const albedoTexture = prePass.getTexture( 'albedo' );
+				albedoTexture.type = THREE.UnsignedByteType;
+				albedoTexture.format = THREE.RGBAFormat;
+
+				prePass.getTexture( 'velocity' ).format = THREE.RGBAFormat;
+
+				const prePassNormal = prePass.getTextureNode();
+				const prePassDepth = prePass.getTextureNode( 'depth' );
+				const prePassVelocity = prePass.getTextureNode( 'velocity' );
+
+				// downsample: at a ratio above 1, the light is traced and denoised from downsampled inputs and upsampled afterwards
+
+				const downsample = depthAwareDownsample( prePassDepth, {
+					normal: prePassNormal,
+					albedo: prePass.getTextureNode( 'albedo' ),
+					metalrough: prePass.getTextureNode( 'metalrough' ),
+					velocity: prePassVelocity
+				} );
+				downsample.level = params.downsample;
+
+				const gbufferDepth = downsample.getTextureNode( 'depth' );
+				const gbufferNormal = downsample.getTextureNode( 'normal' );
+				const gbufferMetalRough = downsample.getTextureNode( 'metalrough' );
+				const gbufferVelocity = downsample.getTextureNode( 'velocity' );
+
+				const normalDecode = ( value ) => unpackOctahedralToNormal( value.rg );
+
+				// lighting
+
+				restirNode = restir( restirScene, {
+					depth: gbufferDepth,
+					normal: gbufferNormal,
+					color: downsample.getTextureNode( 'albedo' ),
+					metalRoughness: gbufferMetalRough,
+					velocity: gbufferVelocity
+				}, camera );
+
+				const diffuse = restirNode.getDiffuseNode().toInspector( 'Diffuse' );
+				const specular = restirNode.getSpecularNode().toInspector( 'Specular' );
+				const hitDistance = restirNode.getHitDistanceNode();
+
+				// denoise with A-SVGF, which expects world units for the hit distance and 0 for a miss
+
+				const sceneNormal = normalDecode( gbufferNormal );
+				const sceneRoughness = gbufferMetalRough.g;
+				const viewPosition = getViewPosition( screenUV, gbufferDepth.r, uniform( camera.projectionMatrixInverse ) );
+				const dotNV = sceneNormal.dot( viewPosition.normalize().negate() ).max( 0 );
+				const rayLength = hitDistance.r.lessThan( ENV_RAY_LENGTH_THRESHOLD ).select( hitDistance.r.div( getSpecularDominantFactor( dotNV, sceneRoughness ).max( 1e-3 ) ), 0 );
+
+				const denoiser = realtimeDiffuseSpecular( { diffuse: { radiance: diffuse }, specular: { radiance: specular, hitDistance: rayLength } }, {
+					camera,
+					depth: gbufferDepth,
+					normal: sceneNormal,
+					normalSpace: 'view',
+					velocity: gbufferVelocity,
+					motionZ: gbufferVelocity.z.negate(),
+					roughness: sceneRoughness,
+					node: { unjitteredProjection: () => velocity.projectionMatrix }, // set by TAAU
+					denoiser: { filter: 'svgf', antiLag: 'auto', antiLagNoiseFloor: 4 }
+				} );
+
+				// the materials shade the light with their BRDF
+
+				const rawContext = builtinIndirectSpecularContext( specular.sample( screenUV ), builtinIndirectDiffuseContext( diffuse.sample( screenUV ) ) );
+				const denoisedContext = builtinIndirectSpecularContext( denoiser.specular.sample( screenUV ), builtinIndirectDiffuseContext( denoiser.diffuse.sample( screenUV ) ) );
+
+				const beautyPass = pass( scene, camera );
+
+				const beauty = taau( beautyPass.getTextureNode(), prePassDepth, prePassVelocity, camera );
+				beauty.useMotionDepthTest = true;
+				beauty.depthThreshold = - 1; // no lock for thin features: noise triggers it, and the moving lamps leave trails
+
+				const outputs = {
+					'Beauty': beauty,
+					'Diffuse': vec4( diffuse.rgb.div( Math.PI ), 1 ),
+					'Diffuse DN': vec4( denoiser.diffuse.rgb.div( Math.PI ), 1 ),
+					'Specular': vec4( specular.rgb, 1 ),
+					'Specular DN': vec4( denoiser.specular.rgb, 1 ),
+					'Indirect Samples': vec4( diffuse.rgb.div( Math.PI ), 1 ),
+					'Radiance Cache': vec4( diffuse.rgb.div( Math.PI ), 1 )
+				};
+
+				const debugViews = { 'Indirect Samples': 'samples', 'Radiance Cache': 'radianceCache' };
+
+				function updateOutput() {
+
+					const output = outputs[ params.output ];
+					const useDenoise = output === beauty && params.denoise;
+
+					restirNode.debugView = debugViews[ params.output ] ?? null;
+
+					if ( output === beauty ) {
+
+						beautyPass.contextNode = useDenoise ? denoisedContext : rawContext;
+						beautyPass.needsUpdate = true;
+						beauty.setSize( 1, 1 );
+
+					} else if ( output === renderPipeline.outputNode ) {
+
+						return;
+
+					}
+
+					denoiser.resetHistory(); // it is stale if the denoiser was skipped
+
+					renderPipeline.outputNode = output;
+					renderPipeline.needsUpdate = true;
+
+				}
+
+				resetHistory = () => {
+
+					restirNode.setSize( 1, 1 );
+					beauty.setSize( 1, 1 );
+					denoiser.resetHistory();
+
+				};
+
+				updateOutput();
+
+				// everything before TAAU runs at the reduced resolution
+
+				function updateResolution() {
+
+					prePass.setResolutionScale( params.resolution );
+					beautyPass.setResolutionScale( params.resolution );
+
+					// the denoiser renders its inputs to textures, which have to match the g-buffer
+
+					for ( const node of Object.values( { ...denoiser.inputNodes, ...denoiser.guideNodes } ) ) {
+
+						if ( node.isRTTNode ) node.setResolutionScale( params.resolution / 2 ** downsample.level );
+
+					}
+
+				}
+
+				updateResolution();
+
+				// GUI
+
+				const displayGui = renderer.inspector.createParameters( 'Display' );
+				displayGui.add( params, 'output', Object.keys( outputs ) ).name( 'Output' ).onChange( updateOutput );
+				displayGui.add( params, 'resolution', 0.5, 1, 0.05 ).name( 'Resolution' ).onChange( updateResolution );
+				displayGui.add( params, 'downsample', { '1': 0, '2': 1 } ).name( 'Lighting downsample' ).onChange( ( value ) => {
+
+					downsample.level = Number( value );
+					updateResolution();
+					renderPipeline.needsUpdate = true;
+
+				} );
+				displayGui.add( params, 'denoise' ).name( 'Denoise' ).onChange( updateOutput );
+
+				const restirGui = renderer.inspector.createParameters( 'ReSTIR' );
+				restirGui.add( params, 'temporalReuse' ).name( 'Temporal reuse' ).onChange( ( value ) => restirNode.temporalReuse.value = value );
+				restirGui.add( params, 'spatialReuse' ).name( 'Spatial reuse' ).onChange( ( value ) => restirNode.spatialReuse.value = value );
+				restirGui.add( params, 'radius', 1, 32 ).name( 'Spatial radius' ).onChange( ( value ) => restirNode.radius.value = value );
+
+				sceneGui.add( params, 'roughness', 0, 1 ).name( 'Floor roughness' ).onChange( ( value ) => floor.material.roughness = value );
+				sceneGui.add( params, 'emission', 0, 3 ).name( 'Emission' ).onChange( updateEmission );
+				sceneGui.add( params, 'spotLight' ).name( 'Spot light' ).onChange( ( value ) => spotLight.visible = value );
+				sceneGui.add( params, 'animate' ).name( 'Animation' );
+
+				displayGui.close();
+				restirGui.close();
+
+			}
+
+			function updateEmission() {
+
+				emitters.forEach( ( intensity, material ) => material.emissiveIntensity = params.emission * intensity );
+
+			}
+
+			function updateRoom() {
+
+				for ( let i = 0; i < lamps.length; i ++ ) {
+
+					const lamp = lamps[ i ];
+					const angle = i * 2.4 + time * ( 0.15 + ( i % 5 ) * 0.05 ) * ( i % 2 ? 1 : - 1 );
+
+					lamp.position.set( Math.cos( angle ) * ( 1.5 + i % 7 * 0.55 ), 0.6 + i % 9 * 0.45 + Math.sin( time + i ) * 0.2, Math.sin( angle ) * ( 2 + i % 6 * 0.9 ) - 1 );
+					lamp.rotation.set( time * 0.5 + i, time * 0.3 + i, 0 );
+
+				}
+
+				torusKnot.rotation.set( time * 0.3, time * 0.5, 0 );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			function animate() {
+
+				if ( loading ) return;
+
+				if ( scene.name !== params.preset ) {
+
+					switchScene();
+					return;
+
+				}
+
+				timer.update();
+
+				if ( params.animate ) time += Math.min( timer.getDelta(), 0.05 );
+
+				animateScene();
+				controls.update();
+
+				renderPipeline.render();
+
+			}
+
+		</script>
+
+	</body>
+</html>

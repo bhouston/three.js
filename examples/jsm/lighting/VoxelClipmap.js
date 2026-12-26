@@ -81,7 +81,7 @@ function getShadowVisibility( renderer, { type, position: lightPosition, shadowM
  *
  * It gives compute and fragment shaders a scene of any size to trace rays through, with small voxels close
  * to the camera and a fixed amount of memory. This suits global illumination, ambient occlusion, reflections,
- * soft shadows, fog and particle collisions.
+ * soft shadows, fog and particle collisions, see {@link SplitRadianceCascades} for an example.
  *
  * Every level has the same resolution and twice the voxel size of the previous one. The levels are
  * addressed toroidally, so only the slabs that enter a level are voxelized and lit when the clipmap moves.

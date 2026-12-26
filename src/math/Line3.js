@@ -384,6 +384,21 @@ class Line3 {
 	 * Returns a new line segment with copied values from this instance.
 	 *
 	 * @return {Line3} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.start !== this.start
+	 * @ensures result.end !== this.end
+	 * @ensures Object.is( result.start.x, old( this.start.x ) )
+	 * @ensures Object.is( result.start.y, old( this.start.y ) )
+	 * @ensures Object.is( result.start.z, old( this.start.z ) )
+	 * @ensures Object.is( result.end.x, old( this.end.x ) )
+	 * @ensures Object.is( result.end.y, old( this.end.y ) )
+	 * @ensures Object.is( result.end.z, old( this.end.z ) )
+	 * @ensures Object.is( this.start.x, old( this.start.x ) )
+	 * @ensures Object.is( this.start.y, old( this.start.y ) )
+	 * @ensures Object.is( this.start.z, old( this.start.z ) )
+	 * @ensures Object.is( this.end.x, old( this.end.x ) )
+	 * @ensures Object.is( this.end.y, old( this.end.y ) )
+	 * @ensures Object.is( this.end.z, old( this.end.z ) )
 	 */
 	clone() {
 

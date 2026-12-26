@@ -307,6 +307,28 @@ class Triangle {
 	 * Returns a new triangle with copied values from this instance.
 	 *
 	 * @return {Triangle} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.a !== this.a
+	 * @ensures result.b !== this.b
+	 * @ensures result.c !== this.c
+	 * @ensures Object.is( result.a.x, old( this.a.x ) )
+	 * @ensures Object.is( result.a.y, old( this.a.y ) )
+	 * @ensures Object.is( result.a.z, old( this.a.z ) )
+	 * @ensures Object.is( result.b.x, old( this.b.x ) )
+	 * @ensures Object.is( result.b.y, old( this.b.y ) )
+	 * @ensures Object.is( result.b.z, old( this.b.z ) )
+	 * @ensures Object.is( result.c.x, old( this.c.x ) )
+	 * @ensures Object.is( result.c.y, old( this.c.y ) )
+	 * @ensures Object.is( result.c.z, old( this.c.z ) )
+	 * @ensures Object.is( this.a.x, old( this.a.x ) )
+	 * @ensures Object.is( this.a.y, old( this.a.y ) )
+	 * @ensures Object.is( this.a.z, old( this.a.z ) )
+	 * @ensures Object.is( this.b.x, old( this.b.x ) )
+	 * @ensures Object.is( this.b.y, old( this.b.y ) )
+	 * @ensures Object.is( this.b.z, old( this.b.z ) )
+	 * @ensures Object.is( this.c.x, old( this.c.x ) )
+	 * @ensures Object.is( this.c.y, old( this.c.y ) )
+	 * @ensures Object.is( this.c.z, old( this.c.z ) )
 	 */
 	clone() {
 

@@ -124,6 +124,7 @@ class Euler {
 	 *
 	 * @type {string}
 	 * @default 'XYZ'
+	 * @ensures result === this._order
 	 */
 	get order() {
 

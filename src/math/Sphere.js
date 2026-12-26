@@ -439,6 +439,16 @@ class Sphere {
 	 * Returns a new sphere with copied values from this instance.
 	 *
 	 * @return {Sphere} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.center !== this.center
+	 * @ensures Object.is( result.center.x, old( this.center.x ) )
+	 * @ensures Object.is( result.center.y, old( this.center.y ) )
+	 * @ensures Object.is( result.center.z, old( this.center.z ) )
+	 * @ensures Object.is( result.radius, old( this.radius ) )
+	 * @ensures Object.is( this.center.x, old( this.center.x ) )
+	 * @ensures Object.is( this.center.y, old( this.center.y ) )
+	 * @ensures Object.is( this.center.z, old( this.center.z ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) )
 	 */
 	clone() {
 

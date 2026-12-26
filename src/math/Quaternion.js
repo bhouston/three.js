@@ -278,6 +278,15 @@ class Quaternion {
 	 * Returns a new quaternion with copied values from this instance.
 	 *
 	 * @return {Quaternion} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result._x, old( this._x ) )
+	 * @ensures Object.is( result._y, old( this._y ) )
+	 * @ensures Object.is( result._z, old( this._z ) )
+	 * @ensures Object.is( result._w, old( this._w ) )
+	 * @ensures Object.is( this._x, old( this._x ) )
+	 * @ensures Object.is( this._y, old( this._y ) )
+	 * @ensures Object.is( this._z, old( this._z ) )
+	 * @ensures Object.is( this._w, old( this._w ) )
 	 */
 	clone() {
 

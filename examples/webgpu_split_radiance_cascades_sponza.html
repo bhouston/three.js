@@ -159,7 +159,7 @@
 				gui.add( intensity, 'value', 0, 4, 0.01 ).name( 'indirect light' );
 				gui.add( cascades.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
 				gui.add( cascades, 'resolutionScale', { '1/8': 0.125, '1/4': 0.25, '1/2': 0.5 } ).name( 'ray resolution' );
-				gui.add( cascades, 'lightChangeHistory', 0, 64, 1 ).name( 'light change history' );
+				gui.add( cascades, 'lightChangeHistory', 1, 64, 1 ).name( 'light change history' );
 				gui.add( params, 'view', [ 'final', ...Object.keys( debugMaterials ) ] ).name( 'view' );
 
 				renderer.setAnimationLoop( animate );

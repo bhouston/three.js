@@ -96,6 +96,7 @@ class ProbeCascades {
 
 		this.state = storage( this._stateAttribute, 'uint' ).toAtomic();
 		this.deposits = storage( this._depositAttribute, 'uint' ).toAtomic();
+		this._load = index => atomicLoad( this.state.element( index ) );
 		this.points = null;
 		this.prepareNodes = [];
 		this.mergeNodes = [];
@@ -290,8 +291,6 @@ class ProbeCascades {
 		return sum;
 
 	}
-
-	_load = index => atomicLoad( this.state.element( index ) );
 
 	_getMeta( n, probe, field ) {
 
@@ -846,7 +845,7 @@ class SplitRadianceCascades {
 		this.progressive = true;
 
 		/**
-		 * The number of frames of history that remain when the light changes, from 0 to 64. Low values
+		 * The number of frames of history that remain when the light changes, from 1 to 64. Low values
 		 * follow the light faster but flicker while it moves, 64 keeps the whole history.
 		 *
 		 * @type {number}
@@ -865,7 +864,7 @@ class SplitRadianceCascades {
 		this._secondary = new ProbeCascades( spacing * 8, [ 8192, 2048, 512, 128 ], 'Split RC Bounce', weights );
 		this._nodes = null;
 		this._progressiveNodes = null;
-		this._trianglesNode = null;
+		this._version = 0;
 		this._capacity = 0;
 		this._width = uniform( 1, 'int' );
 		this._environment = null;
@@ -891,7 +890,7 @@ class SplitRadianceCascades {
 
 		// the probes forget most of the previous light
 
-		this._history = isRelit ? Math.max( Math.min( this._history, this.lightChangeHistory ), 1 ) : Math.min( this._history + 0.25, MAX_HISTORY );
+		this._history = isRelit ? Math.min( this._history, this.lightChangeHistory ) : Math.min( this._history + 0.25, MAX_HISTORY );
 
 		renderer.getDrawingBufferSize( _size ).multiplyScalar( this.resolutionScale ).ceil();
 
@@ -899,10 +898,10 @@ class SplitRadianceCascades {
 
 		// the points are only allocated again when their number exceeds the capacity
 
-		if ( count > this._capacity || this._trianglesNode !== this.clipmap.trianglesNode || this._environment !== this.environment ) {
+		if ( count > this._capacity || this._version !== this.clipmap.version || this._environment !== this.environment ) {
 
 			this._capacity = Math.max( this._capacity, MathUtils.ceilPowerOfTwo( count ) );
-			this._trianglesNode = this.clipmap.trianglesNode;
+			this._version = this.clipmap.version;
 			this._environment = this.environment;
 			this._createNodes();
 

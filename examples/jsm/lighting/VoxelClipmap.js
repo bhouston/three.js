@@ -111,17 +111,20 @@ class VoxelClipmap {
 		this.lightVersion = 0;
 
 		/**
-		 * The triangles of the scene, replaced when the scene is voxelized.
+		 * Increases when the scene was voxelized again. Nodes that read the voxels must then be built again.
 		 *
-		 * @type {?StorageBufferNode}
+		 * @type {number}
+		 * @readonly
+		 * @default 0
 		 */
-		this.trianglesNode = null;
+		this.version = 0;
 
 		const voxelCount = levelCount * resolution ** 3;
 
 		this._occupancyAttribute = new StorageBufferAttribute( voxelCount, 1, Uint32Array );
 		this._triangleIdAttribute = new StorageBufferAttribute( voxelCount, 1, Uint32Array );
 		this._triangleAttribute = null;
+		this._trianglesNode = null;
 		this._triangleCount = 0;
 
 		// the levels are stacked along z
@@ -370,7 +373,7 @@ class VoxelClipmap {
 
 		this._triangleCount = count;
 		this._triangleAttribute = new StorageBufferAttribute( count > 0 ? data : new Float32Array( TRIANGLE_STRIDE ), 4 );
-		this.trianglesNode = storage( this._triangleAttribute, 'vec4' ).toReadOnly();
+		this._trianglesNode = storage( this._triangleAttribute, 'vec4' ).toReadOnly();
 
 		this._voxelizeKernel = this._createVoxelizeKernel();
 
@@ -382,6 +385,7 @@ class VoxelClipmap {
 
 		this._isValid = false;
 		this.needsUpdate = false;
+		this.version ++;
 
 	}
 
@@ -470,7 +474,7 @@ class VoxelClipmap {
 
 		const id = storage( this._triangleIdAttribute, 'uint' ).toReadOnly().element( index );
 		const base = id.bitAnd( uint( TRIANGLE_INDEX_MASK ) ).sub( 1 ).mul( TRIANGLE_STRIDE / 4 ).toConst();
-		const load = i => this.trianglesNode.element( base.add( i ) ).toConst();
+		const load = i => this._trianglesNode.element( base.add( i ) ).toConst();
 
 		const a = load( 0 ).xyz, b = load( 1 ).xyz, c = load( 2 ).xyz;
 		const { xyz: albedo, w: side } = load( 3 );
@@ -517,7 +521,7 @@ class VoxelClipmap {
 				// the triangle in sub-voxels of the region
 
 				const base = instanceIndex.mul( TRIANGLE_STRIDE / 4 ).toConst();
-				const load = i => this.trianglesNode.element( base.add( i ) ).xyz.mul( float( 2 ).div( this.getVoxelSize( float( this._level ) ) ) ).sub( this._regionMin.mul( 2 ) ).toConst();
+				const load = i => this._trianglesNode.element( base.add( i ) ).xyz.mul( float( 2 ).div( this.getVoxelSize( float( this._level ) ) ) ).sub( this._regionMin.mul( 2 ) ).toConst();
 
 				const p0 = load( 0 ), p1 = load( 1 ), p2 = load( 2 );
 

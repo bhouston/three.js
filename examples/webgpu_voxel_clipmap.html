@@ -147,6 +147,7 @@
 				const gui = renderer.inspector.createParameters( 'Voxel Clipmap' );
 				gui.add( helper, 'visible' ).name( 'voxels' );
 				gui.add( helper.mode, 'value', { 'lit': 0, 'direct light': 1, 'albedo': 2, 'normals': 3, 'opacity': 4, 'levels': 5 } ).name( 'mode' );
+				gui.add( helper.shape, 'value', { 'voxel': 0, 'surfel': 1 } ).name( 'shape' );
 				gui.add( helper.level, 'value', - 1, clipmap.levelCount - 1, 1 ).name( 'level' );
 				gui.add( params, 'center', [ 'camera', 'moving point', 'frozen' ] ).name( 'center' );
 				gui.add( helper, 'showLevelBounds' ).name( 'level bounds' );

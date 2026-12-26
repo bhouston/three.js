@@ -1,9 +1,9 @@
 import { AlwaysDepth, BackSide, Box3, Box3Helper, BoxGeometry, Color, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
-import { Break, Discard, Fn, If, abs, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, normalize, positionGeometry, positionWorld, screenSize, select, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { Break, Discard, Fn, If, abs, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, mix, normalize, positionGeometry, positionWorld, screenSize, select, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 
 /**
  * Visualizes a {@link VoxelClipmap} by drawing the first voxel on each camera ray in place of the scene,
- * with an outline around each voxel and a box around each level.
+ * as a cube or as a surfel, with an outline around each and a box around each level.
  *
  * All levels are shown by default, the finest one at each position. Set `level` to compare a single one.
  *
@@ -56,6 +56,15 @@ class VoxelClipmapHelper extends Mesh {
 		this.mode = uniform( 0, 'int' );
 
 		/**
+		 * Whether a voxel is drawn as a cube or as a surfel, a disk that faces along its normal and is
+		 * seen from its front only. One of {@link VoxelClipmapHelper.Shapes}.
+		 *
+		 * @type {UniformNode<int>}
+		 * @default 0
+		 */
+		this.shape = uniform( 0, 'int' );
+
+		/**
 		 * The level to show. All levels are shown if it is negative.
 		 *
 		 * @type {UniformNode<float>}
@@ -72,7 +81,7 @@ class VoxelClipmapHelper extends Mesh {
 		this.ambient = uniform( 0.5 );
 
 		/**
-		 * Whether to draw the boxes around the levels.
+		 * Whether to draw the boxes around the levels and the edges of the voxels in the color of their level.
 		 *
 		 * @type {boolean}
 		 * @default true
@@ -83,6 +92,7 @@ class VoxelClipmapHelper extends Mesh {
 		this.renderOrder = 1;
 
 		this._getRadiance = getRadiance;
+		this._tint = uniform( 0 );
 		this._version = 0;
 
 		// a box around each level
@@ -111,6 +121,8 @@ class VoxelClipmapHelper extends Mesh {
 			this._version = clipmap.version;
 
 		}
+
+		this._tint.value = this.showLevelBounds ? 0.8 : 0;
 
 		for ( let i = 0; i < clipmap.levelCount; i ++ ) {
 
@@ -169,7 +181,8 @@ class VoxelClipmapHelper extends Mesh {
 				const offset = point.div( size ).fract().sub( 0.5 ).toConst();
 				const extent = abs( offset ).toConst();
 				const side = step( max( extent.x, extent.y, extent.z ), extent ).toConst();
-				const shade = side.dot( vec3( 0.8, 1, 0.65 ) ).min( 1 ).toVar();
+				const isSurfel = this.shape.equal( VoxelClipmapHelper.Shapes.Surfel );
+				const shade = select( isSurfel, 1, side.dot( vec3( 0.8, 1, 0.65 ) ).min( 1 ) ).toConst();
 
 				// outlines, which fade out where the cubes become small
 
@@ -178,41 +191,43 @@ class VoxelClipmapHelper extends Mesh {
 				const width = distance.add( start ).mul( pixelSize ).div( size ).toConst();
 				const outline = step( float( 0.5 ).sub( max( width, 0.015 ) ), middle ).mul( smoothstep( 0.02, 0.1, width ).oneMinus() );
 
-				shade.mulAssign( outline.mul( 0.4 ).oneMinus() );
-
 				const { albedo, normal } = getSurface();
 				const direct = getDirect();
 
-				// the normal is a disk in the voxel that faces along it, seen from its front only
+				// the surfel of the voxel
 
 				const center = voxel.add( 0.5 ).mul( size ).toConst();
 				const radius = size.mul( 0.45 );
 				const facing = direction.dot( normal ).toConst();
 				const disk = origin.add( direction.mul( center.sub( origin ).dot( normal ).div( facing.min( - 1e-6 ) ) ) ).toConst();
-				const isNormals = this.mode.equal( VoxelClipmapHelper.Modes.Normals );
+
+				const levelColor = colors.element( int( level ) );
 
 				const modes = [
 					direct.add( albedo.mul( this.ambient ) ).mul( shade ),
 					direct.mul( shade ),
 					albedo.mul( shade ),
-					normal.mul( 0.5 ).add( 0.5 ).mul( disk.distance( center ).div( radius ).smoothstep( 0.8, 0.85 ).mul( 0.4 ).oneMinus() ),
+					normal.mul( 0.5 ).add( 0.5 ),
 					vec3( opacity ).mul( shade ),
-					colors.element( int( level ) ).mul( shade )
+					levelColor.mul( shade )
 				];
 
 				if ( this._getRadiance !== null ) modes.push( this._getRadiance( center, level ).mul( shade ) );
 
-				// a ray that misses the disk goes on to the next voxel
+				// a ray that misses the surfel goes on to the next voxel
 
-				If( isNormals.not().or( facing.lessThan( 0 ).and( disk.distance( center ).lessThan( radius ) ) ), () => {
+				If( isSurfel.not().or( facing.lessThan( 0 ).and( disk.distance( center ).lessThan( radius ) ) ), () => {
 
+					// the edge of the cube or the surfel is darker, or has the color of the level with the level bounds
+
+					const edge = select( isSurfel, disk.distance( center ).div( radius ).smoothstep( 0.8, 0.85 ), outline ).toConst();
 					modes.forEach( ( value, i ) => If( this.mode.equal( i ), () => {
 
-						color.assign( vec4( value, 1 ) );
+						color.assign( vec4( mix( value, mix( value.mul( 0.6 ), levelColor, this._tint ), edge ), 1 ) );
 
 					} ) );
 
-					hitPosition.assign( select( isNormals, disk, point ) );
+					hitPosition.assign( select( isSurfel, disk, point ) );
 					Break();
 
 				} );
@@ -241,6 +256,14 @@ class VoxelClipmapHelper extends Mesh {
 	}
 
 }
+
+/**
+/**
+ * The shapes of {@link VoxelClipmapHelper#shape}.
+ *
+ * @type {Object<string, number>}
+ */
+VoxelClipmapHelper.Shapes = { Voxel: 0, Surfel: 1 };
 
 /**
  * The modes of {@link VoxelClipmapHelper#mode}. `Radiance` requires the `getRadiance` callback.

@@ -86,6 +86,7 @@ class RotateNode extends Node {
 	 * Gets the Euler rotation order.
 	 *
 	 * @return {string} The Euler rotation order.
+	 * @ensures result === this._order
 	 */
 	getOrder() {
 

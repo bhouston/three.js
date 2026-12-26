@@ -1041,6 +1041,7 @@ class NodeBuilder {
 	 *
 	 * @param {Texture} texture - The texture to check.
 	 * @return {boolean} Whether the given texture is filtered or not.
+	 * @ensures result === ( texture.magFilter === LinearFilter || texture.minFilter === LinearFilter || texture.magFilter === LinearMipmapNearestFilter || texture.minFilter === LinearMipmapNearestFilter || texture.magFilter === NearestMipmapLinearFilter || texture.minFilter === NearestMipmapLinearFilter || texture.magFilter === LinearMipmapLinearFilter || texture.minFilter === LinearMipmapLinearFilter )
 	 */
 	isFilteredTexture( texture ) {
 
@@ -1105,6 +1106,7 @@ class NodeBuilder {
 	 * @abstract
 	 * @param {string} method - The method name to resolve.
 	 * @return {string} The resolved method name.
+	 * @ensures result === method
 	 */
 	getMethod( method ) {
 
@@ -1176,6 +1178,7 @@ class NodeBuilder {
 	 * Sets builder's context.
 	 *
 	 * @param {Object} context - The context to set.
+	 * @ensures this.context === context
 	 */
 	setContext( context ) {
 
@@ -1187,6 +1190,7 @@ class NodeBuilder {
 	 * Returns the builder's current context.
 	 *
 	 * @return {Object} The builder's current context.
+	 * @ensures result === this.context
 	 */
 	getContext() {
 
@@ -1240,6 +1244,7 @@ class NodeBuilder {
 	 * Sets builder's cache.
 	 *
 	 * @param {NodeCache} cache - The cache to set.
+	 * @ensures this.cache === cache
 	 */
 	setCache( cache ) {
 
@@ -1251,6 +1256,7 @@ class NodeBuilder {
 	 * Returns the builder's current cache.
 	 *
 	 * @return {NodeCache} The builder's current cache.
+	 * @ensures result === this.cache
 	 */
 	getCache() {
 
@@ -1719,6 +1725,8 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type.
 	 * @return {string} The updated type.
+	 * @ensures implies( type === 'color', result === 'vec3' )
+	 * @ensures implies( type !== 'color', result === type )
 	 */
 	getType( type ) {
 
@@ -1781,6 +1789,7 @@ class NodeBuilder {
 	 * @param {Node} node - The node.
 	 * @param {('vertex'|'fragment'|'compute'|'any')} shaderStage - The shader stage.
 	 * @return {string} The property name.
+	 * @ensures result === node.name
 	 */
 	getPropertyName( node/*, shaderStage*/ ) {
 
@@ -1793,6 +1802,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type to check.
 	 * @return {boolean} Whether the given type is a scalar type or not.
+	 * @ensures result === ( type === 'float' || type === 'int' || type === 'uint' || type === 'bool' )
 	 */
 	isScalar( type ) {
 
@@ -1848,6 +1858,9 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type to check.
 	 * @return {boolean} Whether the given type is a reference type or not.
+	 * @ensures implies( type === 'texture' || type === 'cubeTexture' || type === 'storageTexture' || type === 'depthTexture' || type === 'texture3D', result )
+	 * @ensures implies( type === 'sampler' || type === 'samplerComparison' || type === 'void' || type === 'property', result )
+	 * @ensures implies( result && ! type.includes( 'exture' ) && ! type.startsWith( 'sampler' ), type === 'void' || type === 'property' )
 	 */
 	isReference( type ) {
 
@@ -1941,6 +1954,9 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type.
 	 * @return {string} The vector type.
+	 * @ensures implies( type === 'color', result === 'vec3' )
+	 * @ensures implies( type === 'texture' || type === 'cubeTexture' || type === 'storageTexture' || type === 'texture3D', result === 'vec4' )
+	 * @ensures implies( type !== 'color' && ! type.includes( 'exture' ), result === type )
 	 */
 	getVectorType( type ) {
 
@@ -2074,6 +2090,10 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The matrix type.
 	 * @return {string} The vector type.
+	 * @ensures implies( type === 'mat2', result === 'vec2' )
+	 * @ensures implies( type === 'mat3', result === 'vec3' )
+	 * @ensures implies( type === 'mat4', result === 'vec4' )
+	 * @ensures implies( ! type.includes( 'mat' ), result === type )
 	 */
 	getVectorFromMatrix( type ) {
 
@@ -2920,6 +2940,8 @@ class NodeBuilder {
 	 * Typically used in codes with If,Else.
 	 *
 	 * @return {NodeBuilder} A reference to this node builder.
+	 * @ensures result === this
+	 * @ensures this.tab === old( this.tab ) + '\t'
 	 */
 	addFlowTab() {
 

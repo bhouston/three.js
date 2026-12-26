@@ -52,6 +52,9 @@ class OutputStructNode extends Node {
 
 	}
 
+	/**
+	 * @ensures result === 'OutputType'
+	 */
 	generateNodeType( /*builder*/ ) {
 
 		return 'OutputType';

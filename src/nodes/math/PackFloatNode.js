@@ -56,6 +56,9 @@ class PackFloatNode extends Node {
 
 	}
 
+	/**
+	 * @ensures result === 'uint'
+	 */
 	generateNodeType() {
 
 		return 'uint';

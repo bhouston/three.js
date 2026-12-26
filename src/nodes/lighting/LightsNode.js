@@ -480,6 +480,7 @@ class LightsNode extends Node {
 	 * Whether the scene has lights or not.
 	 *
 	 * @type {boolean}
+	 * @ensures result === ( this._lights.length !== 0 )
 	 */
 	get hasLights() {
 

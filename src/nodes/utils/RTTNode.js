@@ -152,6 +152,7 @@ class RTTNode extends TextureNode {
 	 * @type {boolean}
 	 * @readonly
 	 * @default true
+	 * @ensures result === ( this.width === null )
 	 */
 	get autoResize() {
 

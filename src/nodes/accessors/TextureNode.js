@@ -283,6 +283,7 @@ class TextureNode extends UniformNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'texture'
 	 */
 	getInputType( /*builder*/ ) {
 
@@ -331,6 +332,7 @@ class TextureNode extends UniformNode {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === ( this.uvNode === null )
 	 */
 	get updateMatrix() {
 
@@ -750,6 +752,8 @@ class TextureNode extends UniformNode {
 	 *
 	 * @param {boolean} value - The sampler value to set.
 	 * @return {TextureNode} A reference to this texture node.
+	 * @ensures this.sampler === value
+	 * @ensures result === this
 	 */
 	setSampler( value ) {
 
@@ -763,6 +767,7 @@ class TextureNode extends UniformNode {
 	 * Returns the sampler value.
 	 *
 	 * @return {boolean} The sampler value.
+	 * @ensures result === this.sampler
 	 */
 	getSampler() {
 
@@ -934,6 +939,9 @@ class TextureNode extends UniformNode {
 	 * meaning the node must be bound with a comparison sampler.
 	 *
 	 * @return {boolean} Whether comparison sampling is used or not.
+	 * @ensures implies( this.compareNode !== null, result )
+	 * @ensures implies( this._samplerComparison, result )
+	 * @ensures implies( this.compareNode === null && ! this._samplerComparison, ! result )
 	 */
 	isSampleCompare() {
 

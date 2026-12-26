@@ -92,6 +92,8 @@ class UniformNode extends InputNode {
 	 *
 	 * @param {UniformGroupNode} group - The uniform group.
 	 * @return {UniformNode} A reference to this node.
+	 * @ensures this.groupNode === group
+	 * @ensures result === this
 	 */
 	setGroup( group ) {
 
@@ -105,6 +107,7 @@ class UniformNode extends InputNode {
 	 * Returns the {@link UniformNode#groupNode}.
 	 *
 	 * @return {UniformGroupNode} The uniform group.
+	 * @ensures result === this.groupNode
 	 */
 	getGroup() {
 

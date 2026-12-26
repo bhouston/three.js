@@ -61,6 +61,7 @@ class PassTextureNode extends TextureNode {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === false
 	 */
 	get updateMatrix() {
 

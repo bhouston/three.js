@@ -2,6 +2,8 @@ import TextureNode from './TextureNode.js';
 import { nodeProxy } from '../tsl/TSLBase.js';
 import { NodeAccess } from '../core/constants.js';
 
+/** @import Node from '../core/Node.js' */
+
 /**
  * This special version of a texture node can be used to
  * write data into a storage texture with a compute shader.
@@ -92,6 +94,7 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === false
 	 */
 	get updateMatrix() {
 
@@ -104,6 +107,7 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'storageTexture'
 	 */
 	getInputType( /*builder*/ ) {
 
@@ -118,6 +122,7 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {Node} uvNode - The uv node.
 	 * @return {Node} The unmodified uv node.
+	 * @ensures result === uvNode
 	 */
 	getTransformedUV( uvNode ) {
 

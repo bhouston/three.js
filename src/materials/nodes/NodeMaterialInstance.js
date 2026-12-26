@@ -70,6 +70,7 @@ class NodeMaterialInstance extends Material {
 	 * the node graph for each instance.
 	 *
 	 * @return {string} The custom program cache key.
+	 * @ensures result === `${ this.nodeMaterial.uuid },${ this.nodeMaterial.version }`
 	 */
 	customProgramCacheKey() {
 

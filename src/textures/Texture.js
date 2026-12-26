@@ -814,6 +814,8 @@ class Texture extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
+	 * @requires Number.isSafeInteger( this.pmremVersion ) && this.pmremVersion < Number.MAX_SAFE_INTEGER
+	 * @ensures this.pmremVersion === old( this.pmremVersion ) + ( value === true ? 1 : 0 )
 	 */
 	set needsPMREMUpdate( value ) {
 

@@ -323,7 +323,7 @@ class BatchedMesh extends Mesh {
 		this._colorsTexture = null;
 
 		// instance id per draw, written by the per-camera culling and sorting
-		/** @type {DataTexture} */
+		/** @type {?DataTexture} */
 		this._indirectTexture = this._createIndirectTexture();
 		this._indirectTextures = []; // indirect textures of nested renders, only needed for WebGPU
 

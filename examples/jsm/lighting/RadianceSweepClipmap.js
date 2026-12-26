@@ -18,6 +18,9 @@ const COSINE_WEIGHT = 1 / ( 4 + 8 * SLOPE );
 // The sky is averaged over SKY_SAMPLES² points per direction.
 const SKY_SAMPLES = 8;
 
+// The number of sweeps per update unless `progressive` is set. Each one adds a bounce.
+const SWEEPS = 3;
+
 /**
  * Diffuse global illumination computed by sweeping radiance through the clipmap of a {@link VXGIVolume}.
  *
@@ -25,7 +28,7 @@ const SKY_SAMPLES = 8;
  * coarsest level, every other level takes the light that enters it from the next coarser one. Memory and
  * cost depend on the number of levels only, and each level doubles the covered distance.
  *
- * The light of the previous update is reflected again, so every update adds a bounce. The result has no noise.
+ * By default the light of the previous update is reflected again, so every update adds a bounce. The result has no noise.
  *
  * Note: This class can only be used with `WebGPURenderer` and a WebGPU backend.
  *
@@ -61,15 +64,25 @@ class RadianceSweepClipmap {
 		 */
 		this.environment = null;
 
+		/**
+		 * Whether to sweep once per update and carry the bounces over from the previous update.
+		 * Otherwise every update sweeps three times and depends on the current frame only.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.progressive = true;
+
 		this._irradianceNode = texture3D( this.volume.opacityTexture );
 		this._opacityTexture = null;
 		this._buffers = [];
 		this._computeNodes = null;
+		this._progressiveNodes = null;
 
 	}
 
 	/**
-	 * Updates the voxels and sweeps the light once.
+	 * Updates the voxels and sweeps the light.
 	 *
 	 * @param {Renderer} renderer - The renderer.
 	 * @param {Scene} scene - The scene.
@@ -77,7 +90,13 @@ class RadianceSweepClipmap {
 	 */
 	update( renderer, scene, camera ) {
 
+		const lightKey = this.volume._lightKey;
+
 		this.volume.update( renderer, scene, camera );
+
+		// the shadow maps follow a moved light when the scene is rendered, so its voxels are lit again in the next frame
+
+		if ( lightKey !== this.volume._lightKey ) this.volume.lightingNeedsUpdate = true;
 
 		// the volume replaces its textures when its layout changes
 
@@ -85,11 +104,11 @@ class RadianceSweepClipmap {
 
 			this._disposeResources();
 			this._opacityTexture = this.volume.opacityTexture;
-			this._computeNodes = this._createComputeNodes();
+			this._createComputeNodes();
 
 		}
 
-		renderer.compute( this._computeNodes );
+		renderer.compute( this.progressive ? this._progressiveNodes : this._computeNodes );
 
 	}
 
@@ -159,10 +178,11 @@ class RadianceSweepClipmap {
 
 		if ( this._computeNodes !== null ) {
 
-			for ( const node of this._computeNodes ) node.dispose();
+			new Set( [ ...this._computeNodes, ...this._progressiveNodes ] ).forEach( node => node.dispose() );
 
 			this._irradianceNode.value.dispose();
 			this._computeNodes = null;
+			this._progressiveNodes = null;
 
 		}
 
@@ -186,12 +206,20 @@ class RadianceSweepClipmap {
 
 		this._buffers = [ surfaces, radiance, sky ];
 
-		return [
-			this._createSky( sky ),
+		const skyNode = this._createSky( sky );
+		const bounce = [
 			this._createSurfaces( surfaces, voxelCount ),
 			...[ 0, 1, 2 ].map( axis => this._createSweep( axis, surfaces, radiance, sky, voxelCount ) ),
 			this._createGather( radiance, irradiance, voxelCount )
 		];
+
+		this._progressiveNodes = [ skyNode, ...bounce ];
+
+		// the first sweep ignores the light of the previous update
+
+		this._computeNodes = [ skyNode, this._createSurfaces( surfaces, voxelCount, false ), ...bounce.slice( 1 ) ];
+
+		for ( let i = 1; i < SWEEPS; i ++ ) this._computeNodes.push( ...bounce );
 
 	}
 
@@ -226,9 +254,9 @@ class RadianceSweepClipmap {
 
 	}
 
-	// lights the voxels with the direct light and the irradiance of the previous update
+	// lights the voxels with the direct light and the irradiance of the previous sweep
 
-	_createSurfaces( surfaces, voxelCount ) {
+	_createSurfaces( surfaces, voxelCount, reflectIndirect = true ) {
 
 		const { volume } = this;
 
@@ -259,7 +287,7 @@ class RadianceSweepClipmap {
 
 				// a voxel that just entered reflects the light of the one it replaced for one update, clear the slabs if it shows
 
-				for ( let axis = 0; axis < 3; axis ++ ) {
+				for ( let axis = 0; axis < ( reflectIndirect ? 3 : 0 ); axis ++ ) {
 
 					const n = normal[ AXES[ axis ] ];
 					const side = select( n.greaterThan( 0 ), int( 1 ), int( 0 ) ).toConst();
@@ -287,7 +315,7 @@ class RadianceSweepClipmap {
 
 			surfaces.element( index ).assign( result );
 
-		} )().compute( voxelCount ).setName( 'Radiance Sweep / Surfaces' );
+		} )().compute( voxelCount ).setName( `Radiance Sweep / Surfaces${ reflectIndirect ? '' : ' Direct' }` );
 
 	}
 

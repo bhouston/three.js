@@ -38,6 +38,7 @@
 			import * as THREE from 'three/webgpu';
 			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -52,7 +53,7 @@
 
 			}
 
-			let camera, scene, renderer, renderPipeline, controls;
+			let camera, scene, renderer, renderPipeline, controls, clipmap, center;
 
 			init();
 
@@ -109,7 +110,14 @@
 
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera, 64 );
+				// the box is small and seen from outside, so the clipmap stays centered on it and its walls lie on voxel borders
+
+				clipmap = new VoxelClipmap( { resolution: 84, levelCount: 4, voxelSize: 0.3125 } );
+
+				center = new THREE.Object3D();
+				center.position.y = 7.5;
+
+				const giPass = vxgi( prePassDepth, prePassNormal, camera, clipmap );
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -228,7 +236,7 @@
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 				gui.add( params, 'output', types ).onChange( updatePostprocessing );
 				gui.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				gui.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
+				gui.add( giPass.debugLevel, 'value', 0, 3, 1 ).name( 'voxel view level' );
 				gui.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				gui.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				gui.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
@@ -236,7 +244,6 @@
 				gui.add( giPass.normalOffset, 'value', 0, 4 ).name( 'normal offset' );
 				gui.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				gui.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				gui.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				gui.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				function updatePostprocessing() {
@@ -291,6 +298,8 @@
 			function animate() {
 
 				controls.update();
+
+				clipmap.update( renderer, scene, center );
 
 				renderPipeline.render();
 

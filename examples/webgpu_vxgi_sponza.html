@@ -38,6 +38,7 @@
 			import * as THREE from 'three/webgpu';
 			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
@@ -50,7 +51,7 @@
 			const MODEL_INDEX_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/model-index.json';
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
-			let camera, scene, renderer, renderPipeline, controls, timer;
+			let camera, scene, renderer, renderPipeline, controls, timer, clipmap;
 			let dirLight = null, sky = null;
 
 			const sun = new THREE.Vector3();
@@ -192,7 +193,9 @@
 
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+				clipmap = new VoxelClipmap();
+
+				const giPass = vxgi( prePassDepth, prePassNormal, camera, clipmap );
 				giPass.giIntensity.value = 1.5;
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
@@ -243,7 +246,7 @@
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
 				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				effectFolder.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
+				effectFolder.add( giPass.debugLevel, 'value', 0, 5, 1 ).name( 'voxel view level' );
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
@@ -254,7 +257,6 @@
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
@@ -346,7 +348,13 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( renderPipeline ) renderPipeline.render();
+				if ( renderPipeline ) {
+
+					clipmap.update( renderer, scene, camera );
+
+					renderPipeline.render();
+
+				}
 
 			}
 

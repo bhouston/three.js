@@ -53,7 +53,7 @@
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
 			let camera, scene, renderer, renderPipeline, controls, timer, clipmap;
-			let dirLight = null, sky = null;
+			let dirLight = null, sky = null, animateLight = null;
 
 			const sun = new THREE.Vector3();
 
@@ -224,8 +224,9 @@
 
 				const params = {
 					output: 0,
-					lightAzimuth: 135,
-					lightElevation: 55,
+					lightAzimuth: - 81,
+					lightElevation: 72,
+					animate: true,
 					lightIntensity: 100.0
 				};
 
@@ -264,12 +265,24 @@
 				effectFolder.add( giPass.aoIntensity, 'value', 0, 4 ).name( 'AO intensity' );
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
-				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
+				effectFolder.add( giPass.volume.bounceConeCount, 'value', 1, 8, 1 ).name( 'bounce cones' );
+				effectFolder.add( giPass.volume.bounceBlend, 'value', 0.01, 1, 0.01 ).name( 'bounce blend' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
 				lightingFolder.add( params, 'lightAzimuth', - 180, 180, 1 ).name( 'Light Azimuth' ).onChange( updateLightPosition );
-				lightingFolder.add( params, 'lightElevation', 5, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition );
+				lightingFolder.add( params, 'lightElevation', 0, 85, 1 ).name( 'Light Elevation' ).onChange( updateLightPosition ).listen();
+				lightingFolder.add( params, 'animate' ).name( 'animate light' );
+
+				animateLight = ( time ) => {
+
+					if ( params.animate === false ) return;
+
+					params.lightElevation = 42.5 + Math.sin( time * 0.0005 ) * 42.5;
+					updateLightPosition();
+
+				};
+
 				lightingFolder.add( params, 'lightIntensity', 0, 100, 0.1 ).name( 'Light Intensity' ).onChange( ( value ) => {
 
 					dirLight.intensity = value;
@@ -355,6 +368,8 @@
 
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
+
+				if ( animateLight !== null ) animateLight( timestamp );
 
 				if ( renderPipeline ) {
 

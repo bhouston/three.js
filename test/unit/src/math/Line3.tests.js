@@ -136,6 +136,15 @@ export default QUnit.module( 'Maths', () => {
 
 		} );
 
+		QUnit.test( 'at with start as target', ( assert ) => {
+
+			const line = new Line3( new Vector3( 1, 2, 3 ), new Vector3( 5, 6, 7 ) );
+
+			line.at( 0.5, line.start );
+			assert.deepEqual( line.start, new Vector3( 3, 4, 5 ), 'The start point is set to the midpoint.' );
+
+		} );
+
 		QUnit.test( 'closestPointToPoint/closestPointToPointParameter', ( assert ) => {
 
 			const a = new Line3( one3.clone(), new Vector3( 1, 1, 2 ) );
@@ -279,6 +288,15 @@ export default QUnit.module( 'Maths', () => {
 			assert.numEqual( line1.distanceSqToLine3( line2, c1, c2 ), 3 );
 			assert.ok( c1.equals( one3 ), 'Passed!' );
 			assert.ok( c2.equals( two3 ), 'Passed!' );
+
+		} );
+
+		QUnit.test( 'closestPointToPoint with start as target', ( assert ) => {
+
+			const line = new Line3( new Vector3( 1, 2, 3 ), new Vector3( 5, 6, 7 ) );
+
+			line.closestPointToPoint( new Vector3( 4, 3, 5 ), true, line.start );
+			assert.deepEqual( line.start, new Vector3( 3, 4, 5 ), 'The projection is the midpoint.' );
 
 		} );
 

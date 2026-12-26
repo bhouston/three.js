@@ -298,7 +298,7 @@ class WebGLBackend extends Backend {
 	/**
 	 * The coordinate system of the backend.
 	 *
-	 * @type {float64}
+	 * @type {int}
 	 * @readonly
 	 * @ensures result === WebGLCoordinateSystem
 	 */
@@ -884,7 +884,7 @@ class WebGLBackend extends Backend {
 	 * @param {Node} computeNode - The compute node.
 	 * @param {Array<BindGroup>} bindings - The bindings.
 	 * @param {ComputePipeline} pipeline - The compute pipeline.
-	 * @param {?(number|Array<number>|IndirectStorageBufferAttribute)} [count=null] - The count of compute invocations. If `null`, the count is determined by the compute node.
+	 * @param {?(NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute)} [count=null] - The count of compute invocations. If `null`, the count is determined by the compute node.
 	 * Workgroup grids and indirect dispatches are not supported: only the first element of an array is used as the count of invocations.
 	 */
 	compute( computeGroup, computeNode, bindings, pipeline, count = null ) {
@@ -1037,8 +1037,8 @@ class WebGLBackend extends Backend {
 	 * @private
 	 * @param {Object3D} object - The object to render.
 	 * @param {WebGLBufferRenderer} renderer - The internal renderer.
-	 * @param {float64} firstVertex - The first vertex to render.
-	 * @param {float64} vertexCount - The vertex count.
+	 * @param {NonNegativeInteger} firstVertex - The first vertex to render.
+	 * @param {NonNegativeInteger} vertexCount - The vertex count.
 	 * @param {NonNegativeInteger} instanceCount - The intance count.
 	 * @param {WebGLProgram} programGPU - The raw WebGL shader program.
 	 */
@@ -1391,7 +1391,7 @@ class WebGLBackend extends Backend {
 	 * Defines a texture on the GPU for the given texture object.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	createTexture( texture, options ) {
 
@@ -1403,7 +1403,7 @@ class WebGLBackend extends Backend {
 	 * Uploads the updated texture data to the GPU.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	updateTexture( texture, options ) {
 
@@ -1612,7 +1612,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @private
 	 * @param {string} string - The code.
-	 * @param {float64} errorLine - The error line.
+	 * @param {int} errorLine - The error line.
 	 * @return {string} The formatted code.
 	 */
 	_handleSource( string, errorLine ) {
@@ -1897,7 +1897,7 @@ class WebGLBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	createBindings( bindGroup, bindings /*, cacheKey, version*/ ) {
 
@@ -1936,7 +1936,7 @@ class WebGLBackend extends Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	updateBindings( bindGroup /*, bindings, cacheKey, version*/ ) {
 

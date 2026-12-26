@@ -129,7 +129,7 @@ class Node extends EventDispatcher {
 		 * The cache key of this node.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this._cacheKey = null;
@@ -147,7 +147,7 @@ class Node extends EventDispatcher {
 		 * The cache key's version.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._cacheKeyVersion = 0;
@@ -155,7 +155,7 @@ class Node extends EventDispatcher {
 		/**
 		 * The unique ID of the node.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.id = _nodeId ++;
@@ -431,7 +431,7 @@ class Node extends EventDispatcher {
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @param {Object} nodeData - The node data.
 	 * @param {boolean} isCached - Whether the value was generated before.
-	 * @param {float64} flowCodeLength - The length of the flow code before the value was generated.
+	 * @param {NonNegativeInteger} flowCodeLength - The length of the flow code before the value was generated.
 	 */
 	_setFlowBlock( builder, nodeData, isCached, flowCodeLength ) {
 
@@ -451,7 +451,7 @@ class Node extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
-	 * @requires Number.isSafeInteger( this.version ) && this.version < Number.MAX_SAFE_INTEGER
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
 	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
@@ -729,7 +729,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {boolean} [force=false] - When set to `true`, a recomputation of the cache key is forced.
 	 * @param {Set<Node>} [ignores=null] - A set of nodes to ignore during the computation of the cache key.
-	 * @return {float64} The cache key of the node.
+	 * @return {NonNegativeInteger} The cache key of the node.
 	 */
 	getCacheKey( force = false, ignores = null ) {
 
@@ -763,7 +763,7 @@ class Node extends EventDispatcher {
 	/**
 	 * Generate a custom cache key for this node.
 	 *
-	 * @return {float64} The cache key of the node.
+	 * @return {NonNegativeInteger} The cache key of the node.
 	 * @ensures Object.is( result, this.id )
 	 */
 	customCacheKey() {
@@ -777,7 +777,7 @@ class Node extends EventDispatcher {
 	 * returns {@link Node#id}. Derived classes can override this method.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number|string} The hash.
+	 * @return {int|string} The hash.
 	 * @ensures Object.is( result, this.id )
 	 */
 	getHash( /*builder*/ ) {
@@ -981,7 +981,7 @@ class Node extends EventDispatcher {
 	 * Returns the number of elements in the node array.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {?number} The number of elements in the node array.
+	 * @return {?NonNegativeInteger} The number of elements in the node array.
 	 */
 	getArrayCount( /*builder*/ ) {
 

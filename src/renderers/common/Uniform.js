@@ -57,7 +57,7 @@ class Uniform {
 		 * This property is set by {@link UniformsGroup} and marks
 		 * the start position in the uniform buffer.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.offset = 0;
 

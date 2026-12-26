@@ -69,7 +69,7 @@ class ParameterNode extends PropertyNode {
 	/**
 	 * The node ID distinguishes parameters that share a shader name.
 	 *
-	 * @return {float64} The parameter hash.
+	 * @return {NonNegativeInteger} The parameter hash.
 	 * @ensures Object.is( result, this.id )
 	 */
 	getHash() {

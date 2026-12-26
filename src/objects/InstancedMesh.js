@@ -89,7 +89,7 @@ class InstancedMesh extends Mesh {
 		 * The number of instances to render. It can be lowered at runtime but must not
 		 * exceed the instance count passed to the constructor.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.count = count;
 

@@ -68,7 +68,7 @@ class CubeCamera extends Object3D {
 		/**
 		 * The current active mipmap level
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.activeMipmapLevel = 0;

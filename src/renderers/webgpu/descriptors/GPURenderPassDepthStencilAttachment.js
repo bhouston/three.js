@@ -33,7 +33,7 @@ class GPURenderPassDepthStencilAttachment {
 		/**
 		 * The clear value used when `depthLoadOp` is `'clear'`.
 		 *
-		 * @type {number|undefined}
+		 * @type {float64|undefined}
 		 */
 		this.depthClearValue = undefined;
 

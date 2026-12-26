@@ -48,14 +48,14 @@ class InterleavedBufferAttribute {
 		/**
 		 * The item size, see {@link BufferAttribute#itemSize}.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.itemSize = itemSize;
 
 		/**
 		 * The attribute offset into the buffer.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.offset = offset;
 
@@ -71,7 +71,7 @@ class InterleavedBufferAttribute {
 		 * Cached normalization factor, see {@link MathUtils#getNormalizationScale}.
 		 *
 		 * @private
-		 * @type {number|undefined}
+		 * @type {float64|undefined}
 		 */
 		this._normalizationScale = interleavedBuffer !== undefined ? getNormalizationScale( interleavedBuffer.array ) : undefined;
 
@@ -80,8 +80,9 @@ class InterleavedBufferAttribute {
 	/**
 	 * The item count of this buffer attribute.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @readonly
+	 * @return {NonNegativeInteger} The item count.
 	 * @ensures Object.is( result, this.data.count )
 	 */
 	get count() {

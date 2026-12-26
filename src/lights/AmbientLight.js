@@ -17,7 +17,7 @@ class AmbientLight extends Light {
 	/**
 	 * Constructs a new ambient light.
 	 *
-	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
+	 * @param {(float64|Color|string)} [color=0xffffff] - The light's color.
 	 * @param {float64} [intensity=1] - The light's strength/intensity.
 	 */
 	constructor( color, intensity ) {

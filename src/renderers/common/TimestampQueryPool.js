@@ -78,7 +78,7 @@ class TimestampQueryPool {
 	 *
 	 * @abstract
 	 * @param {Object} timer - The timer, ended and resolved.
-	 * @returns {?number} The GPU time, or `null` if queries couldn't be read back.
+	 * @returns {?float64} The GPU time, or `null` if queries couldn't be read back.
 	 */
 	getDuration( /* timer */ ) {}
 

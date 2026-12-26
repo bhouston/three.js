@@ -38,7 +38,7 @@ class ArrowHelper extends Object3D {
 	 * @param {Vector3} [dir=(0, 0, 1)] - The (normalized) direction vector.
 	 * @param {Vector3} [origin=(0, 0, 0)] - Point at which the arrow starts.
 	 * @param {float64} [length=1] - Length of the arrow in world units.
-	 * @param {(number|Color|string)} [color=0xffff00] - Color of the arrow.
+	 * @param {(float64|Color|string)} [color=0xffff00] - Color of the arrow.
 	 * @param {float64} [headLength=length*0.2] - The length of the head of the arrow.
 	 * @param {float64} [headWidth=headLength*0.2] - The width of the head of the arrow.
 	 */
@@ -133,7 +133,7 @@ class ArrowHelper extends Object3D {
 	/**
 	 * Sets the color of the helper.
 	 *
-	 * @param {number|Color|string} color - The color to set.
+	 * @param {float64|Color|string} color - The color to set.
 	 */
 	setColor( color ) {
 

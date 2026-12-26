@@ -263,7 +263,7 @@ class PropertyBinding {
 	 *
 	 * @static
 	 * @param {Object} root - The root object.
-	 * @param {string|number} nodeName - The name of the node.
+	 * @param {string|int} nodeName - The name of the node.
 	 * @return {?Object} The found node. Returns `null` if no object was found.
 	 */
 	static findNode( root, nodeName ) {

@@ -471,7 +471,7 @@ export const HALF_PI = /*@__PURE__*/ float( Math.PI * 0.5 );
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node<bool>}
  */
 export const all = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ALL ).setParameterLength( 1 );
@@ -481,7 +481,7 @@ export const all = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ALL ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node<bool>}
  */
 export const any = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ANY ).setParameterLength( 1 );
@@ -491,7 +491,7 @@ export const any = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ANY ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The input in degrees.
+ * @param {Node | float64} x - The input in degrees.
  * @returns {Node}
  */
 export const radians = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.RADIANS ).setParameterLength( 1 );
@@ -501,7 +501,7 @@ export const radians = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.RAD
  *
  * @tsl
  * @function
- * @param {Node | number} x - The input in radians.
+ * @param {Node | float64} x - The input in radians.
  * @returns {Node}
  */
 export const degrees = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DEGREES ).setParameterLength( 1 );
@@ -511,7 +511,7 @@ export const degrees = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DEG
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const exp = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.EXP ).setParameterLength( 1 );
@@ -521,7 +521,7 @@ export const exp = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.EXP ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const exp2 = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.EXP2 ).setParameterLength( 1 );
@@ -531,7 +531,7 @@ export const exp2 = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.EXP2 )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const log = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.LOG ).setParameterLength( 1 );
@@ -541,7 +541,7 @@ export const log = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.LOG ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const log2 = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.LOG2 ).setParameterLength( 1 );
@@ -551,7 +551,7 @@ export const log2 = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.LOG2 )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const sqrt = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SQRT ).setParameterLength( 1 );
@@ -561,7 +561,7 @@ export const sqrt = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SQRT )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const inverseSqrt = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.INVERSE_SQRT ).setParameterLength( 1 );
@@ -571,7 +571,7 @@ export const inverseSqrt = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const floor = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.FLOOR ).setParameterLength( 1 );
@@ -581,7 +581,7 @@ export const floor = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.FLOOR
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const ceil = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.CEIL ).setParameterLength( 1 );
@@ -601,7 +601,7 @@ export const normalize = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.N
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const fract = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.FRACT ).setParameterLength( 1 );
@@ -611,7 +611,7 @@ export const fract = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.FRACT
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const sin = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SIN ).setParameterLength( 1 );
@@ -621,7 +621,7 @@ export const sin = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SIN ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const sinh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SINH ).setParameterLength( 1 );
@@ -631,7 +631,7 @@ export const sinh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SINH )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const cos = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.COS ).setParameterLength( 1 );
@@ -641,7 +641,7 @@ export const cos = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.COS ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const cosh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.COSH ).setParameterLength( 1 );
@@ -651,7 +651,7 @@ export const cosh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.COSH )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const tan = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.TAN ).setParameterLength( 1 );
@@ -661,7 +661,7 @@ export const tan = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.TAN ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const tanh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.TANH ).setParameterLength( 1 );
@@ -671,7 +671,7 @@ export const tanh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.TANH )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const asin = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ASIN ).setParameterLength( 1 );
@@ -681,7 +681,7 @@ export const asin = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ASIN )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const asinh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ASINH ).setParameterLength( 1 );
@@ -691,7 +691,7 @@ export const asinh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ASINH
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const acos = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ACOS ).setParameterLength( 1 );
@@ -701,7 +701,7 @@ export const acos = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ACOS )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const acosh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ACOSH ).setParameterLength( 1 );
@@ -712,8 +712,8 @@ export const acosh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ACOSH
  *
  * @tsl
  * @function
- * @param {Node | number} y - The y parameter.
- * @param {?(Node | number)} [x] - The x parameter.
+ * @param {Node | float64} y - The y parameter.
+ * @param {?(Node | float64)} [x] - The x parameter.
  * @returns {Node}
  */
 export const atan = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ATAN ).setParameterLength( 1, 2 );
@@ -723,7 +723,7 @@ export const atan = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ATAN )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const atanh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ATANH ).setParameterLength( 1 );
@@ -733,7 +733,7 @@ export const atanh = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ATANH
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const abs = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ABS ).setParameterLength( 1 );
@@ -743,7 +743,7 @@ export const abs = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ABS ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const sign = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SIGN ).setParameterLength( 1 );
@@ -763,7 +763,7 @@ export const length = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.LENG
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const negate = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.NEGATE ).setParameterLength( 1 );
@@ -773,7 +773,7 @@ export const negate = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.NEGA
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const oneMinus = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ONE_MINUS ).setParameterLength( 1 );
@@ -784,7 +784,7 @@ export const oneMinus = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ON
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const dFdx = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DFDX ).setParameterLength( 1 );
@@ -795,7 +795,7 @@ export const dFdx = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DFDX )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const dFdy = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DFDY ).setParameterLength( 1 );
@@ -805,7 +805,7 @@ export const dFdy = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DFDY )
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const round = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ROUND ).setParameterLength( 1 );
@@ -815,7 +815,7 @@ export const round = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.ROUND
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const reciprocal = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.RECIPROCAL ).setParameterLength( 1 );
@@ -825,7 +825,7 @@ export const reciprocal = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const trunc = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.TRUNC ).setParameterLength( 1 );
@@ -836,7 +836,7 @@ export const trunc = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.TRUNC
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @returns {Node}
  */
 export const fwidth = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.FWIDTH ).setParameterLength( 1 );
@@ -878,7 +878,7 @@ export const inverse = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.INV
  *
  * @tsl
  * @function
- * @param {...(Node | number)} values - The values to compare.
+ * @param {...(Node | float64)} values - The values to compare.
  * @returns {Node}
  */
 export const min = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.MIN ).setParameterLength( 2, Infinity );
@@ -888,7 +888,7 @@ export const min = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.MIN ).s
  *
  * @tsl
  * @function
- * @param {...(Node | number)} values - The values to compare.
+ * @param {...(Node | float64)} values - The values to compare.
  * @returns {Node}
  */
 export const max = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.MAX ).setParameterLength( 2, Infinity );
@@ -899,8 +899,8 @@ export const max = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.MAX ).s
  *
  * @tsl
  * @function
- * @param {Node | number} edge - The edge value.
- * @param {Node | number} x - The value to compare.
+ * @param {Node | float64} edge - The edge value.
+ * @param {Node | float64} x - The value to compare.
  * @returns {Node}
  */
 export const step = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.STEP ).setParameterLength( 2 );
@@ -932,8 +932,8 @@ export const distance = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DI
  *
  * @tsl
  * @function
- * @param {Node | number} x - The first parameter.
- * @param {Node | number} y - The second parameter.
+ * @param {Node | float64} x - The first parameter.
+ * @param {Node | float64} y - The second parameter.
  * @returns {Node}
  */
 export const difference = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.DIFFERENCE ).setParameterLength( 2 );
@@ -965,8 +965,8 @@ export const cross = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.CROSS
  *
  * @tsl
  * @function
- * @param {Node | number} x - The first parameter.
- * @param {Node | number} y - The second parameter.
+ * @param {Node | float64} x - The first parameter.
+ * @param {Node | float64} y - The second parameter.
  * @returns {Node}
  */
 export const pow = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.POW ).setParameterLength( 2 );
@@ -976,7 +976,7 @@ export const pow = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.POW ).s
  *
  * @tsl
  * @function
- * @param {Node | number} x - The first parameter.
+ * @param {Node | float64} x - The first parameter.
  * @returns {Node}
  */
 export const pow2 = ( x ) => mul( x, x );
@@ -986,7 +986,7 @@ export const pow2 = ( x ) => mul( x, x );
  *
  * @tsl
  * @function
- * @param {Node | number} x - The first parameter.
+ * @param {Node | float64} x - The first parameter.
  * @returns {Node}
  */
 export const pow3 = ( x ) => mul( x, x, x );
@@ -996,7 +996,7 @@ export const pow3 = ( x ) => mul( x, x, x );
  *
  * @tsl
  * @function
- * @param {Node | number} x - The first parameter.
+ * @param {Node | float64} x - The first parameter.
  * @returns {Node}
  */
 export const pow4 = ( x ) => mul( x, x, x, x );
@@ -1045,7 +1045,7 @@ export const transformNormalByInverseViewMatrix = ( normal, viewMatrix ) => norm
  *
  * @tsl
  * @function
- * @param {Node | number} a - The first parameter.
+ * @param {Node | float64} a - The first parameter.
  * @returns {Node}
  */
 export const cbrt = ( a ) => mul( sign( a ), pow( abs( a ), 1.0 / 3.0 ) );
@@ -1066,9 +1066,9 @@ export const lengthSq = ( a ) => dot( a, a );
  *
  * @tsl
  * @function
- * @param {Node | number} a - The first parameter.
- * @param {Node | number} b - The second parameter.
- * @param {Node | number} t - The interpolation value.
+ * @param {Node | float64} a - The first parameter.
+ * @param {Node | float64} b - The second parameter.
+ * @param {Node | float64} t - The interpolation value.
  * @returns {Node}
  */
 export const mix = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.MIX ).setParameterLength( 3 );
@@ -1078,9 +1078,9 @@ export const mix = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.MIX ).s
  *
  * @tsl
  * @function
- * @param {Node | number} value - The value to constrain.
- * @param {Node | number} [low=0] - The lower bound.
- * @param {Node | number} [high=1] - The upper bound.
+ * @param {Node | float64} value - The value to constrain.
+ * @param {Node | float64} [low=0] - The lower bound.
+ * @param {Node | float64} [high=1] - The upper bound.
  * @returns {Node}
  */
 export const clamp = ( value, low = 0, high = 1 ) => new MathNode( MathNode.CLAMP, nodeObject( value ), nodeObject( low ), nodeObject( high ) );
@@ -1090,7 +1090,7 @@ export const clamp = ( value, low = 0, high = 1 ) => new MathNode( MathNode.CLAM
  *
  * @tsl
  * @function
- * @param {Node | number} value - The value to constrain.
+ * @param {Node | float64} value - The value to constrain.
  * @returns {Node}
  */
 export const saturate = ( value ) => clamp( value );
@@ -1112,9 +1112,9 @@ export const refract = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.REF
  *
  * @tsl
  * @function
- * @param {Node | number} low - The value of the lower edge of the Hermite function.
- * @param {Node | number} high - The value of the upper edge of the Hermite function.
- * @param {Node | number} x - The source value for interpolation.
+ * @param {Node | float64} low - The value of the lower edge of the Hermite function.
+ * @param {Node | float64} high - The value of the upper edge of the Hermite function.
+ * @param {Node | float64} x - The source value for interpolation.
  * @returns {Node}
  */
 export const smoothstep = /*@__PURE__*/ nodeProxyAssignable( MathNode, MathNode.SMOOTHSTEP ).setParameterLength( 3 );
@@ -1154,9 +1154,9 @@ export const rand = /*@__PURE__*/ Fn( ( [ uv ] ) => {
  *
  * @tsl
  * @function
- * @param {Node | number} t - The interpolation value.
- * @param {Node | number} e1 - The first parameter.
- * @param {Node | number} e2 - The second parameter.
+ * @param {Node | float64} t - The interpolation value.
+ * @param {Node | float64} e1 - The first parameter.
+ * @param {Node | float64} e2 - The second parameter.
  * @returns {Node}
  */
 export const mixElement = ( t, e1, e2 ) => mix( e1, e2, t );
@@ -1166,9 +1166,9 @@ export const mixElement = ( t, e1, e2 ) => mix( e1, e2, t );
  *
  * @tsl
  * @function
- * @param {Node | number} x - The source value for interpolation.
- * @param {Node | number} low - The value of the lower edge of the Hermite function.
- * @param {Node | number} high - The value of the upper edge of the Hermite function.
+ * @param {Node | float64} x - The source value for interpolation.
+ * @param {Node | float64} low - The value of the lower edge of the Hermite function.
+ * @param {Node | float64} high - The value of the upper edge of the Hermite function.
  * @returns {Node}
  */
 export const smoothstepElement = ( x, low, high ) => smoothstep( low, high, x );
@@ -1178,8 +1178,8 @@ export const smoothstepElement = ( x, low, high ) => smoothstep( low, high, x );
  *
  * @tsl
  * @function
- * @param {Node | number} x - The source value for interpolation.
- * @param {Node | number} edge - The edge value.
+ * @param {Node | float64} x - The source value for interpolation.
+ * @param {Node | float64} edge - The edge value.
  * @returns {Node}
  */
 export const stepElement = ( x, edge ) => step( edge, x );

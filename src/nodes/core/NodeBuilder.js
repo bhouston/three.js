@@ -519,7 +519,7 @@ class NodeBuilder {
 		 * This dictionary is also used to count the number of variables
 		 * according to their type (const, vars).
 		 *
-		 * @type {Object<string,Array<NodeVar>|number>}
+		 * @type {Object<string,Array<NodeVar>|NonNegativeInteger>}
 		 */
 		this.vars = {};
 
@@ -528,7 +528,7 @@ class NodeBuilder {
 		 * with an address space, which are declared in module scope. {@link NodeBuilder#vars} refers
 		 * to another dictionary while the code of a TSL function is built.
 		 *
-		 * @type {Object<string,Array<NodeVar>|number>}
+		 * @type {Object<string,Array<NodeVar>|NonNegativeInteger>}
 		 */
 		this.globalVars = this.vars;
 
@@ -928,7 +928,7 @@ class NodeBuilder {
 	 * This method sets the given node (value) with the given hash (key) into this dictionary.
 	 *
 	 * @param {Node} node - The node to add.
-	 * @param {number|string} hash - The hash of the node.
+	 * @param {int|string} hash - The hash of the node.
 	 */
 	setHashNode( node, hash ) {
 
@@ -1053,7 +1053,7 @@ class NodeBuilder {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {float64} The maximum number of bytes available for uniform buffers.
+	 * @return {NonNegativeInteger} The maximum number of bytes available for uniform buffers.
 	 */
 	getUniformBufferLimit() {
 
@@ -1150,7 +1150,7 @@ class NodeBuilder {
 	/**
 	 * Returns a node for the given hash, see {@link NodeBuilder#setHashNode}.
 	 *
-	 * @param {number|string} hash - The hash of the node.
+	 * @param {int|string} hash - The hash of the node.
 	 * @return {Node} The found node.
 	 */
 	getNodeFromHash( hash ) {
@@ -1454,7 +1454,7 @@ class NodeBuilder {
 	 * Calling this method increases the usage count for the given node by one.
 	 *
 	 * @param {Node} node - The node to increase the usage count for.
-	 * @return {float64} The updated usage count.
+	 * @return {NonNegativeInteger} The updated usage count.
 	 */
 	increaseUsage( node ) {
 
@@ -1584,7 +1584,7 @@ class NodeBuilder {
 	 * Generates the array declaration string.
 	 *
 	 * @param {string} type - The type.
-	 * @param {?number} [count] - The count.
+	 * @param {NonNegativeInteger} count - The count.
 	 * @return {string} The generated value as a shader string.
 	 */
 	generateArrayDeclaration( type, count ) {
@@ -1597,7 +1597,7 @@ class NodeBuilder {
 	 * Generates the array shader string for the given type and value.
 	 *
 	 * @param {string} type - The type.
-	 * @param {?number} [count] - The count.
+	 * @param {NonNegativeInteger} count - The count.
 	 * @param {?Array<Node>} [values=null] - The default values.
 	 * @return {string} The generated value as a shader string.
 	 */
@@ -1633,7 +1633,7 @@ class NodeBuilder {
 	 * Generates the struct shader string.
 	 *
 	 * @param {string} type - The type.
-	 * @param {Array<Object>} [membersLayout] - The count.
+	 * @param {Array<Object>} membersLayout - The count.
 	 * @param {?Array<Node>} [values=null] - The default values.
 	 * @return {string} The generated value as a shader string.
 	 */
@@ -1970,7 +1970,7 @@ class NodeBuilder {
 	/**
 	 * Returns the data type for the given the length and component type.
 	 *
-	 * @param {float64} length - The length.
+	 * @param {NonNegativeInteger} length - The length.
 	 * @param {string} [componentType='float'] - The component type.
 	 * @return {string} The type.
 	 */
@@ -2050,7 +2050,7 @@ class NodeBuilder {
 	 * Returns the length for the given data type.
 	 *
 	 * @param {string} type - The data type.
-	 * @return {float64} The length.
+	 * @return {NonNegativeInteger} The length.
 	 */
 	getTypeLength( type ) {
 
@@ -3671,7 +3671,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	getVar( type, name, count = null ) {
@@ -3685,7 +3685,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	generateConstStatement( type, name, count = null ) {
@@ -3699,7 +3699,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	generateVarStatement( type, name, count = null ) {
@@ -3714,7 +3714,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	generateLetStatement( type, name, count = null ) {

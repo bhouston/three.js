@@ -810,7 +810,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the viewport to render from `(x, y)` to `(x + width, y + height)`.
 		 *
-		 * @param {number | Vector4} x - The horizontal coordinate for the lower left corner of the viewport origin in logical pixel unit.
+		 * @param {float64 | Vector4} x - The horizontal coordinate for the lower left corner of the viewport origin in logical pixel unit.
 		 * Or alternatively a four-component vector specifying all the parameters of the viewport.
 		 * @param {float64} y - The vertical coordinate for the lower left corner of the viewport origin  in logical pixel unit.
 		 * @param {float64} width - The width of the viewport in logical pixel unit.
@@ -847,7 +847,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the scissor region to render from `(x, y)` to `(x + width, y + height)`.
 		 *
-		 * @param {number | Vector4} x - The horizontal coordinate for the lower left corner of the scissor region origin in logical pixel unit.
+		 * @param {float64 | Vector4} x - The horizontal coordinate for the lower left corner of the scissor region origin in logical pixel unit.
 		 * Or alternatively a four-component vector specifying all the parameters of the scissor region.
 		 * @param {float64} y - The vertical coordinate for the lower left corner of the scissor region origin  in logical pixel unit.
 		 * @param {float64} width - The width of the scissor region in logical pixel unit.
@@ -934,7 +934,7 @@ class WebGLRenderer {
 		/**
 		 * Sets the clear color and alpha.
 		 *
-		 * @param {(number|Color|string)} color - The clear color.
+		 * @param {(float64|Color|string)} color - The clear color.
 		 * @param {float64} [alpha=1] - The clear alpha.
 		 */
 		this.setClearColor = function () {
@@ -2900,7 +2900,7 @@ class WebGLRenderer {
 		/**
 		 * Returns the active cube face.
 		 *
-		 * @return {float64} The active cube face.
+		 * @return {NonNegativeInteger} The active cube face.
 		 */
 		this.getActiveCubeFace = function () {
 
@@ -2911,7 +2911,7 @@ class WebGLRenderer {
 		/**
 		 * Returns the active mipmap level.
 		 *
-		 * @return {float64} The active mipmap level.
+		 * @return {NonNegativeInteger} The active mipmap level.
 		 */
 		this.getActiveMipmapLevel = function () {
 
@@ -2964,7 +2964,7 @@ class WebGLRenderer {
 		 *
 		 * @param {?WebGLRenderTarget} renderTarget - The render target to set. When `null` is given,
 		 * the canvas is set as the active render target instead.
-		 * @param {float64} [activeCubeFace=0] - The active cube face when using a cube render target.
+		 * @param {NonNegativeInteger} [activeCubeFace=0] - The active cube face when using a cube render target.
 		 * Indicates the z layer to render in to when using 3D or array render targets.
 		 * @param {NonNegativeInteger} [activeMipmapLevel=0] - The active mipmap level.
 		 */
@@ -3164,7 +3164,7 @@ class WebGLRenderer {
 		 * @param {NonNegativeInteger} width - The width of the copy region.
 		 * @param {NonNegativeInteger} height - The height of the copy region.
 		 * @param {TypedArray} buffer - The result buffer.
-		 * @param {float64} [activeCubeFaceIndex] - The active cube face index.
+		 * @param {NonNegativeInteger} [activeCubeFaceIndex] - The active cube face index.
 		 * @param {NonNegativeInteger} [textureIndex=0] - The texture index of an MRT render target.
 		 */
 		this.readRenderTargetPixels = function ( renderTarget, x, y, width, height, buffer, activeCubeFaceIndex, textureIndex = 0 ) {
@@ -3249,7 +3249,7 @@ class WebGLRenderer {
 		 * @param {NonNegativeInteger} width - The width of the copy region.
 		 * @param {NonNegativeInteger} height - The height of the copy region.
 		 * @param {TypedArray} buffer - The result buffer.
-		 * @param {float64} [activeCubeFaceIndex] - The active cube face index.
+		 * @param {NonNegativeInteger} [activeCubeFaceIndex] - The active cube face index.
 		 * @param {NonNegativeInteger} [textureIndex=0] - The texture index of an MRT render target.
 		 * @return {Promise<TypedArray>} A Promise that resolves when the read has been finished. The resolve provides the read data as a typed array.
 		 */
@@ -3342,7 +3342,7 @@ class WebGLRenderer {
 		 *
 		 * @param {FramebufferTexture} texture - The texture.
 		 * @param {?Vector2} [position=null] - The start position of the copy operation.
-		 * @param {float64} [level=0] - The mip level. The default represents the base mip.
+		 * @param {NonNegativeInteger} [level=0] - The mip level. The default represents the base mip.
 		 */
 		this.copyFramebufferToTexture = function ( texture, position = null, level = 0 ) {
 
@@ -3375,7 +3375,7 @@ class WebGLRenderer {
 		 * @param {?(Box2|Box3)} [srcRegion=null] - A bounding box which describes the source region. Can be two or three-dimensional.
 		 * @param {?(Vector2|Vector3)} [dstPosition=null] - A vector that represents the origin of the destination region. Can be two or three-dimensional.
 		 * @param {NonNegativeInteger} [srcLevel=0] - The source mipmap level to copy.
-		 * @param {?number} [dstLevel=0] - The destination mipmap level.
+		 * @param {?NonNegativeInteger} [dstLevel=0] - The destination mipmap level.
 		 */
 		this.copyTextureToTexture = function ( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
 

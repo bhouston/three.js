@@ -101,7 +101,7 @@ class ClippingContext {
 		/**
 		 * The version of the clipping context's parent context.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @readonly
 		 */
 		this.parentVersion = null;
@@ -124,7 +124,7 @@ class ClippingContext {
 	 *
 	 * @param {Array<Plane>} source - The source clipping planes.
 	 * @param {Array<Vector4>} destination - The destination.
-	 * @param {float64} offset - The offset.
+	 * @param {NonNegativeInteger} offset - The offset.
 	 */
 	projectPlanes( source, destination, offset ) {
 
@@ -277,8 +277,9 @@ class ClippingContext {
 	/**
 	 * The count of union clipping planes.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @readonly
+	 * @return {NonNegativeInteger} The number of union clipping planes.
 	 * @ensures result === this.unionPlanes.length
 	 */
 	get unionClippingCount() {

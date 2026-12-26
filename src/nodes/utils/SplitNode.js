@@ -70,7 +70,7 @@ class SplitNode extends Node {
 	/**
 	 * Returns the vector length which is computed based on the requested components.
 	 *
-	 * @return {float64} The vector length.
+	 * @return {NonNegativeInteger} The vector length.
 	 */
 	getVectorLength() {
 

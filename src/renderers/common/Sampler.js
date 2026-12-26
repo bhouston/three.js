@@ -37,7 +37,7 @@ class Sampler extends Binding {
 		 * The binding's generation which is an additional version
 		 * qualifier.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this.generation = null;

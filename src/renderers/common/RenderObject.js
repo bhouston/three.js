@@ -211,7 +211,7 @@ class RenderObject {
 		 * attributes. The keys are the attribute names
 		 * and the values are the attribute versions.
 		 *
-		 * @type {?Object<string, number>}
+		 * @type {?Object<string, NonNegativeInteger>}
 		 * @default null
 		 */
 		this.attributesId = null;
@@ -230,7 +230,7 @@ class RenderObject {
 		 * multiple materials. This represents a group entry
 		 * from the respective `BufferGeometry`.
 		 *
-		 * @type {?{start: number, count: number}}
+		 * @type {?{start: NonNegativeInteger, count: float64}}
 		 * @default null
 		 */
 		this.group = null;
@@ -278,7 +278,7 @@ class RenderObject {
 		/**
 		 * The initial node cache key.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.initialNodesCacheKey = this.getDynamicCacheKey();
 
@@ -336,7 +336,7 @@ class RenderObject {
 		/**
 		 * The version of the source material this render object was validated against.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.sourceMaterialVersion = this._sourceMaterial !== null ? this._sourceMaterial.version : 0;
 
@@ -460,7 +460,7 @@ class RenderObject {
 	/**
 	 * The number of clipping planes defined in context of hardware clipping.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @readonly
 	 */
 	get hardwareClippingPlanes() {
@@ -547,7 +547,7 @@ class RenderObject {
 	/**
 	 * Returns the byte offset into the indirect attribute buffer.
 	 *
-	 * @return {number|Array<number>} The byte offset into the indirect attribute buffer.
+	 * @return {NonNegativeInteger|Array<NonNegativeInteger>} The byte offset into the indirect attribute buffer.
 	 */
 	getIndirectOffset() {
 
@@ -676,7 +676,7 @@ class RenderObject {
 	/**
 	 * Returns the draw parameters for the render object.
 	 *
-	 * @return {?{vertexCount: number, firstVertex: number, instanceCount: number, firstInstance: number}} The draw parameters.
+	 * @return {?{vertexCount: NonNegativeInteger, firstVertex: NonNegativeInteger, instanceCount: float64, firstInstance: NonNegativeInteger}} The draw parameters.
 	 */
 	getDrawParameters() {
 
@@ -809,7 +809,7 @@ class RenderObject {
 	 *
 	 * The material cache key is part of the render object cache key.
 	 *
-	 * @return {float64} The material cache key.
+	 * @return {NonNegativeInteger} The material cache key.
 	 */
 	getMaterialCacheKey() {
 
@@ -1019,7 +1019,7 @@ class RenderObject {
 	/**
 	 * Returns the dynamic cache key which represents a key that is computed per draw command.
 	 *
-	 * @return {float64} The cache key.
+	 * @return {NonNegativeInteger} The cache key.
 	 */
 	getDynamicCacheKey() {
 

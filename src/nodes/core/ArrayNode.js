@@ -37,7 +37,7 @@ class ArrayNode extends Node {
 		/**
 		 * Array size.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.count = count;
 
@@ -63,7 +63,7 @@ class ArrayNode extends Node {
 	 * Returns the number of elements in the node array.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {float64} The number of elements in the node array.
+	 * @return {NonNegativeInteger} The number of elements in the node array.
 	 * @ensures Object.is( result, this.count )
 	 */
 	getArrayCount( /*builder*/ ) {
@@ -146,7 +146,7 @@ export default ArrayNode;
  * @function
  * @param {string|Array<Node>} nodeTypeOrValues - A string representing the element type (e.g., 'vec3')
  * or an array containing the default values (e.g., [ vec3() ]).
- * @param {?number} [count] - Size of the array.
+ * @param {?NonNegativeInteger} [count] - Size of the array.
  * @returns {ArrayNode}
  */
 export const array = ( ...params ) => {

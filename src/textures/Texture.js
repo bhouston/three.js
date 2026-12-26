@@ -64,7 +64,7 @@ class Texture extends EventDispatcher {
 		 * The ID of the texture.
 		 *
 		 * @name Texture#id
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _textureId ++ } );
@@ -114,7 +114,7 @@ class Texture extends EventDispatcher {
 		 * Lets you select the uv attribute to map the texture to. `0` for `uv`,
 		 * `1` for `uv1`, `2` for `uv2` and `3` for `uv3`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.channel = 0;
@@ -167,7 +167,7 @@ class Texture extends EventDispatcher {
 		/**
 		 * The format of the texture.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 * @default RGBAFormat
 		 */
 		this.format = format;
@@ -186,7 +186,7 @@ class Texture extends EventDispatcher {
 		/**
 		 * The data type of the texture.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 * @default UnsignedByteType
 		 */
 		this.type = type;
@@ -300,7 +300,7 @@ class Texture extends EventDispatcher {
 		 * The allowable values are `1` (byte-alignment), `2` (rows aligned to even-numbered bytes),
 		 * `4` (word-alignment), and `8` (rows start on double-word boundaries).
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 4
 		 */
 		this.unpackAlignment = 4;	// valid values: 1, 2, 4, 8 (see https://registry.khronos.org/OpenGL-Refpages/es3.0/html/glPixelStorei.xhtml)
@@ -332,7 +332,7 @@ class Texture extends EventDispatcher {
 		/**
 		 * This starts at `0` and counts how many times {@link Texture#needsUpdate} is set to `true`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -377,7 +377,7 @@ class Texture extends EventDispatcher {
 		 * Counts how many times {@link Texture#needsPMREMUpdate} was set to `true`. Used
 		 * by the renderer to detect when the PMREM of this texture must be regenerated.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -468,8 +468,8 @@ class Texture extends EventDispatcher {
 	 * Each range must stay within a single row of the texture. To update several rows, add one
 	 * range per row. Update ranges are only supported in `WebGLRenderer`.
 	 *
-	 * @param {float64} start - Index of the first array element to update.
-	 * @param {float64} count - The number of array elements to update.
+	 * @param {NonNegativeInteger} start - Index of the first array element to update.
+	 * @param {NonNegativeInteger} count - The number of array elements to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
 	 * @ensures appended( this.updateRanges, { start, count } )
@@ -814,7 +814,7 @@ class Texture extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
-	 * @requires Number.isSafeInteger( this.pmremVersion ) && this.pmremVersion < Number.MAX_SAFE_INTEGER
+	 * @requires this.pmremVersion < Number.MAX_SAFE_INTEGER
 	 * @ensures this.pmremVersion === old( this.pmremVersion ) + ( value === true ? 1 : 0 )
 	 */
 	set needsPMREMUpdate( value ) {

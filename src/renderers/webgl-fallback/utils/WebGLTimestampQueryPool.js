@@ -78,7 +78,7 @@ class WebGLTimestampQueryPool extends TimestampQueryPool {
 	 * Returns the GPU time of the given timer, the sum of its elapsed times.
 	 *
 	 * @param {Object} timer - The timer, ended and resolved.
-	 * @returns {?number} The GPU time in milliseconds, or `null` if a query was disjoint.
+	 * @returns {?float64} The GPU time in milliseconds, or `null` if a query was disjoint.
 	 */
 	getDuration( timer ) {
 

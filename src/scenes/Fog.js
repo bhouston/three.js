@@ -15,7 +15,7 @@ class Fog {
 	/**
 	 * Constructs a new fog.
 	 *
-	 * @param {number|Color} color - The fog's color.
+	 * @param {float64|Color} color - The fog's color.
 	 * @param {float64} [near=1] - The minimum distance to start applying fog.
 	 * @param {float64} [far=1000] - The distance at which fog reaches full density.
 	 */

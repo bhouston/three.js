@@ -175,7 +175,7 @@ class Raycaster {
 	 * @property {Vector3} point - The intersection point, in world coordinates.
 	 * @property {?Object} face - The face that has been intersected. Its `normal` is defined in the local space
 	 * of the intersected geometry. `null` for 3D objects without faces like points, lines or sprites.
-	 * @property {float64} faceIndex - The face index.
+	 * @property {NonNegativeInteger} faceIndex - The face index.
 	 * @property {Object3D} object - The 3D object that has been intersected.
 	 * @property {Vector2} uv - U,V coordinates at point of intersection.
 	 * @property {Vector2} uv1 - Second set of U,V coordinates at point of intersection.
@@ -183,7 +183,7 @@ class Raycaster {
 	 * intersected geometry (not in world space). The normal is flipped so it faces against the ray's direction.
 	 * @property {NonNegativeInteger} instanceId - The index number of the instance where the ray
 	 * intersects the {@link InstancedMesh}.
-	 * @property {float64} batchId - The index number of the instance where the ray
+	 * @property {NonNegativeInteger} batchId - The index number of the instance where the ray
 	 * intersects the {@link BatchedMesh}.
 	 */
 

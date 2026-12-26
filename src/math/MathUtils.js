@@ -225,7 +225,7 @@ function smootherstep( x, min, max ) {
  *
  * @param {int} low - The lower value boundary.
  * @param {int} high - The upper value boundary
- * @return {float64} A random integer.
+ * @return {int} A random integer.
  */
 function randInt( low, high ) {
 
@@ -414,7 +414,7 @@ function setQuaternionFromProperEuler( q, a, b, c, order ) {
  * or `undefined` if the values are not scaled (float arrays) or the array type is not supported.
  *
  * @param {TypedArray} array - The typed array that defines the data type of the value.
- * @return {number|undefined} The normalization factor.
+ * @return {float64|undefined} The normalization factor.
  */
 function getNormalizationScale( array ) {
 
@@ -628,7 +628,7 @@ const MathUtils = {
 	 * @method
 	 * @param {int} low - The lower value boundary.
 	 * @param {int} high - The upper value boundary
-	 * @return {float64} A random integer.
+	 * @return {int} A random integer.
 	 */
 	randInt: randInt,
 	/**

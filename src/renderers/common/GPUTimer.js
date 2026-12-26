@@ -69,7 +69,7 @@ class GPUTimer {
 	 * The result is `null` when the backend doesn't support timing.
 	 *
 	 * @async
-	 * @return {Promise<?{start: ?number, end: ?number, delta: number}>} The GPU timing in milliseconds.
+	 * @return {Promise<?{start: ?float64, end: ?float64, delta: float64}>} The GPU timing in milliseconds.
 	 */
 	end() {
 

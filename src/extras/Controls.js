@@ -44,7 +44,7 @@ class Controls extends EventDispatcher {
 		/**
 		 * The internal state of the controls.
 		 *
-		 * @type {float64}
+		 * @type {int}
 		 * @default -1
 		 */
 		this.state = - 1;
@@ -60,7 +60,7 @@ class Controls extends EventDispatcher {
 		 * This object defines what type of actions are assigned to the available mouse buttons.
 		 * It depends on the control implementation what kind of mouse buttons and actions are supported.
 		 *
-		 * @type {{LEFT: ?number, MIDDLE: ?number, RIGHT: ?number}}
+		 * @type {{LEFT: ?int, MIDDLE: ?int, RIGHT: ?int}}
 		 */
 		this.mouseButtons = { LEFT: null, MIDDLE: null, RIGHT: null };
 
@@ -68,7 +68,7 @@ class Controls extends EventDispatcher {
 		 * This object defines what type of actions are assigned to what kind of touch interaction.
 		 * It depends on the control implementation what kind of touch interaction and actions are supported.
 		 *
-		 * @type {{ONE: ?number, TWO: ?number}}
+		 * @type {{ONE: ?int, TWO: ?int}}
 		 */
 		this.touches = { ONE: null, TWO: null };
 

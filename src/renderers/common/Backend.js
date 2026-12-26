@@ -92,7 +92,7 @@ class Backend {
 	 * The coordinate system of the backend.
 	 *
 	 * @abstract
-	 * @type {float64}
+	 * @type {int}
 	 * @readonly
 	 */
 	get coordinateSystem() {}
@@ -207,7 +207,7 @@ class Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	createBindings( /*bindGroup, bindings, cacheKey, version*/ ) { }
 
@@ -218,7 +218,7 @@ class Backend {
 	 * @param {BindGroup} bindGroup - The bind group.
 	 * @param {Array<BindGroup>} bindings - Array of bind groups.
 	 * @param {string} cacheKey - The cache key.
-	 * @param {float64} version - The version.
+	 * @param {NonNegativeInteger} version - The version.
 	 */
 	updateBindings( /*bindGroup, bindings, cacheKey, version*/ ) { }
 
@@ -324,7 +324,7 @@ class Backend {
 	 *
 	 * @abstract
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	createTexture( /*texture, options={}*/ ) { }
 
@@ -333,7 +333,7 @@ class Backend {
 	 *
 	 * @abstract
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	updateTexture( /*texture, options = {}*/ ) { }
 
@@ -599,7 +599,7 @@ class Backend {
 	 *
 	 * @async
 	 * @param {?Object} timer - The value returned by {@link Backend#beginTimer}.
-	 * @return {Promise<?{start: ?number, end: ?number, delta: number}>} The GPU times in milliseconds.
+	 * @return {Promise<?{start: ?float64, end: ?float64, delta: float64}>} The GPU times in milliseconds.
 	 */
 	async endTimer( timer ) {
 

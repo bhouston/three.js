@@ -29,7 +29,7 @@ class StorageArrayTexture extends Texture {
 		/**
 		 * The image object which just represents the texture's dimension.
 		 *
-		 * @type {{width: number, height: number, depth: number}}
+		 * @type {{width: NonNegativeInteger, height: NonNegativeInteger, depth: NonNegativeInteger}}
 		 */
 		this.image = { width, height, depth };
 

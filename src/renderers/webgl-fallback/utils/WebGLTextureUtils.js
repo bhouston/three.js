@@ -438,7 +438,7 @@ class WebGLTextureUtils {
 	 * Defines a texture on the GPU for the given texture object.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 * @return {undefined}
 	 */
 	createTexture( texture, options ) {
@@ -544,7 +544,7 @@ class WebGLTextureUtils {
 	 * Uploads the updated texture data to the GPU.
 	 *
 	 * @param {Texture} texture - The texture.
-	 * @param {Object} [options={}] - Optional configuration parameter.
+	 * @param {Object} options - The configuration parameters.
 	 */
 	updateTexture( texture, options ) {
 
@@ -1267,7 +1267,7 @@ class WebGLTextureUtils {
 	 *
 	 * @param {WebGLRenderbuffer} renderbuffer - The render buffer.
 	 * @param {RenderContext} renderContext - The render context.
-	 * @param {float64} samples - The MSAA sample count.
+	 * @param {NonNegativeInteger} samples - The MSAA sample count.
 	 * @param {boolean} [useMultisampledRTT=false] - Whether to use WEBGL_multisampled_render_to_texture or not.
 	 */
 	setupRenderBufferStorage( renderbuffer, renderContext, samples, useMultisampledRTT = false ) {
@@ -1447,7 +1447,7 @@ class WebGLTextureUtils {
 	 * @private
 	 * @param {GLenum} glType - The WebGL data type.
 	 * @param {GLenum} glFormat - The WebGL texture format.
-	 * @return {float64} The bytes-per-texel.
+	 * @return {NonNegativeInteger} The bytes-per-texel.
 	 */
 	_getBytesPerTexel( glType, glFormat ) {
 

@@ -39,7 +39,7 @@ class CurvePath extends Curve {
 		 * An internal cache that holds precomputed curve length values.
 		 *
 		 * @private
-		 * @type {?Array<number>}
+		 * @type {?Array<float64>}
 		 * @default null
 		 */
 		this.cacheLengths = null;
@@ -152,7 +152,7 @@ class CurvePath extends Curve {
 	/**
 	 * Returns list of cumulative curve lengths of the defined curves.
 	 *
-	 * @return {Array<number>} The curve lengths.
+	 * @return {Array<float64>} The curve lengths.
 	 */
 	getCurveLengths() {
 

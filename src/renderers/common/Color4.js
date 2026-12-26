@@ -15,7 +15,7 @@ class Color4 extends Color {
 	 * You can also pass a single THREE.Color, hex or
 	 * string argument to this constructor.
 	 *
-	 * @param {number|string} [r=1] - The red value.
+	 * @param {float64|string} [r=1] - The red value.
 	 * @param {float64} [g=1] - The green value.
 	 * @param {float64} [b=1] - The blue value.
 	 * @param {float64} [a=1] - The alpha value.
@@ -33,7 +33,7 @@ class Color4 extends Color {
 	 * You can also pass a single THREE.Color, hex or
 	 * string argument to this method.
 	 *
-	 * @param {number|string|Color} r - The red value.
+	 * @param {float64|string|Color} r - The red value.
 	 * @param {float64} [g] - The green value.
 	 * @param {float64} [b] - The blue value.
 	 * @param {float64} [a=1] - The alpha value.

@@ -33,7 +33,7 @@ class UniformsGroup extends UniformBuffer {
 		 * An array with the raw uniform values.
 		 *
 		 * @private
-		 * @type {?Array<number>}
+		 * @type {?Array<float64>}
 		 * @default null
 		 */
 		this._values = null;
@@ -69,7 +69,7 @@ class UniformsGroup extends UniformBuffer {
 		 * A cache for the uniform update ranges.
 		 *
 		 * @private
-		 * @type {Map<number, {start: number, count: number}>}
+		 * @type {Map<int, {start: NonNegativeInteger, count: NonNegativeInteger}>}
 		 */
 		this._updateRangeCache = new Map();
 
@@ -78,7 +78,7 @@ class UniformsGroup extends UniformBuffer {
 		 * during the current update cycle. Reset on `clearUpdateRanges()`.
 		 *
 		 * @private
-		 * @type {Set<number>}
+		 * @type {Set<int>}
 		 */
 		this._addedIndices = new Set();
 
@@ -160,7 +160,7 @@ class UniformsGroup extends UniformBuffer {
 	/**
 	 * An array with the raw uniform values.
 	 *
-	 * @type {Array<number>}
+	 * @type {Array<float64>}
 	 */
 	get values() {
 
@@ -200,7 +200,7 @@ class UniformsGroup extends UniformBuffer {
 	/**
 	 * The byte length of the buffer with correct buffer alignment.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 */
 	get byteLength() {
 
@@ -585,7 +585,7 @@ class UniformsGroup extends UniformBuffer {
  * @private
  * @param {TypedArray} a - The first array.
  * @param {TypedArray} b - The second array.
- * @param {float64} offset - An index offset for the first array.
+ * @param {NonNegativeInteger} offset - An index offset for the first array.
  */
 function setArray( a, b, offset ) {
 
@@ -603,7 +603,7 @@ function setArray( a, b, offset ) {
  * @private
  * @param {TypedArray} a - The first array.
  * @param {TypedArray} b - The second array.
- * @param {float64} offset - An index offset for the first array.
+ * @param {NonNegativeInteger} offset - An index offset for the first array.
  * @return {boolean} Whether the given arrays are equal or not.
  */
 function arraysEqual( a, b, offset ) {

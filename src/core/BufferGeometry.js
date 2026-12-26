@@ -118,7 +118,7 @@ class BufferGeometry extends EventDispatcher {
 		 *
 		 * Can only be used with {@link WebGPURenderer} and a WebGPU backend.
 		 *
-		 * @type {number|Array<number>}
+		 * @type {NonNegativeInteger|Array<NonNegativeInteger>}
 		 * @default 0
 		 */
 		this.indirectOffset = 0;
@@ -186,7 +186,7 @@ class BufferGeometry extends EventDispatcher {
 		 * Determines the part of the geometry to render. This should not be set directly,
 		 * instead use `setDrawRange()`.
 		 *
-		 * @type {{start:number,count:number}}
+		 * @type {DrawRange}
 		 */
 		this.drawRange = { start: 0, count: Infinity };
 
@@ -227,7 +227,7 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Sets the given index to this geometry.
 	 *
-	 * @param {Array<number>|BufferAttribute} index - The index to set.
+	 * @param {Array<NonNegativeInteger>|BufferAttribute} index - The index to set.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	setIndex( index ) {
@@ -250,7 +250,7 @@ class BufferGeometry extends EventDispatcher {
 	 * Sets the given indirect attribute to this geometry.
 	 *
 	 * @param {BufferAttribute} indirect - The attribute holding indirect draw calls.
-	 * @param {number|Array<number>} [indirectOffset=0] - The offset, in bytes, into the indirect drawing buffer where the value data begins. If an array is provided, multiple indirect draw calls will be made for each offset.
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>} [indirectOffset=0] - The offset, in bytes, into the indirect drawing buffer where the value data begins. If an array is provided, multiple indirect draw calls will be made for each offset.
 	 * @return {BufferGeometry} A reference to this instance.
 	 */
 	setIndirect( indirect, indirectOffset = 0 ) {
@@ -359,7 +359,7 @@ class BufferGeometry extends EventDispatcher {
 	/**
 	 * Sets the draw range for this geometry.
 	 *
-	 * @param {float64} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
+	 * @param {NonNegativeInteger} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
 	 * @param {float64} count - For non-indexed BufferGeometry, `count` is the number of vertices to render.
 	 * For indexed BufferGeometry, `count` is the number of indices to render.
 	 * @returns {void}
@@ -1494,3 +1494,9 @@ class BufferGeometry extends EventDispatcher {
 }
 
 export { BufferGeometry };
+
+/**
+ * @typedef {Object} DrawRange
+ * @property {NonNegativeInteger} start - The first vertex for non-indexed geometry, otherwise the offset (in indices) into the index buffer.
+ * @property {float64} count - The number of vertices or indices to render. `Infinity` renders all.
+ **/

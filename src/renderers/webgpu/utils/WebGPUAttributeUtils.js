@@ -43,7 +43,7 @@ const _UintArrays = { 1: Uint8Array, 2: Uint16Array, 4: Uint32Array, 8: BigUint6
  * @param {TypedArray} paddedArray - The padded array of the same type.
  * @param {NonNegativeInteger} count - The number of items.
  * @param {NonNegativeInteger} itemSize - The item size of the source array.
- * @param {float64} paddedItemSize - The item size of the padded array.
+ * @param {NonNegativeInteger} paddedItemSize - The item size of the padded array.
  */
 function copyPaddedItems( array, paddedArray, count, itemSize, paddedItemSize ) {
 

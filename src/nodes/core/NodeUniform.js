@@ -67,7 +67,7 @@ class NodeUniform {
 	/**
 	 * The id of the uniform node.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 */
 	get id() {
 

@@ -48,11 +48,11 @@ class Quaternion {
 	 * Interpolates between two quaternions via SLERP. This implementation assumes the
 	 * quaternion data are managed in flat arrays.
 	 *
-	 * @param {Array<number>} dst - The destination array.
+	 * @param {Array<float64>} dst - The destination array.
 	 * @param {NonNegativeInteger} dstOffset - An offset into the destination array.
-	 * @param {Array<number>} src0 - The source array of the first quaternion.
+	 * @param {Array<float64>} src0 - The source array of the first quaternion.
 	 * @param {NonNegativeInteger} srcOffset0 - An offset into the first source array.
-	 * @param {Array<number>} src1 -  The source array of the second quaternion.
+	 * @param {Array<float64>} src1 -  The source array of the second quaternion.
 	 * @param {NonNegativeInteger} srcOffset1 - An offset into the second source array.
 	 * @param {float64} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
 	 * @see {@link Quaternion#slerp}
@@ -132,13 +132,13 @@ class Quaternion {
 	 * Multiplies two quaternions. This implementation assumes the quaternion data are managed
 	 * in flat arrays.
 	 *
-	 * @param {Array<number>} dst - The destination array.
+	 * @param {Array<float64>} dst - The destination array.
 	 * @param {NonNegativeInteger} dstOffset - An offset into the destination array.
-	 * @param {Array<number>} src0 - The source array of the first quaternion.
+	 * @param {Array<float64>} src0 - The source array of the first quaternion.
 	 * @param {NonNegativeInteger} srcOffset0 - An offset into the first source array.
-	 * @param {Array<number>} src1 -  The source array of the second quaternion.
+	 * @param {Array<float64>} src1 -  The source array of the second quaternion.
 	 * @param {NonNegativeInteger} srcOffset1 - An offset into the second source array.
-	 * @return {Array<number>} The destination array.
+	 * @return {Array<float64>} The destination array.
 	 * @see {@link Quaternion#multiplyQuaternions}.
 	 */
 	static multiplyQuaternionsFlat( dst, dstOffset, src0, srcOffset0, src1, srcOffset1 ) {
@@ -931,7 +931,7 @@ class Quaternion {
 	/**
 	 * Sets this quaternion's components from the given array.
 	 *
-	 * @param {Array<number>} array - An array holding the quaternion component values.
+	 * @param {Array<float64>} array - An array holding the quaternion component values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Quaternion} A reference to this quaternion.
 	 * @requires preservesState( this._onChangeCallback )
@@ -1006,7 +1006,7 @@ class Quaternion {
 	 * This methods defines the serialization result of this class. Returns the
 	 * numerical elements of this quaternion in an array of format `[x, y, z, w]`.
 	 *
-	 * @return {Array<number>} The serialized quaternion.
+	 * @return {Array<float64>} The serialized quaternion.
 	 */
 	toJSON() {
 

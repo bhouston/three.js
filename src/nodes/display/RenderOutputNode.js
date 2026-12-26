@@ -42,7 +42,7 @@ class RenderOutputNode extends Node {
 	 * Constructs a new render output node.
 	 *
 	 * @param {Node} colorNode - The color node to process.
-	 * @param {?number} toneMapping - The tone mapping type.
+	 * @param {?int} toneMapping - The tone mapping type.
 	 * @param {?string} outputColorSpace - The output color space.
 	 * @param {?boolean} [dithering=null] - Whether to apply dithering or not.
 	 */
@@ -61,7 +61,7 @@ class RenderOutputNode extends Node {
 		 * The tone mapping type.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?int}
 		 */
 		this._toneMapping = toneMapping;
 
@@ -103,7 +103,7 @@ class RenderOutputNode extends Node {
 	/**
 	 * Sets the tone mapping type.
 	 *
-	 * @param {float64} value - The tone mapping type.
+	 * @param {int} value - The tone mapping type.
 	 * @return {RenderOutputNode} A reference to this node.
 	 * @ensures result === this
 	 * @ensures Object.is( this._toneMapping, value )
@@ -119,7 +119,7 @@ class RenderOutputNode extends Node {
 	/**
 	 * Gets the tone mapping type.
 	 *
-	 * @returns {?number} The tone mapping type, or null to use the renderer setting.
+	 * @returns {?int} The tone mapping type, or null to use the renderer setting.
 	 */
 	getToneMapping() {
 
@@ -196,7 +196,7 @@ export default RenderOutputNode;
  * @tsl
  * @function
  * @param {Node} color - The color node to process.
- * @param {?number} [toneMapping=null] - The tone mapping type.
+ * @param {?int} [toneMapping=null] - The tone mapping type.
  * @param {?string} [outputColorSpace=null] - The output color space.
  * @param {?boolean} [dithering=null] - Whether to apply dithering or not.
  * @returns {RenderOutputNode}

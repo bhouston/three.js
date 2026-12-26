@@ -26,7 +26,7 @@ class ReferenceBaseNode extends Node {
 	 * @param {string} property - The name of the property the node refers to.
 	 * @param {string} uniformType - The uniform type that should be used to represent the property value.
 	 * @param {?Object} [object=null] - The object the property belongs to.
-	 * @param {?number} [count=null] - When the linked property is an array-like, this parameter defines its length.
+	 * @param {?NonNegativeInteger} [count=null] - When the linked property is an array-like, this parameter defines its length.
 	 */
 	constructor( property, uniformType, object = null, count = null ) {
 
@@ -57,7 +57,7 @@ class ReferenceBaseNode extends Node {
 		/**
 		 * When the linked property is an array, this parameter defines its length.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this.count = count;

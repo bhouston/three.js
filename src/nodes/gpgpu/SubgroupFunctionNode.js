@@ -327,7 +327,7 @@ export default SubgroupFunctionNode;
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The accumulated result of the reduction operation.
  */
 export const subgroupAdd = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_ADD ).setParameterLength( 1 );
@@ -337,7 +337,7 @@ export const subgroupAdd = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNo
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the exclusive scan by the current invocation.
+ * @param {Node | float64} e - The value provided to the exclusive scan by the current invocation.
  * @return {Node} The accumulated result of the exclusive scan operation.
  */
 export const subgroupExclusiveAdd = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_EXCLUSIVE_ADD ).setParameterLength( 1 );
@@ -347,7 +347,7 @@ export const subgroupExclusiveAdd = /*@__PURE__*/ nodeProxyAssignable( SubgroupF
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the inclusive scan by the current invocation.
+ * @param {Node | float64} e - The value provided to the inclusive scan by the current invocation.
  * @return {Node} The accumulated result of the inclusive scan operation.
  */
 export const subgroupInclusiveAdd = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_INCLUSIVE_ADD ).setParameterLength( 1 );
@@ -367,7 +367,7 @@ export const subgroupAll = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNo
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The result of the reduction operation.
  */
 export const subgroupAnd = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_AND ).setParameterLength( 1 );
@@ -398,8 +398,8 @@ export const subgroupBallot = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctio
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value to broadcast from subgroup invocation 'id'.
- * @param {Node<uint|int> | number} id - The subgroup invocation to broadcast from.
+ * @param {Node | float64} e - The value to broadcast from subgroup invocation 'id'.
+ * @param {Node<uint|int> | NonNegativeInteger} id - The subgroup invocation to broadcast from.
  * @return {Node} The broadcast value.
  */
 export const subgroupBroadcast = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_BROADCAST ).setParameterLength( 2 );
@@ -409,7 +409,7 @@ export const subgroupBroadcast = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunc
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value to broadcast from the lowest subgroup invocation.
+ * @param {Node | float64} e - The value to broadcast from the lowest subgroup invocation.
  * @return {Node} The broadcast value.
  */
 export const subgroupBroadcastFirst = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_BROADCAST_FIRST ).setParameterLength( 1 );
@@ -429,7 +429,7 @@ export const subgroupElect = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunction
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The result of the reduction operation.
  */
 export const subgroupMax = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_MAX ).setParameterLength( 1 );
@@ -439,7 +439,7 @@ export const subgroupMax = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNo
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The result of the reduction operation.
  */
 export const subgroupMin = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_MIN ).setParameterLength( 1 );
@@ -449,7 +449,7 @@ export const subgroupMin = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNo
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The accumulated result of the reduction operation.
  */
 export const subgroupMul = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_MUL ).setParameterLength( 1 );
@@ -459,7 +459,7 @@ export const subgroupMul = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNo
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the exclusive scan by the current invocation.
+ * @param {Node | float64} e - The value provided to the exclusive scan by the current invocation.
  * @return {Node} The accumulated result of the exclusive scan operation.
  */
 export const subgroupExclusiveMul = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_EXCLUSIVE_MUL ).setParameterLength( 1 );
@@ -469,7 +469,7 @@ export const subgroupExclusiveMul = /*@__PURE__*/ nodeProxyAssignable( SubgroupF
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the inclusive scan by the current invocation.
+ * @param {Node | float64} e - The value provided to the inclusive scan by the current invocation.
  * @return {Node} The accumulated result of the inclusive scan operation.
  */
 export const subgroupInclusiveMul = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_INCLUSIVE_MUL ).setParameterLength( 1 );
@@ -479,7 +479,7 @@ export const subgroupInclusiveMul = /*@__PURE__*/ nodeProxyAssignable( SubgroupF
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The result of the reduction operation.
  */
 export const subgroupOr = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_OR ).setParameterLength( 1 );
@@ -489,8 +489,8 @@ export const subgroupOr = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNod
  *
  * @tsl
  * @method
- * @param {Node | number} v - The value to return from subgroup invocation id.
- * @param {Node<uint|int> | number} id - The subgroup invocation which returns the value v.
+ * @param {Node | float64} v - The value to return from subgroup invocation id.
+ * @param {Node<uint|int> | NonNegativeInteger} id - The subgroup invocation which returns the value v.
  * @return {Node} The broadcast value.
  */
 export const subgroupShuffle = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_SHUFFLE ).setParameterLength( 2 );
@@ -500,8 +500,8 @@ export const subgroupShuffle = /*@__PURE__*/ nodeProxyAssignable( SubgroupFuncti
  *
  * @tsl
  * @method
- * @param {Node | number} v - The value to return from subgroup invocation subgroup_invocation_id + delta.
- * @param {Node<uint> | number} delta - A value that offsets the current subgroup invocation.
+ * @param {Node | float64} v - The value to return from subgroup invocation subgroup_invocation_id + delta.
+ * @param {Node<uint> | NonNegativeInteger} delta - A value that offsets the current subgroup invocation.
  * @return {Node} The broadcast value.
  */
 export const subgroupShuffleDown = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_SHUFFLE_DOWN ).setParameterLength( 2 );
@@ -511,8 +511,8 @@ export const subgroupShuffleDown = /*@__PURE__*/ nodeProxyAssignable( SubgroupFu
  *
  * @tsl
  * @method
- * @param {Node | number} v - The value to return from subgroup invocation subgroup_invocation_id - delta.
- * @param {Node<uint> | number} delta - A value that offsets the current subgroup invocation.
+ * @param {Node | float64} v - The value to return from subgroup invocation subgroup_invocation_id - delta.
+ * @param {Node<uint> | NonNegativeInteger} delta - A value that offsets the current subgroup invocation.
  * @return {Node} The broadcast value.
  */
 export const subgroupShuffleUp = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_SHUFFLE_UP ).setParameterLength( 2 );
@@ -522,8 +522,8 @@ export const subgroupShuffleUp = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunc
  *
  * @tsl
  * @method
- * @param {Node | number} v - The value to return from subgroup invocation id^mask.
- * @param {Node<uint> | number} mask - A bitmask that determines the target invocation via a XOR operation.
+ * @param {Node | float64} v - The value to return from subgroup invocation id^mask.
+ * @param {Node<uint> | uint32} mask - A bitmask that determines the target invocation via a XOR operation.
  * @return {Node} The broadcast value.
  */
 export const subgroupShuffleXor = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_SHUFFLE_XOR ).setParameterLength( 2 );
@@ -533,7 +533,7 @@ export const subgroupShuffleXor = /*@__PURE__*/ nodeProxyAssignable( SubgroupFun
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value provided to the reduction by the current invocation.
+ * @param {Node | float64} e - The value provided to the reduction by the current invocation.
  * @return {Node} The result of the reduction operation.
  */
 export const subgroupXor = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.SUBGROUP_XOR ).setParameterLength( 1 );
@@ -543,8 +543,8 @@ export const subgroupXor = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNo
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value to broadcast.
- * @param {Node<uint|int> | number} id - The quad invocation id to broadcast from.
+ * @param {Node | float64} e - The value to broadcast.
+ * @param {Node<uint|int> | NonNegativeInteger} id - The quad invocation id to broadcast from.
  * @return {Node} The broadcast value.
  */
 export const quadBroadcast = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.QUAD_BROADCAST ).setParameterLength( 2 );
@@ -554,7 +554,7 @@ export const quadBroadcast = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunction
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value to swap from the current invocation.
+ * @param {Node | float64} e - The value to swap from the current invocation.
  * @return {Node} The value received from the swap operation.
  */
 export const quadSwapDiagonal = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.QUAD_SWAP_DIAGONAL ).setParameterLength( 1 );
@@ -564,7 +564,7 @@ export const quadSwapDiagonal = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunct
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value to swap from the current invocation.
+ * @param {Node | float64} e - The value to swap from the current invocation.
  * @return {Node} The value received from the swap operation.
  */
 export const quadSwapX = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.QUAD_SWAP_X ).setParameterLength( 1 );
@@ -574,7 +574,7 @@ export const quadSwapX = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode
  *
  * @tsl
  * @method
- * @param {Node | number} e - The value to swap from the current invocation.
+ * @param {Node | float64} e - The value to swap from the current invocation.
  * @return {Node} The value received from the swap operation.
  */
 export const quadSwapY = /*@__PURE__*/ nodeProxyAssignable( SubgroupFunctionNode, SubgroupFunctionNode.QUAD_SWAP_Y ).setParameterLength( 1 );

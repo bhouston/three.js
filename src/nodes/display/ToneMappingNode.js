@@ -22,7 +22,7 @@ class ToneMappingNode extends Node {
 	/**
 	 * Constructs a new tone mapping node.
 	 *
-	 * @param {float64} toneMapping - The tone mapping type.
+	 * @param {int} toneMapping - The tone mapping type.
 	 * @param {Node} exposureNode - The tone mapping exposure.
 	 * @param {Node} [colorNode=null] - The color node to process.
 	 */
@@ -34,7 +34,7 @@ class ToneMappingNode extends Node {
 		 * The tone mapping type.
 		 *
 		 * @private
-		 * @type {float64}
+		 * @type {int}
 		 */
 		this._toneMapping = toneMapping;
 
@@ -60,7 +60,7 @@ class ToneMappingNode extends Node {
 	 * Overwrites the default `customCacheKey()` implementation by including the tone
 	 * mapping type into the cache key.
 	 *
-	 * @return {float64} The hash.
+	 * @return {NonNegativeInteger} The hash.
 	 */
 	customCacheKey() {
 
@@ -71,7 +71,7 @@ class ToneMappingNode extends Node {
 	/**
 	 * Sets the tone mapping type.
 	 *
-	 * @param {float64} value - The tone mapping type.
+	 * @param {int} value - The tone mapping type.
 	 * @return {ToneMappingNode} A reference to this node.
 	 * @ensures result === this
 	 * @ensures Object.is( this._toneMapping, value )
@@ -87,7 +87,7 @@ class ToneMappingNode extends Node {
 	/**
 	 * Gets the tone mapping type.
 	 *
-	 * @returns {float64} The tone mapping type.
+	 * @returns {int} The tone mapping type.
 	 * @ensures Object.is( result, this._toneMapping )
 	 */
 	getToneMapping() {
@@ -132,8 +132,8 @@ export default ToneMappingNode;
  *
  * @tsl
  * @function
- * @param {float64} mapping - The tone mapping type.
- * @param {Node<float> | number} [exposure=toneMappingExposure] - The tone mapping exposure.
+ * @param {int} mapping - The tone mapping type.
+ * @param {Node<float> | float64} [exposure=toneMappingExposure] - The tone mapping exposure.
  * @param {Node<vec3> | Color} [color] - The color node to process. Defaults to the current context color.
  * @returns {ToneMappingNode<vec3>}
  */

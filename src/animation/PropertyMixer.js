@@ -24,7 +24,7 @@ class PropertyMixer {
 		/**
 		 * The keyframe track value size.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.valueSize = valueSize;
 
@@ -106,7 +106,7 @@ class PropertyMixer {
 		/**
 		 * Number of active keyframe tracks currently using this property binding.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.useCount = 0;
@@ -114,7 +114,7 @@ class PropertyMixer {
 		/**
 		 * Number of keyframe tracks referencing this property binding.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.referenceCount = 0;

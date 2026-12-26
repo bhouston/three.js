@@ -19,7 +19,7 @@ class GPURenderPassColorAttachment {
 		/**
 		 * The depth slice the pass renders into.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.depthSlice = undefined;
 

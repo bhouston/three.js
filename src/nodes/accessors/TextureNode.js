@@ -227,7 +227,7 @@ class TextureNode extends UniformNode {
 	 * Overwritten since the uniform hash is defined by the texture's UUID - if mergeable - and the hash of its reference node otherwise.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number|string} The uniform hash.
+	 * @return {int|string} The uniform hash.
 	 */
 	getUniformHash( builder ) {
 
@@ -250,7 +250,7 @@ class TextureNode extends UniformNode {
 	/**
 	 * Overwritten since the texture's type and filters influence the generated shader code.
 	 *
-	 * @return {float64} The custom cache key.
+	 * @return {NonNegativeInteger} The custom cache key.
 	 */
 	customCacheKey() {
 

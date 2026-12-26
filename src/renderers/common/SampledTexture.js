@@ -38,7 +38,7 @@ class SampledTexture extends Sampler {
 		/**
 		 * The mip level to bind for storage textures.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.mipLevel = 0;

@@ -271,7 +271,15 @@ class BatchedMesh extends Mesh {
 		this._availableGeometryIds = [];
 
 		// used to track where the next point is that geometry should be inserted
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._nextIndexStart = 0;
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._nextVertexStart = 0;
 		this._geometryCount = 0;
 
@@ -280,8 +288,20 @@ class BatchedMesh extends Mesh {
 		this._geometryInitialized = false;
 
 		// cached user options
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._maxInstanceCount = maxInstanceCount;
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._maxVertexCount = maxVertexCount;
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._maxIndexCount = maxIndexCount;
 
 		// buffers for multi draw
@@ -314,8 +334,9 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The maximum number of individual instances that can be stored in the batch.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @readonly
+	 * @return {NonNegativeInteger} The maximum number of instances.
 	 * @ensures Object.is( result, this._maxInstanceCount )
 	 */
 	get maxInstanceCount() {
@@ -327,7 +348,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The instance count.
 	 *
-	 * @type {float64}
+	 * @type {int}
 	 * @readonly
 	 * @ensures result === this._instanceInfo.length - this._availableInstanceIds.length
 	 */
@@ -340,7 +361,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The number of unused vertices.
 	 *
-	 * @type {float64}
+	 * @type {int}
 	 * @readonly
 	 * @ensures Object.is( result, this._maxVertexCount - this._nextVertexStart )
 	 */
@@ -353,7 +374,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The number of unused indices.
 	 *
-	 * @type {float64}
+	 * @type {int}
 	 * @readonly
 	 * @ensures Object.is( result, this._maxIndexCount - this._nextIndexStart )
 	 */
@@ -1284,9 +1305,9 @@ class BatchedMesh extends Mesh {
 	 * @param {NonNegativeInteger} geometryId - The id of the geometry to get the range of.
 	 * @param {Object} [target] - The target object that is used to store the method's result.
 	 * @return {{
-	 * 	vertexStart:number,vertexCount:number,reservedVertexCount:number,
-	 * 	indexStart:number,indexCount:number,reservedIndexCount:number,
-	 * 	start:number,count:number
+	 * 	vertexStart:int,vertexCount:int,reservedVertexCount:int,
+	 * 	indexStart:int,indexCount:int,reservedIndexCount:int,
+	 * 	start:int,count:int
 	 * }} The result object with range data.
 	 */
 	getGeometryRangeAt( geometryId, target = {} ) {

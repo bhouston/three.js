@@ -136,7 +136,7 @@ class Audio extends Object3D {
 		/**
 		 * Overrides the default duration of the audio.
 		 *
-		 * @type {undefined|number}
+		 * @type {undefined|float64}
 		 * @default undefined
 		 */
 		this.duration = undefined;
@@ -588,7 +588,7 @@ class Audio extends Object3D {
 	 *
 	 * Can only be used with compatible audio sources that allow playback control.
 	 *
-	 * @param {float64} [value] - The playback rate to set.
+	 * @param {float64} value - The playback rate to set.
 	 * @return {Audio|undefined} A reference to this instance.
 	 */
 	setPlaybackRate( value ) {

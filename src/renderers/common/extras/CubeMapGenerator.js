@@ -96,7 +96,7 @@ class CubeMapGenerator {
 	 * Renders the box mesh with the given material into all six faces of a cube render target.
 	 *
 	 * @param {CubeRenderTarget} target - The render target.
-	 * @param {float64} lod - The mip level to render into.
+	 * @param {NonNegativeInteger} lod - The mip level to render into.
 	 * @param {NodeMaterial} material - The material.
 	 */
 	render( target, lod, material ) {

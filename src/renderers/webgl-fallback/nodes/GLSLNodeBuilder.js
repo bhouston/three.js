@@ -1204,7 +1204,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The GLSL snippet that defines a const variable.
 	 */
 	generateConstStatement( type, name, count = null ) {
@@ -1218,7 +1218,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The GLSL snippet that defines a variable.
 	 */
 	generateVarStatement( type, name, count = null ) {

@@ -185,6 +185,10 @@ class LightShadow {
 		this._frustum = new Frustum();
 		this._frameExtents = new Vector2( 1, 1 );
 
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._viewportCount = 1;
 
 		this._viewports = [
@@ -199,7 +203,7 @@ class LightShadow {
 	 * Used internally by the renderer to get the number of viewports that need
 	 * to be rendered for this shadow.
 	 *
-	 * @return {float64} The viewport count.
+	 * @return {NonNegativeInteger} The viewport count.
 	 * @ensures Object.is( result, this._viewportCount )
 	 */
 	getViewportCount() {

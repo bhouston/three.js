@@ -117,7 +117,7 @@ class BufferAttributeNode extends InputNode {
 		 * The usage property. Set this to `THREE.DynamicDrawUsage` via `.setUsage()`,
 		 * if you are planning to update the attribute data per frame.
 		 *
-		 * @type {float64}
+		 * @type {uint32}
 		 * @default StaticDrawUsage
 		 */
 		this.usage = StaticDrawUsage;
@@ -168,7 +168,7 @@ class BufferAttributeNode extends InputNode {
 	 * and thus the hash should be shared as well.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {float64} The hash.
+	 * @return {NonNegativeInteger} The hash.
 	 */
 	getHash( builder ) {
 
@@ -323,7 +323,7 @@ class BufferAttributeNode extends InputNode {
 	/**
 	 * Sets the `usage` property to the given value.
 	 *
-	 * @param {float64} value - The usage to set.
+	 * @param {uint32} value - The usage to set.
 	 * @return {BufferAttributeNode} A reference to this node.
 	 */
 	setUsage( value ) {
@@ -379,9 +379,9 @@ export default BufferAttributeNode;
  * @private
  * @param {BufferAttribute|InterleavedBuffer|TypedArray} array - The attribute data.
  * @param {?string} [type=null] - The buffer type (e.g. `'vec3'`).
- * @param {float64} [stride=0] - The buffer stride.
- * @param {float64} [offset=0] - The buffer offset.
- * @param {float64} [usage=StaticDrawUsage] - The buffer usage.
+ * @param {NonNegativeInteger} [stride=0] - The buffer stride.
+ * @param {NonNegativeInteger} [offset=0] - The buffer offset.
+ * @param {uint32} [usage=StaticDrawUsage] - The buffer usage.
  * @param {boolean} [instanced=false] - Whether the buffer is instanced.
  * @returns {BufferAttributeNode|Node} The buffer attribute node.
  */
@@ -417,8 +417,8 @@ function createBufferAttribute( array, type = null, stride = 0, offset = 0, usag
  * @function
  * @param {BufferAttribute|InterleavedBuffer|TypedArray} array - The attribute data.
  * @param {?string} [type=null] - The buffer type (e.g. `'vec3'`).
- * @param {float64} [stride=0] - The buffer stride.
- * @param {float64} [offset=0] - The buffer offset.
+ * @param {NonNegativeInteger} [stride=0] - The buffer stride.
+ * @param {NonNegativeInteger} [offset=0] - The buffer offset.
  * @returns {BufferAttributeNode|Node}
  */
 export const bufferAttribute = ( array, type = null, stride = 0, offset = 0 ) => createBufferAttribute( array, type, stride, offset );
@@ -431,8 +431,8 @@ export const bufferAttribute = ( array, type = null, stride = 0, offset = 0 ) =>
  * @function
  * @param {BufferAttribute|InterleavedBuffer|TypedArray} array - The attribute data.
  * @param {?string} [type=null] - The buffer type (e.g. `'vec3'`).
- * @param {float64} [stride=0] - The buffer stride.
- * @param {float64} [offset=0] - The buffer offset.
+ * @param {NonNegativeInteger} [stride=0] - The buffer stride.
+ * @param {NonNegativeInteger} [offset=0] - The buffer offset.
  * @returns {BufferAttributeNode|Node}
  */
 export const dynamicBufferAttribute = ( array, type = null, stride = 0, offset = 0 ) => createBufferAttribute( array, type, stride, offset, DynamicDrawUsage );
@@ -444,8 +444,8 @@ export const dynamicBufferAttribute = ( array, type = null, stride = 0, offset =
  * @function
  * @param {BufferAttribute|InterleavedBuffer|TypedArray} array - The attribute data.
  * @param {?string} [type=null] - The buffer type (e.g. `'vec3'`).
- * @param {float64} [stride=0] - The buffer stride.
- * @param {float64} [offset=0] - The buffer offset.
+ * @param {NonNegativeInteger} [stride=0] - The buffer stride.
+ * @param {NonNegativeInteger} [offset=0] - The buffer offset.
  * @returns {BufferAttributeNode|Node}
  */
 export const instancedBufferAttribute = ( array, type = null, stride = 0, offset = 0 ) => createBufferAttribute( array, type, stride, offset, StaticDrawUsage, true );
@@ -457,8 +457,8 @@ export const instancedBufferAttribute = ( array, type = null, stride = 0, offset
  * @function
  * @param {BufferAttribute|InterleavedBuffer|TypedArray} array - The attribute data.
  * @param {?string} [type=null] - The buffer type (e.g. `'vec3'`).
- * @param {float64} [stride=0] - The buffer stride.
- * @param {float64} [offset=0] - The buffer offset.
+ * @param {NonNegativeInteger} [stride=0] - The buffer stride.
+ * @param {NonNegativeInteger} [offset=0] - The buffer offset.
  * @returns {BufferAttributeNode|Node}
  */
 export const instancedDynamicBufferAttribute = ( array, type = null, stride = 0, offset = 0 ) => createBufferAttribute( array, type, stride, offset, DynamicDrawUsage, true );

@@ -65,7 +65,7 @@ class StorageTextureNode extends TextureNode {
 		/**
 		 * The mip level to write to for storage textures.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.mipLevel = 0;
@@ -159,7 +159,7 @@ class StorageTextureNode extends TextureNode {
 	/**
 	 * Sets the mip level to write to.
 	 *
-	 * @param {float64} level - The mip level.
+	 * @param {NonNegativeInteger} level - The mip level.
 	 * @return {StorageTextureNode} A reference to this node.
 	 * @ensures result === this
 	 * @ensures Object.is( this.mipLevel, level )
@@ -251,7 +251,7 @@ class StorageTextureNode extends TextureNode {
 	 * Stores a value in this storage texture at the given coordinates.
 	 *
 	 * @param {Node<uvec2|uvec3>} uvNode - The integer texel coordinates (not normalized uvs).
-	 * @param {?Node} [storeNode=null] - The value node that should be stored in the texture.
+	 * @param {?Node} storeNode - The value node that should be stored in the texture.
 	 * @return {StorageTextureNode} A storage texture node representing the store operation.
 	 */
 	store( uvNode, storeNode ) {
@@ -312,7 +312,7 @@ export default StorageTextureNode;
  * @function
  * @param {StorageTexture} value - The storage texture.
  * @param {?Node<uvec2|uvec3>} [uvNode=null] - The integer texel coordinates (not normalized uvs).
- * @param {?Node} [storeNode=null] - The value node that should be stored in the texture.
+ * @param {?Node} storeNode - The value node that should be stored in the texture.
  * @returns {StorageTextureNode}
  */
 export const storageTexture = /*@__PURE__*/ nodeProxy( StorageTextureNode ).setParameterLength( 1, 3 );

@@ -48,7 +48,7 @@ class Buffer extends Binding {
 		 * An array of update ranges.
 		 *
 		 * @private
-		 * @type {Array<{start: number, count: number}>}
+		 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 		 */
 		this._updateRanges = [];
 
@@ -57,7 +57,7 @@ class Buffer extends Binding {
 	/**
 	 * The array of update ranges.
 	 *
-	 * @type {Array<{start: number, count: number}>}
+	 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 	 */
 	get updateRanges() {
 
@@ -68,7 +68,7 @@ class Buffer extends Binding {
 	/**
 	 * Adds an update range.
 	 *
-	 * @param {float64} start - The start index.
+	 * @param {NonNegativeInteger} start - The start index.
 	 * @param {NonNegativeInteger} count - The number of elements.
 	 */
 	addUpdateRange( start, count ) {
@@ -89,7 +89,7 @@ class Buffer extends Binding {
 	/**
 	 * The buffer's byte length.
 	 *
-	 * @type {float64}
+	 * @type {NonNegativeInteger}
 	 * @readonly
 	 */
 	get byteLength() {

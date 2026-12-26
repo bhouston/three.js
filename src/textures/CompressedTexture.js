@@ -42,7 +42,7 @@ class CompressedTexture extends Texture {
 		/**
 		 * The image property of a compressed texture just defines its dimensions.
 		 *
-		 * @type {{width:number,height:number}}
+		 * @type {{width:NonNegativeInteger,height:NonNegativeInteger}}
 		 */
 		this.image = { width: width, height: height };
 

@@ -91,7 +91,7 @@ class RangeNode extends Node {
 	 * Returns the vector length which is computed based on the range definition.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {float64} The vector length.
+	 * @return {NonNegativeInteger} The vector length.
 	 */
 	getVectorLength( builder ) {
 
@@ -191,8 +191,8 @@ export default RangeNode;
  *
  * @tsl
  * @function
- * @param {number|Color|Vector2|Vector3|Vector4} minNode - The lower bound of the range.
- * @param {number|Color|Vector2|Vector3|Vector4} maxNode - The upper bound of the range.
+ * @param {float64|Color|Vector2|Vector3|Vector4} minNode - The lower bound of the range.
+ * @param {float64|Color|Vector2|Vector3|Vector4} maxNode - The upper bound of the range.
  * @returns {RangeNode}
  */
 export const range = /*@__PURE__*/ nodeProxy( RangeNode ).setParameterLength( 2 );

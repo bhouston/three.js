@@ -201,8 +201,8 @@ class PMREMGenerator {
 	 * Returns the roughness a mip level of a PMREM has been prefiltered for.
 	 * The inverse mapping is used by the renderers when sampling a PMREM.
 	 *
-	 * @param {float64} lod - The mip level.
-	 * @param {float64} maxLod - The last mip level of the PMREM.
+	 * @param {NonNegativeInteger} lod - The mip level.
+	 * @param {NonNegativeInteger} maxLod - The last mip level of the PMREM.
 	 * @return {float64} The roughness.
 	 */
 	static lodToRoughness( lod, maxLod ) {

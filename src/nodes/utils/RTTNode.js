@@ -34,10 +34,10 @@ class RTTNode extends TextureNode {
 	 * Constructs a new RTT node.
 	 *
 	 * @param {?Node} [node=null] - The node to render a texture with. If no node is applied, no resources are allocated and the node references the texture of its base node (used by clones).
-	 * @param {?number} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
-	 * @param {?number} [height=null] - The height of the internal render target.
+	 * @param {?float64} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
+	 * @param {?float64} [height=null] - The height of the internal render target.
 	 * @param {Object} [options={}] - The options for the internal render target.
-	 * @param {float64} [options.type=HalfFloatType] - The texture type.
+	 * @param {int} [options.type=HalfFloatType] - The texture type.
 	 * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
 	 * @param {float64} [options.resolutionScale=1] - The resolution scale.
 	 */
@@ -72,7 +72,7 @@ class RTTNode extends TextureNode {
 		 * The width of the internal render target.
 		 * If not width is applied, the render target is automatically resized.
 		 *
-		 * @type {?number}
+		 * @type {?float64}
 		 * @default null
 		 */
 		this.width = width;
@@ -80,7 +80,7 @@ class RTTNode extends TextureNode {
 		/**
 		 * The height of the internal render target.
 		 *
-		 * @type {?number}
+		 * @type {?float64}
 		 * @default null
 		 */
 		this.height = height;
@@ -348,10 +348,10 @@ export default RTTNode;
  * @tsl
  * @function
  * @param {Node} node - The node to render a texture with.
- * @param {?number} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
- * @param {?number} [height=null] - The height of the internal render target.
+ * @param {?float64} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
+ * @param {?float64} [height=null] - The height of the internal render target.
  * @param {Object} [options={}] - The options for the internal render target.
- * @param {float64} [options.type=HalfFloatType] - The texture type.
+ * @param {int} [options.type=HalfFloatType] - The texture type.
  * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
  * @param {float64} [options.resolutionScale=1] - The resolution scale.
  * @returns {RTTNode}
@@ -364,10 +364,10 @@ export const rtt = ( node, ...params ) => new RTTNode( nodeObject( node ), ...pa
  * @tsl
  * @function
  * @param {Node} node - The node to render a texture with.
- * @param {?number} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
- * @param {?number} [height=null] - The height of the internal render target.
+ * @param {?float64} [width=null] - The width of the internal render target. If no width is applied, the render target is automatically resized.
+ * @param {?float64} [height=null] - The height of the internal render target.
  * @param {Object} [options={}] - The options for the internal render target.
- * @param {float64} [options.type=HalfFloatType] - The texture type.
+ * @param {int} [options.type=HalfFloatType] - The texture type.
  * @param {boolean} [options.autoUpdate=true] - Whether the texture should automatically be updated or not.
  * @param {float64} [options.resolutionScale=1] - The resolution scale.
  * @returns {RTTNode}

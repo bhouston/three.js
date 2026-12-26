@@ -15,8 +15,8 @@ class PolyhedronGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new polyhedron geometry.
 	 *
-	 * @param {Array<number>} [vertices] - A flat array of vertices describing the base shape.
-	 * @param {Array<number>} [indices] - A flat array of indices describing the base shape.
+	 * @param {Array<float64>} [vertices] - A flat array of vertices describing the base shape.
+	 * @param {Array<NonNegativeInteger>} [indices] - A flat array of indices describing the base shape.
 	 * @param {float64} [radius=1] - The radius of the shape.
 	 * @param {NonNegativeInteger} [detail=0] - How many levels to subdivide the geometry. The more detail, the smoother the shape.
 	 */

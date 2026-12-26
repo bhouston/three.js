@@ -36,7 +36,7 @@ class InterleavedBuffer {
 		/**
 		 * The number of typed-array elements per vertex.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.stride = stride;
 
@@ -44,7 +44,7 @@ class InterleavedBuffer {
 		 * The number of items (vertices) stored in the buffer, computed by dividing
 		 * the `array` length by the `stride`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.count = array !== undefined ? array.length / stride : 0;
@@ -71,7 +71,7 @@ class InterleavedBuffer {
 		/**
 		 * A version number, incremented every time the `needsUpdate` is set to `true`.
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = 0;
 
@@ -98,7 +98,7 @@ class InterleavedBuffer {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
-	 * @requires Number.isSafeInteger( this.version ) && this.version < Number.MAX_SAFE_INTEGER
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
 	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
@@ -129,8 +129,8 @@ class InterleavedBuffer {
 	 * Adds a range of data in the data array to be updated on the GPU. The ranges are
 	 * applied with the next upload triggered via `needsUpdate` and cleared afterwards.
 	 *
-	 * @param {float64} start - The index into the array (in elements, not items) at which to start the update.
-	 * @param {float64} count - The number of components to update.
+	 * @param {NonNegativeInteger} start - The index into the array (in elements, not items) at which to start the update.
+	 * @param {NonNegativeInteger} count - The number of components to update.
 	 * @requires writableRanges( this.updateRanges )
 	 * @requires this.updateRanges.length < Uint32.MAX_VALUE
 	 * @ensures appended( this.updateRanges, { start, count } )

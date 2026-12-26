@@ -54,7 +54,7 @@ class WebGPUPipelineUtils {
 	 *
 	 * @private
 	 * @param {RenderContext} renderContext - The render context.
-	 * @return {float64} The sample count.
+	 * @return {NonNegativeInteger} The sample count.
 	 */
 	_getSampleCount( renderContext ) {
 
@@ -685,7 +685,7 @@ class WebGPUPipelineUtils {
 	 * Returns the GPU blend factor which is required for the pipeline creation.
 	 *
 	 * @private
-	 * @param {float64} blend - The blend factor as a three.js constant.
+	 * @param {int} blend - The blend factor as a three.js constant.
 	 * @return {string} The GPU blend factor.
 	 */
 	_getBlendFactor( blend ) {
@@ -817,7 +817,7 @@ class WebGPUPipelineUtils {
 	 * Returns the GPU stencil operation which is required for the pipeline creation.
 	 *
 	 * @private
-	 * @param {float64} op - A three.js constant defining the stencil operation.
+	 * @param {int} op - A three.js constant defining the stencil operation.
 	 * @return {string} The GPU stencil operation.
 	 */
 	_getStencilOperation( op ) {
@@ -950,7 +950,7 @@ class WebGPUPipelineUtils {
 	 *
 	 * @private
 	 * @param {Material} material - The material.
-	 * @return {float64} The GPU color write mask.
+	 * @return {uint32} The GPU color write mask.
 	 */
 	_getColorWriteMask( material ) {
 

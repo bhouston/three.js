@@ -46,7 +46,7 @@ class ShapeUtils {
 	 *
 	 * @param {Array<Vector2>} contour - An array of 2D points defining the contour.
 	 * @param {Array<Array<Vector2>>} holes - An array that holds arrays of 2D points defining the holes.
-	 * @return {Array<Array<number>>} An array that holds for each face definition an array with three indices.
+	 * @return {Array<Array<NonNegativeInteger>>} An array that holds for each face definition an array with three indices.
 	 */
 	static triangulateShape( contour, holes ) {
 

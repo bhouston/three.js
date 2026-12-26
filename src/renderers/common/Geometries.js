@@ -9,7 +9,7 @@ import { Uint16BufferAttribute, Uint32BufferAttribute } from '../../core/BufferA
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {float64} The version.
+ * @return {NonNegativeInteger} The version.
  */
 function getWireframeVersion( geometry ) {
 
@@ -23,7 +23,7 @@ function getWireframeVersion( geometry ) {
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {float64} The ID.
+ * @return {NonNegativeInteger} The ID.
  */
 function getWireframeId( geometry ) {
 
@@ -139,7 +139,7 @@ class Geometries extends DataMap {
 		 * This Weak Map is used to make sure buffer attributes are
 		 * updated only once per render call.
 		 *
-		 * @type {WeakMap<BufferAttribute,number>}
+		 * @type {WeakMap<BufferAttribute,int>}
 		 */
 		this.attributeCall = new WeakMap();
 
@@ -341,7 +341,7 @@ class Geometries extends DataMap {
 	 * Returns the byte offset into the indirect attribute buffer of the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
-	 * @return {number|Array<number>} The byte offset or offsets into the indirect attribute buffer.
+	 * @return {NonNegativeInteger|Array<NonNegativeInteger>} The byte offset or offsets into the indirect attribute buffer.
 	 */
 	getIndirectOffset( renderObject ) {
 

@@ -83,7 +83,7 @@ class WebGLAttributeUtils {
 		 * Maps buffer attributes to their Pixel Buffer Object (PBO) textures,
 		 * the attribute version last uploaded to them and their `dispose` listeners.
 		 *
-		 * @type {WeakMap<BufferAttribute, {texture: DataTexture, version: number, onDispose: Function}>}
+		 * @type {WeakMap<BufferAttribute, {texture: DataTexture, version: NonNegativeInteger, onDispose: Function}>}
 		 */
 		this.pbos = new WeakMap();
 

@@ -35,7 +35,7 @@ class RenderContexts {
 	 *
 	 * @param {?RenderTarget} [renderTarget=null] - The active render target.
 	 * @param {?MRTNode} [mrt=null] - The MRT configuration
-	 * @param {?number} [callDepth=0] - The call depth of the renderer.
+	 * @param {?int} [callDepth=0] - The call depth of the renderer.
 	 * @param {?Camera} [camera=null] - The camera of the render call.
 	 * @return {RenderContext} The render context.
 	 */

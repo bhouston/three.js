@@ -66,7 +66,7 @@ class ReflectorNode extends TextureNode {
 	 * @param {boolean} [parameters.generateMipmaps=false] - Whether mipmaps should be generated or not.
 	 * @param {boolean} [parameters.bounces=true] - Whether reflectors can render other reflector nodes or not.
 	 * @param {boolean} [parameters.depth=false] - Whether depth data should be generated or not.
-	 * @param {float64} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
+	 * @param {NonNegativeInteger} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
 	 * @param {Texture} [parameters.defaultTexture] - The default texture.
 	 * @param {ReflectorBaseNode} [parameters.reflector] - The reflector base node.
 	 */
@@ -218,7 +218,7 @@ class ReflectorBaseNode extends Node {
 	 * @param {boolean} [parameters.generateMipmaps=false] - Whether mipmaps should be generated or not.
 	 * @param {boolean} [parameters.bounces=true] - Whether reflectors can render other reflector nodes or not.
 	 * @param {boolean} [parameters.depth=false] - Whether depth data should be generated or not.
-	 * @param {float64} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
+	 * @param {NonNegativeInteger} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
 	 */
 	constructor( textureNode, parameters = {} ) {
 
@@ -291,7 +291,7 @@ class ReflectorBaseNode extends Node {
 		/**
 		 * The number of anti-aliasing samples for the render-target
 		 *
-		 * @type {float64}
+		 * @type {NonNegativeInteger}
 		 * @default {0}
 		 */
 		this.samples = samples;
@@ -660,7 +660,7 @@ class ReflectorBaseNode extends Node {
  * @param {boolean} [parameters.generateMipmaps=false] - Whether mipmaps should be generated or not.
  * @param {boolean} [parameters.bounces=true] - Whether reflectors can render other reflector nodes or not.
  * @param {boolean} [parameters.depth=false] - Whether depth data should be generated or not.
- * @param {float64} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
+ * @param {NonNegativeInteger} [parameters.samples] - Anti-Aliasing samples of the internal render-target.
  * @param {Texture} [parameters.defaultTexture] - The default texture.
  * @param {ReflectorBaseNode} [parameters.reflector] - The reflector base node.
  * @returns {ReflectorNode}

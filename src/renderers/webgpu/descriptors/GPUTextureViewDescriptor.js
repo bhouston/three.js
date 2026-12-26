@@ -55,7 +55,7 @@ class GPUTextureViewDescriptor {
 		/**
 		 * The number of mip levels accessible to the texture view.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.mipLevelCount = undefined;
 
@@ -70,7 +70,7 @@ class GPUTextureViewDescriptor {
 		/**
 		 * The number of array layers accessible to the texture view.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.arrayLayerCount = undefined;
 

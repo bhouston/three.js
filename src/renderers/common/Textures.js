@@ -283,7 +283,7 @@ class Textures extends DataMap {
 	 *
 	 * @param {Texture} texture - The texture to update.
 	 * @param {Object} [options={}] - The options.
-	 * @return {float64} The current texture generation.
+	 * @return {NonNegativeInteger} The current texture generation.
 	 */
 	updateTexture( texture, options = {} ) {
 
@@ -615,7 +615,7 @@ class Textures extends DataMap {
 	 * @param {Texture} texture - The texture.
 	 * @param {NonNegativeInteger} width - The texture's width.
 	 * @param {NonNegativeInteger} height - The texture's height.
-	 * @return {float64} The number of mipmap levels.
+	 * @return {NonNegativeInteger} The number of mipmap levels.
 	 */
 	getMipLevels( texture, width, height ) {
 

@@ -927,7 +927,7 @@ class Matrix4 {
 	 * Sets the position component for this matrix from the given vector,
 	 * without affecting the rest of the matrix.
 	 *
-	 * @param {number|Vector3} x - The x component of the vector or alternatively the vector object.
+	 * @param {float64|Vector3} x - The x component of the vector or alternatively the vector object.
 	 * @param {float64} y - The y component of the vector.
 	 * @param {float64} z - The z component of the vector.
 	 * @return {Matrix4} A reference to this matrix.
@@ -1125,7 +1125,7 @@ class Matrix4 {
 	/**
 	 * Sets this matrix as a translation transform from the given vector.
 	 *
-	 * @param {number|Vector3} x - The amount to translate in the X axis or alternatively a translation vector.
+	 * @param {float64|Vector3} x - The amount to translate in the X axis or alternatively a translation vector.
 	 * @param {float64} y - The amount to translate in the Y axis.
 	 * @param {float64} z - The amount to translate in the z axis.
 	 * @return {Matrix4} A reference to this matrix.

@@ -20,14 +20,14 @@ class GPURenderPassTimestampWrites {
 		/**
 		 * The index in the query set the beginning timestamp is written to.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.beginningOfPassWriteIndex = undefined;
 
 		/**
 		 * The index in the query set the ending timestamp is written to.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.endOfPassWriteIndex = undefined;
 

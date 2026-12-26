@@ -70,7 +70,7 @@ class Box3 {
 	 * Sets the upper and lower bounds of this box so it encloses the position data
 	 * in the given array.
 	 *
-	 * @param {Array<number>} array - An array holding 3D position data.
+	 * @param {Array<float64>} array - An array holding 3D position data.
 	 * @return {Box3} A reference to this bounding box.
 	 */
 	setFromArray( array ) {

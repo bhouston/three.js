@@ -25,8 +25,8 @@ class GridHelper extends LineSegments {
 	 *
 	 * @param {float64} [size=10] - The size of the grid.
 	 * @param {NonNegativeInteger} [divisions=10] - The number of divisions across the grid.
-	 * @param {number|Color|string} [color1=0x444444] - The color of the center line.
-	 * @param {number|Color|string} [color2=0x888888] - The color of the lines of the grid.
+	 * @param {float64|Color|string} [color1=0x444444] - The color of the center line.
+	 * @param {float64|Color|string} [color2=0x888888] - The color of the lines of the grid.
 	 */
 	constructor( size = 10, divisions = 10, color1 = 0x444444, color2 = 0x888888 ) {
 

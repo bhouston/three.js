@@ -21,7 +21,7 @@ class PointLight extends Light {
 	/**
 	 * Constructs a new point light.
 	 *
-	 * @param {(number|Color|string)} [color=0xffffff] - The light's color.
+	 * @param {(float64|Color|string)} [color=0xffffff] - The light's color.
 	 * @param {float64} [intensity=1] - The light's strength/intensity measured in candela (cd).
 	 * @param {float64} [distance=0] - Maximum range of the light. `0` means no limit.
 	 * @param {float64} [decay=2] - The exponent of the light's distance falloff.

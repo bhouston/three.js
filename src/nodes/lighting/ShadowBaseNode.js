@@ -71,7 +71,7 @@ const _disposeShadowMaterial = ( light ) => {
  * @function
  * @param {Renderer} renderer - The renderer.
  * @param {LightShadow} shadow - The light shadow object containing shadow properties.
- * @param {float64} shadowType - The type of shadow map (e.g., BasicShadowMap).
+ * @param {int} shadowType - The type of shadow map (e.g., BasicShadowMap).
  * @return {shadowRenderObjectFunction} A function that renders shadow objects.
  */
 const _getShadowRenderObjectFunction = ( renderer, shadow, shadowType ) => {
@@ -156,7 +156,7 @@ class ShadowBaseNode extends Node {
 		 * A Weak Map holding the current frame ID per camera. Used
 		 * to control the update of shadow maps.
 		 *
-		 * @type {WeakMap<Camera,number>}
+		 * @type {WeakMap<Camera,int>}
 		 * @private
 		 */
 		this._cameraFrameId = new WeakMap();
@@ -165,7 +165,7 @@ class ShadowBaseNode extends Node {
 		 * Describes the render call that last updated the shadow map. Used
 		 * to share the shadow map with render calls nested in that one.
 		 *
-		 * @type {{frameId: number, callDepth: number, sceneId: number, layersMask: number}}
+		 * @type {{frameId: int, callDepth: int, sceneId: int, layersMask: int}}
 		 * @private
 		 */
 		this._lastUpdate = { frameId: - 1, callDepth: 0, sceneId: - 1, layersMask: 0 };

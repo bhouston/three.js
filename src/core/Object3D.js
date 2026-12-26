@@ -763,7 +763,7 @@ class Object3D extends EventDispatcher {
 	 *
 	 * This method does not support objects having non-uniformly-scaled parent(s).
 	 *
-	 * @param {number|Vector3} x - The x coordinate in world space. Alternatively, a vector representing a position in world space
+	 * @param {float64|Vector3} x - The x coordinate in world space. Alternatively, a vector representing a position in world space
 	 * @param {float64} [y] - The y coordinate in world space.
 	 * @param {float64} [z] - The z coordinate in world space.
 	 */

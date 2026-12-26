@@ -109,7 +109,7 @@ export default BitcastNode;
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @param {string} y - The new type.
  * @returns {Node}
  */

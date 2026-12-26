@@ -16,7 +16,7 @@ const _columns = /*@__PURE__*/ new WeakMap();
  * @private
  * @param {BufferAttribute} attribute - The buffer attribute.
  * @param {string} type - The type of the column (e.g. `'vec4'`).
- * @param {float64} offset - The offset of the column.
+ * @param {NonNegativeInteger} offset - The offset of the column.
  * @return {InterleavedBufferAttribute} The column.
  */
 function getAttributeColumn( attribute, type, offset ) {
@@ -83,7 +83,7 @@ class ReferenceBufferAttributeNode extends BufferAttributeNode {
 	/**
 	 * Overwritten since the node has no attribute data of its own.
 	 *
-	 * @return {float64} The hash.
+	 * @return {NonNegativeInteger} The hash.
 	 * @ensures Object.is( result, this.id )
 	 */
 	getHash() {

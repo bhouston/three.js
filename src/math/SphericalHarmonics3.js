@@ -396,7 +396,7 @@ class SphericalHarmonics3 {
 	/**
 	 * Sets the SH coefficients of this instance from the given array.
 	 *
-	 * @param {Array<number>} array - An array holding the SH coefficients.
+	 * @param {Array<float64>} array - An array holding the SH coefficients.
 	 * @param {NonNegativeInteger} [offset=0] - The array offset where to start copying.
 	 * @return {SphericalHarmonics3} A reference to this spherical harmonics.
 	 */
@@ -418,9 +418,9 @@ class SphericalHarmonics3 {
 	 * Returns an array with the SH coefficients, or copies them into the provided
 	 * array. The coefficients are represented as numbers.
 	 *
-	 * @param {Array<number>} [array=[]] - The target array.
+	 * @param {Array<float64>} [array=[]] - The target array.
 	 * @param {NonNegativeInteger} [offset=0] - The array offset where to start copying.
-	 * @return {Array<number>} An array with flat SH coefficients.
+	 * @return {Array<float64>} An array with flat SH coefficients.
 	 */
 	toArray( array = [], offset = 0 ) {
 
@@ -440,7 +440,7 @@ class SphericalHarmonics3 {
 	 * Computes the SH basis for the given normal vector.
 	 *
 	 * @param {Vector3} normal - The normal.
-	 * @param {Array<number>} shBasis - The target array holding the SH basis.
+	 * @param {Array<float64>} shBasis - The target array holding the SH basis.
 	 */
 	static getBasisAt( normal, shBasis ) {
 

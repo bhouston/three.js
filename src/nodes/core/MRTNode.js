@@ -105,7 +105,7 @@ class MRTNode extends OutputStructNode {
 	 * Sets the clear color for the given output name.
 	 *
 	 * @param {string} name - The name of the output.
-	 * @param {number|string|Color} color - The clear color.
+	 * @param {float64|string|Color} color - The clear color.
 	 * @param {float64} [alpha=1] - The clear alpha.
 	 * @return {MRTNode} The current MRT node.
 	 */

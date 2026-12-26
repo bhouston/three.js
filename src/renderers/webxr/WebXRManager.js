@@ -769,7 +769,7 @@ class WebXRManager extends EventDispatcher {
 		/**
 		 * Returns the amount of foveation used by the XR compositor for the projection layer.
 		 *
-		 * @return {number|undefined} The amount of foveation.
+		 * @return {float64|undefined} The amount of foveation.
 		 */
 		this.getFoveation = function () {
 

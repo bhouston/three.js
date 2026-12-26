@@ -21,7 +21,7 @@ const size = option( '--size', '1920x1080' ).split( 'x' ).map( Number );
 
 const candidates = [
 	{ name: 'dev', ref: '0fe7e6bb9102', setup: '' },
-	{ name: 'Clipmap (#420)', ref: 'fa27d7df9bd6', setup: '' },
+	{ name: 'Clipmap (#420)', ref: 'acfd03318b6f', setup: '' },
 	{ name: 'Fixed bounces (#421)', ref: 'HEAD', setup: 'giPass.continuous = false; giPass.volume.environment = null;' },
 	{ name: 'Continuous bounces (#421)', ref: 'HEAD', setup: 'giPass.volume.environment = null;' },
 	{ name: 'Continuous bounces and sky (#421)', ref: 'HEAD', setup: '', example: 'webgpu_vxgi_sponza' }

@@ -33,7 +33,8 @@
 					"three/tsl": "../build/three.tsl.js",
 					"three/addons/": "./jsm/",
 					"three-mesh-bvh": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/index.js",
-					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/webgpu/index.js"
+					"three-mesh-bvh/webgpu": "https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.10.1/src/webgpu/index.js",
+					"denoiser/three": "https://cdn.jsdelivr.net/npm/denoiser@2.3.0/dist/three.mjs"
 				}
 			}
 		</script>
@@ -41,13 +42,13 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { pass, mrt, normalView, diffuseColor, metalness, roughness, sample, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
+			import { pass, mrt, getViewPosition, uniform, normalView, diffuseColor, metalness, roughness, screenUV, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, velocity, velocityViewZ, builtinIndirectDiffuseContext, builtinIndirectSpecularContext } from 'three/tsl';
 			import { ReSTIRScene } from 'three/addons/lighting/restir/ReSTIRScene.js';
 			import { restir } from 'three/addons/lighting/restir/ReSTIRNode.js';
 			import { depthAwareDownsample } from 'three/addons/tsl/display/DepthAwareDownsampleNode.js';
-			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
-			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
+			import { ENV_RAY_LENGTH_THRESHOLD, getSpecularDominantFactor } from 'three/addons/tsl/utils/SpecularHelpers.js';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
+			import { realtimeDiffuseSpecular } from 'denoiser/three';
 
 			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -748,7 +749,7 @@
 
 				renderPipeline = new THREE.RenderPipeline( renderer );
 
-				// The execution order for this pipeline is: Pre-Pass -> Downsample -> ReSTIR -> Temporal Reprojection -> Denoise -> Beauty -> TAAU
+				// The execution order for this pipeline is: Pre-Pass -> Downsample -> ReSTIR -> Denoise -> Beauty -> TAAU
 
 				const prePass = pass( scene, camera );
 				prePass.transparent = false;
@@ -795,7 +796,6 @@
 				const gbufferVelocity = downsample.getTextureNode( 'velocity' );
 
 				const normalDecode = ( value ) => unpackOctahedralToNormal( value.rg );
-				const sceneNormal = sample( ( uv ) => normalDecode( gbufferNormal.sample( uv ) ) );
 
 				// lighting
 
@@ -811,55 +811,30 @@
 				const specular = restirNode.getSpecularNode().toInspector( 'Specular' );
 				const hitDistance = restirNode.getHitDistanceNode();
 
-				// denoise
+				// denoise with A-SVGF, which expects world units for the hit distance and 0 for a miss
 
-				const diffuseTemporal = temporalReproject( diffuse, gbufferDepth, gbufferNormal, gbufferVelocity, camera, { mode: 'diffuse', accumulate: false, normalDecode } );
+				const sceneNormal = normalDecode( gbufferNormal );
+				const sceneRoughness = gbufferMetalRough.g;
+				const viewPosition = getViewPosition( screenUV, gbufferDepth.r, uniform( camera.projectionMatrixInverse ) );
+				const dotNV = sceneNormal.dot( viewPosition.normalize().negate() ).max( 0 );
+				const rayLength = hitDistance.r.lessThan( ENV_RAY_LENGTH_THRESHOLD ).select( hitDistance.r.div( getSpecularDominantFactor( dotNV, sceneRoughness ).max( 1e-3 ) ), 0 );
 
-				const diffuseDenoise = recurrentDenoise( diffuseTemporal, camera, {
+				const denoiser = realtimeDiffuseSpecular( { diffuse: { radiance: diffuse }, specular: { radiance: specular, hitDistance: rayLength } }, {
+					camera,
 					depth: gbufferDepth,
 					normal: sceneNormal,
-					raw: diffuse,
-					mode: 'diffuse',
-					accumulate: true
+					normalSpace: 'view',
+					velocity: gbufferVelocity,
+					motionZ: gbufferVelocity.z.negate(),
+					roughness: sceneRoughness,
+					node: { unjitteredProjection: () => velocity.projectionMatrix }, // set by TAAU
+					denoiser: { filter: 'svgf', antiLag: 'auto', antiLagNoiseFloor: 4 }
 				} );
-
-				diffuseDenoise.radius.value = 15;
-
-				diffuseTemporal.setHistoryTexture( diffuseDenoise );
-
-				const specularTemporal = temporalReproject( specular, gbufferDepth, gbufferNormal, gbufferVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance } );
-
-				const specularDenoise = recurrentDenoise( specularTemporal, camera, {
-					depth: gbufferDepth,
-					normal: sceneNormal,
-					raw: specular,
-					hitDistance,
-					metalRoughness: gbufferMetalRough,
-					mode: 'specular',
-					accumulate: true
-				} );
-				specularDenoise.alphaPhi.value = 5;
-				specularDenoise.depthPhi.value = 20;
-				specularDenoise.normalPhi.value = 0.3;
-				specularDenoise.strength.value = 0.725;
-
-				specularTemporal.setHistoryTexture( specularDenoise );
-
-				// a short history follows the moving lights, and keeps rare bright samples instead of clamping them
-
-				for ( const node of [ diffuseTemporal, specularTemporal ] ) {
-
-					node.maxFrames.value = 12;
-					node.clampIntensity.value = 0;
-
-				}
-
-				for ( const node of [ diffuseTemporal, specularTemporal ] ) node.flickerSuppression.value = 0;
 
 				// the materials shade the light with their BRDF
 
 				const rawContext = builtinIndirectSpecularContext( specular.sample( screenUV ), builtinIndirectDiffuseContext( diffuse.sample( screenUV ) ) );
-				const denoisedContext = builtinIndirectSpecularContext( specularDenoise.getTextureNode().sample( screenUV ), builtinIndirectDiffuseContext( diffuseDenoise.getTextureNode().sample( screenUV ) ) );
+				const denoisedContext = builtinIndirectSpecularContext( denoiser.specular.sample( screenUV ), builtinIndirectDiffuseContext( denoiser.diffuse.sample( screenUV ) ) );
 
 				const beautyPass = pass( scene, camera );
 
@@ -870,9 +845,9 @@
 				const outputs = {
 					'Beauty': beauty,
 					'Diffuse': vec4( diffuse.rgb.div( Math.PI ), 1 ),
-					'Diffuse DN': vec4( diffuseDenoise.getTextureNode().rgb.div( Math.PI ), 1 ),
+					'Diffuse DN': vec4( denoiser.diffuse.rgb.div( Math.PI ), 1 ),
 					'Specular': vec4( specular.rgb, 1 ),
-					'Specular DN': vec4( specularDenoise.getTextureNode().rgb, 1 ),
+					'Specular DN': vec4( denoiser.specular.rgb, 1 ),
 					'Indirect Samples': vec4( diffuse.rgb.div( Math.PI ), 1 ),
 					'Radiance Cache': vec4( diffuse.rgb.div( Math.PI ), 1 )
 				};
@@ -898,10 +873,7 @@
 
 					}
 
-					// Release skipped histories so the temporal passes seed them again when resumed.
-
-					if ( ! useDenoise && output !== outputs[ 'Diffuse DN' ] ) diffuseTemporal.setSize( 1, 1 );
-					if ( ! useDenoise && output !== outputs[ 'Specular DN' ] ) specularTemporal.setSize( 1, 1 );
+					denoiser.resetHistory(); // it is stale if the denoiser was skipped
 
 					renderPipeline.outputNode = output;
 					renderPipeline.needsUpdate = true;
@@ -910,7 +882,9 @@
 
 				resetHistory = () => {
 
-					for ( const node of [ restirNode, diffuseTemporal, specularTemporal, diffuseDenoise, specularDenoise, beauty ] ) node.setSize( 1, 1 );
+					restirNode.setSize( 1, 1 );
+					beauty.setSize( 1, 1 );
+					denoiser.resetHistory();
 
 				};
 
@@ -922,6 +896,14 @@
 
 					prePass.setResolutionScale( params.resolution );
 					beautyPass.setResolutionScale( params.resolution );
+
+					// the denoiser renders its inputs to textures, which have to match the g-buffer
+
+					for ( const node of Object.values( { ...denoiser.inputNodes, ...denoiser.guideNodes } ) ) {
+
+						if ( node.isRTTNode ) node.setResolutionScale( params.resolution / 2 ** downsample.level );
+
+					}
 
 				}
 
@@ -935,6 +917,7 @@
 				displayGui.add( params, 'downsample', { '1': 0, '2': 1 } ).name( 'Lighting downsample' ).onChange( ( value ) => {
 
 					downsample.level = Number( value );
+					updateResolution();
 					renderPipeline.needsUpdate = true;
 
 				} );

@@ -56,7 +56,7 @@ class Matrix4 {
 
 	/**
 	 * Constructs a new 4x4 matrix. The arguments are supposed to be
-	 * in row-major order. Either all or none of the arguments must be provided. Without arguments, the constructor
+	 * in row-major order. If no arguments are provided, the constructor
 	 * initializes the matrix as an identity matrix.
 	 *
 	 * @param {number} [n11] - 1-1 matrix element.
@@ -101,7 +101,7 @@ class Matrix4 {
 	}
 
 	/**
-	 * Sets the elements of the matrix. The arguments are supposed to be
+	 * Sets the elements of the matrix.The arguments are supposed to be
 	 * in row-major order.
 	 *
 	 * @param {number} n11 - 1-1 matrix element.

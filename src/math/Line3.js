@@ -125,7 +125,7 @@ class Line3 {
 	 */
 	at( t, target ) {
 
-		return this.delta( target ).multiplyScalar( t ).add( this.start );
+		return target.lerpVectors( this.start, this.end, t );
 
 	}
 
@@ -171,7 +171,7 @@ class Line3 {
 
 		const t = this.closestPointToPointParameter( point, clampToLine );
 
-		return this.delta( target ).multiplyScalar( t ).add( this.start );
+		return target.lerpVectors( this.start, this.end, t );
 
 	}
 

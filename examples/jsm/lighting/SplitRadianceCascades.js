@@ -409,6 +409,16 @@ class ProbeCascades {
 
 			} );
 
+			// Bounce rays sample irradiance before the merge overwrites a recycled cascade-zero tile.
+			If( entry.bitAnd( uint( 3 ) ).equal( uint( 0 ) ).and( invocationLocalIndex.lessThan( uint( TILE * TILE ) ) ), () => {
+
+				const probe = int( start.div( uint( DIRECTIONS[ 0 ] * DEPOSIT ) ) ).toConst();
+				const tile = ivec2( probe.mod( TILES ), probe.div( TILES ) ).mul( TILE );
+				const i = int( invocationLocalIndex );
+				textureStore( this.irradiance, tile.add( ivec2( i.mod( TILE ), i.div( TILE ) ) ), vec4( 0 ) );
+
+			} );
+
 		} )().compute( this._clearIndirect, [ threads ] ).setName( `${ this.name } / Clear` );
 
 	}
@@ -825,6 +835,7 @@ class SplitRadianceCascades {
 		this._nodes = null;
 		this._progressiveNodes = null;
 		this._trianglesNode = null;
+		this._environment = null;
 		this._frame = 0;
 		this._reprojectHits = uniform( false, 'bool' );
 		this._history = MAX_HISTORY;
@@ -848,10 +859,11 @@ class SplitRadianceCascades {
 
 		renderer.getDrawingBufferSize( _size ).multiplyScalar( this.resolutionScale ).ceil();
 
-		if ( _size.x !== this._target.width || _size.y !== this._target.height || this._trianglesNode !== this.clipmap.trianglesNode || this._nodes === null ) {
+		if ( _size.x !== this._target.width || _size.y !== this._target.height || this._trianglesNode !== this.clipmap.trianglesNode || this._environment !== this.environment || this._nodes === null ) {
 
 			this._target.setSize( _size.x, _size.y );
 			this._trianglesNode = this.clipmap.trianglesNode;
+			this._environment = this.environment;
 			this._createNodes();
 
 		}

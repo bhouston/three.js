@@ -164,22 +164,22 @@ class VoxelClipmap {
 
 		if ( scene.matrixWorldAutoUpdate === true ) scene.updateMatrixWorld();
 
-		let isRelit = this._isRelightPending || this.needsUpdate;
+		const geometryChanged = this.needsUpdate;
 
-		if ( this.needsUpdate ) this._collectTriangles( scene );
+		if ( geometryChanged ) this._collectTriangles( scene );
 
 		this._updateLevels( renderer, center.getWorldPosition( _position ) );
 
 		const lightKey = this._collectLights( renderer, scene );
 		const hasChanged = lightKey !== this._lightKey;
 
-		isRelit = isRelit || hasChanged;
+		const isRelit = this._isRelightPending || geometryChanged || hasChanged;
 
 		this._lightKey = lightKey;
 
-		// the shadow maps follow a moved light when the scene is rendered, so the voxels are lit again in the next update
+		// Shadow maps follow moved lights and casters when the scene is rendered.
 
-		this._isRelightPending = hasChanged;
+		this._isRelightPending = hasChanged || ( geometryChanged && this._lights.some( light => light.shadowMap !== null ) );
 
 		if ( isRelit ) {
 
@@ -497,6 +497,7 @@ class VoxelClipmap {
 
 				light.shadowMatrix.value.copy( shadow.matrix );
 				light.shadowParams.value.set( shadow.bias, shadow.camera.near, shadow.camera.far );
+				state.push( ...light.shadowParams.value, ...shadow.matrix.elements );
 
 			}
 

@@ -511,6 +511,18 @@ export default QUnit.module( 'VoxelClipmap', () => {
 			clipmap.update( renderer, scene, center );
 			assert.deepEqual( await getLight(), [ false, true ], 'Shadow below the blocker' );
 
+			clipmap.update( renderer, scene, center ); // finish the initial relight
+			blocker.position.x = 1.5;
+			clipmap.needsUpdate = true;
+			clipmap.update( renderer, scene, center );
+			renderer.render( scene, camera );
+			clipmap.update( renderer, scene, center );
+			assert.deepEqual( await getLight(), [ true, false ], 'Shadow follows a moved blocker' );
+
+			light.shadow.bias = - 1;
+			clipmap.update( renderer, scene, center );
+			assert.deepEqual( await getLight(), [ true, true ], 'Changed shadow bias' );
+
 		} finally {
 
 			renderer.shadowMap.enabled = enabled;

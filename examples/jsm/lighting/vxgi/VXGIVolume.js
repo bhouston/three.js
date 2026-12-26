@@ -1,11 +1,10 @@
-import { Box3, ClampToEdgeWrapping, HalfFloatType, LinearFilter, RepeatWrapping, RGBAFormat, Storage3DTexture, UnsignedByteType, Vector3, Vector4 } from 'three/webgpu';
+import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, RepeatWrapping, RGBAFormat, Storage3DTexture, UnsignedByteType, Vector3, Vector4 } from 'three/webgpu';
 import { Fn, If, computeKernel, countOneBits, float, hash, instanceIndex, int, ivec3, texture3D, textureStore, uint, uniform, vec3, vec4 } from 'three/tsl';
 
 import { createConeTracer, gather, sampleClipmap } from './VXGIConeTracer.js';
 
 const BOUNCE_CONE_COUNT = 8;
 
-const _box = /*@__PURE__*/ new Box3();
 const _vector4 = /*@__PURE__*/ new Vector4();
 
 /**
@@ -109,20 +108,26 @@ class VXGIVolume {
 		this._traceDistance = this.maxDistance.greaterThan( 0 ).select( this.maxDistance, float( 1e10 ) );
 		this._pingPongNodes = this._createTextures( 'VXGI.RadiancePingPong', HalfFloatType );
 
-		// the level a kernel runs on, its minimum corner and the one of the next finer level, both in its voxels
+		// the box of voxels a kernel runs on and the minimum corner of the next finer level, in voxels of its level
 
 		this._level = uniform( 0, 'int' );
-		this._origin = uniform( new Vector3() );
+		this._regionMin = uniform( new Vector3() );
+		this._regionSize = uniform( new Vector3() );
 		this._innerOrigin = uniform( new Vector3() );
 
-		this._kernels = null;
+		// one kernel for the even and one for the odd levels
+
+		this._resolveKernels = null;
+		this._seedKernels = null;
+		this._bounceKernels = null;
 
 		// the state of the clipmap and the settings the volume was computed for
 
 		this._version = - 1;
 		this._lightVersion = - 1;
-		this._min = new Vector3( Infinity, Infinity, Infinity );
+		this._origins = Array.from( { length: clipmap.levelCount }, () => new Vector3() );
 		this._settings = new Vector4();
+		this._regions = [];
 
 	}
 
@@ -145,57 +150,79 @@ class VXGIVolume {
 	update( renderer ) {
 
 		const { clipmap } = this;
+		const { resolution, levelCount } = clipmap;
+		const regions = this._regions;
+		const isNew = clipmap.version !== this._version;
 
-		// the kernels read the triangles of the clipmap
+		if ( this._resolveKernels === null ) {
 
-		if ( clipmap.version !== this._version ) this._disposeKernels();
-
-		if ( this._kernels === null ) {
-
-			// one kernel for the even and one for the odd levels
-
-			this._kernels = {
-				resolve: [ 0, 1 ].map( parity => this._createResolveKernel( parity ) ),
-				seed: [ 0, 1 ].map( parity => this._createSeedKernel( parity ) ),
-				bounce: [ 0, 1 ].map( index => [ 0, 1 ].map( parity => this._createBounceKernel( index, parity ) ) )
-			};
+			this._resolveKernels = [ 0, 1 ].map( parity => this._createResolveKernel( parity ) );
+			this._seedKernels = [ 0, 1 ].map( parity => this._createSeedKernel( parity ) );
 
 		}
 
-		const kernels = this._kernels;
+		// the bounces read the triangles of the clipmap
+
+		if ( isNew ) this._disposeBounceKernels();
+
+		if ( this._bounceKernels === null ) {
+
+			this._bounceKernels = [ 0, 1 ].map( index => [ 0, 1 ].map( parity => this._createBounceKernel( index, parity ) ) );
+
+		}
+
 		const bounces = Math.max( 0, Math.round( this.bounces ) );
 		const settings = _vector4.set( bounces, this.bounceConeAngle.value, this.stepScale.value, this.maxDistance.value );
+		const isRelit = isNew || this.lightingNeedsUpdate === true || clipmap.lightVersion !== this._lightVersion || settings.equals( this._settings ) === false;
 
-		// every level moves with the finest one
+		// the voxels that entered the levels
 
-		const min = clipmap.getLevelBounds( 0, _box ).min;
-		const hasMoved = clipmap.version !== this._version || min.equals( this._min ) === false;
+		regions.length = 0;
 
-		this._min.copy( min );
+		for ( let level = 0; level < levelCount; level ++ ) {
 
-		if ( hasMoved ) this._compute( renderer, kernels.resolve );
+			const origin = this._origins[ level ];
 
-		// ponytail: all voxels are lit again when voxels enter a level, bounce only those if moving the camera costs too much
+			if ( isNew === false ) clipmap.getEnteredRegions( level, origin, regions );
 
-		if ( hasMoved || this.lightingNeedsUpdate === true || clipmap.lightVersion !== this._lightVersion || settings.equals( this._settings ) === false ) {
+			clipmap.getLevelOrigin( level, origin );
 
-			this._compute( renderer, kernels.seed );
+			if ( isNew ) regions.push( level, origin.x, origin.y, origin.z, resolution, resolution, resolution );
 
-			// the order is chosen so the final result always ends up in `radianceNodes`
+		}
 
-			for ( let i = 0, index = bounces % 2; i < bounces; i ++, index = 1 - index ) {
+		this._compute( renderer, this._resolveKernels );
 
-				this._compute( renderer, kernels.bounce[ 1 - index ] );
+		// all voxels are lit again if the light has changed, otherwise only those that entered
+
+		if ( isRelit && isNew === false ) {
+
+			regions.length = 0;
+
+			for ( let level = 0; level < levelCount; level ++ ) {
+
+				const { x, y, z } = this._origins[ level ];
+
+				regions.push( level, x, y, z, resolution, resolution, resolution );
 
 			}
 
-			this._settings.copy( settings );
-			this.lightingNeedsUpdate = false;
+		}
+
+		this._compute( renderer, this._seedKernels );
+
+		// the order is chosen so the final result always ends up in `radianceNodes`
+
+		for ( let i = 0, index = bounces % 2; i < bounces; i ++, index = 1 - index ) {
+
+			this._compute( renderer, this._bounceKernels[ 1 - index ] );
 
 		}
 
+		this._settings.copy( settings );
 		this._version = clipmap.version;
 		this._lightVersion = clipmap.lightVersion;
+		this.lightingNeedsUpdate = false;
 
 	}
 
@@ -219,26 +246,39 @@ class VXGIVolume {
 	 */
 	dispose() {
 
-		this._disposeKernels();
+		this._disposeBounceKernels();
+
+		if ( this._resolveKernels !== null ) {
+
+			for ( const kernel of [ ...this._resolveKernels, ...this._seedKernels ] ) kernel.dispose();
+
+			this._resolveKernels = null;
+			this._seedKernels = null;
+
+		}
 
 		for ( const node of [ ...this.opacityNodes, ...this.radianceNodes, ...this._pingPongNodes ] ) node.value.dispose();
 
 	}
 
-	// Runs the kernels on all voxels of every level, from the finest to the coarsest one.
+	// Runs the kernels on the boxes of voxels to update, from the finest to the coarsest level.
 
 	_compute( renderer, kernels ) {
 
-		const { clipmap } = this;
-		const { resolution } = clipmap;
+		const regions = this._regions;
 
-		for ( let level = 0; level < clipmap.levelCount; level ++ ) {
+		for ( let i = 0; i < regions.length; i += 7 ) {
+
+			const level = regions[ i ];
+			const sx = regions[ i + 4 ], sy = regions[ i + 5 ], sz = regions[ i + 6 ];
 
 			this._level.value = level;
-			this._innerOrigin.value.copy( this._origin.value ).multiplyScalar( 0.5 );
-			this._origin.value.copy( clipmap.getLevelBounds( level, _box ).min ).divideScalar( clipmap.voxelSize * 2 ** level ).round();
+			this._regionMin.value.set( regions[ i + 1 ], regions[ i + 2 ], regions[ i + 3 ] );
+			this._regionSize.value.set( sx, sy, sz );
 
-			renderer.compute( kernels[ level % 2 ], resolution ** 3 );
+			if ( level > 0 ) this._innerOrigin.value.copy( this._origins[ level - 1 ] ).multiplyScalar( 0.5 );
+
+			renderer.compute( kernels[ level % 2 ], sx * sy * sz );
 
 		}
 
@@ -267,30 +307,38 @@ class VXGIVolume {
 
 	}
 
-	_disposeKernels() {
+	_disposeBounceKernels() {
 
-		if ( this._kernels === null ) return;
+		if ( this._bounceKernels === null ) return;
 
-		const { resolve, seed, bounce } = this._kernels;
+		for ( const kernel of this._bounceKernels.flat() ) kernel.dispose();
 
-		for ( const kernel of [ ...resolve, ...seed, ...bounce.flat() ] ) kernel.dispose();
-
-		this._kernels = null;
+		this._bounceKernels = null;
 
 	}
 
-	// The voxel of the level a kernel invocation works on, and whether the next finer level holds it.
+	// A kernel that runs on a box of voxels of a level, with the voxel and whether the next finer level holds it.
 
-	_getVoxel() {
+	_createKernel( name, callback ) {
 
 		const { resolution } = this.clipmap;
 
-		const i = int( instanceIndex ).toConst();
-		const voxel = ivec3( this._origin ).add( ivec3( i.mod( resolution ), i.div( resolution ).mod( resolution ), i.div( resolution ** 2 ) ) ).toConst();
-		const inner = voxel.sub( ivec3( this._innerOrigin ) ).toConst();
-		const isCovered = this._level.greaterThan( 0 ).and( inner.greaterThanEqual( ivec3( 0 ) ).all() ).and( inner.lessThan( ivec3( resolution / 2 ) ).all() ).toConst();
+		return computeKernel( Fn( () => {
 
-		return { voxel, isCovered };
+			const size = ivec3( this._regionSize ).toConst();
+			const i = int( instanceIndex ).toConst();
+
+			If( i.lessThan( size.x.mul( size.y ).mul( size.z ) ), () => {
+
+				const voxel = ivec3( this._regionMin ).add( ivec3( i.mod( size.x ), i.div( size.x ).mod( size.y ), i.div( size.x.mul( size.y ) ) ) ).toConst();
+				const inner = voxel.sub( ivec3( this._innerOrigin ) ).toConst();
+				const isCovered = this._level.greaterThan( 0 ).and( inner.greaterThanEqual( ivec3( 0 ) ).all() ).and( inner.lessThan( ivec3( resolution / 2 ) ).all() ).toConst();
+
+				callback( voxel, isCovered );
+
+			} );
+
+		} )() ).setName( name );
 
 	}
 
@@ -349,9 +397,8 @@ class VXGIVolume {
 
 	_createResolveKernel( parity ) {
 
-		return computeKernel( Fn( () => {
+		return this._createKernel( 'VXGI / Resolve', ( voxel, isCovered ) => {
 
-			const { voxel, isCovered } = this._getVoxel();
 			const opacity = vec4( 0 ).toVar();
 
 			If( isCovered, () => {
@@ -382,15 +429,15 @@ class VXGIVolume {
 
 			} ).Else( () => {
 
-				const { bits, getOpacity } = this.clipmap.getVoxel( voxel, this._level );
+				const { solidBits, getOpacity } = this.clipmap.getVoxel( voxel, this._level );
 
-				opacity.assign( vec4( getOpacity(), float( countOneBits( bits ) ).div( 8 ) ) );
+				opacity.assign( vec4( getOpacity(), float( countOneBits( solidBits ) ).div( 8 ) ) );
 
 			} );
 
 			this._store( this.opacityNodes[ parity ], voxel, opacity );
 
-		} )() ).setName( 'VXGI / Resolve' );
+		} );
 
 	}
 
@@ -398,9 +445,8 @@ class VXGIVolume {
 
 	_createSeedKernel( parity ) {
 
-		return computeKernel( Fn( () => {
+		return this._createKernel( 'VXGI / Seed', ( voxel, isCovered ) => {
 
-			const { voxel, isCovered } = this._getVoxel();
 			const radiance = vec4( 0 ).toVar();
 
 			If( isCovered, () => {
@@ -419,7 +465,7 @@ class VXGIVolume {
 			this._store( this.radianceNodes[ parity ], voxel, radiance );
 			this._store( this._pingPongNodes[ parity ], voxel, radiance );
 
-		} )() ).setName( 'VXGI / Seed' );
+		} );
 
 	}
 
@@ -433,9 +479,8 @@ class VXGIVolume {
 		const trace = createConeTracer( this, { radianceNodes: nodes[ 1 - index ] } );
 		const tanHalfAngle = this.bounceConeAngle.mul( 0.5 ).radians().tan();
 
-		return computeKernel( Fn( () => {
+		return this._createKernel( 'VXGI / Bounce', ( voxel, isCovered ) => {
 
-			const { voxel, isCovered } = this._getVoxel();
 			const { bits, getDirect, getSurface } = clipmap.getVoxel( voxel, this._level );
 			const radiance = vec4( 0 ).toVar();
 
@@ -463,7 +508,7 @@ class VXGIVolume {
 
 			this._store( nodes[ index ][ parity ], voxel, radiance );
 
-		} )() ).setName( 'VXGI / Bounce' );
+		} );
 
 	}
 

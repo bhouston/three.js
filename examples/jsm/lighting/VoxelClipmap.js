@@ -1,26 +1,92 @@
-import { Box3, ClampToEdgeWrapping, HalfFloatType, Layers, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3 } from 'three/webgpu';
-import { Break, Fn, If, Loop, PI, abs, atomicMax, atomicOr, ceil, computeKernel, countOneBits, cross, dot, exp2, float, floor, instanceIndex, int, ivec3, log2, max, min, normalize, select, sign, step, storage, texture3D, textureStore, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Box3, ClampToEdgeWrapping, HalfFloatType, Layers, Matrix4, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3, Vector4 } from 'three/webgpu';
+import { Break, Fn, If, Loop, PI, abs, atomicMax, atomicOr, atomicXor, ceil, computeKernel, countOneBits, cross, cubeTexture, dot, exp2, float, floor, getDistanceAttenuation, instanceIndex, int, ivec3, length, log2, max, min, normalize, select, sign, smoothstep, step, storage, texture, texture3D, textureStore, uint, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
 
-import { collectLights, getLightStrength, getShadowVisibility } from './vxgi/VXGILightCollector.js';
-import { collectSceneTriangles, computeSceneBounds, TRIANGLE_STRIDE } from './vxgi/VXGISceneCollector.js';
+import { collectSceneTriangles, computeSceneBounds, TRIANGLE_STRIDE } from './VoxelSceneCollector.js';
 
 const TRIANGLE_INDEX_BITS = 26;
 const TRIANGLE_INDEX_MASK = 2 ** TRIANGLE_INDEX_BITS - 1;
 const CLOSENESS_LEVELS = 63;
+const DIRECTIONAL = 0, POINT = 1, SPOT = 2;
 
-const _origin = /*@__PURE__*/ new Vector3();
+const _previous = /*@__PURE__*/ new Vector3();
 const _position = /*@__PURE__*/ new Vector3();
+const _vector3 = /*@__PURE__*/ new Vector3();
+const _vector4 = /*@__PURE__*/ new Vector4();
+
+function assign( target, value ) {
+
+	if ( target.equals( value ) ) return false;
+
+	target.copy( value );
+
+	return true;
+
+}
+
+// The light a surface receives from a light without its color and shadow.
+
+function getLightStrength( light, position, normal, side ) {
+
+	const { type, falloff } = light;
+
+	const lightVector = ( type === DIRECTIONAL ? light.direction : light.position.sub( position ) ).toConst();
+	const direction = normalize( lightVector ).toConst();
+	const distance = type === DIRECTIONAL ? float( 1e10 ) : length( lightVector ).toConst();
+	const cosine = dot( normal, direction ).toConst();
+	const strength = select( side.equal( 2 ), abs( cosine ), max( cosine, 0 ) ).toVar(); // 2 is double sided
+
+	if ( type !== DIRECTIONAL ) strength.mulAssign( getDistanceAttenuation( { lightDistance: distance, cutoffDistance: falloff.x, decayExponent: falloff.y } ) );
+	if ( type === SPOT ) strength.mulAssign( smoothstep( falloff.z, falloff.w, dot( light.direction, direction ) ) );
+
+	return { direction, distance, strength };
+
+}
+
+// Compares a position with the shadow map of a light. Positions outside of it are lit.
+
+function getShadowVisibility( renderer, { type, position: lightPosition, shadowMap, shadowMatrix, shadowParams }, position ) {
+
+	const { x: bias, y: near, z: far } = shadowParams;
+	const isReversed = renderer.reversedDepthBuffer === true;
+	const compare = ( depth, stored ) => isReversed ? depth.sub( bias ).greaterThanEqual( stored ) : depth.add( bias ).lessThanEqual( stored );
+
+	let isInside, isLit;
+
+	if ( type === POINT ) {
+
+		const vector = position.sub( lightPosition ).toConst();
+		const extent = abs( vector ).toConst();
+		const distance = max( extent.x, extent.y, extent.z ).toConst();
+		const depth = ( isReversed ? viewZToReversedPerspectiveDepth : viewZToPerspectiveDepth )( distance.negate(), near, far );
+
+		isInside = distance.greaterThanEqual( near ).and( distance.lessThanEqual( far ) );
+		isLit = compare( depth, cubeTexture( shadowMap, normalize( vector ) ).r );
+
+	} else {
+
+		const clip = shadowMatrix.mul( vec4( position, 1 ) ).toConst();
+		const coord = clip.xyz.div( clip.w ).toConst();
+
+		isInside = coord.greaterThanEqual( vec3( 0 ) ).all().and( coord.lessThanEqual( vec3( 1 ) ).all() );
+		isLit = compare( coord.z, texture( shadowMap, vec2( coord.x, coord.y.oneMinus() ) ).r );
+
+	}
+
+	return select( isInside.and( isLit.not() ), 0, 1 );
+
+}
 
 /**
  * A voxel clipmap: the surfaces of a scene and their direct light in nested voxel grids around a point.
  *
  * It gives compute and fragment shaders a scene of any size to trace rays through, with small voxels close
  * to the camera and a fixed amount of memory. This suits global illumination, ambient occlusion, reflections,
- * soft shadows, fog and particle collisions, see {@link SplitRadianceCascades} for an example.
+ * soft shadows, fog and particle collisions.
  *
  * Every level has the same resolution and twice the voxel size of the previous one. The levels are
  * addressed toroidally, so only the slabs that enter a level are voxelized and lit when the clipmap moves.
  * A voxel holds the occupancy of its 2x2x2 sub-voxels and the triangle closest to its center.
+ * The interior of closed meshes with opaque, single-sided materials is filled.
  *
  * The visibility of a light comes from its shadow map, or from a ray through the voxels if it has none.
  * A triangle has a single albedo, read from the texture at its center.
@@ -56,7 +122,7 @@ class VoxelClipmap {
 	 * Constructs a new voxel clipmap.
 	 *
 	 * @param {Object} [options={}] - The options.
-	 * @param {number} [options.resolution=64] - The number of voxels along each axis of a level. Must be even.
+	 * @param {number} [options.resolution=64] - The number of voxels along each axis of a level. Must be a multiple of 4.
 	 * @param {number} [options.levelCount=6] - The number of levels.
 	 * @param {number} [options.voxelSize=0.125] - The voxel size of the finest level in world units.
 	 */
@@ -198,18 +264,10 @@ class VoxelClipmap {
 
 		if ( geometryChanged ) this._collectTriangles( scene );
 
-		const hasChanged = collectLights( renderer, scene, this._lights );
+		const hasChanged = this._collectLights( renderer, scene );
 		const isRelit = this._isRelightPending || geometryChanged || hasChanged;
 
-		// the kernel is specialized for the lights and their shadow maps
-
-		if ( hasChanged || this._lightKernel === null ) {
-
-			if ( this._lightKernel !== null ) this._lightKernel.dispose();
-
-			this._lightKernel = this._createLightKernel( renderer );
-
-		}
+		if ( this._lightKernel === null ) this._lightKernel = this._createLightKernel( renderer );
 
 		// Shadow maps follow moved lights and casters when the scene is rendered.
 
@@ -220,14 +278,19 @@ class VoxelClipmap {
 		if ( isRelit ) {
 
 			const { resolution } = this;
+			const regions = this._regions;
 
 			this.lightVersion ++;
+
+			regions.length = 0;
 
 			for ( let level = 0; level < this.levelCount; level ++ ) {
 
 				const { x, y, z } = this._origins[ level ];
 
-				renderer.compute( this._lightKernel, this._setRegion( level, x, y, z, resolution, resolution, resolution ) );
+				regions.push( level, x, y, z, resolution, resolution, resolution );
+
+				renderer.compute( this._lightKernel, this._setRegion( regions, level * 7 ) );
 
 			}
 
@@ -256,19 +319,72 @@ class VoxelClipmap {
 	}
 
 	/**
+	 * Returns the minimum corner of a level in its own voxels.
+	 *
+	 * @param {number} level - The level.
+	 * @param {Vector3} target - The target vector.
+	 * @return {Vector3} The minimum corner.
+	 */
+	getLevelOrigin( level, target ) {
+
+		return target.copy( this._origins[ level ] );
+
+	}
+
+	/**
+	 * Appends the boxes of voxels that entered a level since its minimum corner was at another position.
+	 *
+	 * @param {number} level - The level.
+	 * @param {Vector3} previous - The former minimum corner of the level in its own voxels.
+	 * @param {Array<number>} target - Receives the level, the minimum corner and the size of each box in voxels.
+	 */
+	getEnteredRegions( level, previous, target ) {
+
+		const { resolution } = this;
+		const { x, y, z } = this._origins[ level ];
+		const dx = x - previous.x, dy = y - previous.y, dz = z - previous.z;
+
+		if ( Math.max( Math.abs( dx ), Math.abs( dy ), Math.abs( dz ) ) >= resolution ) {
+
+			target.push( level, x, y, z, resolution, resolution, resolution );
+
+		} else {
+
+			// one slab per axis the level moved along
+
+			if ( dx !== 0 ) target.push( level, dx > 0 ? x + resolution - dx : x, y, z, Math.abs( dx ), resolution, resolution );
+			if ( dy !== 0 ) target.push( level, x, dy > 0 ? y + resolution - dy : y, z, resolution, Math.abs( dy ), resolution );
+			if ( dz !== 0 ) target.push( level, x, y, dz > 0 ? z + resolution - dz : z, resolution, resolution, Math.abs( dz ) );
+
+		}
+
+	}
+
+	/**
 	 * Returns the finest level that holds a position.
 	 *
 	 * @param {Node<vec3>} position - The position in world space.
+	 * @param {number} [margin=2] - The voxels at the border of a level that are left out, at least the two the levels are snapped to.
 	 * @return {Node<float>} The level, which exceeds the coarsest one outside of the clipmap.
 	 */
-	getLevel( position ) {
+	getLevel( position, margin = 2 ) {
 
-		// the levels are snapped to two voxels
+		return ceil( this.getLevelExponent( position, margin ) ).max( 0 );
+
+	}
+
+	/**
+	 * Returns the level of a position before it is rounded up, which is negative inside of the finest level.
+	 *
+	 * @param {Node<vec3>} position - The position in world space.
+	 * @param {number} [margin=2] - The voxels at the border of a level that are left out.
+	 * @return {Node<float>} The continuous level.
+	 */
+	getLevelExponent( position, margin = 2 ) {
 
 		const offset = abs( position.sub( this.center ) ).toConst();
-		const extent = max( offset.x, offset.y, offset.z ).div( ( this.resolution / 2 - 2 ) * this.voxelSize );
 
-		return ceil( log2( max( extent, 1 ) ) );
+		return log2( max( offset.x, offset.y, offset.z, 1e-6 ).div( ( this.resolution / 2 - margin ) * this.voxelSize ) );
 
 	}
 
@@ -305,20 +421,24 @@ class VoxelClipmap {
 	 *
 	 * @param {Node<ivec3>} voxel - The position in voxels of the level.
 	 * @param {Node<int>} level - The level.
-	 * @return {{bits: Node<uint>, getOpacity: function(): Node<vec3>, getDirect: function(): Node<vec3>, getSurface: function(): Object}} The occupancy
-	 * bits of the sub-voxels, the covered part of the voxel along each axis, its direct light, and the normal, albedo, side and emissive of its surface.
+	 * @return {{bits: Node<uint>, solidBits: Node<uint>, getOpacity: function(): Node<vec3>, getDirect: function(): Node<vec3>, getSurface: function(): Object}} The
+	 * sub-voxels that hold a surface, those with the interior of closed meshes, the covered part of the voxel along each axis, its direct light,
+	 * and the normal, albedo, side and emissive of its surface.
 	 */
 	getVoxel( voxel, level ) {
 
 		const { index, coords } = this._getAddress( voxel, level );
-		const bits = this._occupancyNode.element( index ).toConst();
+		const data = this._occupancyNode.element( index ).toConst();
+		const bits = data.bitAnd( uint( 0xFF ) ).toConst();
+		const solidBits = bits.bitOr( data.shiftRight( uint( 8 ) ) ).toConst();
 
 		// collapse the pairs along an axis into one bit
 
-		const cover = ( shift, mask ) => float( countOneBits( bits.bitOr( bits.shiftRight( uint( shift ) ) ).bitAnd( uint( mask ) ) ) ).div( 4 );
+		const cover = ( shift, mask ) => float( countOneBits( solidBits.bitOr( solidBits.shiftRight( uint( shift ) ) ).bitAnd( uint( mask ) ) ) ).div( 4 );
 
 		return {
 			bits,
+			solidBits,
 			getOpacity: () => vec3( cover( 1, 0x55 ), cover( 2, 0x33 ), cover( 4, 0x0F ) ),
 			getDirect: () => texture3D( this._directTexture ).load( coords ).level( 0 ).rgb,
 			getSurface: () => this._getTriangle( index )
@@ -329,7 +449,7 @@ class VoxelClipmap {
 	/**
 	 * Marches a ray through the clipmap. Empty space is crossed in the voxels of coarser levels.
 	 *
-	 * The callback adds the code that runs for each occupied voxel on the ray, use `Break()` to stop there.
+	 * The callback adds the code that runs for each voxel with a surface on the ray, use `Break()` to stop there.
 	 * It gets the `voxel` in voxels of its `level`, the `size` of the voxel, the `distance` at which the ray enters it,
 	 * its `opacity` along the ray, and the `bits`, `getDirect()` and `getSurface()` of {@link VoxelClipmap#getVoxel}.
 	 *
@@ -413,7 +533,7 @@ class VoxelClipmap {
 
 		const { data, count } = collectSceneTriangles( scene, { layers: this.layers, minOpacity: 0.1 } );
 
-		computeSceneBounds( scene, this.layers, null, this.bounds ).expandByScalar( this.voxelSize );
+		computeSceneBounds( scene, this.layers, this.bounds ).expandByScalar( this.voxelSize );
 
 		if ( this._triangleAttribute !== null ) this._triangleAttribute.dispose();
 		if ( this._voxelizeKernel !== null ) this._voxelizeKernel.dispose();
@@ -436,74 +556,134 @@ class VoxelClipmap {
 
 	}
 
+	// Stores the directional, point and spot lights of the scene in uniforms.
+
+	_collectLights( renderer, scene ) {
+
+		const lights = this._lights;
+
+		let count = 0, hasChanged = false, isRebuilt = false;
+
+		scene.traverseVisible( ( object ) => {
+
+			let type;
+
+			if ( object.isDirectionalLight === true ) type = DIRECTIONAL;
+			else if ( object.isPointLight === true ) type = POINT;
+			else if ( object.isSpotLight === true ) type = SPOT;
+			else return;
+
+			if ( count === lights.length ) {
+
+				lights.push( {
+					type: - 1, shadowMap: null,
+					position: uniform( new Vector3() ), direction: uniform( new Vector3() ), color: uniform( new Vector3() ),
+					falloff: uniform( new Vector4() ), // distance, decay and the cosines of the cone
+					shadowMatrix: uniform( new Matrix4() ), shadowParams: uniform( new Vector3() ) // bias, near and far
+				} );
+
+			}
+
+			const light = lights[ count ++ ];
+			const { distance = 0, decay = 2, angle = 0, penumbra = 0, color, intensity, shadow } = object;
+			const shadowMap = object.castShadow === true && renderer.shadowMap.enabled === true && shadow.map !== null ? shadow.map.depthTexture : null;
+
+			if ( light.type !== type || light.shadowMap !== shadowMap ) isRebuilt = true;
+
+			light.type = type;
+			light.shadowMap = shadowMap;
+
+			hasChanged = assign( light.position.value, _vector3.setFromMatrixPosition( object.matrixWorld ) ) || hasChanged;
+			hasChanged = assign( light.color.value, _vector3.setFromColor( color ).multiplyScalar( intensity ) ) || hasChanged;
+			hasChanged = assign( light.falloff.value, _vector4.set( distance, decay, Math.cos( angle ), Math.cos( angle * ( 1 - penumbra ) ) ) ) || hasChanged;
+
+			// towards the light
+
+			if ( type !== POINT ) hasChanged = assign( light.direction.value, _vector3.setFromMatrixPosition( object.target.matrixWorld ).sub( light.position.value ).normalize().negate() ) || hasChanged;
+
+			if ( shadowMap !== null ) {
+
+				hasChanged = assign( light.shadowMatrix.value, shadow.matrix ) || hasChanged;
+				hasChanged = assign( light.shadowParams.value, _vector3.set( shadow.bias, shadow.camera.near, shadow.camera.far ) ) || hasChanged;
+
+			}
+
+		} );
+
+		if ( lights.length !== count ) {
+
+			lights.length = count;
+			isRebuilt = true;
+
+		}
+
+		// the kernel is specialized for the types of the lights and their shadow maps
+
+		if ( isRebuilt && this._lightKernel !== null ) {
+
+			this._lightKernel.dispose();
+			this._lightKernel = null;
+
+		}
+
+		return hasChanged || isRebuilt;
+
+	}
+
+	// Voxelizes the voxels that entered the levels, and lights them unless all voxels are lit in this update.
+
 	_updateLevels( renderer, position, isLit ) {
 
 		const { resolution } = this;
+		const regions = this._regions;
 
 		this.center.value.copy( position );
+
+		regions.length = 0;
 
 		for ( let level = 0; level < this.levelCount; level ++ ) {
 
 			const origin = this._origins[ level ];
 
-			_origin.copy( position ).divideScalar( this.voxelSize * 2 ** ( level + 1 ) ).floor().multiplyScalar( 2 ).subScalar( resolution / 2 );
+			_previous.copy( origin );
+			origin.copy( position ).divideScalar( this.voxelSize * 2 ** ( level + 1 ) ).floor().multiplyScalar( 2 ).subScalar( resolution / 2 );
 
-			const dx = _origin.x - origin.x, dy = _origin.y - origin.y, dz = _origin.z - origin.z;
-			const { x, y, z } = origin.copy( _origin );
-
-			if ( this._isValid === false || Math.max( Math.abs( dx ), Math.abs( dy ), Math.abs( dz ) ) >= resolution ) {
-
-				this._voxelize( renderer, isLit, level, x, y, z, resolution, resolution, resolution );
-
-			} else {
-
-				// one slab per axis the level moved along
-
-				if ( dx !== 0 ) this._voxelize( renderer, isLit, level, dx > 0 ? x + resolution - dx : x, y, z, Math.abs( dx ), resolution, resolution );
-				if ( dy !== 0 ) this._voxelize( renderer, isLit, level, x, dy > 0 ? y + resolution - dy : y, z, resolution, Math.abs( dy ), resolution );
-				if ( dz !== 0 ) this._voxelize( renderer, isLit, level, x, y, dz > 0 ? z + resolution - dz : z, resolution, resolution, Math.abs( dz ) );
-
-			}
+			if ( this._isValid === false ) regions.push( level, origin.x, origin.y, origin.z, resolution, resolution, resolution );
+			else this.getEnteredRegions( level, _previous, regions );
 
 		}
 
 		this._isValid = true;
 
-		// a light without a shadow map is traced through the voxels, so all slabs are voxelized first
-
-		const regions = this._regions;
-
 		for ( let i = 0; i < regions.length; i += 7 ) {
 
-			renderer.compute( this._lightKernel, this._setRegion( regions[ i ], regions[ i + 1 ], regions[ i + 2 ], regions[ i + 3 ], regions[ i + 4 ], regions[ i + 5 ], regions[ i + 6 ] ) );
+			renderer.compute( this._clearKernel, this._setRegion( regions, i ) );
+
+			if ( this._triangleCount > 0 ) renderer.compute( this._voxelizeKernel, this._triangleCount );
 
 		}
 
-		regions.length = 0;
+		// a light without a shadow map is traced through the voxels, so all regions are voxelized first
+
+		for ( let i = 0; isLit && i < regions.length; i += 7 ) {
+
+			renderer.compute( this._lightKernel, this._setRegion( regions, i ) );
+
+		}
 
 	}
 
-	_setRegion( level, x, y, z, sx, sy, sz ) {
+	// Sets the box of voxels the kernels run on from seven numbers of an array, and returns its number of voxels.
 
-		this._level.value = level;
-		this._regionMin.value.set( x, y, z );
+	_setRegion( regions, i ) {
+
+		const sx = regions[ i + 4 ], sy = regions[ i + 5 ], sz = regions[ i + 6 ];
+
+		this._level.value = regions[ i ];
+		this._regionMin.value.set( regions[ i + 1 ], regions[ i + 2 ], regions[ i + 3 ] );
 		this._regionSize.value.set( sx, sy, sz );
 
 		return sx * sy * sz;
-
-	}
-
-	// Voxelizes a box of voxels, which is lit afterwards unless all voxels are lit in this update.
-
-	_voxelize( renderer, isLit, level, x, y, z, sx, sy, sz ) {
-
-		const count = this._setRegion( level, x, y, z, sx, sy, sz );
-
-		renderer.compute( this._clearKernel, count );
-
-		if ( this._triangleCount > 0 ) renderer.compute( this._voxelizeKernel, this._triangleCount );
-
-		if ( isLit ) this._regions.push( level, x, y, z, sx, sy, sz );
 
 	}
 
@@ -657,6 +837,70 @@ class VoxelClipmap {
 
 				} );
 
+				// the interior of closed meshes: a triangle flips the sub-voxels behind it along x
+
+				If( this._trianglesNode.element( base.add( 4 ) ).w.equal( 1 ), () => {
+
+					const size = ivec3( this._regionSize ).mul( 2 ).toConst();
+
+					// an edge is evaluated from its smaller to its larger vertex, so both of its triangles get the same value
+
+					const getEdge = ( a, b ) => {
+
+						const isSwapped = a.y.greaterThan( b.y ).or( a.y.equal( b.y ).and( a.z.greaterThan( b.z ) ) ).toConst();
+						const c = select( isSwapped, b, a ).toConst(), d = select( isSwapped, a, b ).toConst();
+
+						return p => c.y.sub( p.x ).mul( d.z.sub( p.y ) ).sub( c.z.sub( p.y ).mul( d.y.sub( p.x ) ) ).mul( select( isSwapped, - 1, 1 ) );
+
+					};
+
+					const edges = [ getEdge( p1, p2 ), getEdge( p2, p0 ), getEdge( p0, p1 ) ];
+					const facing = sign( edges[ 2 ]( p2.yz ) ).toConst();
+
+					// a sub-voxel center on an edge belongs to one of its triangles
+
+					const isInside = ( w, a, b ) => {
+
+						const d = b.yz.sub( a.yz ).mul( facing ).toConst();
+
+						return w.greaterThan( 0 ).or( w.equal( 0 ).and( d.y.lessThan( 0 ).or( d.y.equal( 0 ).and( d.x.greaterThan( 0 ) ) ) ) );
+
+					};
+
+					const pmin = min( p0, p1, p2 ).toConst();
+					const pmax = max( p0, p1, p2 ).toConst();
+
+					const start = ivec3( ceil( pmin.sub( 0.5 ) ).max( 0 ) ).toConst();
+					const end = ivec3( floor( pmax.sub( 0.5 ) ).min( vec3( size ).sub( 1 ) ) ).toConst();
+
+					Loop( { start: start.y, end: end.y, type: 'int', condition: '<=', name: 'j' }, { start: start.z, end: end.z, type: 'int', condition: '<=', name: 'k' }, ( { j, k } ) => {
+
+						const p = vec2( float( j ), float( k ) ).add( 0.5 ).toConst();
+						const w0 = edges[ 0 ]( p ).mul( facing ).toConst();
+						const w1 = edges[ 1 ]( p ).mul( facing ).toConst();
+						const w2 = edges[ 2 ]( p ).mul( facing ).toConst();
+
+						If( facing.notEqual( 0 ).and( isInside( w0, p1, p2 ) ).and( isInside( w1, p2, p0 ) ).and( isInside( w2, p0, p1 ) ), () => {
+
+							const x = w0.mul( p0.x ).add( w1.mul( p1.x ) ).add( w2.mul( p2.x ) ).div( w0.add( w1 ).add( w2 ) );
+							const first = int( ceil( x.sub( 0.5 ) ).clamp( 0, float( size.x ) ) ).toConst();
+							const shift = uint( j.bitAnd( 1 ).mul( 2 ).add( k.bitAnd( 1 ).mul( 4 ) ).add( 8 ) ).toConst();
+
+							Loop( { start: first.div( 2 ), end: size.x.div( 2 ), type: 'int', condition: '<', name: 'i' }, ( { i } ) => {
+
+								const mask = select( i.mul( 2 ).lessThan( first ), uint( 2 ), uint( 3 ) );
+								const { index } = this._getAddress( ivec3( this._regionMin ).add( ivec3( i, j.div( 2 ), k.div( 2 ) ) ), this._level );
+
+								atomicXor( occupancy.element( index ), mask.shiftLeft( shift ) );
+
+							} );
+
+						} );
+
+					} );
+
+				} );
+
 			} );
 
 		} )() ).setName( 'Voxel Clipmap / Voxelize' );
@@ -675,7 +919,7 @@ class VoxelClipmap {
 				const { index, coords } = this._getAddress( voxel, this._level );
 				const radiance = vec3( 0 ).toVar();
 
-				If( this._occupancyNode.element( index ).notEqual( uint( 0 ) ), () => {
+				If( this._occupancyNode.element( index ).bitAnd( uint( 0xFF ) ).notEqual( uint( 0 ) ), () => {
 
 					const { normal, albedo, side, emissive } = this._getTriangle( index );
 					const voxelSize = this.getVoxelSize( float( this._level ) ).toConst();

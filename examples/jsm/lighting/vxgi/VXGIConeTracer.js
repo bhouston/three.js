@@ -14,10 +14,9 @@ const LEVEL_FADE = 0.25;
  */
 export function clipmapLevel( clipmap, position ) {
 
-	// levels are snapped to two voxels and sampled trilinearly, which leaves `resolution / 2 - 3` voxels around the center
+	// trilinear sampling needs one more voxel at the border of a level
 
-	const offset = abs( position.sub( clipmap.center ) ).toConst();
-	const exponent = log2( max( offset.x, offset.y, offset.z, EPSILON ).div( ( clipmap.resolution / 2 - 3 ) * clipmap.voxelSize ) ).toConst();
+	const exponent = clipmap.getLevelExponent( position, 3 ).toConst();
 	const level = max( ceil( exponent ), 0 ).toConst();
 	const lod = level.add( exponent.sub( level ).add( LEVEL_FADE ).div( LEVEL_FADE ).saturate() );
 

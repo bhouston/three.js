@@ -1,4 +1,4 @@
-import { Box3, Color, Matrix4, Vector2, Vector3, BackSide, DoubleSide, SRGBColorSpace } from 'three/webgpu';
+import { Box3, Color, MathUtils, Matrix4, Vector2, Vector3, BackSide, DoubleSide, FrontSide, SRGBColorSpace } from 'three/webgpu';
 
 const _matrix = /*@__PURE__*/ new Matrix4();
 const _box = /*@__PURE__*/ new Box3();
@@ -14,10 +14,11 @@ const _albedo = /*@__PURE__*/ new Color();
 const _emissive = /*@__PURE__*/ new Color();
 
 const IMAGE_SAMPLE_SIZE = 64;
+const POSITION_QUANTIZATION = 131072;
 
 /**
  * Number of floats per triangle record: three positions (vec4 each, w unused),
- * albedo (rgb + side flag) and emissive (rgb + unused).
+ * albedo (rgb + side flag) and emissive (rgb + whether the triangle is part of a closed mesh).
  */
 export const TRIANGLE_STRIDE = 20;
 
@@ -212,10 +213,10 @@ function getMaterialInfo( material, cache, imageCache ) {
  *
  * @private
  */
-function isVoxelizable( object, layers, exclude ) {
+function isVoxelizable( object, layers ) {
 
 	return object.isMesh === true && object.isSkyMesh !== true && object.isVoxelClipmapHelper !== true && object.isBatchedMesh !== true &&
-		layers.test( object.layers ) === true && ( exclude === null || exclude.has( object ) === false ) && object.geometry !== undefined;
+		layers.test( object.layers ) === true && object.geometry !== undefined;
 
 }
 
@@ -224,17 +225,16 @@ function isVoxelizable( object, layers, exclude ) {
  *
  * @param {Scene} scene - The scene.
  * @param {Layers} layers - Only objects that pass the layer test are considered.
- * @param {?Set<Object3D>} exclude - Objects to skip.
  * @param {Box3} target - The target box.
  * @return {Box3} The bounding box.
  */
-export function computeSceneBounds( scene, layers, exclude, target ) {
+export function computeSceneBounds( scene, layers, target ) {
 
 	target.makeEmpty();
 
 	scene.traverseVisible( ( object ) => {
 
-		if ( isVoxelizable( object, layers, exclude ) ) {
+		if ( isVoxelizable( object, layers ) ) {
 
 			target.expandByObject( object, true );
 
@@ -249,86 +249,24 @@ export function computeSceneBounds( scene, layers, exclude, target ) {
 /**
  * Collects the triangles of all meshes in the scene as flat, world-space records suitable
  * for GPU voxelization. Per-triangle albedo and emissive colors are resolved on the CPU
- * (material color multiplied with a texture lookup at the triangle's centroid). Triangles
- * with an edge longer than `maxEdge` sub-voxels are subdivided.
+ * (material color multiplied with a texture lookup at the triangle's centroid). The triangles
+ * of closed meshes with opaque, single-sided materials are marked, so their interior can be filled.
  *
  * @param {Scene} scene - The scene.
  * @param {Object} options - Options.
  * @param {Layers} options.layers - Objects must pass this layer test.
- * @param {?Box3} [options.bounds=null] - Triangles outside these bounds are skipped.
- * @param {?Set<Object3D>} [options.exclude=null] - Objects to skip.
- * @param {number} [options.subVoxelSize=1] - Size of a sub-voxel in world units.
- * @param {number} [options.maxEdge=Infinity] - Maximum triangle edge length in sub-voxels before subdivision.
  * @param {number} [options.minOpacity=0] - Triangles with lower opacity are skipped.
  * @return {{data: Float32Array, count: number}} The triangle records and triangle count.
  */
 export function collectSceneTriangles( scene, options ) {
 
-	const { layers, bounds = null, exclude = null, subVoxelSize = 1, maxEdge = Infinity, minOpacity = 0 } = options;
+	const { layers, minOpacity = 0 } = options;
 
 	const materialCache = new Map();
 	const imageCache = new Map();
 	const buffer = new GrowableFloat32Array( 1024 * TRIANGLE_STRIDE );
 
-	const maxEdgeSq = ( maxEdge * subVoxelSize ) * ( maxEdge * subVoxelSize );
-
-	// triangle emission with subdivision of large triangles
-
-	const stack = [];
-
-	function emit( a, b, c, albedo, emissive, side ) {
-
-		stack.push( a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z );
-
-		while ( stack.length > 0 ) {
-
-			const cz = stack.pop(), cy = stack.pop(), cx = stack.pop();
-			const bz = stack.pop(), by = stack.pop(), bx = stack.pop();
-			const az = stack.pop(), ay = stack.pop(), ax = stack.pop();
-
-			const abSq = ( bx - ax ) ** 2 + ( by - ay ) ** 2 + ( bz - az ) ** 2;
-			const bcSq = ( cx - bx ) ** 2 + ( cy - by ) ** 2 + ( cz - bz ) ** 2;
-			const caSq = ( ax - cx ) ** 2 + ( ay - cy ) ** 2 + ( az - cz ) ** 2;
-			const longest = Math.max( abSq, bcSq, caSq );
-
-			if ( longest > maxEdgeSq ) {
-
-				// split along the longest edge
-
-				if ( longest === abSq ) {
-
-					const mx = ( ax + bx ) * 0.5, my = ( ay + by ) * 0.5, mz = ( az + bz ) * 0.5;
-					stack.push( ax, ay, az, mx, my, mz, cx, cy, cz );
-					stack.push( mx, my, mz, bx, by, bz, cx, cy, cz );
-
-				} else if ( longest === bcSq ) {
-
-					const mx = ( bx + cx ) * 0.5, my = ( by + cy ) * 0.5, mz = ( bz + cz ) * 0.5;
-					stack.push( ax, ay, az, bx, by, bz, mx, my, mz );
-					stack.push( ax, ay, az, mx, my, mz, cx, cy, cz );
-
-				} else {
-
-					const mx = ( cx + ax ) * 0.5, my = ( cy + ay ) * 0.5, mz = ( cz + az ) * 0.5;
-					stack.push( ax, ay, az, bx, by, bz, mx, my, mz );
-					stack.push( mx, my, mz, bx, by, bz, cx, cy, cz );
-
-				}
-
-				continue;
-
-			}
-
-			buffer.ensure( TRIANGLE_STRIDE );
-			buffer.push4( ax, ay, az, 0 );
-			buffer.push4( bx, by, bz, 0 );
-			buffer.push4( cx, cy, cz, 0 );
-			buffer.push4( albedo.r, albedo.g, albedo.b, side );
-			buffer.push4( emissive.r, emissive.g, emissive.b, 0 );
-
-		}
-
-	}
+	const closedGeometries = new Map();
 
 	function processMesh( mesh, matrixWorld ) {
 
@@ -352,6 +290,12 @@ export function collectSceneTriangles( scene, options ) {
 		const drawRange = geometry.drawRange;
 		const rangeStart = drawRange.start;
 		const rangeEnd = Math.min( vertexCount, drawRange.start + drawRange.count );
+
+		// the interior is only filled if the whole closed surface is voxelized
+
+		if ( closedGeometries.has( geometry ) === false ) closedGeometries.set( geometry, isClosed( geometry ) && facesOutwards( geometry ) );
+
+		const solid = closedGeometries.get( geometry ) && hasSolidMaterials( mesh ) && rangeStart === 0 && rangeEnd === vertexCount ? 1 : 0;
 
 		for ( const group of groups ) {
 
@@ -379,13 +323,9 @@ export function collectSceneTriangles( scene, options ) {
 				_vb.fromBufferAttribute( positionAttribute, ib ).applyMatrix4( matrixWorld );
 				_vc.fromBufferAttribute( positionAttribute, ic ).applyMatrix4( matrixWorld );
 
-				// skip triangles outside the volume
+				// skip degenerate triangles
 
 				_box.makeEmpty().expandByPoint( _va ).expandByPoint( _vb ).expandByPoint( _vc );
-
-				if ( bounds !== null && bounds.intersectsBox( _box ) === false ) continue;
-
-				// skip degenerate triangles
 
 				if ( _box.min.distanceToSquared( _box.max ) < 1e-14 ) continue;
 
@@ -441,7 +381,12 @@ export function collectSceneTriangles( scene, options ) {
 
 				}
 
-				emit( _va, _vb, _vc, _albedo, _emissive, info.side );
+				buffer.ensure( TRIANGLE_STRIDE );
+				buffer.push4( _va.x, _va.y, _va.z, 0 );
+				buffer.push4( _vb.x, _vb.y, _vb.z, 0 );
+				buffer.push4( _vc.x, _vc.y, _vc.z, 0 );
+				buffer.push4( _albedo.r, _albedo.g, _albedo.b, info.side );
+				buffer.push4( _emissive.r, _emissive.g, _emissive.b, solid );
 
 			}
 
@@ -451,7 +396,7 @@ export function collectSceneTriangles( scene, options ) {
 
 	scene.traverseVisible( ( object ) => {
 
-		if ( isVoxelizable( object, layers, exclude ) === false ) return;
+		if ( isVoxelizable( object, layers ) === false ) return;
 
 		if ( object.isInstancedMesh === true ) {
 
@@ -474,5 +419,149 @@ export function collectSceneTriangles( scene, options ) {
 	const data = buffer.result();
 
 	return { data, count: data.length / TRIANGLE_STRIDE };
+
+}
+
+/**
+ * Returns `true` if all materials of the mesh render an opaque, single-sided surface.
+ *
+ * @private
+ */
+function hasSolidMaterials( mesh ) {
+
+	const materials = Array.isArray( mesh.material ) ? mesh.material : [ mesh.material ];
+
+	for ( const material of materials ) {
+
+		if ( material.visible === false || material.side !== FrontSide || material.transparent === true || material.alphaTest > 0 ) return false;
+
+	}
+
+	return true;
+
+}
+
+/**
+ * Returns `true` if every edge of the geometry is shared by an even number of triangles. Vertices with
+ * the same position (e.g. at uv seams) are treated as one vertex.
+ *
+ * @private
+ */
+function isClosed( geometry ) {
+
+	const position = geometry.getAttribute( 'position' );
+
+	if ( position === undefined ) return false;
+
+	const index = geometry.index;
+	const indices = index !== null ? index.array : null;
+	const count = index !== null ? index.count : position.count;
+
+	_box.setFromBufferAttribute( position );
+
+	const min = _box.min;
+	const size = _box.getSize( _vb );
+	const scaleX = POSITION_QUANTIZATION / Math.max( size.x, 1e-9 );
+	const scaleY = POSITION_QUANTIZATION / Math.max( size.y, 1e-9 );
+	const scaleZ = POSITION_QUANTIZATION / Math.max( size.z, 1e-9 );
+
+	const vertexMask = MathUtils.ceilPowerOfTwo( Math.max( position.count, 1 ) * 2 ) - 1;
+	const vertexKeys = new Int32Array( ( vertexMask + 1 ) * 3 );
+	const vertexSlots = new Int32Array( vertexMask + 1 ).fill( - 1 );
+	const vertexIds = new Int32Array( position.count );
+	let vertexCount = 0;
+
+	for ( let i = 0; i < position.count; i ++ ) {
+
+		const x = Math.round( ( position.getX( i ) - min.x ) * scaleX );
+		const y = Math.round( ( position.getY( i ) - min.y ) * scaleY );
+		const z = Math.round( ( position.getZ( i ) - min.z ) * scaleZ );
+
+		let slot = ( Math.imul( x, 73856093 ) ^ Math.imul( y, 19349663 ) ^ Math.imul( z, 83492791 ) ) & vertexMask;
+
+		while ( vertexSlots[ slot ] !== - 1 && ( vertexKeys[ slot * 3 ] !== x || vertexKeys[ slot * 3 + 1 ] !== y || vertexKeys[ slot * 3 + 2 ] !== z ) ) slot = ( slot + 1 ) & vertexMask;
+
+		if ( vertexSlots[ slot ] === - 1 ) {
+
+			vertexSlots[ slot ] = vertexCount ++;
+			vertexKeys[ slot * 3 ] = x;
+			vertexKeys[ slot * 3 + 1 ] = y;
+			vertexKeys[ slot * 3 + 2 ] = z;
+
+		}
+
+		vertexIds[ i ] = vertexSlots[ slot ];
+
+	}
+
+	const edgeMask = MathUtils.ceilPowerOfTwo( Math.max( count, 1 ) * 2 ) - 1;
+	const edgeKeys = new Int32Array( ( edgeMask + 1 ) * 2 ).fill( - 1 );
+	const edgeParity = new Uint8Array( edgeMask + 1 );
+	let openEdges = 0;
+
+	const toggleEdge = ( a, b ) => {
+
+		if ( a > b ) {
+
+			const t = a; a = b; b = t;
+
+		}
+
+		let slot = ( Math.imul( a, 73856093 ) ^ Math.imul( b, 19349663 ) ) & edgeMask;
+
+		while ( edgeKeys[ slot * 2 ] !== - 1 && ( edgeKeys[ slot * 2 ] !== a || edgeKeys[ slot * 2 + 1 ] !== b ) ) slot = ( slot + 1 ) & edgeMask;
+
+		edgeKeys[ slot * 2 ] = a;
+		edgeKeys[ slot * 2 + 1 ] = b;
+		edgeParity[ slot ] ^= 1;
+		openEdges += edgeParity[ slot ] === 1 ? 1 : - 1;
+
+	};
+
+	for ( let i = 0; i + 2 < count; i += 3 ) {
+
+		const a = vertexIds[ indices !== null ? indices[ i ] : i ];
+		const b = vertexIds[ indices !== null ? indices[ i + 1 ] : i + 1 ];
+		const c = vertexIds[ indices !== null ? indices[ i + 2 ] : i + 2 ];
+
+		if ( a === b || b === c || c === a ) continue;
+
+		toggleEdge( a, b );
+		toggleEdge( b, c );
+		toggleEdge( c, a );
+
+	}
+
+	return openEdges === 0;
+
+}
+
+/**
+ * Returns `true` if the triangles of the given closed geometry face outwards (positive signed volume).
+ *
+ * @private
+ */
+function facesOutwards( geometry ) {
+
+	const position = geometry.getAttribute( 'position' );
+	const index = geometry.index;
+	const indices = index !== null ? index.array : null;
+	const count = index !== null ? index.count : position.count;
+
+	_box.min.fromBufferAttribute( position, 0 );
+
+	let volume = 0;
+
+	for ( let i = 0; i + 2 < count; i += 3 ) {
+
+		_va.fromBufferAttribute( position, indices !== null ? indices[ i ] : i ).sub( _box.min );
+		_vb.fromBufferAttribute( position, indices !== null ? indices[ i + 1 ] : i + 1 ).sub( _box.min );
+		_vc.fromBufferAttribute( position, indices !== null ? indices[ i + 2 ] : i + 2 ).sub( _box.min );
+
+		volume += _va.dot( _vb.cross( _vc ) );
+
+	}
+
+	return volume > 0;
 
 }

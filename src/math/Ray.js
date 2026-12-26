@@ -77,7 +77,11 @@ class Ray {
 	 */
 	at( t, target ) {
 
-		return target.copy( this.origin ).addScaledVector( this.direction, t );
+		return target.set(
+			this.origin.x + this.direction.x * t,
+			this.origin.y + this.direction.y * t,
+			this.origin.z + this.direction.z * t
+		);
 
 	}
 
@@ -118,9 +122,7 @@ class Ray {
 	 */
 	closestPointToPoint( point, target ) {
 
-		target.subVectors( point, this.origin );
-
-		const directionDistance = target.dot( this.direction );
+		const directionDistance = _vector.subVectors( point, this.origin ).dot( this.direction );
 
 		if ( directionDistance < 0 ) {
 
@@ -128,7 +130,11 @@ class Ray {
 
 		}
 
-		return target.copy( this.origin ).addScaledVector( this.direction, directionDistance );
+		return target.set(
+			this.origin.x + this.direction.x * directionDistance,
+			this.origin.y + this.direction.y * directionDistance,
+			this.origin.z + this.direction.z * directionDistance
+		);
 
 	}
 
@@ -282,7 +288,11 @@ class Ray {
 
 		if ( optionalPointOnRay ) {
 
-			optionalPointOnRay.copy( this.origin ).addScaledVector( this.direction, s0 );
+			optionalPointOnRay.set(
+				this.origin.x + this.direction.x * s0,
+				this.origin.y + this.direction.y * s0,
+				this.origin.z + this.direction.z * s0
+			);
 
 		}
 

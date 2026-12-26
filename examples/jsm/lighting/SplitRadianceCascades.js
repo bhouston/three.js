@@ -1,4 +1,4 @@
-import { DoubleSide, FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MeshBasicNodeMaterial, NearestFilter, NoBlending, RendererUtils, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
+import { DoubleSide, FloatType, HalfFloatType, IndirectStorageBufferAttribute, LinearFilter, MathUtils, MeshBasicNodeMaterial, NearestFilter, NoBlending, RendererUtils, RenderTarget, StorageBufferAttribute, StorageTexture, Vector2, Vector3 } from 'three/webgpu';
 import { Break, Fn, If, Loop, abs, atomicAdd, atomicLoad, atomicOr, atomicStore, atomicSub, cos, cubeTexture, dot, exp2, float, floatBitsToUint, floor, hash, instanceIndex, int, invocationLocalIndex, ivec2, ivec3, log2, max, min, normalWorld, normalize, packHalf2x16, packSnorm4x8, positionWorld, select, sin, sqrt, storage, texture, textureStore, uint, uintBitsToFloat, uniform, unpackHalf2x16, unpackSnorm4x8, uvec2, uvec3, uvec4, vec2, vec3, vec4, workgroupArray, workgroupBarrier, workgroupId } from 'three/tsl';
 
 const CASCADES = 4;
@@ -51,7 +51,7 @@ class ProbeCascades {
 		this.name = name;
 		this.weights = weights;
 		this.capacities = capacities;
-		this.pointCount = 0;
+		this.pointCount = uniform( 0, 'uint' );
 
 		this.spacing = uniform( spacing );
 		this.center = uniform( new Vector3() );
@@ -98,6 +98,7 @@ class ProbeCascades {
 		this.points = null;
 		this.prepareNodes = [];
 		this.mergeNodes = [];
+		this._pointNodes = [];
 
 		const irradiance = new StorageTexture( TILES * TILE, Math.ceil( capacities[ 0 ] / TILES ) * TILE );
 		irradiance.name = name + '.Irradiance';
@@ -121,13 +122,13 @@ class ProbeCascades {
 
 	// The points that create the probes and trace the rays.
 
-	setPointCount( count ) {
+	allocatePoints( capacity ) {
 
 		this._disposePoints();
 
-		this.pointCount = count;
-		this._pointAttribute = new StorageBufferAttribute( count, 4, Uint32Array );
+		this._pointAttribute = new StorageBufferAttribute( capacity, 4, Uint32Array );
 		this.points = storage( this._pointAttribute, 'uvec4' );
+		this._pointNodes.length = 0;
 
 		const cascades = [ 0, 1, 2, 3 ];
 
@@ -140,6 +141,26 @@ class ProbeCascades {
 		];
 
 		this.mergeNodes = cascades.map( n => this._createMerge( n ) ).reverse();
+
+	}
+
+	setPointCount( count ) {
+
+		this.pointCount.value = count;
+
+		for ( const node of this._pointNodes ) node.count = count;
+
+	}
+
+	// A kernel that runs once per point.
+
+	_computePoints( fn, name ) {
+
+		const node = fn().compute( 1 ).setName( `${ this.name } / ${ name }` );
+
+		this._pointNodes.push( node );
+
+		return node;
 
 	}
 
@@ -343,7 +364,7 @@ class ProbeCascades {
 
 		const args = storage( this._clearIndirect, 'uint' ).toAtomic();
 
-		return Fn( () => {
+		return this._computePoints( Fn( () => {
 
 			const { position, lod } = this.readPoint( instanceIndex );
 
@@ -395,7 +416,7 @@ class ProbeCascades {
 
 			} );
 
-		} )().compute( this.pointCount ).setName( `${ this.name } / Insert` );
+		} ), 'Insert' );
 
 	}
 
@@ -434,7 +455,7 @@ class ProbeCascades {
 
 	_createCount() {
 
-		return Fn( () => {
+		return this._computePoints( Fn( () => {
 
 			const { position, lod } = this.readPoint( instanceIndex );
 
@@ -455,7 +476,7 @@ class ProbeCascades {
 
 			} );
 
-		} )().compute( this.pointCount ).setName( `${ this.name } / Count` );
+		} ), 'Count' );
 
 	}
 
@@ -524,7 +545,7 @@ class ProbeCascades {
 
 	createTrace( shade, bounce, clearPoints = false ) {
 
-		return Fn( () => {
+		return this._computePoints( Fn( () => {
 
 			const { position, normal, lod } = this.readPoint( instanceIndex );
 
@@ -588,7 +609,7 @@ class ProbeCascades {
 
 			if ( clearPoints ) this.points.element( instanceIndex ).assign( uvec4( 0 ) );
 
-		} )().compute( this.pointCount ).setName( `${ this.name } / Trace` );
+		} ), 'Trace' );
 
 	}
 
@@ -845,6 +866,8 @@ class SplitRadianceCascades {
 		this._nodes = null;
 		this._progressiveNodes = null;
 		this._trianglesNode = null;
+		this._capacity = 0;
+		this._width = uniform( 1, 'int' );
 		this._environment = null;
 		this._lightVersion = 0;
 		this._frame = 0;
@@ -872,14 +895,24 @@ class SplitRadianceCascades {
 
 		renderer.getDrawingBufferSize( _size ).multiplyScalar( this.resolutionScale ).ceil();
 
-		if ( _size.x !== this._target.width || _size.y !== this._target.height || this._trianglesNode !== this.clipmap.trianglesNode || this._environment !== this.environment || this._nodes === null ) {
+		const count = _size.x * _size.y;
 
-			this._target.setSize( _size.x, _size.y );
+		// the points are only allocated again when their number exceeds the capacity
+
+		if ( count > this._capacity || this._trianglesNode !== this.clipmap.trianglesNode || this._environment !== this.environment ) {
+
+			this._capacity = Math.max( this._capacity, MathUtils.ceilPowerOfTwo( count ) );
 			this._trianglesNode = this.clipmap.trianglesNode;
 			this._environment = this.environment;
 			this._createNodes();
 
 		}
+
+		this._target.setSize( _size.x, _size.y );
+		this._width.value = _size.x;
+		this._nodes[ 0 ].count = count;
+		this._primary.setPointCount( count );
+		this._secondary.setPointCount( Math.ceil( count / 4 ) );
 
 		if ( this._frame === 0 ) renderer.compute( this._initWeights );
 
@@ -1025,13 +1058,11 @@ class SplitRadianceCascades {
 
 		this._disposeNodes();
 
-		const { width, height } = this._target;
-		const count = width * height;
-
 		const primary = this._primary, secondary = this._secondary;
+		const width = this._width;
 
-		primary.setPointCount( count );
-		secondary.setPointCount( Math.ceil( count / 4 ) );
+		primary.allocatePoints( this._capacity );
+		secondary.allocatePoints( Math.ceil( this._capacity / 4 ) );
 
 		const surface = texture( this._target.texture );
 
@@ -1045,7 +1076,7 @@ class SplitRadianceCascades {
 
 				const normal = normalize( unpackSnorm4x8( uint( texel.w.sub( 1 ) ) ).xyz );
 
-				point.assign( primary.packPoint( texel.xyz, normal, instanceIndex.add( primary.frame.mul( uint( count ) ) ) ) );
+				point.assign( primary.packPoint( texel.xyz, normal, instanceIndex.add( primary.frame.mul( primary.pointCount ) ) ) );
 
 			} );
 
@@ -1053,19 +1084,19 @@ class SplitRadianceCascades {
 
 			// Previous hits can leave their LOD grid when the camera moves more than one cell.
 
-			If( this._reprojectHits.and( instanceIndex.lessThan( uint( secondary.pointCount ) ) ), () => {
+			If( this._reprojectHits.and( instanceIndex.lessThan( secondary.pointCount ) ), () => {
 
 				const hit = secondary.readPoint( instanceIndex );
 
 				If( hit.lod.greaterThanEqual( 0 ), () => {
 
-					secondary.points.element( instanceIndex ).assign( secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( uint( count ) ) ) ) );
+					secondary.points.element( instanceIndex ).assign( secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( primary.pointCount ) ) ) );
 
 				} );
 
 			} );
 
-		} )().compute( count ).setName( 'Split RC / Gather' );
+		} )().compute( 1 ).setName( 'Split RC / Gather' );
 
 		const readState = storage( secondary._stateAttribute, 'uint' ).toReadOnly();
 
@@ -1077,7 +1108,7 @@ class SplitRadianceCascades {
 
 			If( instanceIndex.mod( uint( 4 ) ).equal( primary.frame.mod( uint( 4 ) ) ), () => {
 
-				secondary.points.element( instanceIndex.div( uint( 4 ) ) ).assign( secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( uint( count ) ) ) ) );
+				secondary.points.element( instanceIndex.div( uint( 4 ) ) ).assign( secondary.packPoint( hit.position, hit.normal, instanceIndex.add( primary.frame.mul( primary.pointCount ) ) ) );
 
 			} );
 

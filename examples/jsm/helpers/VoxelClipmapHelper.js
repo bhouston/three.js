@@ -1,5 +1,5 @@
 import { AlwaysDepth, BackSide, Box3, Box3Helper, BoxGeometry, Color, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
-import { Break, Discard, Fn, If, abs, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, mix, normalize, positionGeometry, positionWorld, screenSize, select, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { Break, Discard, Fn, If, abs, cameraNear, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, float, int, max, min, mix, normalize, positionGeometry, positionWorld, screenSize, select, smoothstep, step, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 
 /**
  * Visualizes a {@link VoxelClipmap} by drawing the first voxel on each camera ray in place of the scene,
@@ -242,10 +242,10 @@ class VoxelClipmapHelper extends Mesh {
 
 		} );
 
-		// a box around the camera, the voxels are drawn at their own depth
+		// a box around the camera behind its near plane, the voxels are drawn at their own depth
 
 		const material = new MeshBasicNodeMaterial( { side: BackSide, depthFunc: AlwaysDepth } );
-		material.positionNode = positionGeometry.add( cameraPosition );
+		material.positionNode = positionGeometry.mul( cameraNear.mul( 4 ) ).add( cameraPosition );
 		material.colorNode = trace();
 
 		const clip = cameraProjectionMatrix.mul( cameraViewMatrix ).mul( vec4( hitPosition, 1 ) );
@@ -257,7 +257,6 @@ class VoxelClipmapHelper extends Mesh {
 
 }
 
-/**
 /**
  * The shapes of {@link VoxelClipmapHelper#shape}.
  *

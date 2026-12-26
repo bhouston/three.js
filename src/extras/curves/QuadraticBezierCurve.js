@@ -99,6 +99,16 @@ class QuadraticBezierCurve extends Curve {
 
 	}
 
+	/**
+	 * @param {QuadraticBezierCurve} source - The curve to copy.
+	 * @return {QuadraticBezierCurve} A reference to this curve.
+	 * @ensures result === this
+	 * @ensures this.arcLengthDivisions === source.arcLengthDivisions
+	 * @ensures this.cacheArcLengths === null
+	 * @ensures implies( this.v1 !== this.v0 && this.v1 !== source.v0 && this.v2 !== this.v0 && this.v2 !== source.v0, Object.is( this.v0.x, source.v0.x ) && Object.is( this.v0.y, source.v0.y ) )
+	 * @ensures implies( this.v2 !== this.v1 && this.v2 !== source.v1, Object.is( this.v1.x, source.v1.x ) && Object.is( this.v1.y, source.v1.y ) )
+	 * @ensures Object.is( this.v2.x, source.v2.x ) && Object.is( this.v2.y, source.v2.y )
+	 */
 	copy( source ) {
 
 		super.copy( source );

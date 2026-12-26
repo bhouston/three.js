@@ -293,6 +293,25 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 		 */
 		this.anisotropyNode = null;
 
+		// the accessors of MeshPhysicalMaterial, which setDefaultValues() adds, use these fields
+
+		/** @type {float64} */
+		this._anisotropy = 0;
+		/** @type {float64} */
+		this._clearcoat = 0;
+		/** @type {float64} */
+		this._diffuseRoughness = 0;
+		/** @type {float64} */
+		this._dispersion = 0;
+		/** @type {float64} */
+		this._iridescence = 0;
+		/** @type {float64} */
+		this._retroreflectivity = 0;
+		/** @type {float64} */
+		this._sheen = 0;
+		/** @type {float64} */
+		this._transmission = 0;
+
 		this.setDefaultValues( _defaultValues );
 
 		this.setValues( parameters );
@@ -305,10 +324,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._clearcoat > 0 || this.clearcoatNode !== null )
 	 */
 	get useClearcoat() {
 
-		return this.clearcoat > 0 || this.clearcoatNode !== null;
+		return this._clearcoat > 0 || this.clearcoatNode !== null;
 
 	}
 
@@ -318,10 +338,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._diffuseRoughness > 0 || this.diffuseRoughnessNode !== null )
 	 */
 	get useDiffuseRoughness() {
 
-		return this.diffuseRoughness > 0 || this.diffuseRoughnessNode !== null;
+		return this._diffuseRoughness > 0 || this.diffuseRoughnessNode !== null;
 
 	}
 
@@ -331,10 +352,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._iridescence > 0 || this.iridescenceNode !== null )
 	 */
 	get useIridescence() {
 
-		return this.iridescence > 0 || this.iridescenceNode !== null;
+		return this._iridescence > 0 || this.iridescenceNode !== null;
 
 	}
 
@@ -344,10 +366,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._sheen > 0 || this.sheenNode !== null )
 	 */
 	get useSheen() {
 
-		return this.sheen > 0 || this.sheenNode !== null;
+		return this._sheen > 0 || this.sheenNode !== null;
 
 	}
 
@@ -357,10 +380,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._anisotropy > 0 || this.anisotropyNode !== null )
 	 */
 	get useAnisotropy() {
 
-		return this.anisotropy > 0 || this.anisotropyNode !== null;
+		return this._anisotropy > 0 || this.anisotropyNode !== null;
 
 	}
 
@@ -370,10 +394,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._transmission > 0 || this.transmissionNode !== null )
 	 */
 	get useTransmission() {
 
-		return this.transmission > 0 || this.transmissionNode !== null;
+		return this._transmission > 0 || this.transmissionNode !== null;
 
 	}
 
@@ -383,10 +408,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._dispersion > 0 || this.dispersionNode !== null )
 	 */
 	get useDispersion() {
 
-		return this.dispersion > 0 || this.dispersionNode !== null;
+		return this._dispersion > 0 || this.dispersionNode !== null;
 
 	}
 
@@ -396,10 +422,11 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this._retroreflectivity > 0 || this.retroreflectivityNode !== null )
 	 */
 	get useRetroreflection() {
 
-		return this.retroreflectivity > 0 || this.retroreflectivityNode !== null;
+		return this._retroreflectivity > 0 || this.retroreflectivityNode !== null;
 
 	}
 

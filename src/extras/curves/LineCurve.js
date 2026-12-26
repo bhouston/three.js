@@ -98,6 +98,15 @@ class LineCurve extends Curve {
 
 	}
 
+	/**
+	 * @param {LineCurve} source - The curve to copy.
+	 * @return {LineCurve} A reference to this curve.
+	 * @ensures result === this
+	 * @ensures this.arcLengthDivisions === source.arcLengthDivisions
+	 * @ensures this.cacheArcLengths === null
+	 * @ensures implies( this.v2 !== this.v1 && this.v2 !== source.v1, Object.is( this.v1.x, source.v1.x ) && Object.is( this.v1.y, source.v1.y ) )
+	 * @ensures Object.is( this.v2.x, source.v2.x ) && Object.is( this.v2.y, source.v2.y )
+	 */
 	copy( source ) {
 
 		super.copy( source );

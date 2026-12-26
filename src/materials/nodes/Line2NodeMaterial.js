@@ -602,6 +602,7 @@ class Line2NodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default false
+	 * @ensures result === this._useWorldUnits
 	 */
 	get worldUnits() {
 
@@ -625,6 +626,7 @@ class Line2NodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default false
+	 * @ensures result === this._useDash
 	 */
 	get dashed() {
 
@@ -648,6 +650,7 @@ class Line2NodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default true
+	 * @ensures result === this._useAlphaToCoverage
 	 */
 	get alphaToCoverage() {
 

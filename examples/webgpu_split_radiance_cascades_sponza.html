@@ -150,9 +150,11 @@
 				const gui = renderer.inspector.createParameters( 'Split Radiance Cascades' );
 				gui.add( params, 'hour', 5, 19, 0.05 ).name( 'time of day' );
 				gui.add( params, 'exposure', 0.05, 4, 0.01 ).name( 'exposure' );
+				gui.add( cascades, 'progressive' ).name( 'one bounce per frame' );
 				gui.add( intensity, 'value', 0, 4, 0.01 ).name( 'indirect light' );
 				gui.add( cascades.volume.environmentIntensity, 'value', 0, 2, 0.05 ).name( 'sky light' );
 				gui.add( cascades, 'resolutionScale', { '1/8': 0.125, '1/4': 0.25, '1/2': 0.5 } ).name( 'ray resolution' );
+				gui.add( cascades, 'lightChangeHistory', 0, 64, 1 ).name( 'light change history' );
 				gui.add( params, 'view', [ 'final', ...Object.keys( debugMaterials ) ] ).name( 'view' );
 				gui.add( levelsHelper, 'visible' ).name( 'show levels' );
 				gui.add( params, 'freeze' ).name( 'freeze levels' ).onChange( value => {
@@ -180,10 +182,14 @@
 				timer.update();
 				controls.update( timer.getDelta() );
 
-				giSun.update( params.hour );
+				const sunMoved = giSun.update( params.hour );
 				renderer.toneMappingExposure = params.exposure;
 
 				cascades.update( renderer, scene, camera );
+
+				// the debug materials are unlit and do not update the shadow map
+
+				if ( sunMoved && params.view !== 'final' ) renderer.render( scene, camera );
 
 				scene.overrideMaterial = debugMaterials[ params.view ] || null;
 				renderer.render( scene, camera );

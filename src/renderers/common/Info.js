@@ -256,6 +256,14 @@ class Info {
 
 	/**
 	 * Resets frame related metrics.
+	 * @ensures this.render.drawCalls === 0
+	 * @ensures this.render.frameCalls === 0
+	 * @ensures this.compute.frameCalls === 0
+	 * @ensures this.render.triangles === 0
+	 * @ensures this.render.points === 0
+	 * @ensures this.render.lines === 0
+	 * @ensures Object.is( this.render.calls, old( this.render.calls ) )
+	 * @ensures Object.is( this.compute.calls, old( this.compute.calls ) )
 	 */
 	reset() {
 

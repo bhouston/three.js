@@ -35,6 +35,9 @@ class GPURenderPassTimestampWrites {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.querySet === null
+	 * @ensures this.beginningOfPassWriteIndex === undefined
+	 * @ensures this.endOfPassWriteIndex === undefined
 	 */
 	reset() {
 

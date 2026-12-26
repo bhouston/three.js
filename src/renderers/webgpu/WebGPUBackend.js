@@ -385,6 +385,7 @@ class WebGPUBackend extends Backend {
 	 *
 	 * @type {float64}
 	 * @readonly
+	 * @ensures result === WebGPUCoordinateSystem
 	 */
 	get coordinateSystem() {
 

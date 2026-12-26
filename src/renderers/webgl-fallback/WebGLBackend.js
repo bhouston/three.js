@@ -300,6 +300,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @type {float64}
 	 * @readonly
+	 * @ensures result === WebGLCoordinateSystem
 	 */
 	get coordinateSystem() {
 
@@ -312,6 +313,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === ( this.disjoint !== null )
 	 */
 	get hasTimestamp() {
 
@@ -1363,6 +1365,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 * @return {string} The cache key.
+	 * @ensures result === ''
 	 */
 	getRenderCacheKey( /*renderObject*/ ) {
 
@@ -1454,6 +1457,7 @@ class WebGLBackend extends Backend {
 	 *
 	 * @param {Sampler} binding - The sampler binding to update.
 	 * @return {string} The current sampler key.
+	 * @ensures result === ''
 	 */
 	updateSampler( /*binding*/ ) {
 

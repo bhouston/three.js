@@ -46,6 +46,10 @@ class DualAttributeData {
 
 	}
 
+	/**
+	 * @requires this.activeBufferIndex === 0 || this.activeBufferIndex === 1
+	 * @ensures this.activeBufferIndex === 1 - old( this.activeBufferIndex )
+	 */
 	switchBuffers() {
 
 		this.activeBufferIndex ^= 1;

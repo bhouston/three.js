@@ -1582,6 +1582,7 @@ class Renderer {
 	 * The inspector instance. The inspector can be any class that extends from `InspectorBase`.
 	 *
 	 * @type {InspectorBase}
+	 * @ensures result === this._inspector
 	 */
 	get inspector() {
 
@@ -1898,6 +1899,7 @@ class Renderer {
 	 *
 	 * @readonly
 	 * @return {boolean} Whether the renderer has been initialized or not.
+	 * @ensures result === this._initialized
 	 */
 	get initialized() {
 
@@ -2710,6 +2712,7 @@ class Renderer {
 	 * Returns the scissor test value.
 	 *
 	 * @return {boolean} Whether the scissor test should be enabled or not.
+	 * @ensures result === this._canvasTarget._scissorTest
 	 */
 	getScissorTest() {
 
@@ -2840,6 +2843,8 @@ class Renderer {
 	 * buffer, this is `1` minus the value defined via {@link Renderer#setClearDepth}.
 	 *
 	 * @return {float64} The clear depth.
+	 * @ensures implies( ! this.reversedDepthBuffer, Object.is( result, this._clearDepth ) )
+	 * @ensures implies( this.reversedDepthBuffer, Object.is( result, 1 - this._clearDepth ) )
 	 */
 	getClearDepth() {
 
@@ -3294,6 +3299,7 @@ class Renderer {
 	 * Returns the current canvas target.
 	 *
 	 * @return {CanvasTarget} The current canvas target.
+	 * @ensures result === this._canvasTarget
 	 */
 	getCanvasTarget() {
 

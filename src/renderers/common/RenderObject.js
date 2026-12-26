@@ -1,5 +1,7 @@
 import { hashArray, hashString } from '../../nodes/core/NodeUtils.js';
 
+/** @import ClippingContext from './ClippingContext.js' */
+
 let _id = 0;
 const _protoKeysCache = new WeakMap();
 const _cacheKeyValues = [ 0, 0, 0, 0, 0 ];
@@ -428,6 +430,7 @@ class RenderObject {
 	 * Updates the clipping context.
 	 *
 	 * @param {ClippingContext} context - The clipping context to set.
+	 * @ensures this.clippingContext === context
 	 */
 	updateClipping( context ) {
 
@@ -440,6 +443,9 @@ class RenderObject {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === ( this.clippingContext !== null && this.clippingContext.cacheKey !== old( this.clippingContextCacheKey ) )
+	 * @ensures this.clippingContext === null || this.clippingContextCacheKey === this.clippingContext.cacheKey
+	 * @ensures implies( ! result, this.clippingContextCacheKey === old( this.clippingContextCacheKey ) )
 	 */
 	get clippingNeedsUpdate() {
 

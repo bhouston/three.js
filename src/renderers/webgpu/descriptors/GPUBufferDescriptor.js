@@ -42,6 +42,10 @@ class GPUBufferDescriptor {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.label === ''
+	 * @ensures this.size === 0
+	 * @ensures this.usage === 0
+	 * @ensures this.mappedAtCreation === false
 	 */
 	reset() {
 

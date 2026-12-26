@@ -63,6 +63,8 @@ class InspectorBase extends EventDispatcher {
 	 *
 	 * @param {Renderer} renderer - The renderer to associate with this inspector.
 	 * @return {InspectorBase} This inspector instance.
+	 * @ensures this._renderer === renderer
+	 * @ensures result === this
 	 */
 	setRenderer( renderer ) {
 
@@ -76,6 +78,7 @@ class InspectorBase extends EventDispatcher {
 	 * Returns the renderer associated with this inspector.
 	 *
 	 * @return {Renderer} The associated renderer.
+	 * @ensures result === this._renderer
 	 */
 	getRenderer() {
 

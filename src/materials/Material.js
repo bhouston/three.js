@@ -504,6 +504,12 @@ class Material extends EventDispatcher {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._alphaTest, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._alphaTest ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set alphaTest( value ) {
 
 		if ( this._alphaTest > 0 !== value > 0 ) {

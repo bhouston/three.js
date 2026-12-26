@@ -98,21 +98,43 @@ function cubicBezierSlope( s, p0, p1, p2, p3 ) {
 
 function solveBezierParameter( x, x0, x1, x2, x3 ) {
 
+	const monotone = x0 <= x1 && x1 <= x3 && x0 <= x2 && x2 <= x3;
 	let s = ( x - x0 ) / ( x3 - x0 );
 
 	for ( let i = 0; i < 8; i ++ ) {
 
 		const error = cubicBezier( s, x0, x1, x2, x3 ) - x;
-		if ( Math.abs( error ) < 1e-10 ) break;
+		if ( error === 0 ) return s;
 
 		const slope = cubicBezierSlope( s, x0, x1, x2, x3 );
+
+		// Near a flat tangent, a small time error can still mean a large parameter error.
+		if ( Math.abs( error ) < 1e-10 && ( ! monotone || Math.abs( error ) < 1e-8 * Math.abs( slope ) ) ) return s;
 		if ( Math.abs( slope ) < 1e-10 ) break;
 
 		s = Math.max( 0, Math.min( 1, s - error / slope ) );
 
 	}
 
-	return s;
+	// Keep the Newton result when the curve may have multiple roots.
+	if ( ! monotone ) return s;
+
+	// Bisect the parameter interval if Newton stalled or ran out of iterations.
+	let low = 0;
+	let high = 1;
+
+	for ( let i = 0; i < 26; i ++ ) {
+
+		s = ( low + high ) * 0.5;
+		const error = cubicBezier( s, x0 - x, x1 - x, x2 - x, x3 - x );
+
+		if ( error === 0 ) return s;
+		if ( error < 0 ) low = s;
+		else high = s;
+
+	}
+
+	return ( low + high ) * 0.5;
 
 }
 

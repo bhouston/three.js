@@ -1,13 +1,12 @@
-import { Box3, Vector3, Vector4, Matrix4, Layers, Storage3DTexture, StorageBufferAttribute, StorageTexture3DNode, RendererUtils, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, ClampToEdgeWrapping, MathUtils } from 'three/webgpu';
-import { Fn, If, Loop, uniform, uniformArray, storage, instanceIndex, textureStore, texture3D, texture, cubeTexture, float, int, uint, vec2, vec3, vec4, ivec3, uvec3, max, min, abs, dot, cross, normalize, floor, sign, select, countOneBits, atomicOr, atomicMax, smoothstep, hash, length, PI, getDistanceAttenuation, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
+import { Box3, Vector3, Layers, Storage3DTexture, StorageBufferAttribute, StorageTexture3DNode, RendererUtils, HalfFloatType, UnsignedByteType, RGBAFormat, LinearFilter, LinearMipmapLinearFilter, ClampToEdgeWrapping, MathUtils } from 'three/webgpu';
+import { Fn, If, Loop, uniform, storage, instanceIndex, textureStore, texture3D, float, int, uint, vec2, vec3, vec4, ivec3, uvec3, max, min, abs, dot, cross, normalize, floor, sign, select, countOneBits, atomicOr, atomicMax, smoothstep, hash, PI } from 'three/tsl';
 
 import { collectSceneTriangles, computeSceneBounds, computeSolidVoxels, TRIANGLE_STRIDE } from './VXGISceneCollector.js';
 import { createConeTracer, gather } from './VXGIConeTracer.js';
+import { collectLights, getLightStrength, getShadowVisibility } from './VXGILightCollector.js';
 
 const _box = /*@__PURE__*/ new Box3();
 const _size = /*@__PURE__*/ new Vector3();
-const _position = /*@__PURE__*/ new Vector3();
-const _target = /*@__PURE__*/ new Vector3();
 
 const MAX_EDGE_SUBVOXELS = 16;
 const TRIANGLE_INDEX_BITS = 26;
@@ -319,26 +318,8 @@ class VXGIVolume {
 
 		this._kernels = null;
 
-		this._lightsArray = [];
-		for ( let i = 0; i < this.maxLights * 4; i ++ ) this._lightsArray.push( new Vector4() );
-		this._lightsNode = uniformArray( this._lightsArray, 'vec4' );
-		this._lightCountNode = uniform( 0, 'uint' );
+		this._lights = [];
 		this._lightKey = '';
-
-		// per light slot: type, shadow map (2D depth or cube depth) and its matrix / bias / near / far
-
-		this._lightTypes = [];
-		this._lightShadows = [];
-		this._shadowMatrices = [];
-		this._shadowParams = [];
-
-		for ( let i = 0; i < this.maxLights; i ++ ) {
-
-			this._shadowMatrices.push( uniform( new Matrix4() ) );
-			this._shadowParams.push( uniform( new Vector4() ) );
-
-		}
-
 		this._lightsKey = '';
 
 
@@ -612,88 +593,7 @@ class VXGIVolume {
 
 	_collectLights( renderer, scene ) {
 
-		const lights = this._lightsArray;
-		let count = 0;
-		let key = renderer.shadowMap.enabled ? 'S' : 'N';
-
-		this._lightTypes.length = 0;
-		this._lightShadows.length = 0;
-
-		scene.traverseVisible( ( object ) => {
-
-			if ( object.isLight !== true || count >= this.maxLights ) return;
-
-			let type;
-
-			if ( object.isDirectionalLight === true ) type = 0;
-			else if ( object.isSpotLight === true ) type = 2;
-			else if ( object.isPointLight === true ) type = 1;
-			else return;
-
-			const l0 = lights[ count * 4 ], l1 = lights[ count * 4 + 1 ], l2 = lights[ count * 4 + 2 ], l3 = lights[ count * 4 + 3 ];
-
-			_position.setFromMatrixPosition( object.matrixWorld );
-			l0.set( _position.x, _position.y, _position.z, type );
-
-			if ( type === 0 || type === 2 ) {
-
-				_target.setFromMatrixPosition( object.target.matrixWorld );
-
-				if ( type === 0 ) {
-
-					_target.subVectors( _position, _target ).normalize(); // direction towards the light
-
-				} else {
-
-					_target.subVectors( _target, _position ).normalize(); // spot axis
-
-				}
-
-			} else {
-
-				_target.set( 0, 0, 0 );
-
-			}
-
-			l1.set( _target.x, _target.y, _target.z, object.distance || 0 );
-
-			const color = object.color, intensity = object.intensity;
-			l2.set( color.r * intensity, color.g * intensity, color.b * intensity, object.decay !== undefined ? object.decay : 2 );
-
-			// the light's shadow map is used for the injected visibility when available
-
-			let shadowTexture = null;
-
-			if ( object.castShadow === true && renderer.shadowMap.enabled === true && object.shadow.map !== null && object.shadow.map.depthTexture !== undefined ) {
-
-				const shadow = object.shadow;
-
-				shadowTexture = shadow.map.depthTexture;
-				this._shadowMatrices[ count ].value.copy( shadow.matrix );
-				this._shadowParams[ count ].value.set( shadow.bias, shadow.camera.near, shadow.camera.far, 0 );
-
-			}
-
-			this._lightTypes.push( type );
-			this._lightShadows.push( shadowTexture );
-
-			if ( type === 2 ) {
-
-				l3.set( Math.cos( object.angle ), Math.cos( object.angle * ( 1 - object.penumbra ) ), 0, 0 );
-
-			} else {
-
-				l3.set( 0, 0, 0, 0 );
-
-			}
-
-			key += `|${ type },${ l0.x.toFixed( 3 ) },${ l0.y.toFixed( 3 ) },${ l0.z.toFixed( 3 ) },${ l1.x.toFixed( 4 ) },${ l1.y.toFixed( 4 ) },${ l1.z.toFixed( 4 ) },${ l1.w },${ l2.x.toFixed( 3 ) },${ l2.y.toFixed( 3 ) },${ l2.z.toFixed( 3 ) },${ l2.w },${ l3.x.toFixed( 4 ) },${ l3.y.toFixed( 4 ) },${ shadowTexture !== null ? shadowTexture.uuid : '-' }`;
-
-			count ++;
-
-		} );
-
-		this._lightCountNode.value = count;
+		let key = collectLights( renderer, scene, this._lights, this.maxLights );
 
 		// injection parameters that are baked into the cached radiance
 
@@ -701,7 +601,7 @@ class VXGIVolume {
 
 		// the inject kernels are specialized for the set of lights and their shadow maps
 
-		this._lightsKey = this._lightTypes.map( ( type, i ) => type + ':' + ( this._lightShadows[ i ] !== null ? this._lightShadows[ i ].uuid : '-' ) ).join( '|' );
+		this._lightsKey = this._lights.map( ( { type, shadowMap } ) => type + ':' + ( shadowMap !== null ? shadowMap.uuid : '-' ) ).join( '|' );
 
 		return key;
 
@@ -1226,17 +1126,12 @@ class VXGIVolume {
 		const voxelCount = this._voxelCountNode;
 		const size = this._getLevelSize( 0 );
 		const voxelSize = this.voxelSizeNode;
-		const lights = this._lightsNode;
 
 		const directTexture = this._directTexture;
 		const normalTexture = this._normalTexture;
 		const radianceTexture = this._getRadianceTexture( index );
 
-		const lightTypes = this._lightTypes.slice();
-		const lightShadows = this._lightShadows.slice();
-		const shadowMatrices = this._shadowMatrices;
-		const shadowParams = this._shadowParams;
-		const reversedDepth = renderer.reversedDepthBuffer === true;
+		const lights = this._lights.slice();
 		const shadowTanHalfAngle = this.shadowConeAngle.mul( 0.5 ).radians().tan();
 
 		const trace = createConeTracer( this, { maxSteps: 256 } );
@@ -1261,115 +1156,27 @@ class VXGIVolume {
 
 					// one specialized block per light; the kernel is rebuilt when the light set changes
 
-					for ( let i = 0; i < lightTypes.length; i ++ ) {
+					for ( const light of lights ) {
 
-						const type = lightTypes[ i ];
-						const shadowTexture = lightShadows[ i ];
+						const { direction, distance, strength } = getLightStrength( light, position, normal, side );
 
-						const l0 = lights.element( i * 4 ).toConst();
-						const l1 = lights.element( i * 4 + 1 ).toConst();
-						const l2 = lights.element( i * 4 + 2 ).toConst();
-						const l3 = lights.element( i * 4 + 3 ).toConst();
+						If( strength.greaterThan( 0 ), () => {
 
-						const lightDirection = vec3( 0 ).toVar();
-						const lightDistance = float( 1e10 ).toVar();
-						const attenuation = float( 1 ).toVar();
+							if ( light.shadowMap !== null ) {
 
-						if ( type === 0 ) {
+								strength.mulAssign( getShadowVisibility( renderer, light, position.add( normal.mul( voxelSize ) ).toConst() ) );
 
-							lightDirection.assign( l1.xyz );
-
-						} else {
-
-							const lightVector = l0.xyz.sub( position ).toConst();
-							lightDistance.assign( length( lightVector ) );
-							lightDirection.assign( lightVector.div( lightDistance ) );
-							attenuation.assign( getDistanceAttenuation( { lightDistance, cutoffDistance: l1.w, decayExponent: l2.w } ) );
-
-							if ( type === 2 ) {
-
-								attenuation.mulAssign( smoothstep( l3.x, l3.y, dot( l1.xyz, lightDirection.negate() ) ) );
-
-							}
-
-						}
-
-						const ndl = dot( normal, lightDirection ).toVar();
-						ndl.assign( select( side.equal( 2 ), abs( ndl ), max( ndl, 0 ) ) );
-
-						If( ndl.greaterThan( 0 ).and( attenuation.greaterThan( 0 ) ), () => {
-
-							const visibility = float( 1 ).toVar();
-							const shadowPosition = position.add( normal.mul( voxelSize ) ).toConst();
-
-							if ( shadowTexture === null ) {
+							} else {
 
 								// no shadow map: trace a visibility cone through the volume
 
 								const origin = position.add( normal.mul( voxelSize.mul( 1.5 ) ) );
-								const occlusion = trace( origin, lightDirection, shadowTanHalfAngle, lightDistance.sub( voxelSize ) );
-								visibility.assign( occlusion.alpha.oneMinus() );
-
-							} else if ( type === 1 ) {
-
-								// point light: cube shadow map addressed by the light-to-voxel vector
-
-								const params = shadowParams[ i ];
-								const bias = params.x, near = params.y, far = params.z;
-
-								const lightToVoxel = shadowPosition.sub( l0.xyz ).toConst();
-								const absVector = abs( lightToVoxel ).toConst();
-								const viewZ = max( max( absVector.x, absVector.y ), absVector.z ).toConst();
-
-								If( viewZ.greaterThanEqual( near ).and( viewZ.lessThanEqual( far ) ), () => {
-
-									const depth = cubeTexture( shadowTexture, normalize( lightToVoxel ) ).r; // depth cubes need an integer level, which the compute path emits by default
-
-									if ( reversedDepth ) {
-
-										const reference = viewZToReversedPerspectiveDepth( viewZ.negate(), near, far ).sub( bias );
-										visibility.assign( select( reference.greaterThanEqual( depth ), 1, 0 ) );
-
-									} else {
-
-										const reference = viewZToPerspectiveDepth( viewZ.negate(), near, far ).add( bias );
-										visibility.assign( select( reference.lessThanEqual( depth ), 1, 0 ) );
-
-									}
-
-								} );
-
-							} else {
-
-								// directional and spot lights: 2D shadow map addressed by the shadow matrix
-
-								const bias = shadowParams[ i ].x;
-
-								const clip = shadowMatrices[ i ].mul( vec4( shadowPosition, 1 ) ).toConst();
-								const coord = clip.xyz.div( clip.w ).toConst();
-								const uv = vec2( coord.x, coord.y.oneMinus() ).toConst();
-
-								const inside = uv.x.greaterThanEqual( 0 ).and( uv.x.lessThanEqual( 1 ) ).and( uv.y.greaterThanEqual( 0 ) ).and( uv.y.lessThanEqual( 1 ) ).and( coord.z.greaterThanEqual( 0 ) ).and( coord.z.lessThanEqual( 1 ) ).toConst();
-
-								If( inside, () => {
-
-									const depth = texture( shadowTexture, uv ).r;
-
-									if ( reversedDepth ) {
-
-										visibility.assign( select( coord.z.sub( bias ).greaterThanEqual( depth ), 1, 0 ) );
-
-									} else {
-
-										visibility.assign( select( coord.z.add( bias ).lessThanEqual( depth ), 1, 0 ) );
-
-									}
-
-								} );
+								const occlusion = trace( origin, direction, shadowTanHalfAngle, distance.sub( voxelSize ) );
+								strength.mulAssign( occlusion.alpha.oneMinus() );
 
 							}
 
-							irradiance.addAssign( l2.xyz.mul( attenuation.mul( ndl ).mul( visibility ) ) );
+							irradiance.addAssign( light.color.mul( strength ) );
 
 						} );
 

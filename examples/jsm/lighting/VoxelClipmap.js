@@ -1,13 +1,12 @@
-import { ClampToEdgeWrapping, HalfFloatType, Layers, Matrix4, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3, Vector4 } from 'three/webgpu';
-import { Break, Fn, If, Loop, PI, abs, atomicMax, atomicOr, ceil, computeKernel, countOneBits, cross, cubeTexture, dot, exp2, float, floor, getDistanceAttenuation, instanceIndex, int, ivec3, length, log2, max, min, normalize, select, sign, smoothstep, step, storage, texture, texture3D, textureStore, uint, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
+import { ClampToEdgeWrapping, HalfFloatType, Layers, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3 } from 'three/webgpu';
+import { Break, Fn, If, Loop, PI, abs, atomicMax, atomicOr, ceil, computeKernel, countOneBits, cross, dot, exp2, float, floor, instanceIndex, int, ivec3, log2, max, min, normalize, select, sign, step, storage, texture3D, textureStore, uint, uniform, vec2, vec3, vec4 } from 'three/tsl';
 
+import { collectLights, getLightStrength, getShadowVisibility } from './vxgi/VXGILightCollector.js';
 import { collectSceneTriangles, TRIANGLE_STRIDE } from './vxgi/VXGISceneCollector.js';
 
 const TRIANGLE_INDEX_BITS = 26;
 const TRIANGLE_INDEX_MASK = 2 ** TRIANGLE_INDEX_BITS - 1;
 const CLOSENESS_LEVELS = 63;
-
-const DIRECTIONAL = 0, POINT = 1, SPOT = 2;
 
 const _origin = /*@__PURE__*/ new Vector3();
 const _position = /*@__PURE__*/ new Vector3();
@@ -177,7 +176,7 @@ class VoxelClipmap {
 
 		this._updateLevels( renderer, center.getWorldPosition( _position ) );
 
-		const lightKey = this._collectLights( renderer, scene );
+		const lightKey = collectLights( renderer, scene, this._lights );
 		const hasChanged = lightKey !== this._lightKey;
 
 		const isRelit = this._isRelightPending || geometryChanged || hasChanged;
@@ -458,66 +457,6 @@ class VoxelClipmap {
 
 	}
 
-	// Stores the lights in uniforms and returns a key of their state.
-
-	_collectLights( renderer, scene ) {
-
-		const lights = this._lights;
-		const state = [];
-		let count = 0;
-
-		scene.traverseVisible( ( object ) => {
-
-			let type;
-
-			if ( object.isDirectionalLight === true ) type = DIRECTIONAL;
-			else if ( object.isPointLight === true ) type = POINT;
-			else if ( object.isSpotLight === true ) type = SPOT;
-			else return;
-
-			if ( count === lights.length ) {
-
-				lights.push( {
-					type, shadowMap: null,
-					position: uniform( new Vector3() ), direction: uniform( new Vector3() ), color: uniform( new Vector3() ),
-					falloff: uniform( new Vector4() ), // distance, decay and the cosines of the cone
-					shadowMatrix: uniform( new Matrix4() ), shadowParams: uniform( new Vector3() ) // bias, near and far
-				} );
-
-			}
-
-			const light = lights[ count ++ ];
-			const { distance = 0, decay = 2, angle = 0, penumbra = 0, color, intensity, shadow } = object;
-
-			light.type = type;
-			light.position.value.setFromMatrixPosition( object.matrixWorld );
-			light.color.value.setFromColor( color ).multiplyScalar( intensity );
-			light.falloff.value.set( distance, decay, Math.cos( angle ), Math.cos( angle * ( 1 - penumbra ) ) );
-
-			// towards the light
-
-			if ( type !== POINT ) light.direction.value.setFromMatrixPosition( object.target.matrixWorld ).sub( light.position.value ).normalize().negate();
-
-			light.shadowMap = object.castShadow === true && renderer.shadowMap.enabled === true && shadow.map !== null ? shadow.map.depthTexture : null;
-
-			if ( light.shadowMap !== null ) {
-
-				light.shadowMatrix.value.copy( shadow.matrix );
-				light.shadowParams.value.set( shadow.bias, shadow.camera.near, shadow.camera.far );
-				state.push( ...light.shadowParams.value, ...shadow.matrix.elements );
-
-			}
-
-			state.push( type, light.shadowMap !== null ? light.shadowMap.uuid : '', ...light.position.value, ...light.direction.value, ...light.color.value, ...light.falloff.value );
-
-		} );
-
-		lights.length = count;
-
-		return state.join();
-
-	}
-
 	// The index and the texel of a voxel, which keeps both while its level moves.
 
 	_getAddress( voxel, level ) {
@@ -697,19 +636,11 @@ class VoxelClipmap {
 
 					for ( const light of this._lights ) {
 
-						const { type, falloff } = light;
-
-						const lightVector = ( type === DIRECTIONAL ? light.direction : light.position.sub( position ) ).toConst();
-						const direction = normalize( lightVector ).toConst();
-						const cosine = dot( normal, direction ).toConst();
-						const strength = select( side.equal( 2 ), abs( cosine ), max( cosine, 0 ) ).toVar();
-
-						if ( type !== DIRECTIONAL ) strength.mulAssign( getDistanceAttenuation( { lightDistance: length( lightVector ), cutoffDistance: falloff.x, decayExponent: falloff.y } ) );
-						if ( type === SPOT ) strength.mulAssign( smoothstep( falloff.z, falloff.w, dot( light.direction, direction ) ) );
+						const { strength } = getLightStrength( light, position, normal, side );
 
 						If( strength.greaterThan( 0 ), () => {
 
-							if ( light.shadowMap !== null ) strength.mulAssign( this._getVisibility( renderer, light, position.add( normal.mul( voxelSize ) ).toConst() ) );
+							if ( light.shadowMap !== null ) strength.mulAssign( getShadowVisibility( renderer, light, position.add( normal.mul( voxelSize ) ).toConst() ) );
 
 							irradiance.addAssign( light.color.mul( strength ) );
 
@@ -726,40 +657,6 @@ class VoxelClipmap {
 			} );
 
 		} )() ).setName( 'Voxel Clipmap / Light' );
-
-	}
-
-	// Compares a position with the shadow map of a light. Positions outside of it are lit.
-
-	_getVisibility( renderer, { type, position: lightPosition, shadowMap, shadowMatrix, shadowParams }, position ) {
-
-		const { x: bias, y: near, z: far } = shadowParams;
-		const isReversed = renderer.reversedDepthBuffer === true;
-		const compare = ( depth, stored ) => isReversed ? depth.sub( bias ).greaterThanEqual( stored ) : depth.add( bias ).lessThanEqual( stored );
-
-		let isInside, isLit;
-
-		if ( type === POINT ) {
-
-			const vector = position.sub( lightPosition ).toConst();
-			const extent = abs( vector ).toConst();
-			const distance = max( extent.x, extent.y, extent.z ).toConst();
-			const depth = ( isReversed ? viewZToReversedPerspectiveDepth : viewZToPerspectiveDepth )( distance.negate(), near, far );
-
-			isInside = distance.greaterThanEqual( near ).and( distance.lessThanEqual( far ) );
-			isLit = compare( depth, cubeTexture( shadowMap, normalize( vector ) ).r );
-
-		} else {
-
-			const clip = shadowMatrix.mul( vec4( position, 1 ) ).toConst();
-			const coord = clip.xyz.div( clip.w ).toConst();
-
-			isInside = coord.greaterThanEqual( vec3( 0 ) ).all().and( coord.lessThanEqual( vec3( 1 ) ).all() );
-			isLit = compare( coord.z, texture( shadowMap, vec2( coord.x, coord.y.oneMinus() ) ).r );
-
-		}
-
-		return select( isInside.and( isLit.not() ), 0, 1 );
 
 	}
 

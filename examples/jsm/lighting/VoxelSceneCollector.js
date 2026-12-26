@@ -12,14 +12,13 @@ const _uv = /*@__PURE__*/ new Vector2();
 const _color = /*@__PURE__*/ new Color();
 const _albedo = /*@__PURE__*/ new Color();
 const _emissive = /*@__PURE__*/ new Color();
-const _columns = /*@__PURE__*/ new Map();
 
 const IMAGE_SAMPLE_SIZE = 64;
 const POSITION_QUANTIZATION = 131072;
 
 /**
  * Number of floats per triangle record: three positions (vec4 each, w unused),
- * albedo (rgb + side flag) and emissive (rgb + unused).
+ * albedo (rgb + side flag) and emissive (rgb + whether the triangle is part of a closed mesh).
  */
 export const TRIANGLE_STRIDE = 20;
 
@@ -214,10 +213,10 @@ function getMaterialInfo( material, cache, imageCache ) {
  *
  * @private
  */
-function isVoxelizable( object, layers, exclude ) {
+function isVoxelizable( object, layers ) {
 
-	return object.isMesh === true && object.isSkyMesh !== true && object.isBatchedMesh !== true &&
-		layers.test( object.layers ) === true && exclude.has( object ) === false && object.geometry !== undefined;
+	return object.isMesh === true && object.isSkyMesh !== true && object.isVoxelClipmapHelper !== true && object.isBatchedMesh !== true &&
+		layers.test( object.layers ) === true && object.geometry !== undefined;
 
 }
 
@@ -226,17 +225,16 @@ function isVoxelizable( object, layers, exclude ) {
  *
  * @param {Scene} scene - The scene.
  * @param {Layers} layers - Only objects that pass the layer test are considered.
- * @param {Set<Object3D>} exclude - Objects to skip.
  * @param {Box3} target - The target box.
  * @return {Box3} The bounding box.
  */
-export function computeSceneBounds( scene, layers, exclude, target ) {
+export function computeSceneBounds( scene, layers, target ) {
 
 	target.makeEmpty();
 
 	scene.traverseVisible( ( object ) => {
 
-		if ( isVoxelizable( object, layers, exclude ) ) {
+		if ( isVoxelizable( object, layers ) ) {
 
 			target.expandByObject( object, true );
 
@@ -251,86 +249,24 @@ export function computeSceneBounds( scene, layers, exclude, target ) {
 /**
  * Collects the triangles of all meshes in the scene as flat, world-space records suitable
  * for GPU voxelization. Per-triangle albedo and emissive colors are resolved on the CPU
- * (material color multiplied with a texture lookup at the triangle's centroid). Large
- * triangles are subdivided so every record covers a bounded number of voxels.
+ * (material color multiplied with a texture lookup at the triangle's centroid). The triangles
+ * of closed meshes with opaque, single-sided materials are marked, so their interior can be filled.
  *
  * @param {Scene} scene - The scene.
  * @param {Object} options - Options.
- * @param {Box3} options.bounds - Triangles outside these bounds are skipped.
  * @param {Layers} options.layers - Objects must pass this layer test.
- * @param {Set<Object3D>} options.exclude - Objects to skip.
- * @param {number} options.subVoxelSize - Size of a sub-voxel in world units.
- * @param {number} options.maxEdge - Maximum triangle edge length in sub-voxels before subdivision.
- * @param {number} options.minOpacity - Triangles with lower opacity are skipped.
+ * @param {number} [options.minOpacity=0] - Triangles with lower opacity are skipped.
  * @return {{data: Float32Array, count: number}} The triangle records and triangle count.
  */
 export function collectSceneTriangles( scene, options ) {
 
-	const { bounds, layers, exclude, subVoxelSize, maxEdge, minOpacity } = options;
+	const { layers, minOpacity = 0 } = options;
 
 	const materialCache = new Map();
 	const imageCache = new Map();
 	const buffer = new GrowableFloat32Array( 1024 * TRIANGLE_STRIDE );
 
-	const maxEdgeSq = ( maxEdge * subVoxelSize ) * ( maxEdge * subVoxelSize );
-
-	// triangle emission with subdivision of large triangles
-
-	const stack = [];
-
-	function emit( a, b, c, albedo, emissive, side ) {
-
-		stack.push( a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z );
-
-		while ( stack.length > 0 ) {
-
-			const cz = stack.pop(), cy = stack.pop(), cx = stack.pop();
-			const bz = stack.pop(), by = stack.pop(), bx = stack.pop();
-			const az = stack.pop(), ay = stack.pop(), ax = stack.pop();
-
-			const abSq = ( bx - ax ) ** 2 + ( by - ay ) ** 2 + ( bz - az ) ** 2;
-			const bcSq = ( cx - bx ) ** 2 + ( cy - by ) ** 2 + ( cz - bz ) ** 2;
-			const caSq = ( ax - cx ) ** 2 + ( ay - cy ) ** 2 + ( az - cz ) ** 2;
-			const longest = Math.max( abSq, bcSq, caSq );
-
-			if ( longest > maxEdgeSq ) {
-
-				// split along the longest edge
-
-				if ( longest === abSq ) {
-
-					const mx = ( ax + bx ) * 0.5, my = ( ay + by ) * 0.5, mz = ( az + bz ) * 0.5;
-					stack.push( ax, ay, az, mx, my, mz, cx, cy, cz );
-					stack.push( mx, my, mz, bx, by, bz, cx, cy, cz );
-
-				} else if ( longest === bcSq ) {
-
-					const mx = ( bx + cx ) * 0.5, my = ( by + cy ) * 0.5, mz = ( bz + cz ) * 0.5;
-					stack.push( ax, ay, az, bx, by, bz, mx, my, mz );
-					stack.push( ax, ay, az, mx, my, mz, cx, cy, cz );
-
-				} else {
-
-					const mx = ( cx + ax ) * 0.5, my = ( cy + ay ) * 0.5, mz = ( cz + az ) * 0.5;
-					stack.push( ax, ay, az, bx, by, bz, mx, my, mz );
-					stack.push( mx, my, mz, bx, by, bz, cx, cy, cz );
-
-				}
-
-				continue;
-
-			}
-
-			buffer.ensure( TRIANGLE_STRIDE );
-			buffer.push4( ax, ay, az, 0 );
-			buffer.push4( bx, by, bz, 0 );
-			buffer.push4( cx, cy, cz, 0 );
-			buffer.push4( albedo.r, albedo.g, albedo.b, side );
-			buffer.push4( emissive.r, emissive.g, emissive.b, 0 );
-
-		}
-
-	}
+	const closedGeometries = new Map();
 
 	function processMesh( mesh, matrixWorld ) {
 
@@ -354,6 +290,12 @@ export function collectSceneTriangles( scene, options ) {
 		const drawRange = geometry.drawRange;
 		const rangeStart = drawRange.start;
 		const rangeEnd = Math.min( vertexCount, drawRange.start + drawRange.count );
+
+		// the interior is only filled if the whole closed surface is voxelized
+
+		if ( closedGeometries.has( geometry ) === false ) closedGeometries.set( geometry, isClosed( geometry ) && facesOutwards( geometry ) );
+
+		const solid = closedGeometries.get( geometry ) && hasSolidMaterials( mesh ) && rangeStart === 0 && rangeEnd === vertexCount ? 1 : 0;
 
 		for ( const group of groups ) {
 
@@ -381,13 +323,9 @@ export function collectSceneTriangles( scene, options ) {
 				_vb.fromBufferAttribute( positionAttribute, ib ).applyMatrix4( matrixWorld );
 				_vc.fromBufferAttribute( positionAttribute, ic ).applyMatrix4( matrixWorld );
 
-				// skip triangles outside the volume
+				// skip degenerate triangles
 
 				_box.makeEmpty().expandByPoint( _va ).expandByPoint( _vb ).expandByPoint( _vc );
-
-				if ( bounds.intersectsBox( _box ) === false ) continue;
-
-				// skip degenerate triangles
 
 				if ( _box.min.distanceToSquared( _box.max ) < 1e-14 ) continue;
 
@@ -443,7 +381,12 @@ export function collectSceneTriangles( scene, options ) {
 
 				}
 
-				emit( _va, _vb, _vc, _albedo, _emissive, info.side );
+				buffer.ensure( TRIANGLE_STRIDE );
+				buffer.push4( _va.x, _va.y, _va.z, 0 );
+				buffer.push4( _vb.x, _vb.y, _vb.z, 0 );
+				buffer.push4( _vc.x, _vc.y, _vc.z, 0 );
+				buffer.push4( _albedo.r, _albedo.g, _albedo.b, info.side );
+				buffer.push4( _emissive.r, _emissive.g, _emissive.b, solid );
 
 			}
 
@@ -453,7 +396,7 @@ export function collectSceneTriangles( scene, options ) {
 
 	scene.traverseVisible( ( object ) => {
 
-		if ( isVoxelizable( object, layers, exclude ) === false ) return;
+		if ( isVoxelizable( object, layers ) === false ) return;
 
 		if ( object.isInstancedMesh === true ) {
 
@@ -476,55 +419,6 @@ export function collectSceneTriangles( scene, options ) {
 	const data = buffer.result();
 
 	return { data, count: data.length / TRIANGLE_STRIDE };
-
-}
-
-/**
- * Marks the sub-voxels inside closed meshes, so cones starting within an object are blocked. Only meshes
- * with visible, opaque and single-sided materials whose geometry is closed and faces outwards are filled.
- *
- * @param {Scene} scene - The scene.
- * @param {Object} options - Options.
- * @param {Vector3} options.boundsMin - The minimum corner of the voxel grid.
- * @param {number} options.voxelSize - The size of a voxel in world units.
- * @param {Vector3} options.gridSize - The number of voxels per axis.
- * @param {Layers} options.layers - Objects must pass this layer test.
- * @param {Set<Object3D>} options.exclude - Objects to skip.
- * @param {Uint8Array} target - One byte per voxel that receives the 2x2x2 sub-voxel bits of the interiors.
- */
-export function computeSolidVoxels( scene, options, target ) {
-
-	const { boundsMin, voxelSize, gridSize, layers, exclude } = options;
-
-	const closedGeometries = new Map();
-
-	scene.traverseVisible( ( object ) => {
-
-		if ( isVoxelizable( object, layers, exclude ) === false || hasSolidMaterials( object ) === false ) return;
-
-		const geometry = object.geometry;
-
-		if ( closedGeometries.has( geometry ) === false ) closedGeometries.set( geometry, isClosed( geometry ) && facesOutwards( geometry ) );
-
-		if ( closedGeometries.get( geometry ) === false ) return;
-
-		if ( object.isInstancedMesh === true ) {
-
-			for ( let i = 0; i < object.count; i ++ ) {
-
-				object.getMatrixAt( i, _matrix );
-				_matrix.premultiply( object.matrixWorld );
-				fillInterior( geometry, _matrix, boundsMin, voxelSize, gridSize, target );
-
-			}
-
-		} else {
-
-			fillInterior( geometry, object.matrixWorld, boundsMin, voxelSize, gridSize, target );
-
-		}
-
-	} );
 
 }
 
@@ -669,125 +563,5 @@ function facesOutwards( geometry ) {
 	}
 
 	return volume > 0;
-
-}
-
-/**
- * Marks the sub-voxels between pairs of surface crossings along each sub-voxel column in x.
- *
- * @private
- */
-function fillInterior( geometry, matrix, boundsMin, voxelSize, gridSize, target ) {
-
-	const position = geometry.getAttribute( 'position' );
-	const index = geometry.index;
-	const count = index !== null ? index.count : position.count;
-
-	const invSubVoxel = 2 / voxelSize;
-	const columnsY = gridSize.y * 2, columnsZ = gridSize.z * 2, length = gridSize.x * 2;
-
-	_columns.clear();
-
-	for ( let i = 0; i + 2 < count; i += 3 ) {
-
-		const a = _va.fromBufferAttribute( position, index !== null ? index.getX( i ) : i ).applyMatrix4( matrix ).sub( boundsMin ).multiplyScalar( invSubVoxel );
-		let b = _vb.fromBufferAttribute( position, index !== null ? index.getX( i + 1 ) : i + 1 ).applyMatrix4( matrix ).sub( boundsMin ).multiplyScalar( invSubVoxel );
-		let c = _vc.fromBufferAttribute( position, index !== null ? index.getX( i + 2 ) : i + 2 ).applyMatrix4( matrix ).sub( boundsMin ).multiplyScalar( invSubVoxel );
-
-		const area = edgeFunction( a, b, c.y, c.z );
-
-		if ( area === 0 ) continue;
-
-		if ( area < 0 ) {
-
-			const t = b; b = c; c = t;
-
-		}
-
-		const j0 = Math.max( Math.ceil( Math.min( a.y, b.y, c.y ) - 0.5 ), 0 );
-		const j1 = Math.min( Math.floor( Math.max( a.y, b.y, c.y ) - 0.5 ), columnsY - 1 );
-		const k0 = Math.max( Math.ceil( Math.min( a.z, b.z, c.z ) - 0.5 ), 0 );
-		const k1 = Math.min( Math.floor( Math.max( a.z, b.z, c.z ) - 0.5 ), columnsZ - 1 );
-
-		for ( let k = k0; k <= k1; k ++ ) {
-
-			for ( let j = j0; j <= j1; j ++ ) {
-
-				const y = j + 0.5, z = k + 0.5;
-
-				const wa = edgeFunction( b, c, y, z );
-				const wb = edgeFunction( c, a, y, z );
-				const wc = edgeFunction( a, b, y, z );
-
-				if ( isInside( wa, b, c ) && isInside( wb, c, a ) && isInside( wc, a, b ) ) {
-
-					const column = j + k * columnsY;
-					let crossings = _columns.get( column );
-
-					if ( crossings === undefined ) {
-
-						crossings = [];
-						_columns.set( column, crossings );
-
-					}
-
-					crossings.push( ( wa * a.x + wb * b.x + wc * c.x ) / ( wa + wb + wc ) );
-
-				}
-
-			}
-
-		}
-
-	}
-
-	for ( const [ column, crossings ] of _columns ) {
-
-		if ( crossings.length % 2 !== 0 ) continue;
-
-		crossings.sort( ( p, q ) => p - q );
-
-		const j = column % columnsY, k = ( column - j ) / columnsY;
-		const offset = gridSize.x * ( ( j >> 1 ) + gridSize.y * ( k >> 1 ) );
-		const bitsYZ = ( ( j & 1 ) << 1 ) | ( ( k & 1 ) << 2 );
-
-		for ( let n = 0; n < crossings.length; n += 2 ) {
-
-			const i0 = Math.max( Math.ceil( crossings[ n ] - 0.5 ), 0 );
-			const i1 = Math.min( Math.ceil( crossings[ n + 1 ] - 0.5 ), length );
-
-			for ( let i = i0; i < i1; i ++ ) target[ offset + ( i >> 1 ) ] |= 1 << ( ( i & 1 ) | bitsYZ );
-
-		}
-
-	}
-
-}
-
-/**
- * Edge function of the edge from `a` to `b` at the given point in the yz plane. As in the watertight
- * ray/triangle test, the vertices are taken relative to the point, so a shared edge evaluates exactly
- * opposite for both of its triangles.
- *
- * @private
- */
-function edgeFunction( a, b, y, z ) {
-
-	return ( a.y - y ) * ( b.z - z ) - ( a.z - z ) * ( b.y - y );
-
-}
-
-/**
- * Inside test for an edge function value. Points on an edge belong to one triangle only (top-left rule).
- *
- * @private
- */
-function isInside( w, a, b ) {
-
-	if ( w !== 0 ) return w > 0;
-
-	const dz = b.z - a.z;
-
-	return dz < 0 || ( dz === 0 && b.y > a.y );
 
 }

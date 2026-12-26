@@ -38,6 +38,8 @@
 			import * as THREE from 'three/webgpu';
 			import { pass, mrt, normalView, velocity, vec3, vec4, packNormalToRGB, unpackRGBToNormal, sample, screenUV, builtinIndirectDiffuseContext } from 'three/tsl';
 			import { vxgi } from 'three/addons/lighting/vxgi/VXGINode.js';
+			import { VoxelClipmap } from 'three/addons/lighting/VoxelClipmap.js';
+			import { VoxelClipmapHelper } from 'three/addons/helpers/VoxelClipmapHelper.js';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 
 			import { FirstPersonControls } from 'three/addons/controls/FirstPersonControls.js';
@@ -50,7 +52,7 @@
 			const MODEL_INDEX_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/model-index.json';
 			const SAMPLE_ASSETS_BASE_URL = 'https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/';
 
-			let camera, scene, renderer, renderPipeline, controls, timer;
+			let camera, scene, renderer, renderPipeline, controls, timer, clipmap;
 			let dirLight = null, sky = null;
 
 			const sun = new THREE.Vector3();
@@ -192,8 +194,17 @@
 
 				// gi
 
-				const giPass = vxgi( prePassDepth, prePassNormal, scene, camera );
+				clipmap = new VoxelClipmap();
+
+				const giPass = vxgi( prePassDepth, prePassNormal, camera, clipmap );
 				giPass.giIntensity.value = 1.5;
+
+				// the voxels of the clipmap with the radiance of the GI
+
+				const helper = new VoxelClipmapHelper( clipmap, ( position, level ) => giPass.volume.getRadiance( position, level ) );
+				helper.mode.value = VoxelClipmapHelper.Modes.Radiance;
+				helper.visible = false;
+				scene.add( helper );
 
 				const ao = giPass.getAONode().toInspector( 'VXGI.AO' );
 				const gi = giPass.getGINode().toInspector( 'VXGI.GI' );
@@ -213,7 +224,6 @@
 
 				const params = {
 					output: 0,
-					debug: 0,
 					lightAzimuth: 135,
 					lightElevation: 55,
 					lightIntensity: 100.0
@@ -235,15 +245,16 @@
 
 				updateLightPosition();
 
-				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2 };
-				const debugTypes = { Off: 0, Radiance: 1, Opacity: 2 };
+				const types = { Combined: 0, Direct: 3, AO: 1, GI: 2, Clipmap: 4 };
 
 				const gui = renderer.inspector.createParameters( 'VXGI Settings' );
 
 				const effectFolder = gui.addFolder( 'Effect Settings' );
 				effectFolder.add( params, 'output', types ).onChange( updatePostprocessing );
-				effectFolder.add( params, 'debug', debugTypes ).name( 'voxel view' ).onChange( updatePostprocessing );
-				effectFolder.add( giPass.debugLevel, 'value', 0, 4, 1 ).name( 'voxel view level' );
+				const clipmapMode = effectFolder.add( helper.mode, 'value', VoxelClipmapHelper.Modes ).name( 'clipmap mode' );
+				const clipmapShape = effectFolder.add( helper.shape, 'value', VoxelClipmapHelper.Shapes ).name( 'clipmap shape' );
+				clipmapMode.hide();
+				clipmapShape.hide();
 				effectFolder.add( giPass.coneCount, 'value', 2, 8, 1 ).name( 'cone count' );
 				effectFolder.add( giPass.coneAngle, 'value', 10, 90 ).name( 'cone angle' );
 				effectFolder.add( giPass.volume.stepScale, 'value', 0.25, 2 ).name( 'step scale' );
@@ -254,7 +265,6 @@
 				effectFolder.add( giPass.aoMinVisibility, 'value', 0, 1 ).name( 'AO min visibility' );
 				effectFolder.add( giPass.giIntensity, 'value', 0, 4 ).name( 'GI intensity' );
 				effectFolder.add( giPass, 'bounces', 0, 2, 1 ).name( 'bounces' );
-				effectFolder.add( giPass, 'directionalRadiance' ).name( 'directional radiance' );
 				effectFolder.add( giPass, 'useTemporalFiltering' ).name( 'temporal filtering' ).onChange( updatePostprocessing );
 
 				const lightingFolder = gui.addFolder( 'Light Settings' );
@@ -269,13 +279,13 @@
 
 				function updatePostprocessing() {
 
-					giPass.debug.value = params.debug;
+					// the clipmap is drawn into the scene by its helper
 
-					if ( params.debug !== 0 ) {
+					helper.visible = params.output === 4;
 
-						renderPipeline.outputNode = vec4( gi.rgb, 1 );
+					for ( const controller of [ clipmapMode, clipmapShape ] ) helper.visible ? controller.show() : controller.hide();
 
-					} else if ( params.output === 1 ) {
+					if ( params.output === 1 ) {
 
 						renderPipeline.outputNode = vec4( vec3( ao ), 1 );
 
@@ -346,7 +356,13 @@
 				timer.update( timestamp );
 				controls.update( timer.getDelta() );
 
-				if ( renderPipeline ) renderPipeline.render();
+				if ( renderPipeline ) {
+
+					clipmap.update( renderer, scene, camera );
+
+					renderPipeline.render();
+
+				}
 
 			}
 

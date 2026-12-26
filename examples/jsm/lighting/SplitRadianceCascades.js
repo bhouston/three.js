@@ -28,8 +28,14 @@ const RAY = 64; // fixed point of a ray
 const RADIANCE = 1024; // fixed point of radiance
 const MAX_RADIANCE = 64;
 
-// The number of rays a direction averages.
-const MAX_HISTORY = 16;
+// The number of frames a direction averages, and the number of rays if it receives less than one per frame.
+const MAX_HISTORY = 64;
+
+// Keeps the fixed point sums of a direction below 32 bits.
+const MAX_RAYS = 16384;
+
+// The number of bounces per update unless `progressive` is set.
+const BOUNCES = 3;
 
 const _center = /*@__PURE__*/ new Vector3();
 const _size = /*@__PURE__*/ new Vector2();
@@ -661,7 +667,8 @@ class ProbeCascades {
 
 					If( rays.greaterThan( limit ), () => {
 
-						const fade = limit.div( rays ).toConst();
+						const kept = rays.mul( this.history.reciprocal().oneMinus() ).clamp( limit, MAX_RAYS * RAY );
+						const fade = kept.div( rays ).toConst();
 						const store = ( i, value ) => atomicStore( this.deposits.element( index.add( uint( i ) ) ), uint( value.mul( fade ).add( 0.5 ) ) );
 
 						store( 0, sum.x );
@@ -782,6 +789,25 @@ class SplitRadianceCascades {
 		 */
 		this.resolutionScale = resolutionScale;
 
+		/**
+		 * Whether to add one bounce per update. Otherwise every update traces and merges the
+		 * bounce probes three times, so indirect light follows a change sooner. Both modes
+		 * accumulate rays over time.
+		 *
+		 * @type {boolean}
+		 * @default true
+		 */
+		this.progressive = true;
+
+		/**
+		 * The number of frames of history that remain when the light changes, from 0 to 64. Low values
+		 * follow the light faster but flicker while it moves, 64 keeps the whole history.
+		 *
+		 * @type {number}
+		 * @default 8
+		 */
+		this.lightChangeHistory = 8;
+
 		this._material = new MeshBasicNodeMaterial( { side: DoubleSide, blending: NoBlending } );
 		this._material.outputNode = vec4( positionWorld, float( packSnorm4x8( vec4( normalWorld, 0 ) ).bitAnd( uint( 0xffffff ) ) ).add( 1 ) );
 
@@ -793,6 +819,7 @@ class SplitRadianceCascades {
 		this._primary = new ProbeCascades( spacing, [ 8192, 2048, 1024, 256 ], 'Split RC', weights );
 		this._secondary = new ProbeCascades( spacing * 8, [ 8192, 2048, 512, 128 ], 'Split RC Bounce', weights );
 		this._nodes = null;
+		this._progressiveNodes = null;
 		this._directTexture = null;
 		this._frame = 0;
 		this._reprojectHits = uniform( false, 'bool' );
@@ -818,9 +845,9 @@ class SplitRadianceCascades {
 
 		if ( lightKey !== this.volume._lightKey ) this.volume.lightingNeedsUpdate = true;
 
-		// the probes forget the previous light
+		// the probes forget most of the previous light
 
-		this._history = isRelit || this.volume.lightingNeedsUpdate ? 1 : Math.min( this._history + 0.25, MAX_HISTORY );
+		this._history = isRelit || this.volume.lightingNeedsUpdate ? Math.max( Math.min( this._history, this.lightChangeHistory ), 1 ) : Math.min( this._history + 0.25, MAX_HISTORY );
 
 		renderer.getDrawingBufferSize( _size ).multiplyScalar( this.resolutionScale ).ceil();
 
@@ -853,7 +880,7 @@ class SplitRadianceCascades {
 
 		}
 
-		renderer.compute( this._nodes );
+		renderer.compute( this.progressive ? this._progressiveNodes : this._nodes );
 
 	}
 
@@ -925,9 +952,10 @@ class SplitRadianceCascades {
 
 		if ( this._nodes === null ) return;
 
-		for ( const node of this._nodes ) node.dispose();
+		new Set( [ ...this._nodes, ...this._progressiveNodes ] ).forEach( node => node.dispose() );
 
 		this._nodes = null;
+		this._progressiveNodes = null;
 
 	}
 
@@ -1042,15 +1070,29 @@ class SplitRadianceCascades {
 
 		};
 
-		this._nodes = [
-			gather,
+		const createBounce = clearPoints => [
 			...secondary.prepareNodes,
-			secondary.createTrace( shade, { record: () => {}, load: secondary._load }, true ),
-			...secondary.mergeNodes,
+			secondary.createTrace( shade, { record: () => {}, load: secondary._load }, clearPoints ),
+			...secondary.mergeNodes
+		];
+
+		const lastBounce = [
+			...createBounce( true ),
 			...primary.prepareNodes,
 			primary.createTrace( shade, { record, load: index => readState.element( index ) } ),
 			...primary.mergeNodes
 		];
+
+		// the last bounce clears the points, the others trace from the same ones
+
+		const bounce = createBounce( false );
+
+		this._progressiveNodes = [ gather, ...lastBounce ];
+		this._nodes = [ gather ];
+
+		for ( let i = 1; i < BOUNCES; i ++ ) this._nodes.push( ...bounce );
+
+		this._nodes.push( ...lastBounce );
 
 	}
 

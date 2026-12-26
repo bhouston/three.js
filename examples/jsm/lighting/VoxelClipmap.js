@@ -140,21 +140,18 @@ class VoxelClipmap {
 		this._origins = Array.from( { length: levelCount }, () => new Vector3() );
 		this._isValid = false;
 
-		// the box of voxels a kernel runs on, and the boxes that entered the clipmap in this update
+		// the box of voxels a kernel runs on
 
 		this._center = uniform( new Vector3() );
 		this._level = uniform( 0, 'int' );
 		this._regionMin = uniform( new Vector3() );
 		this._regionSize = uniform( new Vector3() );
-		this._regions = [];
 
 		this._clearKernel = this._createClearKernel();
 		this._voxelizeKernel = null;
 		this._lightKernel = null;
 
 		this._lights = [];
-		this._lightKey = '';
-		this._lightSetKey = '';
 		this._isRelightPending = false;
 
 	}
@@ -174,18 +171,24 @@ class VoxelClipmap {
 
 		if ( geometryChanged ) this._collectTriangles( scene );
 
-		this._updateLevels( renderer, center.getWorldPosition( _position ) );
-
-		const lightKey = collectLights( renderer, scene, this._lights );
-		const hasChanged = lightKey !== this._lightKey;
-
+		const hasChanged = collectLights( renderer, scene, this._lights );
 		const isRelit = this._isRelightPending || geometryChanged || hasChanged;
 
-		this._lightKey = lightKey;
+		// the kernel is specialized for the lights and their shadow maps
+
+		if ( hasChanged || this._lightKernel === null ) {
+
+			if ( this._lightKernel !== null ) this._lightKernel.dispose();
+
+			this._lightKernel = this._createLightKernel( renderer );
+
+		}
 
 		// Shadow maps follow moved lights and casters when the scene is rendered.
 
 		this._isRelightPending = hasChanged || ( geometryChanged && this._lights.some( light => light.shadowMap !== null ) );
+
+		this._updateLevels( renderer, center.getWorldPosition( _position ), isRelit === false );
 
 		if ( isRelit ) {
 
@@ -197,17 +200,11 @@ class VoxelClipmap {
 
 				const { x, y, z } = this._origins[ level ];
 
-				this._light( renderer, [ level, x, y, z, resolution, resolution, resolution ] );
+				renderer.compute( this._lightKernel, this._setRegion( level, x, y, z, resolution, resolution, resolution ) );
 
 			}
 
-		} else {
-
-			for ( const region of this._regions ) this._light( renderer, region );
-
 		}
-
-		this._regions.length = 0;
 
 	}
 
@@ -376,14 +373,19 @@ class VoxelClipmap {
 		this.trianglesNode = storage( this._triangleAttribute, 'vec4' ).toReadOnly();
 
 		this._voxelizeKernel = this._createVoxelizeKernel();
-		this._lightSetKey = null; // the kernel reads the triangles
+
+		// the kernel reads the triangles
+
+		if ( this._lightKernel !== null ) this._lightKernel.dispose();
+
+		this._lightKernel = null;
 
 		this._isValid = false;
 		this.needsUpdate = false;
 
 	}
 
-	_updateLevels( renderer, position ) {
+	_updateLevels( renderer, position, isLit ) {
 
 		const { resolution } = this;
 
@@ -400,15 +402,15 @@ class VoxelClipmap {
 
 			if ( this._isValid === false || Math.max( Math.abs( dx ), Math.abs( dy ), Math.abs( dz ) ) >= resolution ) {
 
-				this._voxelize( renderer, [ level, x, y, z, resolution, resolution, resolution ] );
+				this._voxelize( renderer, isLit, level, x, y, z, resolution, resolution, resolution );
 
 			} else {
 
 				// one slab per axis the level moved along
 
-				if ( dx !== 0 ) this._voxelize( renderer, [ level, dx > 0 ? x + resolution - dx : x, y, z, Math.abs( dx ), resolution, resolution ] );
-				if ( dy !== 0 ) this._voxelize( renderer, [ level, x, dy > 0 ? y + resolution - dy : y, z, resolution, Math.abs( dy ), resolution ] );
-				if ( dz !== 0 ) this._voxelize( renderer, [ level, x, y, dz > 0 ? z + resolution - dz : z, resolution, resolution, Math.abs( dz ) ] );
+				if ( dx !== 0 ) this._voxelize( renderer, isLit, level, dx > 0 ? x + resolution - dx : x, y, z, Math.abs( dx ), resolution, resolution );
+				if ( dy !== 0 ) this._voxelize( renderer, isLit, level, x, dy > 0 ? y + resolution - dy : y, z, resolution, Math.abs( dy ), resolution );
+				if ( dz !== 0 ) this._voxelize( renderer, isLit, level, x, y, dz > 0 ? z + resolution - dz : z, resolution, resolution, Math.abs( dz ) );
 
 			}
 
@@ -418,7 +420,7 @@ class VoxelClipmap {
 
 	}
 
-	_setRegion( [ level, x, y, z, sx, sy, sz ] ) {
+	_setRegion( level, x, y, z, sx, sy, sz ) {
 
 		this._level.value = level;
 		this._regionMin.value.set( x, y, z );
@@ -428,32 +430,17 @@ class VoxelClipmap {
 
 	}
 
-	_voxelize( renderer, region ) {
+	// Voxelizes a box of voxels, and lights it unless all voxels are lit in this update.
 
-		renderer.compute( this._clearKernel, this._setRegion( region ) );
+	_voxelize( renderer, isLit, level, x, y, z, sx, sy, sz ) {
+
+		const count = this._setRegion( level, x, y, z, sx, sy, sz );
+
+		renderer.compute( this._clearKernel, count );
 
 		if ( this._triangleCount > 0 ) renderer.compute( this._voxelizeKernel, this._triangleCount );
 
-		this._regions.push( region );
-
-	}
-
-	_light( renderer, region ) {
-
-		// the kernel is specialized for the lights and their shadow maps
-
-		const key = this._lights.map( ( { type, shadowMap } ) => type + ':' + ( shadowMap !== null ? shadowMap.uuid : '' ) ).join();
-
-		if ( key !== this._lightSetKey ) {
-
-			if ( this._lightKernel !== null ) this._lightKernel.dispose();
-
-			this._lightKernel = this._createLightKernel( renderer );
-			this._lightSetKey = key;
-
-		}
-
-		renderer.compute( this._lightKernel, this._setRegion( region ) );
+		if ( isLit ) renderer.compute( this._lightKernel, count );
 
 	}
 

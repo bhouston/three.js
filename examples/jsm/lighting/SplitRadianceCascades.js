@@ -108,6 +108,17 @@ class ProbeCascades {
 
 	}
 
+	update( center, frame, history ) {
+
+		// After a large camera cut the ten-bit coordinates can alias a nearby probe.
+
+		this.reset.value = center.distanceToSquared( this.center.value ) >= ( 512 * this.spacing.value ) ** 2;
+		this.center.value.copy( center );
+		this.frame.value = frame;
+		this.history.value = history;
+
+	}
+
 	// The points that create the probes and trace the rays.
 
 	setPointCount( count ) {
@@ -880,16 +891,8 @@ class SplitRadianceCascades {
 		const distanceSq = _center.distanceToSquared( this._primary.center.value );
 		this._reprojectHits.value = distanceSq > this._secondary.spacing.value ** 2;
 
-		for ( const probes of [ this._primary, this._secondary ] ) {
-
-			// After a large camera cut the ten-bit coordinates can alias a nearby probe.
-
-			probes.reset.value = distanceSq >= ( 512 * probes.spacing.value ) ** 2;
-			probes.center.value.copy( _center );
-			probes.frame.value = this._frame;
-			probes.history.value = this._history;
-
-		}
+		this._primary.update( _center, this._frame, this._history );
+		this._secondary.update( _center, this._frame, this._history );
 
 		renderer.compute( this.progressive ? this._progressiveNodes : this._nodes );
 

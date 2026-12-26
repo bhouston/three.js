@@ -362,9 +362,10 @@ class VXGIVolume {
 
 		}
 
-		const lightKey = this._collectLights( renderer, scene );
+		const hasChanged = collectLights( renderer, scene, this._lights, this.maxLights );
+		const lightKey = this._getLightKey();
 
-		if ( this.lightingNeedsUpdate === true || lightKey !== this._lightKey ) {
+		if ( this.lightingNeedsUpdate === true || hasChanged === true || lightKey !== this._lightKey ) {
 
 			this._lightKey = lightKey;
 			this._updateLighting( renderer );
@@ -591,19 +592,15 @@ class VXGIVolume {
 
 	// lighting
 
-	_collectLights( renderer, scene ) {
-
-		let key = collectLights( renderer, scene, this._lights, this.maxLights );
-
-		// injection parameters that are baked into the cached radiance
-
-		key += `|${ this.bounces },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
+	_getLightKey() {
 
 		// the inject kernels are specialized for the set of lights and their shadow maps
 
 		this._lightsKey = this._lights.map( ( { type, shadowMap } ) => type + ':' + ( shadowMap !== null ? shadowMap.uuid : '-' ) ).join( '|' );
 
-		return key;
+		// injection parameters that are baked into the cached radiance
+
+		return `${ this.bounces },${ this.bounceConeAngle.value },${ this.shadowConeAngle.value },${ this.stepScale.value },${ this.maxDistance.value }`;
 
 	}
 

@@ -3,6 +3,22 @@ import { abs, cubeTexture, dot, float, getDistanceAttenuation, length, max, norm
 
 export const DIRECTIONAL = 0, POINT = 1, SPOT = 2;
 
+const _vector3 = /*@__PURE__*/ new Vector3();
+const _vector4 = /*@__PURE__*/ new Vector4();
+
+let _hasChanged = false;
+
+function assign( target, value ) {
+
+	if ( target.equals( value ) === false ) {
+
+		target.copy( value );
+		_hasChanged = true;
+
+	}
+
+}
+
 /**
  * Stores the directional, point and spot lights of a scene in uniforms.
  *
@@ -10,12 +26,13 @@ export const DIRECTIONAL = 0, POINT = 1, SPOT = 2;
  * @param {Scene} scene - The scene.
  * @param {Array<Object>} lights - The lights, which are reused between calls.
  * @param {number} [maxCount=Infinity] - The maximum number of lights.
- * @return {string} A key of the state of the lights.
+ * @return {boolean} Whether a light or its shadow map has changed.
  */
 export function collectLights( renderer, scene, lights, maxCount = Infinity ) {
 
-	const state = [];
 	let count = 0;
+
+	_hasChanged = false;
 
 	scene.traverseVisible( ( object ) => {
 
@@ -30,7 +47,7 @@ export function collectLights( renderer, scene, lights, maxCount = Infinity ) {
 		if ( count === lights.length ) {
 
 			lights.push( {
-				type, shadowMap: null,
+				type: - 1, shadowMap: null,
 				position: uniform( new Vector3() ), direction: uniform( new Vector3() ), color: uniform( new Vector3() ),
 				falloff: uniform( new Vector4() ), // distance, decay and the cosines of the cone
 				shadowMatrix: uniform( new Matrix4() ), shadowParams: uniform( new Vector3() ) // bias, near and far
@@ -40,33 +57,38 @@ export function collectLights( renderer, scene, lights, maxCount = Infinity ) {
 
 		const light = lights[ count ++ ];
 		const { distance = 0, decay = 2, angle = 0, penumbra = 0, color, intensity, shadow } = object;
+		const shadowMap = object.castShadow === true && renderer.shadowMap.enabled === true && shadow.map !== null ? shadow.map.depthTexture : null;
+
+		if ( light.type !== type || light.shadowMap !== shadowMap ) _hasChanged = true;
 
 		light.type = type;
-		light.position.value.setFromMatrixPosition( object.matrixWorld );
-		light.color.value.setFromColor( color ).multiplyScalar( intensity );
-		light.falloff.value.set( distance, decay, Math.cos( angle ), Math.cos( angle * ( 1 - penumbra ) ) );
+		light.shadowMap = shadowMap;
+
+		assign( light.position.value, _vector3.setFromMatrixPosition( object.matrixWorld ) );
+		assign( light.color.value, _vector3.setFromColor( color ).multiplyScalar( intensity ) );
+		assign( light.falloff.value, _vector4.set( distance, decay, Math.cos( angle ), Math.cos( angle * ( 1 - penumbra ) ) ) );
 
 		// towards the light
 
-		if ( type !== POINT ) light.direction.value.setFromMatrixPosition( object.target.matrixWorld ).sub( light.position.value ).normalize().negate();
+		if ( type !== POINT ) assign( light.direction.value, _vector3.setFromMatrixPosition( object.target.matrixWorld ).sub( light.position.value ).normalize().negate() );
 
-		light.shadowMap = object.castShadow === true && renderer.shadowMap.enabled === true && shadow.map !== null ? shadow.map.depthTexture : null;
+		if ( shadowMap !== null ) {
 
-		state.push( type, light.shadowMap !== null ? light.shadowMap.uuid : '', ...light.position.value, ...light.direction.value, ...light.color.value, ...light.falloff.value );
-
-		if ( light.shadowMap !== null ) {
-
-			light.shadowMatrix.value.copy( shadow.matrix );
-			light.shadowParams.value.set( shadow.bias, shadow.camera.near, shadow.camera.far );
-			state.push( ...light.shadowParams.value, ...shadow.matrix.elements );
+			assign( light.shadowMatrix.value, shadow.matrix );
+			assign( light.shadowParams.value, _vector3.set( shadow.bias, shadow.camera.near, shadow.camera.far ) );
 
 		}
 
 	} );
 
-	lights.length = count;
+	if ( lights.length !== count ) {
 
-	return state.join();
+		lights.length = count;
+		_hasChanged = true;
+
+	}
+
+	return _hasChanged;
 
 }
 

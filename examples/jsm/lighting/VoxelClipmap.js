@@ -337,10 +337,12 @@ class VoxelClipmap {
 	 * @param {Node<vec3>} direction - The normalized direction in world space.
 	 * @param {function(Object)} callback - Called with the occupied voxel.
 	 * @param {number} [maxSteps=128] - The maximum number of steps.
+	 * @param {number|Node<float>} [minLevel=0] - The finest level to march.
+	 * @param {number|Node<float>} [maxLevel=levelCount-1] - The coarsest level to march, the ray ends where it leaves it.
 	 */
-	march( origin, direction, callback, maxSteps = 128 ) {
+	march( origin, direction, callback, maxSteps = 128, minLevel = 0, maxLevel = this.levelCount - 1 ) {
 
-		const lastLevel = this.levelCount - 1;
+		const lastLevel = float( maxLevel ).toConst();
 
 		const inverse = direction.sign().div( direction.abs().max( 1e-6 ) ).toConst();
 		const weights = direction.mul( direction ).toConst();
@@ -352,9 +354,10 @@ class VoxelClipmap {
 		Loop( { start: int( 0 ), end: int( maxSteps ), type: 'int', name: 'marchStep' }, () => {
 
 			const point = origin.add( direction.mul( distance ) ).toConst();
-			const finest = this.getLevel( point ).toConst();
+			const pointLevel = this.getLevel( point ).toConst();
+			const finest = max( pointLevel, minLevel ).toConst();
 
-			If( finest.greaterThan( lastLevel ).or( distance.greaterThan( exit ) ), () => {
+			If( pointLevel.greaterThan( lastLevel ).or( distance.greaterThan( exit ) ), () => {
 
 				Break();
 

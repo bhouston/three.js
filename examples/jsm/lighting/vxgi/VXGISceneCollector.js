@@ -214,7 +214,7 @@ function getMaterialInfo( material, cache, imageCache ) {
  */
 function isVoxelizable( object, layers, exclude ) {
 
-	return object.isMesh === true && object.isSkyMesh !== true && object.isBatchedMesh !== true &&
+	return object.isMesh === true && object.isSkyMesh !== true && object.isVoxelClipmapHelper !== true && object.isBatchedMesh !== true &&
 		layers.test( object.layers ) === true && ( exclude === null || exclude.has( object ) === false ) && object.geometry !== undefined;
 
 }

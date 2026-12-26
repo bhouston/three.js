@@ -1,7 +1,7 @@
 import { Box3, ClampToEdgeWrapping, HalfFloatType, LinearFilter, MathUtils, RepeatWrapping, RGBAFormat, Storage3DTexture, UnsignedByteType, Vector3, Vector4 } from 'three/webgpu';
 import { Fn, If, computeKernel, countOneBits, float, hash, instanceIndex, int, ivec3, mix, select, texture3D, textureStore, uint, uniform, vec3, vec4 } from 'three/tsl';
 
-import { createConeTracer, gather } from './VXGIConeTracer.js';
+import { createConeTracer, gather, sampleClipmap } from './VXGIConeTracer.js';
 
 const BOUNCE_CONE_COUNT = 8;
 
@@ -286,6 +286,21 @@ class VXGIVolume {
 		this._lightVersion = clipmap.lightVersion;
 		this._isSeeded = true;
 		this.lightingNeedsUpdate = false;
+
+	}
+
+	/**
+	 * Returns the cached radiance of the voxel at a position, for the `Radiance` mode of {@link VoxelClipmapHelper}.
+	 *
+	 * @param {Node<vec3>} position - The position in world space.
+	 * @param {Node<float>} level - The level.
+	 * @return {Node<vec3>} The radiance.
+	 */
+	getRadiance( position, level ) {
+
+		const radiance = sampleClipmap( this.clipmap, this.radianceNodes, position, level ).toConst();
+
+		return radiance.rgb.div( radiance.a.max( 0.01 ) );
 
 	}
 

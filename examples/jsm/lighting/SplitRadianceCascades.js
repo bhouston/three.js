@@ -35,6 +35,7 @@ const MAX_RAYS = 16384;
 const BOUNCES = 3;
 
 const _center = /*@__PURE__*/ new Vector3();
+const _normal = /*@__PURE__*/ new Vector3();
 const _size = /*@__PURE__*/ new Vector2();
 const _view = { enabled: true, fullWidth: 0, fullHeight: 0, offsetX: 0, offsetY: 0, width: 0, height: 0 };
 let _rendererState;
@@ -857,8 +858,7 @@ class SplitRadianceCascades {
 		this._material.outputNode = vec4( positionWorld, float( packSnorm4x8( vec4( normalWorld, 0 ) ).bitAnd( uint( 0xffffff ) ) ).add( 1 ) );
 
 		this._target = new RenderTarget( 1, 1, { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter } );
-		this._weights = new StorageBufferAttribute( TILE * TILE * DIRECTIONS[ 0 ], 1 );
-		this._initWeights = createWeights( this._weights );
+		this._weights = new StorageBufferAttribute( createWeights(), 1 );
 		const weights = storage( this._weights, 'float' ).toReadOnly();
 
 		this._primary = new ProbeCascades( spacing, [ 8192, 2048, 1024, 256 ], 'Split RC', weights );
@@ -913,8 +913,6 @@ class SplitRadianceCascades {
 		this._nodes[ 0 ].count = count;
 		this._primary.setPointCount( count );
 		this._secondary.setPointCount( Math.ceil( count / 4 ) );
-
-		if ( this._frame === 0 ) renderer.compute( this._initWeights );
 
 		this._renderPoints( renderer, scene, camera );
 
@@ -985,7 +983,6 @@ class SplitRadianceCascades {
 	dispose() {
 
 		this._disposeNodes();
-		this._initWeights.dispose();
 		this._weights.dispose();
 		this._primary.dispose();
 		this._secondary.dispose();
@@ -1228,55 +1225,48 @@ function getDirection( uv ) {
 
 }
 
-// Both sets of probes use the same normalized cosine weights. Store adjacent texels together.
+// Both sets of probes use the same normalized cosine weights. Adjacent texels are stored together.
 
-function createWeights( attribute ) {
+function createWeights() {
 
-	const weights = storage( attribute, 'float' );
+	const weights = new Float32Array( TILE * TILE * DIRECTIONS[ 0 ] );
 
-	return Fn( () => {
+	for ( let i = 0; i < TILE * TILE; i ++ ) {
 
-		const i = int( instanceIndex );
-		const normal = getTexelNormal( ivec2( i.mod( TILE ), i.div( TILE ) ) ).toConst();
-		const total = float( 0 ).toVar();
-		const index = direction => direction.mul( uint( TILE * TILE ) ).add( instanceIndex );
+		// The normal of a texel of an octahedral tile. The border repeats the texels on the other side of the edge.
 
-		Loop( { start: uint( 0 ), end: uint( DIRECTIONS[ 0 ] ), type: 'uint', name: 'direction' }, ( { direction } ) => {
+		const px = ( i % TILE - 0.5 ) / ( TILE - 2 ) * 2 - 1, py = ( Math.floor( i / TILE ) - 0.5 ) / ( TILE - 2 ) * 2 - 1;
+		const inX = Math.abs( px ) <= 1, inY = Math.abs( py ) <= 1;
 
-			const uv = vec2( float( direction.mod( uint( 2 * THETA[ 0 ] ) ) ), float( direction.div( uint( 2 * THETA[ 0 ] ) ) ) ).add( 0.5 ).div( vec2( 2 * THETA[ 0 ], THETA[ 0 ] ) );
-			const weight = max( dot( getDirection( uv ), normal ), 0 ).toConst();
+		// outside of the square the map is mirrored around the center of the edge
 
-			weights.element( index( direction ) ).assign( weight );
-			total.addAssign( weight );
+		const qx = inX ? px : Math.sign( px ) * 2 - px, qy = inY ? py : Math.sign( py ) * 2 - py;
+		const ex = inY ? qx : - qx, ey = inX ? qy : - qy;
 
-		} );
+		const z = 1 - Math.abs( ex ) - Math.abs( ey );
+		const fold = Math.max( - z, 0 );
 
-		Loop( { start: uint( 0 ), end: uint( DIRECTIONS[ 0 ] ), type: 'uint', name: 'direction' }, ( { direction } ) => {
+		_normal.set( ex - Math.sign( ex ) * fold, ey - Math.sign( ey ) * fold, z ).normalize();
 
-			weights.element( index( direction ) ).divAssign( total );
+		let total = 0;
 
-		} );
+		for ( let direction = 0; direction < DIRECTIONS[ 0 ]; direction ++ ) {
 
-	} )().compute( TILE * TILE ).setName( 'Split RC / Weights' );
+			const phi = ( direction % ( 2 * THETA[ 0 ] ) + 0.5 ) / THETA[ 0 ] * Math.PI;
+			const dz = ( Math.floor( direction / ( 2 * THETA[ 0 ] ) ) + 0.5 ) / THETA[ 0 ] * 2 - 1;
+			const r = Math.sqrt( 1 - dz * dz );
+			const weight = Math.max( Math.cos( phi ) * r * _normal.x + Math.sin( phi ) * r * _normal.y + dz * _normal.z, 0 );
 
-}
+			weights[ direction * TILE * TILE + i ] = weight;
+			total += weight;
 
-// The normal of a texel of an octahedral tile. The border repeats the texels on the other side of the edge.
+		}
 
-function getTexelNormal( texel ) {
+		for ( let direction = 0; direction < DIRECTIONS[ 0 ]; direction ++ ) weights[ direction * TILE * TILE + i ] /= total;
 
-	const p = vec2( texel ).sub( 0.5 ).div( TILE - 2 ).mul( 2 ).sub( 1 ).toConst();
+	}
 
-	// outside of the square the map is mirrored around the center of the edge
-
-	const inX = p.x.abs().lessThanEqual( 1 ).toConst(), inY = p.y.abs().lessThanEqual( 1 ).toConst();
-	const q = vec2( select( inX, p.x, p.x.sign().mul( 2 ).sub( p.x ) ), select( inY, p.y, p.y.sign().mul( 2 ).sub( p.y ) ) ).toConst();
-	const e = vec2( select( inY, q.x, q.x.negate() ), select( inX, q.y, q.y.negate() ) ).toConst();
-
-	const z = e.x.abs().add( e.y.abs() ).oneMinus().toConst();
-	const fold = max( z.negate(), 0 ).toConst();
-
-	return normalize( vec3( e.x.sub( e.x.sign().mul( fold ) ), e.y.sub( e.y.sign().mul( fold ) ), z ) );
+	return weights;
 
 }
 

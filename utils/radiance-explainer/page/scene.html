@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Radiance explainer: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; }
+		</style>
+	</head>
+	<body>
+
+		<script>
+
+			// ?build=sweep or split: the three.js checkout to render with, a folder that tools/lib.js serves beside this page.
+			// It is imported from src/, so a checkout needs no build.
+			const build = '/' + new URL( location.href ).searchParams.get( 'build' ) + '/';
+
+			document.write( `<script type="importmap">${ JSON.stringify( { imports: {
+				'three': build + 'src/Three.WebGPU.js',
+				'three/webgpu': build + 'src/Three.WebGPU.js',
+				'three/tsl': build + 'src/Three.TSL.js',
+				'three/addons/': build + 'examples/jsm/'
+			} } ) }<\/script>` );
+
+		</script>
+
+		<script type="module">
+
+			// Runs the example of a build itself, stepped frame by frame through window.__explainer instead of by its own loop.
+			// A line of the example that a patch needs and does not find is an error, not a silent change of the picture.
+
+			const name = new URL( location.href ).searchParams.get( 'build' );
+
+			// The room of webgpu_radiance_sweeping. `phase` and `sun` are turns of its camera and of its sun.
+			const sweep = {
+				example: 'webgpu_radiance_sweeping',
+				frame: `( state ) => {
+
+					directIntensity.value = state.direct ?? 1;
+					bounce1Intensity.value = state.bounce1 ?? 1;
+					bounce2Intensity.value = state.bounce2 ?? 1;
+
+					updateSun( state.sun * Math.PI * 2 );
+					updateCamera( state.phase * Math.PI * 2 );
+
+					panelSweep.update( renderer );
+					volume.update( renderer );
+					renderer.render( scene, camera );
+
+				}`
+			};
+
+			// The atrium of webgpu_split_radiance_cascades_sponza. `cells` 0 to 3 paints every surface with the cell of the probe
+			// of that cascade that it belongs to, in place of its material: the probes that exist are the cells that are seen.
+			const split = {
+				example: 'webgpu_split_radiance_cascades_sponza',
+				frame: `( () => {
+
+					const { Fn, float, floor, fract, ivec3, normalWorld, select, sin, vec3 } = window.__tsl;
+					const cascade = uniform( 0 );
+
+					const cells = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide, toneMapped: false } );
+					cells.colorNode = Fn( () => {
+
+						const { lod } = cascades._primary.getLOD( positionWorld );
+						const size = cascades._primary.spacing.mul( cascade.add( lod ).exp2() );
+						const cell = floor( positionWorld.sub( normalWorld.mul( 1e-3 ) ).div( size ) );
+						const h = fract( sin( cell.dot( vec3( 12.9898, 78.233, 37.719 ) ) ).mul( 43758.5453 ) );
+						const tint = vec3( 0, 0.33, 0.67 ).add( h ).mul( Math.PI * 2 ).cos().mul( 0.3 ).add( 0.55 );
+						const shade = normalWorld.dot( vec3( 0.36, 0.8, 0.48 ) ).mul( 0.35 ).add( 0.65 );
+
+						return tint.mul( tint ).mul( shade );
+
+					} )();
+
+					return ( state ) => {
+
+						camera.position.set( ...state.position );
+						camera.lookAt( ...state.target );
+						camera.updateMatrixWorld();
+
+						giSun.update( state.hour );
+						renderer.toneMappingExposure = state.exposure ?? params.exposure;
+						intensity.value = state.indirect ?? 1;
+
+						cascades.update( renderer, scene, camera );
+
+						const painted = state.cells !== undefined;
+						if ( painted ) cascade.value = Math.round( state.cells );
+						scene.overrideMaterial = painted ? cells : null;
+						if ( painted ) camera.layers.disable( 1 ); else camera.layers.enable( 1 );
+
+						renderer.render( scene, camera );
+						scene.overrideMaterial = null;
+						camera.layers.enable( 1 );
+
+					};
+
+				} )()`
+			};
+
+			const { example, frame } = { sweep, split }[ name ];
+
+			window.__tsl = await import( 'three/tsl' );
+
+			const html = await ( await fetch( `${ build }examples/${ example }.html` ) ).text();
+			let source = html.match( /<script type="module">([\s\S]*?)<\/script>/ )[ 1 ];
+
+			function patch( line, replacement ) {
+
+				if ( ! source.includes( line ) ) throw new Error( `${ example } has no line "${ line }".` );
+				source = source.replace( line, () => replacement );
+
+			}
+
+			patch( 'renderer.setAnimationLoop( animate );', '' );
+			patch( 'window.addEventListener( \'resize\', onWindowResize );', `window.__hook( renderer, ${ frame } );` );
+
+			const [ renderer, render ] = await new Promise( ( resolve, reject ) => {
+
+				window.__hook = ( ...args ) => resolve( args );
+				window.addEventListener( 'error', ( event ) => reject( event.error ) );
+				window.addEventListener( 'unhandledrejection', ( event ) => reject( event.reason ) );
+
+				const script = document.createElement( 'script' );
+				script.type = 'module';
+				script.textContent = source;
+				document.body.appendChild( script );
+
+			} );
+
+			await renderer.init();
+
+			const width = window.innerWidth, height = window.innerHeight;
+			const canvas = document.createElement( 'canvas' );
+			canvas.width = width;
+			canvas.height = height;
+			const grab = canvas.getContext( '2d', { willReadFrequently: true } );
+
+			let state = null;
+
+			window.__explainer = {
+				ready: Promise.resolve(),
+				apply( next ) {
+
+					state = next;
+
+				},
+				async step( frames = 1 ) {
+
+					for ( let i = 0; i < frames; i ++ ) {
+
+						// the frame of a node that updates once per frame, which the loop of the renderer would advance
+						renderer._nodes.nodeFrame.update();
+						render( state );
+
+						if ( i === frames - 1 ) grab.drawImage( renderer.domElement, 0, 0, width, height );
+
+						await renderer.backend.device.queue.onSubmittedWorkDone();
+
+					}
+
+				},
+				// The RGBA bytes of the last frame of step(), at the size of the window.
+				pixels: () => grab.getImageData( 0, 0, width, height ).data
+			};
+
+		</script>
+
+	</body>
+</html>

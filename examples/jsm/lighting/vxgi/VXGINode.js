@@ -215,41 +215,6 @@ class VXGINode extends Node {
 	}
 
 	/**
-	 * Number of cached indirect bounces. See {@link VXGIVolume#bounces}.
-	 *
-	 * @type {number}
-	 */
-	get bounces() {
-
-		return this.volume.bounces;
-
-	}
-
-	set bounces( value ) {
-
-		this.volume.bounces = value;
-		this.volume.lightingNeedsUpdate = true;
-
-	}
-
-	/**
-	 * Set to `true` to re-inject lighting in the next frame.
-	 *
-	 * @type {boolean}
-	 */
-	get lightingNeedsUpdate() {
-
-		return this.volume.lightingNeedsUpdate;
-
-	}
-
-	set lightingNeedsUpdate( value ) {
-
-		this.volume.lightingNeedsUpdate = value;
-
-	}
-
-	/**
 	 * Returns the AO result of the effect as a texture node.
 	 *
 	 * @return {PassTextureNode} A texture node that represents the AO result of the effect.

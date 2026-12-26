@@ -102,15 +102,6 @@ class VoxelClipmap {
 		this.needsUpdate = true;
 
 		/**
-		 * Increases when the light of all voxels was updated.
-		 *
-		 * @type {number}
-		 * @readonly
-		 * @default 0
-		 */
-		this.lightVersion = 0;
-
-		/**
 		 * Increases when the scene was voxelized again. Nodes that read the voxels must then be built again.
 		 *
 		 * @type {number}
@@ -220,8 +211,6 @@ class VoxelClipmap {
 		if ( isRelit ) {
 
 			const { resolution } = this;
-
-			this.lightVersion ++;
 
 			for ( let level = 0; level < this.levelCount; level ++ ) {
 

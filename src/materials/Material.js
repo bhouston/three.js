@@ -26,6 +26,15 @@ class Material extends EventDispatcher {
 		super();
 
 		/**
+		 * This starts at `0` and counts how many times {@link Material#needsUpdate} is set to `true`.
+		 *
+		 * @type {NonNegativeInteger}
+		 * @readonly
+		 * @default 0
+		 */
+		this.version = 0;
+
+		/**
 		 * This flag can be used for type testing.
 		 *
 		 * @type {boolean}
@@ -474,13 +483,7 @@ class Material extends EventDispatcher {
 		 */
 		this.userData = {};
 
-		/**
-		 * This starts at `0` and counts how many times {@link Material#needsUpdate} is set to `true`.
-		 *
-		 * @type {NonNegativeInteger}
-		 * @readonly
-		 * @default 0
-		 */
+		// the setters of derived classes can raise the version during the construction
 		this.version = 0;
 
 		this._alphaTest = 0;

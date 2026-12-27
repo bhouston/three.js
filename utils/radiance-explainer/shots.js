@@ -10,7 +10,7 @@ const ROOM = { phase: line( 420, 0.02, 0.12 ), sun: line( 420, 0.02, 0.3 ) };
 const WALK = { position: line( 420, [ - 8.8, 2.2, 0.3 ], [ - 5.5, 2.4, 0.3 ] ), target: line( 420, [ 4, 3, - 0.6 ], [ 6, 3.2, - 0.8 ] ), hour: line( 420, 10.9, 11.7 ), exposure: 2.4 };
 const STILL = { position: [ - 8.5, 2.2, 0.3 ], target: [ 4, 3, - 0.6 ] };
 
-const cascades = ( frames, tracks ) => ( { query: { build: 'cascades' }, frames, warmup: 90, substeps: 2, tracks } );
+const cascades = ( frames, tracks ) => ( { query: { build: 'cascades' }, frames, warmup: 90, substeps: 4, tracks } );
 
 const STROLL = { position: line( 240, [ - 8.8, 2.2, 0.3 ], [ - 6.9, 2.3, 0.3 ] ), target: line( 240, [ 4, 3, - 0.6 ], [ 5.2, 3.1, - 0.7 ] ), hour: line( 240, 10.9, 11.4 ), exposure: 2.4 };
 const DRIFT = { position: line( 180, [ - 8.5, 2.2, 0.3 ], [ - 7.3, 2.3, 0.3 ] ), target: [ 4, 3, - 0.6 ], hour: 10.5 };

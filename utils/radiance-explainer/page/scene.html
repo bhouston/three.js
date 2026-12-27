@@ -121,7 +121,8 @@
 						scene.add( twin );
 
 						sun.shadow.normalBias = 0;
-						sun.shadow.shadowNode = new VirtualShadowNode( sun, new VirtualShadowPool( prePass ) );` ]
+						// a capture has the time to draw every page again at its full resolution while the sun moves
+						sun.shadow.shadowNode = new VirtualShadowNode( sun, new VirtualShadowPool( prePass, { maxPagesPerFrame: 1024 } ), { movingBias: 0 } );` ]
 				],
 				frame: `( state ) => {
 

@@ -36,6 +36,7 @@ class InspectorNode extends Node {
 
 		super();
 
+		/** @type {Node} */
 		this.node = node;
 		this.name = name;
 		this.callback = callback;

@@ -7,8 +7,8 @@ const _emptyArray = /*@__PURE__*/ Object.freeze( [] );
  *
  * @private
  * @function
- * @param {Object} a - The first render item.
- * @param {Object} b - The second render item.
+ * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} a - The first render item.
+ * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} b - The second render item.
  * @return {float64} A numeric value which defines the sort order.
  */
 function painterSortStable( a, b ) {
@@ -38,8 +38,8 @@ function painterSortStable( a, b ) {
  *
  * @private
  * @function
- * @param {Object} a - The first render item.
- * @param {Object} b - The second render item.
+ * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} a - The first render item.
+ * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} b - The second render item.
  * @return {float64} A numeric value which defines the sort order.
  */
 function reversePainterSortStable( a, b ) {

@@ -63,7 +63,7 @@ class ComputeBuiltinNode extends Node {
 	 * This method is overwritten since the node type is simply derived from `nodeType`..
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {string} The node type.
+	 * @return {?string} The node type.
 	 */
 	generateNodeType( /*builder*/ ) {
 

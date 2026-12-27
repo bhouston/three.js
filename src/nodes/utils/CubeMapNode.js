@@ -167,7 +167,7 @@ export default CubeMapNode;
  * and is ready for further processing.
  *
  * @private
- * @param {Image} image - The equirectangular image to check.
+ * @param {{height: float64}|null|undefined} image - The equirectangular image to check.
  * @return {boolean} Whether the image is ready or not.
  */
 function isEquirectangularMapReady( image ) {

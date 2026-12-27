@@ -40,6 +40,7 @@ class BackgroundBlurGenerator {
 		this._cubeMapGenerator = new CubeMapGenerator( renderer, 'Background Blur' );
 
 		this._sourceTarget = null;
+		/** @type {?Texture} */
 		this._sourceTexture = null;
 		this._sourceVersion = 0;
 

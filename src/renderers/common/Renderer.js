@@ -1652,7 +1652,7 @@ class Renderer {
 	/**
 	 * Returns the MRT configuration.
 	 *
-	 * @return {MRTNode} The MRT configuration.
+	 * @return {?MRTNode} The MRT configuration.
 	 */
 	getMRT() {
 

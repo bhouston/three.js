@@ -639,7 +639,7 @@ class PassNode extends Node {
 	/**
 	 * Returns the current MRT node.
 	 *
-	 * @return {MRTNode} The current MRT node.
+	 * @return {?MRTNode} The current MRT node.
 	 */
 	getMRT() {
 

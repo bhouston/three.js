@@ -73,6 +73,7 @@ class AnimationAction {
 
 		// global mixer time when the action is to be started
 		// it's set back to 'null' upon start of the action
+		/** @type {?float64} */
 		this._startTime = null;
 
 		/**

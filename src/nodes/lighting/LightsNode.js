@@ -3,6 +3,8 @@ import { property, vec3 } from '../tsl/TSLBase.js';
 import { hashArray } from '../core/NodeUtils.js';
 import { warn } from '../../utils.js';
 
+/** @import { Light } from '../../lights/Light.js' */
+
 /**
  * A node representing the total diffuse light.
  *
@@ -455,6 +457,7 @@ class LightsNode extends Node {
 	 * Returns an array of the scene's lights.
 	 *
 	 * @return {Array<Light>} The scene's lights.
+	 * @ensures result === this._lights
 	 */
 	getLights() {
 
@@ -469,6 +472,7 @@ class LightsNode extends Node {
 	 * if this array changes, the shader needs to be recreated.
 	 *
 	 * @return {Array<Light>} The scene's lights.
+	 * @ensures result === this._lights
 	 */
 	getBuiltinLights() {
 

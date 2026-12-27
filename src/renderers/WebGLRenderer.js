@@ -3709,6 +3709,7 @@ class WebGLRenderer {
 	 *
 	 * @type {string}
 	 * @default SRGBColorSpace
+	 * @ensures result === this._outputColorSpace
 	 */
 	get outputColorSpace() {
 

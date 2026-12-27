@@ -266,6 +266,7 @@ class BufferGeometry extends EventDispatcher {
 	 * Returns the indirect attribute of this geometry.
 	 *
 	 * @return {?BufferAttribute} The indirect attribute. Returns `null` if no indirect attribute is defined.
+	 * @ensures result === this.indirect
 	 */
 	getIndirect() {
 

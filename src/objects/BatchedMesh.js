@@ -29,12 +29,24 @@ function ascIdSort( a, b ) {
 
 }
 
+/**
+ * @param {{z: float64}} a - The first item.
+ * @param {{z: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, a.z - b.z )
+ */
 function sortOpaque( a, b ) {
 
 	return a.z - b.z;
 
 }
 
+/**
+ * @param {{z: float64}} a - The first item.
+ * @param {{z: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, b.z - a.z )
+ */
 function sortTransparent( a, b ) {
 
 	return b.z - a.z;

@@ -134,6 +134,7 @@ class Animation {
 	 * Returns the user-level animation loop.
 	 *
 	 * @return {?Function} The animation loop.
+	 * @ensures result === this._animationLoop
 	 */
 	getAnimationLoop() {
 

@@ -147,6 +147,7 @@ class WebXRDepthSensing {
 	 * Returns a texture representing the depth of the user's environment.
 	 *
 	 * @return {?ExternalTexture} The depth texture.
+	 * @ensures result === this.texture
 	 */
 	getDepthTexture() {
 

@@ -13,6 +13,8 @@ import { EquirectangularReflectionMapping, EquirectangularRefractionMapping } fr
 import { hashArray } from '../../../nodes/core/NodeUtils.js';
 import { error } from '../../../utils.js';
 
+/** @import Renderer from '../Renderer.js' */
+
 const _chainKeys = [];
 const _cacheKeyValues = [];
 
@@ -512,6 +514,7 @@ class NodeManager extends DataMap {
 	 * or not.
 	 *
 	 * @type {boolean}
+	 * @ensures result === ( this.renderer._renderTarget === null )
 	 */
 	get isToneMappingState() {
 

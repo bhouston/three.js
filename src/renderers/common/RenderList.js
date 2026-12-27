@@ -10,6 +10,10 @@ const _emptyArray = /*@__PURE__*/ Object.freeze( [] );
  * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} a - The first render item.
  * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} b - The second render item.
  * @return {float64} A numeric value which defines the sort order.
+ * @ensures implies( a.groupOrder !== b.groupOrder, Object.is( result, a.groupOrder - b.groupOrder ) )
+ * @ensures implies( a.groupOrder === b.groupOrder && a.renderOrder !== b.renderOrder, Object.is( result, a.renderOrder - b.renderOrder ) )
+ * @ensures implies( a.groupOrder === b.groupOrder && a.renderOrder === b.renderOrder && a.z !== b.z, Object.is( result, a.z - b.z ) )
+ * @ensures implies( a.groupOrder === b.groupOrder && a.renderOrder === b.renderOrder && a.z === b.z, Object.is( result, a.id - b.id ) )
  */
 function painterSortStable( a, b ) {
 
@@ -41,6 +45,10 @@ function painterSortStable( a, b ) {
  * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} a - The first render item.
  * @param {{groupOrder: float64, renderOrder: float64, z: float64, id: float64}} b - The second render item.
  * @return {float64} A numeric value which defines the sort order.
+ * @ensures implies( a.groupOrder !== b.groupOrder, Object.is( result, a.groupOrder - b.groupOrder ) )
+ * @ensures implies( a.groupOrder === b.groupOrder && a.renderOrder !== b.renderOrder, Object.is( result, a.renderOrder - b.renderOrder ) )
+ * @ensures implies( a.groupOrder === b.groupOrder && a.renderOrder === b.renderOrder && a.z !== b.z, Object.is( result, b.z - a.z ) )
+ * @ensures implies( a.groupOrder === b.groupOrder && a.renderOrder === b.renderOrder && a.z === b.z, Object.is( result, a.id - b.id ) )
  */
 function reversePainterSortStable( a, b ) {
 

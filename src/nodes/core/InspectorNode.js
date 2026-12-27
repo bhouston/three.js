@@ -51,6 +51,8 @@ class InspectorNode extends Node {
 	 * Returns the name of the inspector node.
 	 *
 	 * @returns {string}
+	 * @ensures implies( this.name !== '', result === this.name )
+	 * @ensures implies( this.name === '', result === this.node.name )
 	 */
 	getName() {
 

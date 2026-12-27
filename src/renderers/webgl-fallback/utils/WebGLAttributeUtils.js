@@ -3,6 +3,12 @@ import { DataTexture } from '../../../textures/DataTexture.js';
 
 let _id = 0;
 
+/**
+ * @param {{start: float64}} a - The first item.
+ * @param {{start: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, a.start - b.start )
+ */
 function ascStartSort( a, b ) {
 
 	return a.start - b.start;

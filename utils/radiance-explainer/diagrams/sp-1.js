@@ -6,9 +6,9 @@ export default function ( d ) {
 	const t = d.tl, base = 760, unit = 58;
 
 	const bars = ( id, x, title, heights ) => group( id, [
-		text( x + 330, 240, title, { size: 44, weight: 900, anchor: 'middle' } ),
+		text( x + 330, 240, title, { size: 64, head: true, anchor: 'middle' } ),
 		line( x, base, x + 660, base, { stroke: C.faint, sw: 3 } ),
-		heights.map( ( h, n ) => group( `${ id }${ n }`, [ rect( x + 30 + n * 160, base - h * unit, 120, h * unit, { fill: HUES[ n ], rx: 6 } ), text( x + 90 + n * 160, base - h * unit - 20, `${ h }×`, { size: 34, weight: 900, anchor: 'middle' } ), text( x + 90 + n * 160, base + 44, String( n ), { size: 30, weight: 700, anchor: 'middle', fill: C.dim } ) ], { cls: 'bar' } ) ),
+		heights.map( ( h, n ) => group( `${ id }${ n }`, [ rect( x + 30 + n * 160, base - h * unit, 120, h * unit, { fill: HUES[ n ], stroke: C.ink, sw: 4 } ), text( x + 90 + n * 160, base - h * unit - 20, `${ h }×`, { size: 34, weight: 700, anchor: 'middle' } ), text( x + 90 + n * 160, base + 44, String( n ), { size: 30, weight: 700, anchor: 'middle', fill: C.dim } ) ], { cls: 'bar' } ) ),
 		text( x + 330, base + 92, 'Cascade', { size: 28, anchor: 'middle', fill: C.dim } ),
 	] );
 

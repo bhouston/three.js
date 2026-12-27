@@ -18,12 +18,12 @@ export default function ( d ) {
 	ROWS.forEach( ( y, k ) => {
 
 		d.add( group( `row${ k }`, [
-			text( 96, y + SIZE / 2 - 8, k ? 'Holographic' : 'Plain', { size: 46, weight: 900, fill: k ? C.good : C.ink } ),
+			text( 96, y + SIZE / 2 - 8, k ? 'Holographic' : 'Plain', { size: 68, head: true, fill: k ? C.good : C.ink } ),
 			text( 96, y + SIZE / 2 + 38, k ? 'Thinned one way' : 'Thinned both ways', { size: 30, fill: C.dim } ),
 		] ) );
 
 		COLUMNS.forEach( ( x, n ) => d.add( group( `grid${ k }${ n }`, [
-			rect( x, y, SIZE, SIZE, { fill: C.panel, rx: 8 } ),
+			rect( x, y, SIZE, SIZE, { fill: C.panel, stroke: C.edge, sw: 3 } ),
 			rect( x, y + EDGE * S - 1, SIZE, S + 2, { fill: C.warn, 'fill-opacity': 0.55, cls: 'edge' } ),
 			probes( x, y, n, k === 0 ),
 			k === 0 ? text( x + SIZE / 2, y - 16, `Cascade ${ n }`, { size: 28, weight: 700, anchor: 'middle', fill: HUES[ n ] } ) : '',
@@ -40,11 +40,11 @@ export default function ( d ) {
 		range( 5, ( i ) => arrow( 1500, 260 + i * 120, 1180, 260 + i * 120, { stroke: C.sun, sw: 6, head: 24 } ) ),
 		text( 1340, 200, 'Light from one side', { size: 34, weight: 700, anchor: 'middle' } ),
 	] ) );
-	d.add( group( 'shadow', [ rect( 420, 260, 700, 240, { fill: '#5a4a2c' } ), rect( 420, 500, 700, 240, { fill: '#050608' } ), rect( 420, 494, 700, 12, { fill: C.warn } ) ] ) );
+	d.add( group( 'shadow', [ rect( 420, 260, 700, 240, { fill: '#857c50' } ), rect( 420, 500, 700, 240, { fill: '#051830' } ), rect( 420, 494, 700, 12, { fill: C.warn } ) ] ) );
 	d.add( group( 'along', [ arrow( 1040, 380, 500, 380, { stroke: C.ink, sw: 6, head: 24 } ), text( 770, 350, 'Along: hardly changes', { size: 32, weight: 700, anchor: 'middle' } ) ] ) );
 	d.add( group( 'across', [ arrow( 620, 420, 620, 640, { stroke: C.warn, sw: 6, head: 24 } ), text( 660, 620, 'Across: a sharp edge', { size: 32, weight: 700, fill: C.warn } ) ] ) );
-	d.add( group( 'sides', text( 960, 890, 'Four sides, added up', { size: 36, weight: 900, anchor: 'middle', fill: C.good } ) ) );
-	d.add( group( 'name', [ text( 960, 480, 'Holographic Radiance Cascades', { size: 84, weight: 900, anchor: 'middle' } ), text( 960, 560, 'Freeman, Sannikov and Margel, 2025', { size: 38, anchor: 'middle', fill: C.dim } ) ] ) );
+	d.add( group( 'sides', text( 960, 890, 'Four sides, added up', { size: 36, weight: 700, anchor: 'middle', fill: C.good } ) ) );
+	d.add( group( 'name', [ text( 960, 480, 'Holographic Radiance Cascades', { size: 128, head: true, anchor: 'middle' } ), text( 960, 566, 'Freeman, Sannikov and Margel, 2025', { size: 38, anchor: 'middle', fill: C.dim } ) ] ) );
 
 	const end = d.cue( 'These are holographic' );
 

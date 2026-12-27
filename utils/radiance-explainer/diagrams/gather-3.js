@@ -27,7 +27,7 @@ export default function ( d ) {
 
 	// the two dials
 	const dial = ( id, y, name ) => group( id, [ text( 1240, y + 12, name, { size: 34, weight: 700, anchor: 'end' } ), rect( 1280, y - 5, 440, 10, { fill: C.faint, rx: 5 } ), circle( 1500, y, 20, { id: id + '-knob', fill: C.sun } ) ] );
-	d.add( group( 'dials', [ rect( 960, 150, 820, 190, { fill: C.ground, 'fill-opacity': 0.9, rx: 14 } ), dial( 'space', 205, 'Probes' ), dial( 'angle', 285, 'Directions' ) ] ) );
+	d.add( group( 'dials', [ rect( 960, 150, 820, 190, { fill: C.ground, 'fill-opacity': 0.92, stroke: C.edge, sw: 3 } ), dial( 'space', 205, 'Probes' ), dial( 'angle', 285, 'Directions' ) ] ) );
 	const panel = '#dials';
 
 	const far = d.cue( 'Too far apart' ), few = d.cue( 'Too few directions' ), both = d.cue( 'Turn both dials' );

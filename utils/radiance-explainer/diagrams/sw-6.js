@@ -8,7 +8,7 @@ export default function ( d ) {
 
 	d.add(
 		full( 'lit', pictures.sweep( 8 ) ), dark( 'dark' ),
-		range( 8, ( k ) => group( `part${ k }`, all.filter( ( [ i ] ) => i % 8 === k ).map( ( at ) => cell( at, 0, { fill: C.sun, 'fill-opacity': 0.16, stroke: C.sun, sw: 1.5, 'stroke-opacity': 0.5 } ) ), { cls: 'part' } ) ),
+		range( 8, ( k ) => group( `part${ k }`, all.filter( ( [ i ] ) => i % 8 === k ).map( ( at ) => cell( at, 0, { fill: C.sun, 'fill-opacity': 0.08, stroke: C.sun, sw: 1.5, 'stroke-opacity': 0.5 } ) ), { cls: 'part' } ) ),
 		camera( 'camera' ),
 		group( 'used', used.map( ( at ) => cell( at, 0, { fill: C.good, 'fill-opacity': 0.85 } ) ) ),
 		label( `Swept: ${ all.length } cells`, 'swept' ),

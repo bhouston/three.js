@@ -1,6 +1,6 @@
 // What the diagrams share: the scene of shared/flat.js over the whole frame, wipes between its pictures, and the cascades' colors.
 
-import { C, arrow, circle, group, line, path, polygon, rect, tag, text } from '../shared/draw.js';
+import { BACKDROP, C, arrow, circle, group, line, path, polygon, rect, tag, text } from '../shared/draw.js';
 import { H, SCENE, W, picture, trace } from '../shared/flat.js';
 
 export const Z = 1920 / W; // a pixel of the scene, in the frame
@@ -10,9 +10,19 @@ export const HUES = [ C.sun, C.bounce, C.violet, C.good ]; // cascades 0 to 3
 export const range = ( n, fn ) => Array.from( { length: n }, ( _, i ) => fn( i ) );
 export const mixed = ( a, b, t ) => a.map( ( v, i ) => v * ( 1 - t ) + b[ i ] * t );
 export const css = ( light, exposure = 1.6 ) => `rgb(${ Array.from( light, ( v ) => Math.round( 255 * ( 1 - Math.exp( - v * exposure ) ) ** ( 1 / 2.2 ) ) ).join( ',' ) })`;
-export const full = ( id, data, opts ) => picture( data, FULL, { id, ...opts } );
-export const dark = ( id, scene = SCENE ) => full( id, new Float64Array( W * H * 3 ).fill( 0.004 ), { scene } );
 export const lamp = ( light ) => css( light, 0.45 );
+
+// The shapes of a scene, outlined.
+const shapes = ( scene ) => scene.map( ( { circle: c, box: b, light } ) => {
+
+	const opts = { fill: light ? lamp( light ) : C.solid, stroke: C.ink, sw: 5 };
+	return c ? circle( c[ 0 ] * Z, c[ 1 ] * Z, c[ 2 ] * Z, opts ) : rect( b[ 0 ] * Z, b[ 1 ] * Z, ( b[ 2 ] - b[ 0 ] ) * Z, ( b[ 3 ] - b[ 1 ] ) * Z, opts );
+
+} );
+
+// A picture of light over the whole frame, and the scene alone as a drawing.
+export const full = ( id, data, opts = {} ) => group( id, [ picture( data, FULL, opts ), shapes( opts.scene ?? SCENE ) ] );
+export const dark = ( id, scene = SCENE ) => group( id, [ BACKDROP, shapes( scene ) ] );
 export const label = ( words, id, opts ) => tag( 96, 176, words, { id, ...opts } );
 
 // Many short lines as one path.

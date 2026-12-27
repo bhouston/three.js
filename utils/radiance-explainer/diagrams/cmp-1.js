@@ -15,7 +15,7 @@ export default function ( d ) {
 
 		d.add( group( `card${ i }`, [
 			panel( x, 210, 552, 610, { accent: fill } ),
-			text( x + 40, 290, name, { size: 42, weight: 900, fill } ),
+			text( x + 40, 290, name, { size: 62, head: true, fill } ),
 			rows.map( ( [ key, value ], j ) => [ text( x + 40, 370 + j * 118, key, { size: 26, fill: C.dim } ), text( x + 40, 414 + j * 118, value, { size: 36, weight: 700 } ) ] ),
 		] ) );
 		d.tl.show( `#card${ i }`, d.cue( cue ), { y: 30 } );

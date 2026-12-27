@@ -1,4 +1,4 @@
-import { float, vec3, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
+import { float, vec3, vec4, If, Loop, Break, max, min, abs, dot, cross, normalize, mix, log2, fract, floor, ceil, sqrt, cos, sin, select, EPSILON, PI } from 'three/tsl';
 import { rSequence } from '../../tsl/utils/RNoise.js';
 
 // width of the blend towards the next coarser level at the border of a level, in levels
@@ -33,9 +33,11 @@ export function clipmapLevel( clipmap, position ) {
  * @param {Array<Texture3DNode>} nodes - The texture nodes of the even and the odd levels.
  * @param {Node<vec3>} position - The world position.
  * @param {Node<float>} lod - The clipmap level.
+ * @param {?UniformNode<bool>} [directional=null] - Whether radiance is stored in direction blocks.
+ * @param {?Node<vec3>} [direction=null] - Ray direction, or null for the isotropic block.
  * @return {Node<vec4>} The filtered value.
  */
-export function sampleClipmap( clipmap, nodes, position, lod ) {
+export function sampleClipmap( clipmap, nodes, position, lod, directional = null, direction = null ) {
 
 	const { resolution, levelCount } = clipmap;
 
@@ -48,7 +50,48 @@ export function sampleClipmap( clipmap, nodes, position, lod ) {
 		const uvw = position.div( clipmap.getVoxelSize( level ).mul( resolution ) ).toConst();
 		const w = fract( uvw.z ).mul( resolution ).add( floor( level.div( 2 ) ).mul( resolution + 2 ) ).add( 1 ).div( Math.ceil( levelCount / 2 ) * ( resolution + 2 ) );
 
-		return node.sample( vec3( uvw.xy, w ) ).level( 0 );
+		const sample = node.sample( vec3( uvw.xy, w ) ).level( 0 );
+
+		if ( directional === null ) return sample;
+
+		const result = vec4( 0 ).toVar();
+
+		If( directional, () => {
+
+			const u = fract( uvw.x ).mul( resolution ).add( 1 ).div( resolution + 2 ).toConst();
+			const block = index => node.sample( vec3( u.add( index ).div( 7 ), uvw.y, w ) ).level( 0 );
+
+			if ( direction === null ) {
+
+				result.assign( block( 0 ) );
+
+			} else {
+
+				If( level.equal( 0 ), () => {
+
+					result.assign( block( 0 ) );
+
+				} ).Else( () => {
+
+					for ( let axis = 0; axis < 3; axis ++ ) {
+
+						const component = direction[ 'xyz'[ axis ] ];
+						const index = select( component.greaterThanEqual( 0 ), 2 * axis + 1, 2 * axis + 2 );
+						result.addAssign( block( index ).mul( component.mul( component ) ) );
+
+					}
+
+				} );
+
+			}
+
+		} ).Else( () => {
+
+			result.assign( sample );
+
+		} );
+
+		return result;
 
 	};
 
@@ -130,7 +173,7 @@ export function createConeTracer( volume, options = {} ) {
 
 			if ( radianceNodes !== null ) {
 
-				const radiance = sampleClipmap( clipmap, radianceNodes, position, lod ).toConst();
+				const radiance = sampleClipmap( clipmap, radianceNodes, position, lod, volume._directional, direction ).toConst();
 
 				color.addAssign( radiance.rgb.div( max( radiance.a, 1e-4 ) ).mul( weight ) );
 

@@ -228,24 +228,41 @@ class VXGINode extends Node {
 	set bounces( value ) {
 
 		this.volume.bounces = value;
-		this.volume.lightingNeedsUpdate = true;
 
 	}
 
 	/**
-	 * Set to `true` to re-inject lighting in the next frame.
+	 * Whether to filter radiance separately for the six axis directions.
+	 *
+	 * @type {boolean}
+	 * @default false
+	 */
+	get directionalRadiance() {
+
+		return this.volume.directionalRadiance;
+
+	}
+
+	set directionalRadiance( value ) {
+
+		this.volume.directionalRadiance = value;
+
+	}
+
+	/**
+	 * Set to true before the next clipmap update to re-inject lighting.
 	 *
 	 * @type {boolean}
 	 */
 	get lightingNeedsUpdate() {
 
-		return this.volume.lightingNeedsUpdate;
+		return this.volume.clipmap.lightingNeedsUpdate;
 
 	}
 
 	set lightingNeedsUpdate( value ) {
 
-		this.volume.lightingNeedsUpdate = value;
+		this.volume.clipmap.lightingNeedsUpdate = value;
 
 	}
 

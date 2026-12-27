@@ -1,5 +1,5 @@
 import { Box3, ClampToEdgeWrapping, HalfFloatType, Layers, Matrix4, NearestFilter, RGBAFormat, Storage3DTexture, StorageBufferAttribute, Vector3, Vector4 } from 'three/webgpu';
-import { Break, Fn, If, Loop, PI, abs, atomicMax, atomicOr, atomicXor, ceil, computeKernel, countOneBits, cross, cubeTexture, dot, exp2, float, floor, getDistanceAttenuation, instanceIndex, int, ivec3, length, log2, max, min, normalize, select, sign, smoothstep, step, storage, texture, texture3D, textureStore, uint, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
+import { Break, Fn, If, Loop, PI, abs, atomicAdd, atomicMax, atomicOr, ceil, computeKernel, countOneBits, cross, cubeTexture, dot, exp2, float, floor, getDistanceAttenuation, instanceIndex, int, ivec3, length, log2, max, min, normalize, select, sign, smoothstep, step, storage, texture, texture3D, textureStore, uint, uniform, vec2, vec3, vec4, viewZToPerspectiveDepth, viewZToReversedPerspectiveDepth } from 'three/tsl';
 
 import { collectSceneTriangles, computeSceneBounds, TRIANGLE_STRIDE } from './VoxelSceneCollector.js';
 
@@ -168,6 +168,14 @@ class VoxelClipmap {
 		this.needsUpdate = true;
 
 		/**
+		 * Set to true before update() to refresh direct light, e.g. after a shadow map changed.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.lightingNeedsUpdate = false;
+
+		/**
 		 * Increases when the light of all voxels was updated.
 		 *
 		 * @type {number}
@@ -239,6 +247,10 @@ class VoxelClipmap {
 		this._boundsMin = uniform( this.bounds.min );
 		this._boundsMax = uniform( this.bounds.max );
 
+		// Signed crossings per sub-voxel. Reuse the same scratch buffer for every region.
+
+		this._windingAttribute = new StorageBufferAttribute( resolution ** 3 * 8, 1, Int32Array );
+		this._fillKernel = this._createFillKernel();
 		this._clearKernel = this._createClearKernel();
 		this._voxelizeKernel = null;
 		this._lightKernel = null;
@@ -265,12 +277,13 @@ class VoxelClipmap {
 		if ( geometryChanged ) this._collectTriangles( scene );
 
 		const hasChanged = this._collectLights( renderer, scene );
-		const isRelit = this._isRelightPending || geometryChanged || hasChanged;
+		const isRelit = this.lightingNeedsUpdate || this._isRelightPending || geometryChanged || hasChanged;
 
 		if ( this._lightKernel === null ) this._lightKernel = this._createLightKernel( renderer );
 
 		// Shadow maps follow moved lights and casters when the scene is rendered.
 
+		this.lightingNeedsUpdate = false;
 		this._isRelightPending = hasChanged || ( geometryChanged && this._lights.some( light => light.shadowMap !== null ) );
 
 		this._updateLevels( renderer, center.getWorldPosition( _position ), isRelit === false );
@@ -337,11 +350,12 @@ class VoxelClipmap {
 	 * @param {number} level - The level.
 	 * @param {Vector3} previous - The former minimum corner of the level in its own voxels.
 	 * @param {Array<number>} target - Receives the level, the minimum corner and the size of each box in voxels.
+	 * @param {Vector3} [current] - Override the current corner to compute the reverse motion.
 	 */
-	getEnteredRegions( level, previous, target ) {
+	getEnteredRegions( level, previous, target, current = this._origins[ level ] ) {
 
 		const { resolution } = this;
-		const { x, y, z } = this._origins[ level ];
+		const { x, y, z } = current;
 		const dx = x - previous.x, dy = y - previous.y, dz = z - previous.z;
 
 		if ( Math.max( Math.abs( dx ), Math.abs( dy ), Math.abs( dz ) ) >= resolution ) {
@@ -521,7 +535,7 @@ class VoxelClipmap {
 	 */
 	dispose() {
 
-		for ( const resource of [ this._occupancyAttribute, this._triangleIdAttribute, this._triangleAttribute, this._directTexture, this._clearKernel, this._voxelizeKernel, this._lightKernel ] ) {
+		for ( const resource of [ this._occupancyAttribute, this._triangleIdAttribute, this._triangleAttribute, this._directTexture, this._windingAttribute, this._fillKernel, this._clearKernel, this._voxelizeKernel, this._lightKernel ] ) {
 
 			if ( resource !== null ) resource.dispose();
 
@@ -657,9 +671,16 @@ class VoxelClipmap {
 
 		for ( let i = 0; i < regions.length; i += 7 ) {
 
-			renderer.compute( this._clearKernel, this._setRegion( regions, i ) );
+			const count = this._setRegion( regions, i );
 
-			if ( this._triangleCount > 0 ) renderer.compute( this._voxelizeKernel, this._triangleCount );
+			renderer.compute( this._clearKernel, count );
+
+			if ( this._triangleCount > 0 ) {
+
+				renderer.compute( this._voxelizeKernel, this._triangleCount );
+				renderer.compute( this._fillKernel, count );
+
+			}
 
 		}
 
@@ -746,10 +767,41 @@ class VoxelClipmap {
 
 	}
 
+	_createFillKernel() {
+
+		const winding = storage( this._windingAttribute, 'int' );
+		const occupancy = storage( this._occupancyAttribute, 'uint' );
+
+		return computeKernel( Fn( () => {
+
+			const size = this._regionSize;
+
+			If( float( instanceIndex ).lessThan( size.x.mul( size.y ).mul( size.z ) ), () => {
+
+				const { index } = this._getAddress( this._getRegionVoxel(), this._level );
+				const mask = uint( 0 ).toVar();
+
+				for ( let bit = 0; bit < 8; bit ++ ) {
+
+					const count = winding.element( instanceIndex.mul( 8 ).add( bit ) );
+					mask.bitOrAssign( select( count.notEqual( 0 ), uint( 1 << ( bit + 8 ) ), uint( 0 ) ) );
+					count.assign( 0 );
+
+				}
+
+				occupancy.element( index ).bitOrAssign( mask );
+
+			} );
+
+		} )() ).setName( 'Voxel Clipmap / Fill' );
+
+	}
+
 	// conservative rasterization of each triangle along its dominant axis
 
 	_createVoxelizeKernel() {
 
+		const winding = storage( this._windingAttribute, 'int' ).toAtomic();
 		const occupancy = storage( this._occupancyAttribute, 'uint' ).toAtomic();
 		const triangleIds = storage( this._triangleIdAttribute, 'uint' ).toAtomic();
 
@@ -837,7 +889,7 @@ class VoxelClipmap {
 
 				} );
 
-				// the interior of closed meshes: a triangle flips the sub-voxels behind it along x
+				// the interior of closed meshes: accumulate signed crossings along x so overlapping solids do not cancel
 
 				If( this._trianglesNode.element( base.add( 4 ) ).w.equal( 1 ), () => {
 
@@ -884,14 +936,16 @@ class VoxelClipmap {
 
 							const x = w0.mul( p0.x ).add( w1.mul( p1.x ) ).add( w2.mul( p2.x ) ).div( w0.add( w1 ).add( w2 ) );
 							const first = int( ceil( x.sub( 0.5 ) ).clamp( 0, float( size.x ) ) ).toConst();
-							const shift = uint( j.bitAnd( 1 ).mul( 2 ).add( k.bitAnd( 1 ).mul( 4 ) ).add( 8 ) ).toConst();
+							const stride = ivec3( this._regionSize ).toConst();
+							const row = j.div( 2 ).add( k.div( 2 ).mul( stride.y ) ).mul( stride.x ).toConst();
+							const bit = j.bitAnd( 1 ).mul( 2 ).add( k.bitAnd( 1 ).mul( 4 ) ).toConst();
+							const crossing = int( facing ).toConst();
 
-							Loop( { start: first.div( 2 ), end: size.x.div( 2 ), type: 'int', condition: '<', name: 'i' }, ( { i } ) => {
+							Loop( { start: first, end: size.x, type: 'int', condition: '<', name: 'i' }, ( { i } ) => {
 
-								const mask = select( i.mul( 2 ).lessThan( first ), uint( 2 ), uint( 3 ) );
-								const { index } = this._getAddress( ivec3( this._regionMin ).add( ivec3( i, j.div( 2 ), k.div( 2 ) ) ), this._level );
+								const index = row.add( i.div( 2 ) ).mul( 8 ).add( bit ).add( i.bitAnd( 1 ) );
 
-								atomicXor( occupancy.element( index ), mask.shiftLeft( shift ) );
+								atomicAdd( winding.element( index ), crossing );
 
 							} );
 

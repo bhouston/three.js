@@ -297,6 +297,12 @@ export function collectSceneTriangles( scene, options ) {
 
 		const solid = closedGeometries.get( geometry ) && hasSolidMaterials( mesh ) && rangeStart === 0 && rangeEnd === vertexCount ? 1 : 0;
 
+		// Preserve outward winding for both the signed interior fill and directional radiance.
+
+		const mirrored = matrixWorld.determinant() < 0;
+		const second = mirrored ? 2 : 1;
+		const third = mirrored ? 1 : 2;
+
 		for ( const group of groups ) {
 
 			const material = materials[ group.materialIndex ];
@@ -316,8 +322,8 @@ export function collectSceneTriangles( scene, options ) {
 			for ( let i = start; i + 2 < end; i += 3 ) {
 
 				const ia = index !== null ? index.getX( i ) : i;
-				const ib = index !== null ? index.getX( i + 1 ) : i + 1;
-				const ic = index !== null ? index.getX( i + 2 ) : i + 2;
+				const ib = index !== null ? index.getX( i + second ) : i + second;
+				const ic = index !== null ? index.getX( i + third ) : i + third;
 
 				_va.fromBufferAttribute( positionAttribute, ia ).applyMatrix4( matrixWorld );
 				_vb.fromBufferAttribute( positionAttribute, ib ).applyMatrix4( matrixWorld );

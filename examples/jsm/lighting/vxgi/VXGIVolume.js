@@ -1,10 +1,11 @@
 import { ClampToEdgeWrapping, HalfFloatType, LinearFilter, RepeatWrapping, RGBAFormat, Storage3DTexture, UnsignedByteType, Vector3, Vector4 } from 'three/webgpu';
-import { Fn, If, computeKernel, countOneBits, float, hash, instanceIndex, int, ivec3, texture3D, textureStore, uint, uniform, vec3, vec4 } from 'three/tsl';
+import { Fn, If, computeKernel, countOneBits, float, hash, instanceIndex, int, ivec3, select, smoothstep, texture3D, textureStore, uint, uniform, vec3, vec4 } from 'three/tsl';
 
 import { createConeTracer, gather, sampleClipmap } from './VXGIConeTracer.js';
 
 const BOUNCE_CONE_COUNT = 8;
 
+const _current = /*@__PURE__*/ new Vector3();
 const _vector4 = /*@__PURE__*/ new Vector4();
 
 /**
@@ -12,7 +13,7 @@ const _vector4 = /*@__PURE__*/ new Vector4();
  * the radiance with cached bounces of the levels of a {@link VoxelClipmap}, filtered for cone tracing.
  *
  * The representation is a clipmap variant of the pre-filtered voxel hierarchy of Crassin et al. 2011
- * (nested levels around the camera instead of a sparse octree, which keeps cone samples to four texture fetches):
+ * (nested levels around the camera instead of a sparse octree, with four texture fetches per isotropic cone sample):
  * opacity stores visibility per major axis and is filtered directionally (volumetric integration
  * along the axis, averaging across it), radiance is stored opacity-premultiplied and indirect bounces
  * are cached in the volume via cone tracing. Where a level overlaps the next finer one, it is filtered
@@ -64,6 +65,16 @@ class VXGIVolume {
 		 * @default true
 		 */
 		this.lightingNeedsUpdate = true;
+
+		/**
+		 * Filter radiance for both directions along each axis. Uses seven times the
+		 * radiance storage, including an isotropic block for the finest level and helper.
+		 *
+		 * @type {boolean}
+		 * @default false
+		 */
+		this.directionalRadiance = false;
+		this._directional = uniform( false, 'bool' );
 
 		/**
 		 * Maximum cone length in world units. `0` means unbounded.
@@ -128,6 +139,7 @@ class VXGIVolume {
 		this._origins = Array.from( { length: clipmap.levelCount }, () => new Vector3() );
 		this._settings = new Vector4();
 		this._regions = [];
+		this._changes = [];
 
 	}
 
@@ -154,16 +166,49 @@ class VXGIVolume {
 		const regions = this._regions;
 		const isNew = clipmap.version !== this._version;
 
+		const bounces = Math.max( 0, Math.round( this.bounces ) );
+		const modeChanged = this.directionalRadiance !== this._directional.value;
+
+		if ( modeChanged ) {
+
+			this._directional.value = this.directionalRadiance;
+			const width = this.directionalRadiance ? 7 * ( resolution + 2 ) : resolution;
+
+			for ( const node of [ ...this.radianceNodes, ...this._pingPongNodes ] ) {
+
+				node.value.setSize( width, resolution, node.value.image.depth );
+
+			}
+
+			this.lightingNeedsUpdate = true;
+
+		}
+
 		if ( this._resolveKernels === null ) {
 
 			this._resolveKernels = [ 0, 1 ].map( parity => this._createResolveKernel( parity ) );
-			this._seedKernels = [ 0, 1 ].map( parity => this._createSeedKernel( parity ) );
+
+		}
+
+		// Directional seeds also read triangle normals.
+
+		if ( this._seedKernels !== null && ( modeChanged || ( isNew && this.directionalRadiance ) || bounces % 2 !== this._settings.x % 2 ) ) {
+
+			for ( const kernel of this._seedKernels ) kernel.dispose();
+			this._seedKernels = null;
+
+		}
+
+		if ( this._seedKernels === null ) {
+
+			const target = bounces % 2 === 0 ? this.radianceNodes : this._pingPongNodes;
+			this._seedKernels = [ 0, 1 ].map( parity => this._createSeedKernel( target, parity ) );
 
 		}
 
 		// the bounces read the triangles of the clipmap
 
-		if ( isNew ) this._disposeBounceKernels();
+		if ( isNew || modeChanged ) this._disposeBounceKernels();
 
 		if ( this._bounceKernels === null ) {
 
@@ -171,31 +216,52 @@ class VXGIVolume {
 
 		}
 
-		const bounces = Math.max( 0, Math.round( this.bounces ) );
 		const settings = _vector4.set( bounces, this.bounceConeAngle.value, this.stepScale.value, this.maxDistance.value );
 		const isRelit = isNew || this.lightingNeedsUpdate === true || clipmap.lightVersion !== this._lightVersion || settings.equals( this._settings ) === false;
 
 		// the voxels that entered the levels
 
 		regions.length = 0;
+		this._changes.length = 0;
 
 		for ( let level = 0; level < levelCount; level ++ ) {
 
 			const origin = this._origins[ level ];
+			const current = clipmap.getLevelOrigin( level, _current );
 
-			if ( isNew === false ) clipmap.getEnteredRegions( level, origin, regions );
+			if ( isNew ) {
 
-			clipmap.getLevelOrigin( level, origin );
+				regions.push( level, current.x, current.y, current.z, resolution, resolution, resolution );
 
-			if ( isNew ) regions.push( level, origin.x, origin.y, origin.z, resolution, resolution, resolution );
+			} else {
+
+				// A parent switches between its own samples and filtered children on
+				// both sides of a moving finer level. Propagate both slabs up the hierarchy.
+
+				this._addParentRegions( level, current );
+				clipmap.getEnteredRegions( level, origin, regions );
+				clipmap.getEnteredRegions( level, origin, this._changes );
+				clipmap.getEnteredRegions( level, current, this._changes, origin );
+
+			}
+
+			origin.copy( current );
 
 		}
 
 		this._compute( renderer, this._resolveKernels );
 
-		// all voxels are lit again if the light has changed, otherwise only those that entered
+		// With two or more bounces neither texture retains the direct-only seed.
+		// Rebuild it before tracing to avoid feeding the previous result back in.
 
-		if ( isRelit && isNew === false ) {
+		const incrementalSeed = isRelit === false && bounces <= 1;
+
+		if ( incrementalSeed ) this._compute( renderer, this._seedKernels );
+
+		// Cones from retained voxels can also reach a changed slab. Refresh all
+		// bounces when the clipmap shifts, even with an incremental direct seed.
+
+		if ( isNew === false && ( isRelit || ( bounces > 0 && regions.length > 0 ) ) ) {
 
 			regions.length = 0;
 
@@ -209,7 +275,7 @@ class VXGIVolume {
 
 		}
 
-		this._compute( renderer, this._seedKernels );
+		if ( incrementalSeed === false ) this._compute( renderer, this._seedKernels );
 
 		// the order is chosen so the final result always ends up in `radianceNodes`
 
@@ -235,7 +301,7 @@ class VXGIVolume {
 	 */
 	getRadiance( position, level ) {
 
-		const radiance = sampleClipmap( this.clipmap, this.radianceNodes, position, level ).toConst();
+		const radiance = sampleClipmap( this.clipmap, this.radianceNodes, position, level, this._directional ).toConst();
 
 		return radiance.rgb.div( radiance.a.max( 0.01 ) );
 
@@ -258,6 +324,27 @@ class VXGIVolume {
 		}
 
 		for ( const node of [ ...this.opacityNodes, ...this.radianceNodes, ...this._pingPongNodes ] ) node.value.dispose();
+
+	}
+
+	_addParentRegions( level, origin ) {
+
+		const changes = this._changes;
+		const { resolution } = this.clipmap;
+
+		for ( let i = 0; i < changes.length; i += 7 ) {
+
+			const scale = 2 ** ( level - changes[ i ] );
+			const x = Math.max( origin.x, Math.floor( changes[ i + 1 ] / scale ) );
+			const y = Math.max( origin.y, Math.floor( changes[ i + 2 ] / scale ) );
+			const z = Math.max( origin.z, Math.floor( changes[ i + 3 ] / scale ) );
+			const sx = Math.min( origin.x + resolution, Math.ceil( ( changes[ i + 1 ] + changes[ i + 4 ] ) / scale ) ) - x;
+			const sy = Math.min( origin.y + resolution, Math.ceil( ( changes[ i + 2 ] + changes[ i + 5 ] ) / scale ) ) - y;
+			const sz = Math.min( origin.z + resolution, Math.ceil( ( changes[ i + 3 ] + changes[ i + 6 ] ) / scale ) ) - z;
+
+			if ( sx > 0 && sy > 0 && sz > 0 ) this._regions.push( level, x, y, z, sx, sy, sz );
+
+		}
 
 	}
 
@@ -355,7 +442,7 @@ class VXGIVolume {
 
 	// Loads the voxels of the next finer level inside a voxel.
 
-	_loadChildren( node, voxel ) {
+	_loadChildren( node, voxel, offset = 0 ) {
 
 		const children = [];
 
@@ -363,7 +450,7 @@ class VXGIVolume {
 
 			const child = voxel.mul( 2 ).add( ivec3( i & 1, ( i >> 1 ) & 1, ( i >> 2 ) & 1 ) );
 
-			children.push( node.load( this._getCoords( child, this._level.sub( 1 ) ) ).level( 0 ).toConst() );
+			children.push( node.load( this._getCoords( child, this._level.sub( 1 ) ).add( ivec3( offset, 0, 0 ) ) ).level( 0 ).toConst() );
 
 		}
 
@@ -373,25 +460,39 @@ class VXGIVolume {
 
 	// Stores a voxel, which also fills the guard slices of the level.
 
-	_store( node, voxel, value ) {
+	_store( node, voxel, value, offset = 0 ) {
 
 		const { resolution } = this.clipmap;
 		const coords = this._getCoords( voxel, this._level );
 		const z = coords.z.mod( resolution + 2 ).toConst();
 
-		textureStore( node.value, coords, value );
+		const store = x => {
 
-		If( z.equal( 1 ), () => {
+			const texel = coords.add( ivec3( x, 0, 0 ) ).toConst();
 
-			textureStore( node.value, coords.add( ivec3( 0, 0, resolution ) ), value );
+			textureStore( node.value, texel, value );
 
-		} );
+			If( z.equal( 1 ).or( z.equal( resolution ) ), () => {
 
-		If( z.equal( resolution ), () => {
+				textureStore( node.value, texel.add( ivec3( 0, 0, select( z.equal( 1 ), resolution, - resolution ) ) ), value );
 
-			textureStore( node.value, coords.sub( ivec3( 0, 0, resolution ) ), value );
+			} );
 
-		} );
+		};
+
+		store( offset );
+
+		// Direction blocks along x need their own wrap, including the corners.
+
+		if ( offset !== 0 ) {
+
+			If( coords.x.equal( 0 ).or( coords.x.equal( resolution - 1 ) ), () => {
+
+				store( select( coords.x.equal( 0 ), resolution, - resolution ).add( offset ) );
+
+			} );
+
+		}
 
 	}
 
@@ -441,9 +542,66 @@ class VXGIVolume {
 
 	}
 
-	// Fills both radiance textures with the direct light.
+	// Block zero holds isotropic radiance. In directional mode six more blocks
+	// store the radiance seen by rays travelling along +x, -x, +y, -y, +z, -z.
 
-	_createSeedKernel( parity ) {
+	_storeRadiance( nodes, parity, voxel, isCovered, radiance ) {
+
+		this._store( nodes[ parity ], voxel, radiance, this.directionalRadiance ? 1 : 0 );
+
+		if ( this.directionalRadiance === false ) return;
+
+		const normal = vec3( 0 ).toVar();
+		const doubleSided = float( 0 ).toVar();
+
+		If( isCovered.not().and( radiance.a.greaterThan( 0 ) ), () => {
+
+			const surface = this.clipmap.getVoxel( voxel, this._level ).getSurface();
+			normal.assign( surface.normal );
+			doubleSided.assign( select( surface.side.equal( 2 ), 1, 0 ) );
+
+		} );
+
+		const opacity = this._loadChildren( this.opacityNodes[ 1 - parity ], voxel );
+
+		for ( let d = 0; d < 6; d ++ ) {
+
+			const axis = d >> 1;
+			const component = 'xyz'[ axis ];
+			const offset = 1 + ( d + 1 ) * ( this.clipmap.resolution + 2 );
+			const value = vec4( 0 ).toVar();
+
+			If( isCovered, () => {
+
+				const children = this._loadChildren( nodes[ 1 - parity ], voxel, offset );
+
+				// Composite each column front to back along the ray.
+
+				for ( let i = 0; i < 8; i ++ ) {
+
+					if ( ( ( i >> axis ) & 1 ) !== ( d & 1 ) ) continue;
+
+					const back = i ^ ( 1 << axis );
+					value.addAssign( children[ i ].add( children[ back ].mul( opacity[ i ][ component ].oneMinus() ) ).mul( 0.25 ) );
+
+				}
+
+			} ).Else( () => {
+
+				const facing = normal[ component ].mul( d % 2 === 0 ? - 1 : 1 );
+				value.assign( radiance.mul( smoothstep( 0, 0.3, select( doubleSided.equal( 1 ), facing.abs(), facing ) ) ) );
+
+			} );
+
+			this._store( nodes[ parity ], voxel, value, offset );
+
+		}
+
+	}
+
+	// Seed only the texture read by the first bounce.
+
+	_createSeedKernel( nodes, parity ) {
 
 		return this._createKernel( 'VXGI / Seed', ( voxel, isCovered ) => {
 
@@ -451,7 +609,7 @@ class VXGIVolume {
 
 			If( isCovered, () => {
 
-				for ( const child of this._loadChildren( this.radianceNodes[ 1 - parity ], voxel ) ) radiance.addAssign( child.div( 8 ) );
+				for ( const child of this._loadChildren( nodes[ 1 - parity ], voxel, this.directionalRadiance ? 1 : 0 ) ) radiance.addAssign( child.div( 8 ) );
 
 			} ).Else( () => {
 
@@ -462,8 +620,7 @@ class VXGIVolume {
 
 			} );
 
-			this._store( this.radianceNodes[ parity ], voxel, radiance );
-			this._store( this._pingPongNodes[ parity ], voxel, radiance );
+			this._storeRadiance( nodes, parity, voxel, isCovered, radiance );
 
 		} );
 
@@ -486,7 +643,7 @@ class VXGIVolume {
 
 			If( isCovered, () => {
 
-				for ( const child of this._loadChildren( nodes[ index ][ 1 - parity ], voxel ) ) radiance.addAssign( child.div( 8 ) );
+				for ( const child of this._loadChildren( nodes[ index ][ 1 - parity ], voxel, this.directionalRadiance ? 1 : 0 ) ) radiance.addAssign( child.div( 8 ) );
 
 			} ).ElseIf( bits.notEqual( uint( 0 ) ), () => {
 
@@ -506,7 +663,7 @@ class VXGIVolume {
 
 			} );
 
-			this._store( nodes[ index ][ parity ], voxel, radiance );
+			this._storeRadiance( nodes[ index ], parity, voxel, isCovered, radiance );
 
 		} );
 

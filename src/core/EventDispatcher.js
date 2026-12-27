@@ -30,7 +30,9 @@ class EventDispatcher {
 	 */
 	addEventListener( type, listener ) {
 
-		if ( this._listeners === undefined ) this._listeners = {};
+		if ( this._listeners === undefined )
+			/** @type {Object<string, Array<Function>>|undefined} */
+			this._listeners = {};
 
 		const listeners = this._listeners;
 

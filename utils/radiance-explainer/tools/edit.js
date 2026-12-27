@@ -8,7 +8,7 @@ import * as components from '../shared/components.js';
 import { Timeline } from '../shared/timeline.js';
 import { shots } from '../shots.js';
 import { BACKDROP, C, FONTS, group, rect, tag } from '../shared/draw.js';
-import { loadScript, modes, out, parseArgs, root, timing } from './lib.js';
+import { loadScript, modes, out, parseArgs, root, timing, variant } from './lib.js';
 
 const AGENDA = 2.5; // seconds an agenda card is shown
 
@@ -164,7 +164,7 @@ class Diagram {
 export async function edit( { draft = false, only, layer } = {} ) {
 
 	const mode = draft ? 'draft' : 'final', { width, height, fps } = modes[ mode ];
-	const target = only ? path.join( out, 'preview', only ) : path.join( out, 'edit', mode, layer ?? 'all' );
+	const target = only ? path.join( out, 'preview', only ) : path.join( out, 'edit', variant + mode, layer ?? 'all' );
 	const script = loadScript();
 
 	if ( only && ! script.segments.some( ( segment ) => segment.id === only ) ) throw new Error( `No segment "${ only }".` );

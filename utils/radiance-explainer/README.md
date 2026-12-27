@@ -39,6 +39,20 @@ node tools/capture.js sponza-gi --still 100    # one frame of a shot, to <output
 
 Clips are always captured at 1920 × 1080, because the rays of the split cascades follow the resolution.
 
+## The 30 second cut
+
+`short.json` is a second script: split radiance cascades alone, in 30 seconds. Its segments are the `short-*` modules of `diagrams/`. Its clips are the example of the voxel clipmap version (bhouston/three.js#424), from a third checkout that also has virtual shadow maps (mrdoob/three.js#36080) merged into it, which `page/scene.html` gives to the sun:
+
+```sh
+git fetch origin pull/36080/head:pr-36080
+git worktree add --detach ~/Coding/.worktrees/radiance-explainer-builds/cascades bhouston/split-radiance-cascades-voxel-clipmap
+git -C ~/Coding/.worktrees/radiance-explainer-builds/cascades merge pr-36080
+
+node tools/build.js --draft --script short     # <output root>/out/short-draft.mp4
+node tools/build.js --script short             # <output root>/out/short-final.mp4
+node tools/preview.js short-3 --script short
+```
+
 ## References
 
 - Sannikov, [Radiance Cascades: A Novel Approach to Calculating Global Illumination](https://github.com/Raikiri/RadianceCascadesPaper), 2023

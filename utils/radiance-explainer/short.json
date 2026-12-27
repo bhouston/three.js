@@ -1,0 +1,38 @@
+{
+	"title": "Split Radiance Cascades",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"shots": [ "short-direct", "short-gi", "short-cells-0", "short-cells-1", "short-cells-3", "short-voxels", "short-levels", "short-sun" ],
+	"segments": [
+		{
+			"id": "short-thumb",
+			"duration": 1
+		},
+		{
+			"id": "short-1",
+			"pad": 0.15,
+			"text": "Sponza, lit by the sun alone. Now with split radiance cascades: modern, low-noise, real-time global illumination."
+		},
+		{
+			"id": "short-2",
+			"pad": 0.15,
+			"text": "Radiance cascades gather light with grids of probes: fine for nearby light, coarse for distant light. The split version keeps only probes near visible surfaces."
+		},
+		{
+			"id": "short-3",
+			"pad": 0.15,
+			"text": "Rays start at those surfaces. One ray, split into pieces, teaches every cascade it crosses."
+		},
+		{
+			"id": "short-4",
+			"pad": 0.15,
+			"text": "They march through voxels, nested around the camera."
+		},
+		{
+			"id": "short-5",
+			"pad": 1.2,
+			"text": "So when the sun moves, the bounced light follows. Nothing is baked."
+		}
+	]
+}

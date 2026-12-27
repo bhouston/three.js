@@ -1,4 +1,4 @@
-// Builds the video: node tools/build.js [--draft] [--say] [--force]
+// Builds the video: node tools/build.js [--draft] [--say] [--force] [--script short]
 // Writes <out>/out/draft.mp4 (960 by 540, 15 frames per second) or final.mp4 (1920 by 1080, 30).
 //
 // The clips of shots.js are captured first, from the checkouts of the README, when they are stale.
@@ -13,16 +13,17 @@ import { execFileSync } from 'child_process';
 import { shots } from '../shots.js';
 import { capture } from './capture.js';
 import { edit } from './edit.js';
-import { modes, out, parseArgs, root } from './lib.js';
+import { loadScript, modes, out, parseArgs, root, variant } from './lib.js';
 import { vo } from './vo.js';
 
 const { flags } = parseArgs();
 const draft = flags.draft === true, mode = draft ? 'draft' : 'final', { fps, quality } = modes[ mode ];
-const layers = path.join( out, 'out', mode );
+const layers = path.join( out, 'out', variant + mode );
 
 await vo( { say: flags.say === true } );
 
-for ( const name of Object.keys( shots ) ) await capture( name );
+// a script that names its shots needs no others
+for ( const name of loadScript().shots ?? Object.keys( shots ) ) await capture( name );
 
 fs.mkdirSync( layers, { recursive: true } );
 
@@ -69,7 +70,7 @@ const stamp = ( seconds ) => new Date( seconds * 1000 ).toISOString().slice( 11,
 
 fs.writeFileSync( path.join( layers, 'captions.srt' ), captions.map( ( { text, start, duration }, i ) => `${ i + 1 }\n${ stamp( start ) } --> ${ stamp( start + duration ) }\n${ text }\n` ).join( '\n' ) );
 
-const target = path.join( out, 'out', mode + '.mp4' );
+const target = path.join( out, 'out', variant + mode + '.mp4' );
 
 execFileSync( 'ffmpeg', [
 	'-v', 'error', '-y',

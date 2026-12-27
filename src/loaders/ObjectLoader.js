@@ -1190,6 +1190,7 @@ class ObjectLoader extends Loader {
 			if ( data.shadow.normalBias !== undefined ) object.shadow.normalBias = data.shadow.normalBias;
 			if ( data.shadow.radius !== undefined ) object.shadow.radius = data.shadow.radius;
 			if ( data.shadow.autoUpdate !== undefined ) object.shadow.autoUpdate = data.shadow.autoUpdate;
+			if ( data.shadow.cullToCamera !== undefined ) object.shadow.cullToCamera = data.shadow.cullToCamera;
 			if ( data.shadow.blurSamples !== undefined ) object.shadow.blurSamples = data.shadow.blurSamples;
 			if ( data.shadow.focus !== undefined ) object.shadow.focus = data.shadow.focus;
 			if ( data.shadow.aspect !== undefined ) object.shadow.aspect = data.shadow.aspect;

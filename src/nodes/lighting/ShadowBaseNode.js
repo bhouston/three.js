@@ -5,10 +5,118 @@ import { NodeUpdateType } from '../core/constants.js';
 import { property, vec4 } from '../tsl/TSLBase.js';
 import { positionWorld } from '../accessors/Position.js';
 import { NoBlending, VSMShadowMap } from '../../constants.js';
+import { Frustum } from '../../math/Frustum.js';
+import { Matrix4 } from '../../math/Matrix4.js';
+import { Plane } from '../../math/Plane.js';
+import { Sphere } from '../../math/Sphere.js';
+import { Vector3 } from '../../math/Vector3.js';
 
 const _shadowMaterialLib = /*@__PURE__*/ new WeakMap();
 const _shadowRenderObjectLibrary = /*@__PURE__*/ new ChainMap();
 const _shadowRenderObjectKeys = [];
+
+const _frustum = /*@__PURE__*/ new Frustum();
+const _projScreenMatrix = /*@__PURE__*/ new Matrix4();
+const _lightDirection = /*@__PURE__*/ new Vector3();
+const _lightPosition = /*@__PURE__*/ new Vector3();
+const _sphere = /*@__PURE__*/ new Sphere();
+const _facing = [ 0, 0, 0, 0, 0, 0 ];
+
+/**
+ * The camera frustum swept toward a directional light: the region a caster must touch for its shadow to reach
+ * the view. Follows Unreal Engine's `FProjectedShadowInfo::ComputeShadowCullingVolume`.
+ *
+ * @private
+ */
+class ShadowCasterVolume {
+
+	constructor() {
+
+		this.planes = Array.from( { length: 12 }, () => new Plane() );
+		this.count = 0;
+
+	}
+
+	setFromCamera( camera, lightDirection ) {
+
+		_projScreenMatrix.multiplyMatrices( camera.projectionMatrix, camera.matrixWorldInverse );
+		_frustum.setFromProjectionMatrix( _projScreenMatrix, camera.coordinateSystem, camera.reversedDepth );
+
+		const faces = _frustum.planes;
+		const planes = this.planes;
+
+		let count = 0;
+
+		// Keep the faces the light does not enter through (normals point inward).
+
+		for ( let i = 0; i < 6; i ++ ) {
+
+			_facing[ i ] = faces[ i ].normal.dot( lightDirection );
+
+			if ( _facing[ i ] <= 0 ) planes[ count ++ ].copy( faces[ i ] );
+
+		}
+
+		// Close the sweep along each silhouette edge with the blend of its two faces that is parallel to the light.
+		// Faces 2k and 2k + 1 are opposite and share no edge.
+
+		for ( let i = 0; i < 6; i ++ ) {
+
+			for ( let j = ( i | 1 ) + 1; j < 6; j ++ ) {
+
+				if ( ( _facing[ i ] > 0 ) === ( _facing[ j ] > 0 ) ) continue;
+
+				const a = Math.abs( _facing[ j ] );
+				const b = Math.abs( _facing[ i ] );
+				const plane = planes[ count ++ ];
+
+				plane.normal.copy( faces[ i ].normal ).multiplyScalar( a ).addScaledVector( faces[ j ].normal, b );
+				plane.constant = faces[ i ].constant * a + faces[ j ].constant * b;
+				plane.normalize();
+
+			}
+
+		}
+
+		this.count = count;
+
+		return this;
+
+	}
+
+	intersectsObject( object ) {
+
+		if ( object.frustumCulled === false ) return true;
+
+		if ( object.boundingSphere !== undefined ) {
+
+			if ( object.boundingSphere === null ) object.computeBoundingSphere();
+
+			_sphere.copy( object.boundingSphere ).applyMatrix4( object.matrixWorld );
+
+		} else {
+
+			const geometry = object.geometry;
+
+			if ( geometry.boundingSphere === null ) geometry.computeBoundingSphere();
+
+			_sphere.copy( geometry.boundingSphere ).applyMatrix4( object.matrixWorld );
+
+		}
+
+		const negRadius = - _sphere.radius;
+
+		for ( let i = 0; i < this.count; i ++ ) {
+
+			if ( this.planes[ i ].distanceToPoint( _sphere.center ) < negRadius ) return false;
+
+		}
+
+		return true;
+
+	}
+
+}
 
 /**
  * Retrieves or creates a shadow material for the given light source.
@@ -85,7 +193,7 @@ const _getShadowRenderObjectFunction = ( renderer, shadow, shadowType ) => {
 
 		renderObjectFunction = ( object, scene, _camera, geometry, material, group, lightsNode, clippingContext, passId ) => {
 
-			if ( object.castShadow === true || ( object.receiveShadow && shadowType === VSMShadowMap ) ) {
+			if ( ( object.castShadow === true || ( object.receiveShadow && shadowType === VSMShadowMap ) ) && ( renderObjectFunction.casterVolume === null || renderObjectFunction.casterVolume.intersectsObject( object ) ) ) {
 
 				object.onBeforeShadow( renderer, object, _camera, shadow.camera, geometry, scene.overrideMaterial, group );
 
@@ -98,6 +206,7 @@ const _getShadowRenderObjectFunction = ( renderer, shadow, shadowType ) => {
 		};
 
 		renderObjectFunction.shadowType = shadowType;
+		renderObjectFunction.casterVolume = null;
 
 		_shadowRenderObjectLibrary.set( _shadowRenderObjectKeys, renderObjectFunction );
 
@@ -171,6 +280,14 @@ class ShadowBaseNode extends Node {
 		this._lastUpdate = { frameId: - 1, callDepth: 0, sceneId: - 1, layersMask: 0 };
 
 		/**
+		 * The volume used when {@link LightShadow#cullToCamera} is enabled.
+		 *
+		 * @type {?ShadowCasterVolume}
+		 * @private
+		 */
+		this._casterVolume = null;
+
+		/**
 		 * Overwritten since shadows are updated by default per render.
 		 *
 		 * @type {string}
@@ -228,6 +345,27 @@ class ShadowBaseNode extends Node {
 	getShadowRenderObjectFunction( renderer, shadow = this.light.shadow ) {
 
 		return _getShadowRenderObjectFunction( renderer, shadow, renderer.shadowMap.type );
+
+	}
+
+	/**
+	 * Returns the volume a caster must touch for its shadow to reach the camera's view, or `null` if
+	 * the shadow is not culled to the camera.
+	 *
+	 * @param {Camera} camera - The camera that views the scene.
+	 * @return {?ShadowCasterVolume} The caster volume.
+	 */
+	getCasterVolume( camera ) {
+
+		const { light, shadow } = this;
+
+		if ( shadow.cullToCamera !== true || shadow.autoUpdate !== true || light.isDirectionalLight !== true ) return null;
+
+		if ( this._casterVolume === null ) this._casterVolume = new ShadowCasterVolume();
+
+		_lightDirection.setFromMatrixPosition( light.target.matrixWorld ).sub( _lightPosition.setFromMatrixPosition( light.matrixWorld ) );
+
+		return this._casterVolume.setFromCamera( camera, _lightDirection );
 
 	}
 

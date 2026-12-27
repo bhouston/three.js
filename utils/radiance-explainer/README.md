@@ -1,6 +1,6 @@
 # Explainer video: radiance cascades and radiance sweeping
 
-The sources of a video on three ways to compute diffuse global illumination in real time: radiance cascades (Sannikov 2023) with their holographic variant (Freeman, Sannikov and Margel 2025), radiance sweeping (McGhee's 2D technique in 3D, bhouston/three.js#409) and split radiance cascades (Freeman, Sannikov and Pitt-Francis 2026, bhouston/three.js#413).
+The sources of a video on three ways to compute diffuse global illumination in real time: radiance cascades (Sannikov 2023) with their holographic variant (Freeman, Sannikov and Margel 2025), radiance sweeping (McGhee's 2D technique in 3D, bhouston/three.js#409) and split radiance cascades (Freeman, Sannikov and Pitt-Francis 2026, bhouston/three.js#424).
 
 It has five parts: what it costs to gather light from every direction, radiance cascades and holographic radiance cascades in two dimensions, radiance sweeping from one cell to a room, split radiance cascades in Sponza, and when to use which.
 
@@ -23,14 +23,17 @@ It needs Node 22, `ffmpeg`, Google Chrome (clips are captured on the real GPU), 
 
 ## Clips
 
-The clips are the examples of the two pull requests, each from a checkout of its branch below `RADIANCE_EXPLAINER_BUILDS` (`~/Coding/.worktrees/radiance-explainer-builds`):
+The clips are the examples of the two pull requests, each from a checkout of its branch below `RADIANCE_EXPLAINER_BUILDS` (`~/Coding/.worktrees/radiance-explainer-builds`). The checkout of the cascades also has virtual shadow maps (mrdoob/three.js#36080) merged into it, and the page gives one to the sun:
 
 ```sh
 git worktree add --detach ~/Coding/.worktrees/radiance-explainer-builds/sweep bhouston/radiance-sweeping
-git worktree add --detach ~/Coding/.worktrees/radiance-explainer-builds/split bhouston/split-radiance-cascades
+
+git fetch origin pull/36080/head:pr-36080
+git worktree add --detach ~/Coding/.worktrees/radiance-explainer-builds/cascades bhouston/split-radiance-cascades-voxel-clipmap
+git -C ~/Coding/.worktrees/radiance-explainer-builds/cascades merge pr-36080
 ```
 
-`page/scene.html` runs the module of the example itself, imported from `src/`, and steps it frame by frame. If a line it patches is gone from the example, it throws. `shots.js` lists the shots: a build, a number of frames and tracks for the camera, the sun and what is shown. In Sponza, `cells` paints each surface with the cell of the probe it belongs to in one cascade.
+`page/scene.html` runs the module of the example itself, imported from `src/`, and steps it frame by frame. If a line it patches is gone from the example, it throws. `shots.js` lists the shots: a build, a number of frames and tracks for the camera, the sun and what is shown. In Sponza, `cells` shows the probes of one cascade and `voxels` the voxel clipmap, both debug views of the example.
 
 ```sh
 node tools/capture.js                          # every shot that is stale, to <output root>/clips/

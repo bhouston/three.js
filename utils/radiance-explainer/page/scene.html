@@ -12,7 +12,7 @@
 
 		<script>
 
-			// ?build=sweep or split: the three.js checkout to render with, a folder that tools/lib.js serves beside this page.
+			// ?build=sweep or cascades: the three.js checkout to render with, a folder that tools/lib.js serves beside this page.
 			// It is imported from src/, so a checkout needs no build.
 			const build = '/' + new URL( location.href ).searchParams.get( 'build' ) + '/';
 
@@ -51,56 +51,78 @@
 				}`
 			};
 
-			// The atrium of webgpu_split_radiance_cascades_sponza. `cells` 0 to 3 paints every surface with the cell of the probe
-			// of that cascade that it belongs to, in place of its material: the probes that exist are the cells that are seen.
-			const split = {
+			// The atrium of webgpu_split_radiance_cascades_sponza on the voxel clipmap of bhouston/three.js#424, with the sun in a virtual shadow map (mrdoob/three.js#36080).
+			// `cells` shows the probes of a cascade and `voxels` the clipmap in a mode of its helper, both debug views of the example.
+			const cascades = {
 				example: 'webgpu_split_radiance_cascades_sponza',
-				frame: `( () => {
+				patches: [
+					[ 'import { VoxelClipmapHelper } from \'three/addons/helpers/VoxelClipmapHelper.js\';', `import { VoxelClipmapHelper } from 'three/addons/helpers/VoxelClipmapHelper.js';
+						import { VirtualShadowNode } from 'three/addons/tsl/shadows/VirtualShadowNode.js';
+						import { VirtualShadowPool } from 'three/addons/tsl/shadows/VirtualShadowPool.js';` ],
+					[ 'cascades.environment = scene.environment;', `cascades.environment = scene.environment;
 
-					const { Fn, float, floor, fract, ivec3, normalWorld, select, sin, vec3 } = window.__tsl;
-					const cascade = uniform( 0 );
+						prePass.lighting = new THREE.Lighting();
+						prePass.lighting.enabled = false;
 
-					const cells = new THREE.MeshBasicNodeMaterial( { side: THREE.DoubleSide, toneMapped: false } );
-					cells.colorNode = Fn( () => {
+						// the voxels are lit through a regular shadow map, which the sun no longer has: a twin of it keeps one
 
-						const { lod } = cascades._primary.getLOD( positionWorld );
-						const size = cascades._primary.spacing.mul( cascade.add( lod ).exp2() );
-						const cell = floor( positionWorld.sub( normalWorld.mul( 1e-3 ) ).div( size ) );
-						const h = fract( sin( cell.dot( vec3( 12.9898, 78.233, 37.719 ) ) ).mul( 43758.5453 ) );
-						const tint = vec3( 0, 0.33, 0.67 ).add( h ).mul( Math.PI * 2 ).cos().mul( 0.3 ).add( 0.55 );
-						const shade = normalWorld.dot( vec3( 0.36, 0.8, 0.48 ) ).mul( 0.35 ).add( 0.65 );
+						const twin = sun.clone();
+						twin.target = sun.target;
+						twin.visible = false;
+						scene.add( twin );
 
-						return tint.mul( tint ).mul( shade );
+						sun.shadow.normalBias = 0;
+						// a capture has the time to draw every page again at its full resolution while the sun moves
+						sun.shadow.shadowNode = new VirtualShadowNode( sun, new VirtualShadowPool( prePass, { maxPagesPerFrame: 1024 } ), { movingBias: 0 } );` ]
+				],
+				frame: `( state ) => {
 
-					} )();
+					camera.position.set( ...state.position );
+					camera.lookAt( ...state.target );
+					camera.updateMatrixWorld();
 
-					return ( state ) => {
+					const sunMoved = updateSun( state.hour );
+					renderer.toneMappingExposure = state.exposure ?? params.exposure;
+					intensity.value = state.indirect ?? 1;
 
-						camera.position.set( ...state.position );
-						camera.lookAt( ...state.target );
-						camera.updateMatrixWorld();
+					helper.visible = false;
 
-						giSun.update( state.hour );
-						renderer.toneMappingExposure = state.exposure ?? params.exposure;
-						intensity.value = state.indirect ?? 1;
+					// the twin of the sun takes its place while its shadow map is rendered and the voxels are lit
 
-						cascades.update( renderer, scene, camera );
+					twin.position.copy( sun.position );
+					twin.color.copy( sun.color );
+					twin.intensity = sun.intensity;
 
-						const painted = state.cells !== undefined;
-						if ( painted ) cascade.value = Math.round( state.cells );
-						scene.overrideMaterial = painted ? cells : null;
-						if ( painted ) camera.layers.disable( 1 ); else camera.layers.enable( 1 );
+					twin.visible = true;
+					sun.visible = false;
 
-						renderer.render( scene, camera );
-						scene.overrideMaterial = null;
-						camera.layers.enable( 1 );
+					if ( sunMoved ) renderer.render( scene, camera );
+					clipmap.update( renderer, scene, camera );
 
-					};
+					twin.visible = false;
+					sun.visible = true;
 
-				} )()`
+					cascades.update( renderer );
+
+					const material = state.cells === undefined ? null : debugMaterials[ 'cascade ' + Math.round( state.cells ) ];
+
+					helper.visible = state.voxels !== undefined;
+					helper.showLevelBounds = false;
+					if ( helper.visible ) helper.mode.value = VoxelClipmapHelper.Modes[ state.voxels ];
+
+					// as in the example, a debug view does not update the shadow map
+					if ( sunMoved && material !== null ) renderer.render( scene, camera );
+
+					if ( material !== null ) camera.layers.disable( 1 );
+					scene.overrideMaterial = material;
+					renderPipeline.render();
+					scene.overrideMaterial = null;
+					camera.layers.enable( 1 );
+
+				}`
 			};
 
-			const { example, frame } = { sweep, split }[ name ];
+			const { example, frame, patches = [] } = { sweep, cascades }[ name ];
 
 			window.__tsl = await import( 'three/tsl' );
 
@@ -113,6 +135,8 @@
 				source = source.replace( line, () => replacement );
 
 			}
+
+			for ( const [ line, replacement ] of patches ) patch( line, replacement );
 
 			patch( 'renderer.setAnimationLoop( animate );', '' );
 			patch( 'window.addEventListener( \'resize\', onWindowResize );', `window.__hook( renderer, ${ frame } );` );

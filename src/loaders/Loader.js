@@ -256,6 +256,7 @@ class Loader {
 	 *
 	 * @abstract
 	 * @return {Loader} A reference to this instance.
+	 * @ensures result === this
 	 */
 	abort() {
 

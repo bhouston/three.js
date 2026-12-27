@@ -246,6 +246,12 @@ class Raycaster {
 
 }
 
+/**
+ * @param {{distance: float64}} a - The first item.
+ * @param {{distance: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, a.distance - b.distance )
+ */
 function ascSort( a, b ) {
 
 	return a.distance - b.distance;

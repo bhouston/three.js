@@ -3,6 +3,10 @@ import { AttributeType } from './Constants.js';
 
 import { Uint16BufferAttribute, Uint32BufferAttribute } from '../../core/BufferAttribute.js';
 
+/** @import { BufferGeometry } from '../../core/BufferGeometry.js' */
+/** @import { BufferAttribute } from '../../core/BufferAttribute.js' */
+/** @import RenderObject from './RenderObject.js' */
+
 /**
  * Returns the wireframe version for the given geometry.
  *
@@ -330,6 +334,7 @@ class Geometries extends DataMap {
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 * @return {?BufferAttribute} The indirect attribute. `null` if no indirect drawing is used.
+	 * @ensures result === renderObject.geometry.indirect
 	 */
 	getIndirect( renderObject ) {
 

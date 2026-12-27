@@ -1652,7 +1652,8 @@ class Renderer {
 	/**
 	 * Returns the MRT configuration.
 	 *
-	 * @return {MRTNode} The MRT configuration.
+	 * @return {?MRTNode} The MRT configuration.
+	 * @ensures result === this._mrt
 	 */
 	getMRT() {
 
@@ -3259,6 +3260,7 @@ class Renderer {
 	 * Returns the current render target.
 	 *
 	 * @return {?RenderTarget} The render target. Returns `null` if no render target is set.
+	 * @ensures result === this._renderTarget
 	 */
 	getRenderTarget() {
 
@@ -3281,6 +3283,7 @@ class Renderer {
 	 * Returns the current output target.
 	 *
 	 * @return {?RenderTarget} The current output render target. Returns `null` if no output target is set.
+	 * @ensures result === this._outputRenderTarget
 	 */
 	getOutputRenderTarget() {
 
@@ -3373,6 +3376,7 @@ class Renderer {
 	 * Returns the current render object function.
 	 *
 	 * @return {?Function} The current render object function. Returns `null` if no function is set.
+	 * @ensures result === this._renderObjectFunction
 	 */
 	getRenderObjectFunction() {
 

@@ -313,6 +313,7 @@ class WebGLRenderer {
 
 		// internal state cache
 
+		/** @type {string} */
 		this._outputColorSpace = SRGBColorSpace;
 
 		let _currentActiveCubeFace = 0;
@@ -3700,13 +3701,15 @@ class WebGLRenderer {
 	}
 
 	/**
-	 * Defines the output color space of the renderer.
+	 * Defines the output color space of the renderer. Can be `SRGBColorSpace` or
+	 * `LinearSRGBColorSpace`.
 	 *
 	 * The output color space is only applied when rendering to the screen or into an XR render
 	 * target. When a custom render target is set, the output is in the working color space.
 	 *
-	 * @type {SRGBColorSpace|LinearSRGBColorSpace}
+	 * @type {string}
 	 * @default SRGBColorSpace
+	 * @ensures result === this._outputColorSpace
 	 */
 	get outputColorSpace() {
 

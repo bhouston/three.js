@@ -791,7 +791,8 @@ class Node extends EventDispatcher {
 	 * Returns the update type of {@link Node#update}.
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
+	 * @ensures result === this.updateType
 	 */
 	getUpdateType( /*frame*/ ) {
 
@@ -803,7 +804,7 @@ class Node extends EventDispatcher {
 	 * Returns the update type of {@link Node#updateBefore}.
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
 	 */
 	getUpdateBeforeType( /*frame*/ ) {
 
@@ -815,7 +816,8 @@ class Node extends EventDispatcher {
 	 * Returns the update type of {@link Node#updateAfter}.
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
+	 * @ensures result === this.updateAfterType
 	 */
 	getUpdateAfterType( /*frame*/ ) {
 

@@ -1,5 +1,9 @@
 import { hashArray, hashString } from '../../nodes/core/NodeUtils.js';
 
+/** @import { BufferGeometry } from '../../core/BufferGeometry.js' */
+/** @import { BufferAttribute } from '../../core/BufferAttribute.js' */
+/** @import Geometries from './Geometries.js' */
+
 /** @import ClippingContext from './ClippingContext.js' */
 
 let _id = 0;
@@ -537,6 +541,7 @@ class RenderObject {
 	 * Returns the indirect buffer attribute.
 	 *
 	 * @return {?BufferAttribute} The indirect attribute. `null` if no indirect drawing is used.
+	 * @ensures result === this.geometry.indirect
 	 */
 	getIndirect() {
 

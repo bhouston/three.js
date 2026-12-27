@@ -613,6 +613,7 @@ class PassNode extends Node {
 	 * Gets the current layer configuration of the pass.
 	 *
 	 * @return {?Layers} .
+	 * @ensures result === this._layers
 	 */
 	getLayers() {
 
@@ -639,7 +640,8 @@ class PassNode extends Node {
 	/**
 	 * Returns the current MRT node.
 	 *
-	 * @return {MRTNode} The current MRT node.
+	 * @return {?MRTNode} The current MRT node.
+	 * @ensures result === this._mrt
 	 */
 	getMRT() {
 

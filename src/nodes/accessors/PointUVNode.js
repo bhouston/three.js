@@ -46,6 +46,9 @@ class PointUVNode extends Node {
 
 	}
 
+	/**
+	 * @ensures result === 'vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y )'
+	 */
 	generate( /*builder*/ ) {
 
 		return 'vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y )';

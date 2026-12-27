@@ -95,6 +95,12 @@ class IsolateNode extends Node {
 
 	}
 
+	/**
+	 * @param {boolean} parent - Whether this node refers to a shared parent cache or not.
+	 * @return {IsolateNode} A reference to this node.
+	 * @ensures this.parent === parent
+	 * @ensures result === this
+	 */
 	setParent( parent ) {
 
 		this.parent = parent;

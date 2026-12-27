@@ -11,6 +11,8 @@ import { materialEnvRotation } from '../accessors/MaterialProperties.js';
 
 /** @import { Texture } from '../../textures/Texture.js' */
 
+/** @import { Texture } from '../../textures/Texture.js' */
+
 const _cache = new WeakMap();
 
 /**
@@ -228,6 +230,11 @@ class PMREMNode extends Node {
 
 	}
 
+	/**
+	 * @param {Texture} value - The value.
+	 * @ensures this._value === value
+	 * @ensures this._pmrem === null
+	 */
 	set value( value ) {
 
 		this._value = value;

@@ -84,6 +84,7 @@ class Sampler extends Binding {
 	/**
 	 * Gets the texture of this sampler.
 	 * @return {?Texture} The texture.
+	 * @ensures result === this._texture
 	 */
 	get texture() {
 

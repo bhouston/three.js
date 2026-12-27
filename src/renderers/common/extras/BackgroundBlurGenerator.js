@@ -10,6 +10,8 @@ import { floorPowerOfTwo } from '../../../math/MathUtils.js';
 import CubeMapGenerator, { createCubeRenderTarget, createCubeMaterial, getUniforms } from './CubeMapGenerator.js';
 import { CubeReflectionMapping, CubeRefractionMapping, LinearFilter } from '../../../constants.js';
 
+/** @import { Texture } from '../../../textures/Texture.js' */
+
 // The largest face size of a blurred environment.
 const MAX_SIZE = 256;
 
@@ -40,6 +42,7 @@ class BackgroundBlurGenerator {
 		this._cubeMapGenerator = new CubeMapGenerator( renderer, 'Background Blur' );
 
 		this._sourceTarget = null;
+		/** @type {?Texture} */
 		this._sourceTexture = null;
 		this._sourceVersion = 0;
 
@@ -122,6 +125,8 @@ class BackgroundBlurGenerator {
 	 * time it is blurred. Must be called when the texture is disposed.
 	 *
 	 * @param {Texture} texture - The disposed texture.
+	 * @ensures implies( old( this._sourceTexture ) === texture, this._sourceTexture === null )
+	 * @ensures implies( old( this._sourceTexture ) !== texture, this._sourceTexture === old( this._sourceTexture ) )
 	 */
 	release( texture ) {
 

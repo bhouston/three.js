@@ -1,4 +1,5 @@
-import { C, arrow, circle, group, line, polygon, range, rect, text, label } from './_flat.js';
+import { BACKDROP } from '../shared/draw.js';
+import { C, arrow, circle, group, line, polygon, range, text, label } from './_flat.js';
 
 // Slices of a volume, seen from the side: ( i, j ) of a slice and its depth k, in the frame.
 const at = ( k, i, j ) => [ 250 + k * 250 + i * 46, 330 + j * 74 - i * 34 ];
@@ -29,16 +30,16 @@ export default function ( d ) {
 	const [ x, y ] = at( 3, 2.5, 2.5 ), [ bx, by ] = at( 2, 1.98, 1.98 );
 
 	d.add( group( 'stage', [
-		rect( 0, 0, 1920, 1080, { fill: C.ground } ),
+		BACKDROP,
 		group( 'slices', range( 4, ( k ) => group( `slice${ k }`, slice( k ), { cls: 'slice' } ) ) ),
 		group( 'four', [ tile( 2, 1, 1, C.bounce ), tile( 2, 2, 1, C.bounce ), tile( 2, 1, 2, C.bounce ), tile( 2, 2, 2, C.bounce ) ] ),
 		group( 'target', [ tile( 3, 2, 2, C.sun ) ] ),
 		arrow( x, y, bx, by, { id: 'back', stroke: C.ink, sw: 7, head: 24 } ),
 		group( 'cube', [
 			edges.map( ( [ a, b ] ) => line( ...a, ...b, { stroke: C.faint, sw: 3 } ) ),
-			dirs.sort( ( a, b ) => depth( a ) - depth( b ) ).map( ( p ) => arrow( ...flat( p, 0 ), ...flat( p, r * 1.55 ), { stroke: depth( p ) > 0 ? C.sun : '#8a6a3a', sw: 4, head: 16 } ) ),
+			dirs.sort( ( a, b ) => depth( a ) - depth( b ) ).map( ( p ) => arrow( ...flat( p, 0 ), ...flat( p, r * 1.55 ), { stroke: depth( p ) > 0 ? C.sun : '#8a854f', sw: 4, head: 16 } ) ),
 			circle( cx, cy, 9, { fill: C.ink } ),
-			text( cx, 830, '24 directions', { size: 38, weight: 900, anchor: 'middle' } ),
+			text( cx, 830, '24 directions', { size: 38, weight: 700, anchor: 'middle' } ),
 		] ),
 	] ) );
 	d.add( label( 'Bounced light alone', 'alone', { fill: C.good } ) );

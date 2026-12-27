@@ -40,9 +40,13 @@ export function parseArgs( argv = process.argv.slice( 2 ) ) {
 // A clip is captured at the size of the final video in both modes: the rays of the split cascades follow the resolution.
 export const clip = { width: 1920, height: 1080 };
 
+// --script <name> builds <name>.json in place of script.json, and its name comes before the names of what it writes.
+export const scriptName = parseArgs().flags.script ?? 'script';
+export const variant = scriptName === 'script' ? '' : scriptName + '-';
+
 export function loadScript() {
 
-	return JSON.parse( fs.readFileSync( path.join( root, 'script.json' ), 'utf8' ) );
+	return JSON.parse( fs.readFileSync( path.join( root, scriptName + '.json' ), 'utf8' ) );
 
 }
 

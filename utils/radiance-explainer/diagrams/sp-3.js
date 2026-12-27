@@ -13,7 +13,7 @@ export default function ( d ) {
 	const spots = [ 800, 880, 960, 1040, 1120 ], angles = [ - 2.5, - 1.95, - 1.45, - 1.0, - 0.55 ];
 
 	d.add(
-		rect( 0, FLOOR, 1920, 440, { fill: '#3a414b' } ), line( 0, FLOOR, 1920, FLOOR, { stroke: C.ink, sw: 5 } ),
+		rect( 0, FLOOR, 1920, 440, { fill: C.edge } ), line( 0, FLOOR, 1920, FLOOR, { stroke: C.ink, sw: 5 } ),
 		rect( P[ 0 ] - CELL / 2, P[ 1 ] - CELL / 2, CELL, CELL, { id: 'cell', stroke: HUES[ 0 ], sw: 4, dash: '14 12', rx: 8 } ),
 		group( 'probe', [ circle( ...P, 26, { fill: HUES[ 0 ], stroke: C.ground, sw: 5 } ) ] ),
 		group( 'blocked', out ), text( 1200, 730, 'Blocked right away', { id: 'dark', size: 36, weight: 700, fill: C.warn } ),

@@ -23,10 +23,10 @@ export default function ( d ) {
 		const count = 4 ** ( n + 1 ), reach = 26 * 4 ** n;
 		d.add( group( `c${ n }`, [
 			cells,
-			text( x + SIZE / 2, y + SIZE + 56, `Cascade ${ n }`, { size: 38, weight: 900, anchor: 'middle', fill: HUES[ n ] } ),
+			text( x + SIZE / 2, y + SIZE + 56, `Cascade ${ n }`, { size: 56, head: true, anchor: 'middle', fill: HUES[ n ] } ),
 			text( x + SIZE / 2, y + SIZE + 102, `${ probes * probes } probes × ${ count } directions`, { size: 28, anchor: 'middle', fill: C.dim } ),
 		] ) );
-		d.add( group( `same${ n }`, text( x + SIZE / 2, y + SIZE + 154, '= 1024 rays', { size: 36, weight: 900, anchor: 'middle', fill: C.good } ) ) );
+		d.add( group( `same${ n }`, text( x + SIZE / 2, y + SIZE + 154, '= 1024 rays', { size: 36, weight: 700, anchor: 'middle', fill: C.good } ) ) );
 		d.add( group( `reach${ n }`, [ line( x + 2, 858, x + reach, 858, { stroke: HUES[ n ], sw: 12 } ), circle( x + 2, 858, 10, { fill: HUES[ n ] } ) ] ) );
 
 		d.tl.show( `#c${ n }`, n === 0 ? cues[ 0 ] : cues[ 1 ] + ( n - 1 ) * 1.6 );

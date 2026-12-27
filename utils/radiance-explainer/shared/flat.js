@@ -425,7 +425,7 @@ export function cached( key, fn ) {
 
 /**
  * A picture as an <image>, in the rectangle [ x, y, w, h ] of the frame, with its pixels visible. The shapes are drawn as they
- * are: a light in its colour, the others in grey. `exposure` scales the light before a filmic curve.
+ * are: a light in its colour, the others in the blue of `C.solid`. `exposure` scales the light before a filmic curve.
  */
 export function picture( data, [ x, y, w, h ], { scene = SCENE, exposure = 1.6, id = '' } = {} ) {
 
@@ -434,7 +434,7 @@ export function picture( data, [ x, y, w, h ], { scene = SCENE, exposure = 1.6, 
 	for ( let k = 0; k < W * H; k ++ ) for ( let c = 0; c < 4; c ++ ) {
 
 		const shape = solid[ k ];
-		const v = c === 3 ? 255 : shape && ! shape.light ? [ 92, 100, 112 ][ c ] : 255 * ( 1 - Math.exp( - ( shape ? shape.light[ c ] * 0.45 : data[ k * 3 + c ] * exposure ) ) ) ** ( 1 / 2.2 );
+		const v = c === 3 ? 255 : shape && ! shape.light ? [ 79, 114, 153 ][ c ] : 255 * ( 1 - Math.exp( - ( shape ? shape.light[ c ] * 0.45 : data[ k * 3 + c ] * exposure ) ) ) ** ( 1 / 2.2 );
 		png.data[ k * 4 + c ] = Math.round( v );
 
 	}

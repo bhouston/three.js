@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import * as components from '../shared/components.js';
 import { Timeline } from '../shared/timeline.js';
 import { shots } from '../shots.js';
-import { C, group, rect, tag } from '../shared/draw.js';
+import { BACKDROP, C, FONTS, group, rect, tag } from '../shared/draw.js';
 import { loadScript, modes, out, parseArgs, root, timing } from './lib.js';
 
 const AGENDA = 2.5; // seconds an agenda card is shown
@@ -29,8 +29,10 @@ function captionLines( text, words, spoken ) {
 
 		}
 
-		if ( line === null ) line = { text: word, start: time };
+		if ( line === null ) line = { text: word, start: time, words: [] };
 		else line.text += ' ' + word;
+
+		line.words.push( { word, time } );
 
 	}
 
@@ -39,7 +41,7 @@ function captionLines( text, words, spoken ) {
 	// a line with no time of its own (its word starts with the next line) would never be cleared: it joins the line before it
 	for ( let i = lines.length - 1; i > 0; i -- ) {
 
-		if ( ( lines[ i + 1 ]?.start ?? spoken ) - lines[ i ].start < 0.25 ) lines.splice( i - 1, 2, { text: lines[ i - 1 ].text + ' ' + lines[ i ].text, start: lines[ i - 1 ].start } );
+		if ( ( lines[ i + 1 ]?.start ?? spoken ) - lines[ i ].start < 0.25 ) lines.splice( i - 1, 2, { text: lines[ i - 1 ].text + ' ' + lines[ i ].text, start: lines[ i - 1 ].start, words: [ ...lines[ i - 1 ].words, ...lines[ i ].words ] } );
 
 	}
 
@@ -144,7 +146,7 @@ class Diagram {
 			.replace( /url\(#([^)]+)\)/g, `url(#${ this.id }-$1)` )
 			.replace( /href="#([^"]+)"/g, `href="#${ this.id }-$1"` );
 
-		return `<svg class="dg" viewBox="0 0 1920 1080">${ this.media.length === 0 ? '<rect class="dg-card" width="1920" height="1080" />' : '' }\n${ body }\n</svg>`;
+		return `<svg class="dg" viewBox="0 0 1920 1080">${ this.media.length === 0 ? BACKDROP : '' }\n${ body }\n</svg>`;
 
 	}
 
@@ -215,7 +217,7 @@ export async function edit( { draft = false, only, layer } = {} ) {
 
 			if ( fs.existsSync( path.join( out, 'audio', id + '.wav' ) ) ) html.push( components.audio( { id: `${ id }-vo`, src: `audio/${ id }.wav`, start: time, duration: spoken } ) );
 
-			for ( const [ i, line ] of captionLines( text, words, spoken ).entries() ) captions.push( { id: `${ id }-caption${ i }`, text: line.text, start: time + line.start, duration: line.duration } );
+			for ( const [ i, line ] of captionLines( text, words, spoken ).entries() ) captions.push( { id: `${ id }-caption${ i }`, text: line.text, words: line.words.map( ( { word, time: at } ) => ( { word, time: time + at } ) ), start: time + line.start, duration: line.duration } );
 
 		}
 
@@ -249,7 +251,10 @@ export async function edit( { draft = false, only, layer } = {} ) {
 	const body = layer === 'captions' ? [] : layer === 'brand' ? [ brand ] : layer === 'picture' ? html : [ ...html, brand ];
 	const length = layer === 'brand' ? 1 : time;
 
-	if ( layer === undefined || layer === 'captions' ) body.push( ...captions.map( ( caption ) => components.caption( caption ) ) );
+	// the layer of the captions has a timeline of its own, without the tweens of the picture
+	const timeline = layer === 'captions' || layer === 'brand' ? new Timeline( tl.scale ) : tl;
+
+	if ( layer === undefined || layer === 'captions' ) body.push( ...captions.map( ( caption ) => components.caption( caption, timeline ) ) );
 
 	fs.rmSync( target, { recursive: true, force: true } );
 	fs.mkdirSync( target, { recursive: true } );
@@ -270,6 +275,7 @@ export async function edit( { draft = false, only, layer } = {} ) {
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <style>
 html, body { width: ${ width }px; height: ${ height }px; font-size: ${ width / 120 }px; }
+:root { ${ Object.entries( { ...C, ...FONTS } ).map( ( [ key, value ] ) => `--${ key }: ${ value };` ).join( ' ' ) } }
 ${ fs.readFileSync( path.join( root, 'shared', 'explainer.css' ), 'utf8' ) }
 ${ layer === 'captions' || layer === 'brand' ? 'html, body { background: transparent; }' : '' }
 </style>
@@ -280,7 +286,7 @@ ${ body.join( '\n' ) }
 </div>
 <script>
 const tl = gsap.timeline( { paused: true } );
-${ layer === 'captions' || layer === 'brand' ? '' : tl.lines.join( '\n' ) }
+${ timeline.lines.join( '\n' ) }
 window.__timelines[ 'main' ] = tl;
 tl.seek( 0 );
 </script>

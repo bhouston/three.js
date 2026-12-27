@@ -1,21 +1,26 @@
 // SVG for the diagrams, as strings. A diagram is drawn in a 1920 by 1080 frame.
 // Every helper takes its geometry first and then `opts`: id, fill, stroke, sw (stroke width), opacity, dash, rx, cls.
 
+// The look is the blueprint theme of `utils/rendering-shorts`. The stylesheet gets these as custom properties: see tools/edit.js.
 export const C = {
-	ground: '#0d0f12',
-	panel: '#161a20',
-	edge: '#2b323b',
-	ink: '#f4f1ea',
-	dim: '#9aa3ad',
-	faint: '#5b636c',
-	sun: '#ffb84d', // emphasis, and the thing being explained
-	bounce: '#5ad1e6', // the ray, and the second thing
-	warn: '#ff6b5e', // a cost, a miss, the old way
-	good: '#7adc6c', // a saving, a hit, the new way
-	violet: '#b388ff',
-	// the four children of a wide node, slots 0 to 3
-	kids: [ '#ffb84d', '#5ad1e6', '#b388ff', '#7adc6c' ],
+	ground: '#0c2d52',
+	panel: '#123a66',
+	edge: '#2f5f93',
+	ink: '#eef6ff',
+	dim: '#9dc0e6',
+	faint: '#4f7fb3',
+	solid: '#4f7299', // walls and objects, outlined in ink
+	sun: '#ffd84d', // emphasis, and the thing being explained
+	bounce: '#7fe7ff', // the ray, and the second thing
+	warn: '#ff8a7a', // a cost, a miss, the old way
+	good: '#8df0a0', // a saving, a hit, the new way
+	violet: '#c9a4ff',
 };
+
+export const FONTS = { font: '\'JetBrains Mono\', Menlo, monospace', head: '\'DIN Condensed\', \'DIN Alternate\', sans-serif' };
+
+// The ground of a frame with nothing under it: a sheet of blueprint paper.
+export const BACKDROP = `<rect width="1920" height="1080" fill="${ C.ground }" />` + Array.from( { length: 32 }, ( _, i ) => `<path d="M ${ i * 60 } 0 V 1080${ i < 18 ? ` M 0 ${ i * 60 } H 1920` : '' }" stroke="${ C.panel }" stroke-width="${ i % 3 === 0 ? 3 : 1.5 }" />` ).join( '' );
 
 // What the edit leaves free for a diagram: the section is at the top left, the cost at the top right,
 // the captions and the mark are at the bottom.
@@ -49,19 +54,19 @@ export const polygon = ( points, opts = {} ) => `<polygon points="${ points.map(
 
 /**
  * A line of text. `size` is its height in pixels at 1080p: 44 for a heading, 30 for a label, 24 for a note,
- * and never below 22. `anchor` is start, middle or end. `mono` sets it in the code font, `weight` is 400, 700 or 900.
+ * and never below 22. `anchor` is start, middle or end. `head` sets it in the heading font, which is narrow: 56 and up. `weight` is 400 or 700.
  * Parts of a line are colored by passing an array of strings and [ text, fill ] pairs.
  */
-export function text( x, y, content, { size = 30, fill = C.ink, weight = 400, anchor = 'start', mono = false, cls, ...opts } = {} ) {
+export function text( x, y, content, { size = 30, fill = C.ink, weight = 400, anchor = 'start', head = false, cls, ...opts } = {} ) {
 
 	const inner = [ content ].flat().map( ( part ) => Array.isArray( part ) ? `<tspan fill="${ part[ 1 ] }">${ esc( part[ 0 ] ) }</tspan>` : esc( part ) ).join( '' );
 
-	return `<text x="${ n( x ) }" y="${ n( y ) }"${ attrs( { fill, cls: [ mono ? 'mono' : '', cls ?? '' ].join( ' ' ).trim() || undefined, 'font-size': size, 'font-weight': weight, 'text-anchor': anchor, 'xml:space': 'preserve', ...opts } ) }>${ inner }</text>`;
+	return `<text x="${ n( x ) }" y="${ n( y ) }"${ attrs( { fill, cls: [ head ? 'head' : '', cls ?? '' ].join( ' ' ).trim() || undefined, 'font-size': size, 'font-weight': weight, 'text-anchor': anchor, 'xml:space': 'preserve', ...opts } ) }>${ inner }</text>`;
 
 }
 
 // The width of a line of text, estimated: there is no font to measure with here.
-export const textWidth = ( content, size = 30, mono = false ) => String( content ).length * size * ( mono ? 0.6 : 0.53 );
+export const textWidth = ( content, size = 30 ) => String( content ).length * size * 0.6;
 
 // A line with an arrow head at its end.
 export function arrow( x1, y1, x2, y2, { id, head = 14, stroke = C.ink, sw = 3, ...opts } = {} ) {
@@ -78,8 +83,8 @@ export function arrow( x1, y1, x2, y2, { id, head = 14, stroke = C.ink, sw = 3, 
 export function panel( x, y, w, h, { title, accent, ...opts } = {} ) {
 
 	return [
-		rect( x, y, w, h, { fill: C.panel, stroke: C.edge, sw: 2, rx: 14, ...opts } ),
-		accent ? rect( x, y + 14, 6, h - 28, { fill: accent, rx: 3 } ) : '',
+		rect( x, y, w, h, { fill: C.panel, stroke: C.edge, sw: 3, ...opts } ),
+		accent ? rect( x, y, 9, h, { fill: accent } ) : '',
 		title ? text( x + 28, y + 44, title, { size: 24, fill: C.dim, weight: 700 } ) : '',
 	].join( '' );
 
@@ -116,7 +121,7 @@ export function code( x, y, lines, { id, size = 26, w, title, accent } = {} ) {
 
 		parts.push( source.slice( last ) );
 
-		return text( x + 28, lineY( i ) + size, parts, { id: `${ id }-l${ i }`, size, mono: true } );
+		return text( x + 28, lineY( i ) + size, parts, { id: `${ id }-l${ i }`, size } );
 
 	} );
 
@@ -167,7 +172,7 @@ export function strip( x, y, w, fields, { id, h = 96, size = 26, ticks = true, g
 export function stat( x, y, value, label, { id, fill = C.ink, size = 64, anchor = 'start' } = {} ) {
 
 	return group( id, [
-		text( x, y, value, { id: `${ id }-v`, size, weight: 900, fill, anchor, mono: true } ),
+		text( x, y, value, { id: `${ id }-v`, size, weight: 700, fill, anchor } ),
 		text( x, y + 38, label, { size: 24, fill: C.dim, anchor } ),
 	] );
 
@@ -179,7 +184,8 @@ export function tag( x, y, label, { id, anchor = 'start', fill = C.ink } = {} ) 
 	const w = textWidth( label, 30 ) + 56, left = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x;
 
 	return group( id, [
-		rect( left, y, w, 56, { fill: C.ground, 'fill-opacity': 0.82, rx: 10 } ),
+		rect( left, y, w, 56, { fill: C.ground, 'fill-opacity': 0.92 } ),
+		rect( left, y, 6, 56, { fill } ),
 		anchor === 'start' ? text( x + 28, y + 39, label, { size: 30, weight: 700, fill } ) : text( left + w / 2, y + 39, label, { size: 30, weight: 700, anchor: 'middle', fill } ),
 	] );
 
@@ -191,7 +197,7 @@ export function tag( x, y, label, { id, anchor = 'start', fill = C.ink } = {} ) 
  */
 export function results( cx, y, items, { id } = {} ) {
 
-	const widths = items.map( ( { value, label } ) => Math.max( textWidth( value, 44, true ), textWidth( label, 24 ) ) + 56 );
+	const widths = items.map( ( { value, label } ) => Math.max( textWidth( value, 44 ), textWidth( label, 24 ) ) + 56 );
 	let x = cx - ( widths.reduce( ( sum, w ) => sum + w + 20, - 20 ) ) / 2;
 
 	return items.map( ( { value, label, fill = C.good }, i ) => {
@@ -200,8 +206,8 @@ export function results( cx, y, items, { id } = {} ) {
 		x += w + 20;
 
 		return group( `${ id }-${ i }`, [
-			rect( left, y, w, 112, { fill: C.ground, 'fill-opacity': 0.88, stroke: C.edge, sw: 2, rx: 12 } ),
-			text( left + w / 2, y + 54, value, { size: 44, weight: 900, mono: true, anchor: 'middle', fill } ),
+			rect( left, y, w, 112, { fill: C.ground, 'fill-opacity': 0.92, stroke: C.edge, sw: 2 } ),
+			text( left + w / 2, y + 54, value, { size: 44, weight: 700, anchor: 'middle', fill } ),
 			text( left + w / 2, y + 92, label, { size: 24, anchor: 'middle', fill: C.dim } ),
 		] );
 

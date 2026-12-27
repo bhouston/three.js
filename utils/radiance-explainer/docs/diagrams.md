@@ -9,7 +9,7 @@ import { C, SAFE, group, text } from '../shared/draw.js';
 
 export default function ( d ) {
 
-	d.add( text( SAFE.x, 230, 'One node, 64 bytes', { id: 'head', size: 52, weight: 900 } ) );
+	d.add( text( SAFE.x, 230, 'One node, 64 bytes', { id: 'head', size: 64, head: true } ) );
 	d.tl.show( '#head', d.cue( '64 bytes' ) );
 
 }
@@ -44,9 +44,10 @@ An element is visible from the start unless a `show` targets it: `show` hides it
 
 ## The look
 
-- Ground `#0d0f12`, ink `#f4f1ea`. `C.sun` (amber) is emphasis and the thing being explained. `C.bounce` (cyan) is the second thing. Cascades 0 to 3 are amber, cyan, violet and green (`HUES`). `C.warn` (red) is an artifact, a cost, a flaw. `C.good` (green) is a saving, the fix.
-- Inter for words, JetBrains Mono (`mono: true`) for code, numbers and bits.
-- Sizes at 1080p: 52 for the one heading of a scene, 40 for a subheading, 30 for labels, 24 to 26 for notes. Nothing below 22: the draft is watched at 960 by 540.
+- The blueprint theme of `utils/rendering-shorts`: a blue sheet with a grid (`BACKDROP`), light ink, shapes outlined in ink. `C.solid` is a wall or an object. `C.sun` (yellow) is emphasis and the thing being explained. `C.bounce` (cyan) is the second thing. Cascades 0 to 3 are yellow, cyan, violet and green (`HUES`). `C.warn` (red) is an artifact, a cost, a flaw. `C.good` (green) is a saving, the fix.
+- DIN Condensed (`head: true`) for headings, JetBrains Mono for everything else, bold for labels and numbers. Every character of it is 0.6 of its size wide.
+- The scene of `shared/flat.js` is a drawing on the sheet (`dark`) until there is light in it. In a picture of light (`full`), black is no light.
+- Sizes at 1080p: 64 for the heading of a scene, 128 for a title, 30 to 36 for labels, 24 to 28 for notes. Nothing below 22: the draft is watched at 960 by 540.
 - Stay inside `SAFE` (x 96 to 1824, y 160 to 890). The section is at the top left, the captions at the bottom and the mark at the bottom right.
 
 ## What makes a diagram good here

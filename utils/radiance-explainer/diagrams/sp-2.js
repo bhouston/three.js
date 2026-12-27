@@ -1,4 +1,4 @@
-import { C, HUES, Z, circle, dark, group, label, rect } from './_flat.js';
+import { HUES, Z, circle, dark, group, label } from './_flat.js';
 import { camera, cell, kept, S } from './_cells.js';
 
 export default function ( d ) {
@@ -12,7 +12,7 @@ export default function ( d ) {
 	shown.forEach( ( at, i ) => d.video( `sponza-cells-${ i % 4 }`, { at, duration: ( shown[ i + 1 ] ?? d.duration ) - at, rect: [ 0, 0, 1920, 1080 ] } ) );
 
 	d.add( group( 'stage', [
-		rect( 0, 0, 1920, 1080, { fill: C.ground } ), dark( 'dark' ), camera( 'camera' ),
+		dark( 'dark' ), camera( 'camera' ),
 		[ 2, 1, 0 ].map( ( n ) => group( `keep${ n }`, kept( n ).map( ( at ) => [ cell( at, n, { fill: HUES[ n ], 'fill-opacity': 0.2, stroke: HUES[ n ], sw: 3 } ), circle( ( at[ 0 ] + 0.5 ) * S * 2 ** n * Z, ( at[ 1 ] + 0.5 ) * S * 2 ** n * Z, 6 + n * 4, { fill: HUES[ n ] } ) ] ) ) ),
 	] ) );
 

@@ -9,7 +9,7 @@ export default function ( d ) {
 	const cues = [ d.cue( 'found it clear' ), d.cue( 'that was clear too' ), d.cue( 'the third cascade gets' ), d.cue( 'the fourth gets nothing' ) ];
 
 	d.add(
-		rect( X - 40, 220, 40, 220, { fill: '#5c6470' } ),
+		rect( X - 40, 220, 40, 220, { fill: C.solid, stroke: C.ink, sw: 4 } ),
 		group( 'wall', [ rect( X + HIT, 190, 60, 270, { fill: C.sun, stroke: C.ink, sw: 4 } ) ] ),
 		line( X, Y, X + HIT, Y, { id: 'ray', draw: true, stroke: C.ink, sw: 9 } ), circle( X, Y, 15, { fill: C.ink } ),
 	);

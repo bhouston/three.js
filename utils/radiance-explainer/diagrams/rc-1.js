@@ -35,20 +35,20 @@ export default function ( d ) {
 
 	const near = half( 220 ), far = half( 700 );
 
-	const object = ( { ox, oy }, id ) => circle( ox, oy, R, { id, fill: '#5c6470', stroke: C.ink, sw: 4 } );
+	const object = ( { ox, oy }, id ) => circle( ox, oy, R, { id, fill: C.solid, stroke: C.ink, sw: 4 } );
 	const probe = ( { px }, y, id, fill = C.ink ) => circle( px, y, 17, { id, fill, stroke: C.ground, sw: 4 } );
 
 	d.add(
-		group( 'credit', [ text( 960, 470, 'Radiance Cascades', { size: 84, weight: 900, anchor: 'middle' } ), text( 960, 550, 'Alexander Sannikov, 2023', { size: 40, anchor: 'middle', fill: C.dim } ) ] ),
+		group( 'credit', [ text( 960, 470, 'Radiance Cascades', { size: 128, head: true, anchor: 'middle' } ), text( 960, 556, 'Alexander Sannikov, 2023', { size: 40, anchor: 'middle', fill: C.dim } ) ] ),
 		line( 720, 210, 720, 850, { id: 'split', stroke: C.edge, sw: 3 } ),
 		group( 'near', [
-			text( 400, 220, 'Close by', { size: 48, weight: 900, anchor: 'middle' } ),
+			text( 400, 220, 'Close by', { size: 68, head: true, anchor: 'middle' } ),
 			object( near ), group( 'near-rays', near.rays( 8, near.py ) ),
 			group( 'near-views', [ near.wedge( near.py, C.sun ), near.wedge( near.py + near.step, C.bounce ) ] ),
 			probe( near, near.py ), probe( near, near.py + near.step, 'near-second', C.bounce ),
 		] ),
 		group( 'far', [
-			text( 1320, 220, 'Far away', { size: 48, weight: 900, anchor: 'middle' } ),
+			text( 1320, 220, 'Far away', { size: 68, head: true, anchor: 'middle' } ),
 			object( far ), group( 'far-few', far.rays( 8, far.py ) ), group( 'far-many', far.rays( 48, far.py ) ),
 			group( 'far-views', [ far.wedge( far.py, C.sun ), far.wedge( far.py + far.step, C.bounce ) ] ),
 			probe( far, far.py ), probe( far, far.py + far.step, 'far-second', C.bounce ),

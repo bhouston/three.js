@@ -40,10 +40,11 @@
 		<script type="module">
 
 			import * as THREE from 'three/webgpu';
-			import { mrt, negateOnBackSide, normalViewGeometry, normalWorldGeometry, output, packNormalToRGB, pass, velocity } from 'three/tsl';
+			import { uniform, mrt, negateOnBackSide, normalViewGeometry, normalWorldGeometry, output, packNormalToRGB, pass, velocity } from 'three/tsl';
 			import { traa } from 'three/addons/tsl/display/TRAANode.js';
 			import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 			import { VirtualShadowNode } from 'three/addons/tsl/shadows/VirtualShadowNode.js';
+			import { virtualSunShadowFilter } from 'three/addons/tsl/shadows/VirtualSunShadowFilter.js';
 			import { VirtualShadowPool } from 'three/addons/tsl/shadows/VirtualShadowPool.js';
 
 			import { Inspector } from 'three/addons/inspector/Inspector.js';
@@ -64,6 +65,8 @@
 			const timer = new THREE.Timer();
 
 			const lampSpots = [];
+
+			const sunRadius = uniform( 0.00465 );
 
 			const params = {
 				method: 'Virtual',
@@ -142,6 +145,8 @@
 
 				for ( const light of rig.lights ) light.shadow.shadowNode = new VirtualShadowNode( light, pool );
 
+				rig.sun.shadow.filterNode = virtualSunShadowFilter( rig.sun.shadow.shadowNode, sunRadius );
+
 				renderPipeline.outputNode = traaNode;
 
 				const cascaded = createRig( 'Cascaded' );
@@ -157,7 +162,8 @@
 				const gui = renderer.inspector.createParameters( 'Settings' );
 
 				gui.add( params, 'method', Object.keys( rigs ) ).name( 'Shadow Map' ).onChange( updateLights );
-				gui.add( params, 'filter', { 'PCF': THREE.PCFShadowMap, 'Basic': THREE.BasicShadowMap } ).name( 'Filter' ).onChange( ( value ) => renderer.shadowMap.type = value );
+				gui.add( sunRadius, 'value', 0, 0.02, 0.0001 ).name( 'Virtual Sun Radius (rad)' );
+				gui.add( params, 'filter', { 'PCF': THREE.PCFShadowMap, 'Basic': THREE.BasicShadowMap } ).name( 'Standard Filter' ).onChange( ( value ) => renderer.shadowMap.type = value );
 				gui.add( params, 'lamps', 0, 5, 1 ).name( 'Lamps' ).onChange( updateLights ).listen();
 				gui.add( params, 'animate' ).name( 'Animate Objects' );
 				gui.add( params, 'timeOfDay', 6, 18, 0.1 ).name( 'Time of Day' ).onChange( updateSun );

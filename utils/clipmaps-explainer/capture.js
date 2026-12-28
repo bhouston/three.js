@@ -1,12 +1,14 @@
+import { record, out } from './record.js';
+import { gallery } from './gallery.js';
 import puppeteer from 'puppeteer-core';
 import { createServer } from 'node:http';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 
-const { HOME, OUT = HOME + '/Coding/OpenSource/three.js-explainers/clipmaps' } = process.env;
-mkdirSync( OUT, { recursive: true } );
+const base = process.env.HOME + '/Coding/.worktrees/';
+const [ , , shot, preview ] = process.argv;
 
-async function shoot( name, root, example, setup, modes ) {
+async function shoot( name, root, example, setup, seconds ) {
 
 	const server = createServer( ( req, res ) => {
 
@@ -15,19 +17,28 @@ async function shoot( name, root, example, setup, modes ) {
 		try {
 
 			if ( ! path.startsWith( root + '/' ) ) throw new Error();
+			if ( path.endsWith( 'favicon.ico' ) ) return res.writeHead( 204 ).end();
 			const type = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css' }[ extname( path ) ];
 			if ( type ) res.setHeader( 'Content-Type', type );
 			let data = readFileSync( path );
-			if ( path.endsWith( example ) ) {
+			if ( example.endsWith( '.html' ) && path.endsWith( example ) ) {
 
 				data = data.toString().replaceAll( '../build/three.webgpu.js', '../src/Three.WebGPU.js' )
 					.replaceAll( '../build/three.tsl.js', '../src/Three.TSL.js' )
+					.replace( /const loader = new GLTFLoader[^]*?const model = gltf.scene;|const \{ scene: model \} = await new GLTFLoader.*?;/, () => 'const model = (' + gallery.toString() + ')( THREE );' )
 					.replace( 'renderer.setAnimationLoop( animate );', '' )
 					.replace( 'controls.autoRotate = true;', 'controls.autoRotate = false;' )
 					.replace( 'animate: true', 'animate: false' )
+					.replace( 'controls.update( timer.getDelta() );', '' )
 					.replace( 'await renderer.init();', `await renderer.init();
 						window.gpu = renderer.backend.device?.adapterInfo?.vendor;` )
 					.replace( 'window.addEventListener( \'resize\', onWindowResize );', setup );
+
+				if ( ! data.includes( 'window.frame =' ) || ( name === 'gi' || name === 'split' ) && ! data.includes( 'function gallery(' ) ) {
+
+					throw new Error( 'Capture hook missing from ' + example );
+
+				}
 
 			}
 
@@ -47,23 +58,32 @@ async function shoot( name, root, example, setup, modes ) {
 	try {
 
 		const page = await browser.newPage();
-		await page.setViewport( { width: 1280, height: 720 } );
+		await page.setViewport( { width: 1920, height: 1080 } );
 		page.on( 'pageerror', error => console.error( error ) );
 		page.on( 'console', msg => {
 
 			if ( msg.type() === 'error' ) console.error( msg.text().slice( 0, 600 ) );
 
 		} );
-		await page.goto( 'http://127.0.0.1:' + server.address().port + '/examples/' + example );
+		await page.goto( 'http://127.0.0.1:' + server.address().port + '/' + example );
 		await page.waitForFunction( 'window.frame !== undefined', { timeout: 120000 } );
 		const vendor = await page.evaluate( () => window.gpu );
 		console.log( name, vendor );
-		if ( ! /^(apple|amd|intel|nvidia|qualcomm)$/i.test( vendor ) ) throw new Error( 'Hardware GPU required' );
-		for ( const [ label, mode ] of Object.entries( modes ) ) {
+		if ( ! /(apple|amd|intel|nvidia|qualcomm)/i.test( vendor ) || /software|swiftshader|llvmpipe|lavapipe/i.test( vendor ) ) throw new Error( 'Hardware GPU required' );
+		const render = async p => {
 
-			const url = await page.evaluate( value => window.frame( value ), mode );
-			writeFileSync( OUT + '/' + label + '.png', Buffer.from( url.split( ',' )[ 1 ], 'base64' ) );
-			console.log( label );
+			const data = await page.evaluate( value => window.frame( value ), p );
+			return Buffer.from( data.split( ',' )[ 1 ], 'base64' );
+
+		};
+
+		if ( preview ) {
+
+			for ( const p of [ 0, 0.35, 0.65, 1 ] ) writeFileSync( out + '/' + name + p + '.jpg', await render( p ) );
+
+		} else {
+
+			await record( name, seconds, render );
 
 		}
 
@@ -76,20 +96,86 @@ async function shoot( name, root, example, setup, modes ) {
 
 }
 
-const render = `
-	for ( let i = 0; i < 48; i ++ ) {
-		renderer._nodes.nodeFrame.update();
-		animate( i * 16 );
-		await renderer.backend.device.queue.onSubmittedWorkDone();
+const capture = `
+	let first = true;
+	window.frame = async p => {
+`;
+const finish = `
+		for ( let i = 0; i < ( first ? 48 : 1 ); i ++ ) {
+			renderer._nodes.nodeFrame.update();
+			animate( 1000 * p );
+			if ( i + 1 === ( first ? 48 : 1 ) ) {
+				first = false;
+				return renderer.domElement.toDataURL( 'image/jpeg', 0.96 );
+			}
+			await renderer.backend.device.queue.onSubmittedWorkDone();
+		}
+	};`;
+
+if ( shot === 'sun' ) await shoot( shot, base + 'virtual-sun-penumbra', 'examples/webgpu_shadowmap_virtual.html', `
+	params.timeOfDay = 12;
+	params.lamps = 0;
+	updateLights();
+	updateSun();
+	sunRadius.value = 0.018;
+	drone.scale.setScalar( 1.4 );
+	const metal = new THREE.MeshStandardMaterial( { color: 0x243349, metalness: 0.32 } );
+	const part = ( geometry, x, y, z ) => {
+		const mesh = new THREE.Mesh( geometry, metal );
+		mesh.position.set( x, y, z );
+		mesh.castShadow = true;
+		drone.add( mesh );
+		return mesh;
+	};
+	const lens = part( new THREE.SphereGeometry( 0.105 ), 0, 0, 0.115 );
+	lens.scale.y = 0.72;
+	const motors = [];
+	for ( const x of [ - 0.45, 0.45 ] ) {
+		part( new THREE.BoxGeometry( 0.035, 0.045, 0.36 ), x * 0.36, - 0.093, 0 );
+		for ( const z of [ - 0.45, 0.45 ] ) {
+			part( new THREE.CylinderGeometry( 0.038, 0.032, 0.11 ), x, 0.034, z );
+			motors.push( part( new THREE.BoxGeometry( 0.36, 0.016, 0.038 ), x, 0.09, z ) );
+		}
 	}
-	renderer._nodes.nodeFrame.update();
-	animate( 800 );
-	return renderer.domElement.toDataURL();
-};`;
+	${ capture }
+	motors.forEach( ( motor, i ) => motor.rotation.y = p * 240 * ( i % 2 ? - 1 : 1 ) );
+	const lift = THREE.MathUtils.smootherstep( p, 0.39, 0.77 );
+	const height = 0.17 + 2.5 * lift;
+	drone.position.set( 0, height, 4 );
+	drone.rotation.y = p * 1.3;
+	camera.position.set( - 2.3 + 2 * p, 2.5 + lift, 6.8 + 1.6 * lift );
+	camera.lookAt( 0, 0.55 * height, 4 - 0.16 * height );
+	${ finish }`, 15 );
 
-const base = HOME + '/Coding/.worktrees/';
-if ( process.argv[ 2 ] !== 'gi' ) await shoot( 'sun', base + 'virtual-sun-penumbra', 'webgpu_shadowmap_virtual.html',
-	'window.frame = async value => { sunRadius.value = value;' + render, { hard: 0, soft: 0.014 } );
+if ( shot === 'gi' ) await shoot( shot, base + 'voxel-clipmap', 'examples/webgpu_vxgi_sponza.html', `
+	${ capture }
+	giPass.giIntensity.value = 0.6 * THREE.MathUtils.smoothstep( p, 0.59, 0.67 );
+	renderer.toneMappingExposure = 0.14;
+	dirLight.intensity = 40;
+	params.lightElevation = 53 + p * 11;
+	updateLightPosition();
+	camera.position.set( - 2.15 + p * 2.1, 2.6 - 0.6 * p, 6 - p * 1.4 );
+	camera.lookAt( 0.35, 2, 0 );
+	camera.updateMatrixWorld();
+	${ finish }`, 14 );
 
-if ( process.argv[ 2 ] !== 'sun' ) await shoot( 'gi', base + 'voxel-clipmap', 'webgpu_vxgi_sponza.html',
-	'window.frame = async value => { params.output = value; updatePostprocessing();' + render, { direct: 3, bounce: 0, voxels: 4 } );
+if ( shot === 'street' ) await shoot( shot, base + 'virtual-sun-penumbra', 'examples/webgpu_shadowmap_virtual.html', `
+	params.timeOfDay = 16.6;
+	updateLights();
+	updateSun();
+	drone.visible = false;
+	${ capture }
+	camera.position.set( - 0.5, 5 + 15 * p, 16 - p * 15 );
+	camera.lookAt( 2, 0, - 8 + p * 5 );
+	${ finish }`, 6 );
+
+if ( shot === 'terrain' || shot === 'overhead' || shot === 'particles' ) await shoot( shot, resolve( import.meta.dirname, '../..' ), 'utils/clipmaps-explainer/stage.html?' + shot, '', shot === 'terrain' ? 18 : shot === 'overhead' ? 16 : 20 );
+
+if ( shot === 'split' ) await shoot( shot, base + 'split-radiance-cascades-voxel-clipmap', 'examples/webgpu_split_radiance_cascades_sponza.html', `
+	${ capture }
+	params.view = p > 0.18 && p < 0.76 ? 'cascade ' + Math.floor( ( p - 0.18 ) / 0.145 ) : 'final';
+	params.exposure = params.view === 'final' ? 0.105 : 0.83;
+	camera.position.set( - 0.05 - 2.6 * p, 2 + 1.85 * p, 4.6 + p * 6.2 );
+	camera.lookAt( 0.35, 2, 0 );
+	camera.updateMatrixWorld();
+	${ finish }`, 18 );

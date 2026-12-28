@@ -1,25 +1,31 @@
 {
-	"title": "Clipmaps Are Awesome",
+	"title": "How 42 MB Can Replace 34 GB",
 	"brand": "ben3d.ca",
 	"voiceId": "ze51kCvuqfZeHmPy38XW",
-	"speed": 1.16,
-	"say": { "VXGI": "V X G I", "GPU": "G P U", "clipmap": "clip map", "Clipmap": "Clip map", "mipmap": "mip map" },
+	"speed": 1.01,
+	"say": {
+		"VXGI": "V X G I",
+		"GPU": "G P U",
+		"clipmap": "clip map",
+		"Clipmap": "Clip map",
+		"mipmap": "mip map"
+	},
 	"segments": [
 		{
 			"id": "open",
-			"text": "What does a mountain range have in common with the light bouncing off this wall? And what could either of them have to do with catching a falling particle? They can all use the same little trick. It's called a clipmap. And clipmaps are awesome."
+			"text": "This grid takes thirty four gigabytes. This one takes just forty two megabytes. Same distance. Same detail at your feet. So where did all that memory go?"
 		},
 		{
-			"id": "map",
-			"text": "Imagine a satellite photo so sharp you can pick out your street. How much of that detail can you actually see? Right under your feet, every paving stone matters. Out by the horizon, an entire city block might fit in a single pixel."
+			"id": "terrain",
+			"text": "Look down as we fly over this valley. See those tiny triangles? Now look out toward the mountains. The triangles get huge. But from here, they still look tiny. That's the whole idea behind a clipmap."
 		},
 		{
 			"id": "mip",
-			"text": "In 1998, three engineers at Silicon Graphics took a mipmap, a stack of progressively smaller copies of a texture. And they asked, what if we keep just a little window around the viewer at each of the detailed levels? A clipped mipmap. A clipmap."
+			"text": "The trick started with textures. Back in 1998, engineers at Silicon Graphics took a stack of smaller and smaller copies of one image, called a mipmap. They kept just a window of the fine detail around the viewer. A clipped mipmap. A clipmap."
 		},
 		{
 			"id": "dense",
-			"text": "Let's take that idea into three dimensions. I want ten centimetre voxels, and about two hundred metres of coverage. That's two thousand and forty eight cells on each side. Cube that, and at four bytes per cell, I'm already spending over thirty four gigabytes."
+			"text": "So let's do the math in three dimensions. Each little cube, or voxel, is ten centimetres wide. To cover about two hundred metres, we need two thousand and forty eight of them along each axis. At four bytes per voxel, that's our thirty four gigabytes."
 		},
 		{
 			"id": "levels",
@@ -27,7 +33,7 @@
 		},
 		{
 			"id": "cost",
-			"text": "Same reach. Same detail right beside the camera. And all five grids together take just forty two megabytes. That's about eight hundred times smaller. The price we paid is resolution in the distance. And that's exactly where we can afford to give it up."
+			"text": "There's our answer. We gave up the fine detail in the distance. All five grids together take just forty two megabytes. That's over eight hundred times smaller."
 		},
 		{
 			"id": "snap",
@@ -39,23 +45,19 @@
 		},
 		{
 			"id": "rate",
-			"text": "In three dimensions, that new column is a slab. One slab out of a hundred and twenty eight. Less than one percent. And as I travel along one axis, the next grid shifts half as often. Then a quarter. Then an eighth. On average, even with all five levels, that's under two slabs per step for a static world."
-		},
-		{
-			"id": "terrain",
-			"text": "So what goes in those cells? In 2004, Frank Losasso and Hugues Hoppe put heights in them. Watch the triangles. Tiny ones under the camera, bigger ones out toward the horizon. You can fly over a mountain range and keep using the same few rings of geometry."
+			"text": "In three dimensions, we replace one thin slice out of a hundred and twenty eight. Less than one percent. Watch the other grids. Each one moves half as often as the one above it. Even with all five, we average less than two slices per step in a straight line."
 		},
 		{
 			"id": "gi",
-			"text": "Or put light in them. Here's direct sunlight in the atrium. Now turn on voxel cone tracing. Look underneath the arches. Light that hit the sunlit stone gets a second chance to light the room."
+			"text": "What if we put light in those cubes? Here's a sculpture gallery in direct sunlight. Look at the white sculpture beside the red wall. Now let the light bounce, and bring in the sky. See how the colour spills into the shadows?"
 		},
 		{
 			"id": "cone",
-			"text": "Here's why this works so well. As a cone travels away from a surface, its footprint grows. So we can read bigger and bigger voxels along the way. And where do we have big voxels? Further out, right where we need them. Our VXGI example feeds a little more bounced light back into the grid every frame."
+			"text": "To gather that light, we trace a cone out from the surface. As the cone gets wider, it can sample bigger voxels. And where do we have big voxels? Further out. Right where we need them."
 		},
 		{
 			"id": "particles",
-			"text": "Now try distance. At each point, store the signed distance to the nearest surface. When that distance drops below a particle's radius, it's hit something. The direction where distance increases fastest tells us which way to push it out. And because the field lives in the world, the floor is still there when you look away."
+			"text": "Here's a completely different use. Fill the grid with the distance to the nearest surface. When a bead gets closer than its radius, it bounces. Now watch what happens when I turn away. The floor disappears from the screen, but it's still in the grid. Turn back, and the beads are still there."
 		},
 		{
 			"id": "pages",
@@ -63,11 +65,11 @@
 		},
 		{
 			"id": "sun",
-			"text": "Softness is a separate question. The sun takes up a little disc in the sky. Right at contact, a tiny step takes you from seeing none of it to seeing all of it. Lift the blocker, and that transition spreads out. That's the penumbra."
+			"text": "Now watch the shadow under this drone. The sun is a disc. Close to the ground, the drone casts a sharp shadow. As it rises, more points on the ground see just part of the sun. That fuzzy edge is called the penumbra."
 		},
 		{
 			"id": "split",
-			"text": "Here's the same atrium with split radiance cascades. Each coloured patch shows which probe a surface belongs to. For nearby light, we want lots of probes. For distant light, we space them further apart and sample more directions. The rays from those probes travel through the same kind of voxel clipmap we used for cone tracing."
+			"text": "Let's go back to the gallery. Each patch of colour you see here belongs to one light probe. For nearby light, we want lots of probes. For distant light, we spread them out and sample more directions. That's split radiance cascades. Those probes send rays through the same kind of voxel clipmap."
 		},
 		{
 			"id": "wall",
@@ -75,7 +77,7 @@
 		},
 		{
 			"id": "end",
-			"text": "A little window into a huge texture. Change what you put in that window, and you get mountains, bouncing light, collisions, even shadows. So what would you put in it?"
+			"text": "Heights give us mountains. Light gives us a glowing room. Distance gives us collisions. Same little grids, completely different worlds. What would you put in a clipmap?"
 		}
 	]
 }

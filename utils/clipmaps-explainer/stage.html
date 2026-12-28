@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+	<head><meta charset="utf-8"><title>Clipmap film stage</title></head>
+	<body>
+		<script type="module">
+			import * as THREE from '../../src/Three.js';
+
+			const renderer = new THREE.WebGLRenderer( { antialias: true } );
+			const gl = renderer.getContext();
+			const info = gl.getExtension( 'WEBGL_debug_renderer_info' );
+			const gpu = info && gl.getParameter( info.UNMASKED_RENDERER_WEBGL );
+			if ( ! gpu || /swiftshader|llvmpipe|lavapipe|software/i.test( gpu ) ) throw new Error( 'Hardware rendering required' );
+			window.gpu = gpu;
+			renderer.setSize( 1920, 1080 );
+			document.body.appendChild( renderer.domElement );
+			const scene = new THREE.Scene();
+			const camera = new THREE.PerspectiveCamera( 55, 16 / 9, 0.1, 4000 );
+			const stage = location.search === '?particles' ? await import( './particles.js' ) : await import( './terrain.js' );
+			const update = stage.setup( scene, camera, renderer );
+
+			window.frame = p => {
+
+				update( p );
+				renderer.render( scene, camera );
+				return renderer.domElement.toDataURL( 'image/jpeg', 0.96 );
+
+			};
+		</script>
+	</body>
+</html>

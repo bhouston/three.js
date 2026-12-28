@@ -85,8 +85,8 @@ export function draw( c, { id, t, duration, cue, script, section, maps } ) {
 	// Transparent overlays for the camera shots.
 	if ( id === 'title' ) {
 
-		if ( t > 5.6 ) return;
-		c.globalAlpha = 1 - smooth( ( t - 4.8 ) / 0.8 );
+		if ( t > 4.64 ) return;
+		c.globalAlpha = 1 - smooth( ( t - 3.84 ) / 0.8 );
 		const shade = c.createLinearGradient( 0, 0, 1280, 0 );
 		shade.addColorStop( 0, '#041931ed' );
 		shade.addColorStop( 0.56, '#04193189' );
@@ -94,10 +94,9 @@ export function draw( c, { id, t, duration, cue, script, section, maps } ) {
 		box( 0, 0, 1280, 720, shade );
 		c.shadowColor = '#071c35';
 		c.shadowBlur = 12;
-		big( 'Clipmaps Are', 74, 265, 141 );
-		big( 'Awesome', 74, 428, 186, sun );
-		big( script.subtitle, 79, 519, 76 );
-		label( 'BEN HOUSTON', 82, 607, 26, ice );
+		big( 'Clipmaps Are', 74, 298, 141 );
+		big( 'Awesome', 74, 461, 186, sun );
+		label( 'BEN HOUSTON', 82, 543, 26, ice );
 		c.translate( 967, 358 );
 		c.rotate( - 0.105 + t * 0.014 );
 		for ( let i = 4; i >= 0; i -- ) {

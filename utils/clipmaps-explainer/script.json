@@ -13,7 +13,7 @@
 	"segments": [
 		{
 			"id": "title",
-			"text": "Clipmaps are awesome. And here's why. They've become a key part of modern game engines. The same idea that lets you fly over mountains can light a room, catch a falling particle, and even cast a shadow. Let's see how."
+			"text": "Clipmaps are awesome. They've become a key part of modern game engines. The same idea that lets you fly over mountains can light a room, catch a falling particle, and even cast a shadow. Let's see how."
 		},
 		{
 			"id": "open",
@@ -123,7 +123,6 @@
 			"text": "So here's the idea to take away. Keep small cells nearby, bigger ones further out, and replace just the edges as you move. Change what you store, and the same grids give you mountains, lighting, collisions and shadows. What would you put in a clipmap?"
 		}
 	],
-	"subtitle": "And here’s why",
 	"sections": [
 		[
 			"Scale and detail",

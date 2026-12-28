@@ -22,7 +22,7 @@ for ( const size of [ 512, 256, 128 ] ) {
 
 // Shot name, in point, duration. Full scenes are retimed to their voice take.
 const reels = {
-	title: [[ 'terrain', 0, 6.85 ], [ 'gi', 10, 1.15 ], [ 'particles', 4, 1.55 ], [ 'sun', 10, 3.6 ]],
+	title: [[ 'terrain', 0, 5.88 ], [ 'gi', 10, 1.0 ], [ 'particles', 4, 1.6 ], [ 'sun', 10, 3.6 ]],
 	open: [[ 'overhead', 1, 10 ]],
 	terrain: [[ 'terrain', 0, 18 ]],
 	cost: [[ 'overhead', 0, 10.53 ]],

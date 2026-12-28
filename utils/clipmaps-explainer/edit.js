@@ -5,7 +5,8 @@ import { once } from 'node:events';
 import { draw } from './scenes.js';
 import { fps, out } from './record.js';
 const json = path => JSON.parse( readFileSync( path, 'utf8' ) );
-const { segments, brand } = json( 'script.json' );
+const script = json( 'script.json' );
+const { segments, sections } = script;
 
 const canvas = createCanvas( 1920, 1080 );
 const c = canvas.getContext( '2d' );
@@ -21,7 +22,8 @@ for ( const size of [ 512, 256, 128 ] ) {
 
 // Shot name, in point, duration. Full scenes are retimed to their voice take.
 const reels = {
-	open: [[ 'terrain', 3, 7.9 ], [ 'gi', 10, 1.4 ], [ 'particles', 4, 1.5 ]],
+	title: [[ 'terrain', 0, 5.88 ], [ 'gi', 10, 1.0 ], [ 'particles', 4, 1.6 ], [ 'sun', 10, 3.6 ]],
+	open: [[ 'overhead', 1, 10 ]],
 	terrain: [[ 'terrain', 0, 18 ]],
 	cost: [[ 'overhead', 0, 10.53 ]],
 	snap: [[ 'overhead', 10.53, 5.47 ]],
@@ -30,7 +32,7 @@ const reels = {
 	particles: [[ 'particles', 0, 20 ]],
 	sun: [[ 'sun', 0, 15 ]],
 	split: [[ 'split', 0, 18 ]],
-	end: [[ 'terrain', 14, 1.7 ], [ 'gi', 9, 2 ], [ 'particles', 5, 2 ], [ 'split', 14, 2.5 ], [ 'terrain', 0, 5 ]]
+	end: [[ 'overhead', 3, 5.9 ], [ 'terrain', 14, 1.9 ], [ 'gi', 10, 1.5 ], [ 'particles', 5, 1.3 ], [ 'sun', 11, 1.3 ], [ 'terrain', 0, 5 ]]
 };
 
 function background( id, duration ) {
@@ -40,7 +42,7 @@ function background( id, duration ) {
 	const seconds = shots.reduce( ( sum, shot ) => sum + shot[ 2 ], 0 );
 	const inputs = shots.flatMap( ( [ key, start, length ] ) => [ '-ss', String( start ), '-t', String( length ), '-i', out + '/shots/' + key + '.mp4' ] );
 	const tracks = shots.map( ( _, i ) => '[' + ( i + 2 ) + ':v]' ).join( '' );
-	const speed = shots.length === 1 && ! [ 'snap', 'pages' ].includes( id ) ? duration / seconds : 1;
+	const speed = [ 'snap', 'pages', 'title' ].includes( id ) ? 1 : duration / seconds;
 	return [ ...inputs, '-filter_complex', tracks + 'concat=n=' + shots.length + ':v=1:a=0,setpts=' + speed + '*PTS,fps=30,tpad=stop_mode=clone:stop_duration=30[scene];[scene][0:v]overlay=shortest=1:format=auto[v]', '-map', '[v]', '-map', '1:a' ];
 
 }
@@ -48,11 +50,16 @@ function background( id, duration ) {
 const time = seconds => new Date( Math.round( seconds * 1000 ) ).toISOString().slice( 11, 23 ).replace( '.', ',' );
 let offset = 0, index = 0, captions = '', list = '';
 
-for ( const { id, text } of segments ) {
+const chapters = [ { name: script.title, start: 0 } ];
+for ( const [ indexInFilm, { id, text, section } ] of segments.entries() ) {
+
+	if ( section ) chapters.push( { name: sections[ section - 1 ][ 0 ], start: Math.round( offset * 1000 ) } );
 
 	const audio = json( out + '/audio/' + id + '.words.json' );
 	if ( audio.text !== text ) throw new Error( 'Stale audio for ' + id );
-	const frames = Math.ceil( ( audio.duration + ( id === 'end' ? 2.4 : 0.45 ) ) * fps );
+	// Keep the conclusion on screen before introducing the next question.
+	const pause = id === 'end' ? 2.8 : segments[ indexInFilm + 1 ]?.section ? 1.45 : section ? 0.9 : 0.72;
+	const frames = Math.ceil( Math.max( section ? 4.2 : 0, audio.duration + pause ) * fps );
 	const duration = frames / fps;
 	const cue = phrase => {
 
@@ -81,7 +88,7 @@ for ( const { id, text } of segments ) {
 
 	for ( const [ i, { t, line } ] of lines.entries() ) {
 
-		const end = lines[ i + 1 ]?.t ?? duration;
+		const end = lines[ i + 1 ]?.t ?? Math.min( duration, audio.duration + 0.4 );
 		captions += ++ index + '\n' + time( offset + t ) + ' --> ' + time( offset + end ) + '\n' + line + '\n\n';
 
 	}
@@ -102,7 +109,7 @@ for ( const { id, text } of segments ) {
 		c.clearRect( 0, 0, 1920, 1080 );
 		c.save();
 		c.scale( 1.5, 1.5 );
-		draw( c, { id, t, duration, cue, brand, maps } );
+		draw( c, { id, t, duration, cue, script, section, maps } );
 		c.restore();
 		if ( ! encoder.stdin.write( Buffer.from( canvas.data() ) ) ) await once( encoder.stdin, 'drain' );
 
@@ -115,5 +122,15 @@ for ( const { id, text } of segments ) {
 
 writeFileSync( out + '/clipmaps.srt', captions );
 writeFileSync( out + '/list.txt', list );
+let metadata = ';FFMETADATA1\n';
+for ( const [ i, chapter ] of chapters.entries() ) {
+
+	const end = chapters[ i + 1 ]?.start ?? Math.round( offset * 1000 );
+	metadata += `[CHAPTER]\nTIMEBASE=1/1000\nSTART=${ chapter.start }\nEND=${ end }\ntitle=${ chapter.name }\n`;
+
+}
+
+writeFileSync( out + '/chapters.ffmeta', metadata );
+writeFileSync( out + '/chapters.txt', chapters.map( chapter => time( chapter.start / 1000 ).slice( 3, 8 ) + ' ' + chapter.name ).join( '\n' ) + '\n' );
 execFileSync( 'ffmpeg', [ '-v', 'error', '-y', '-f', 'concat', '-i', out + '/list.txt', '-i', out + '/clipmaps.srt',
-	'-map', '0:v', '-map', '0:a', '-map', '1:s', '-c', 'copy', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng', '-movflags', '+faststart', out + '/clipmaps.mp4' ] );
+	'-i', out + '/chapters.ffmeta', '-map_chapters', '2', '-metadata', 'title=' + script.title, '-map', '0:v', '-map', '0:a', '-map', '1:s', '-c', 'copy', '-c:s', 'mov_text', '-metadata:s:s:0', 'language=eng', '-movie_timescale', '1000', '-movflags', '+faststart', out + '/clipmaps.mp4' ] );

@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync } from 'node:fs';
 
-export const out = process.env.OUT || process.env.HOME + '/Coding/OpenSource/three.js-explainers/clipmaps-v2';
+export const out = process.env.OUT || process.env.HOME + '/Coding/OpenSource/three.js-explainers/clipmaps-v3';
 export const fps = 30;
 mkdirSync( out + '/shots', { recursive: true } );
 

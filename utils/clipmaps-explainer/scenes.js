@@ -196,7 +196,7 @@ export function draw( c, images, { id, number, t, duration, cue, caption, brand 
 		box( 78, 216, 8, 235, sun );
 		big( 'Clipmaps', 114, 320, 122 );
 		big( 'Are Awesome', 114, 443, 115, sun );
-		label( id === 'open' ? 'BEN HOUSTON   /   THREE.JS' : 'What would you put in it?', 110, 517, 28, ice );
+		label( id === 'open' ? 'BEN HOUSTON' : 'What would you put in it?', 110, 517, 28, ice );
 
 	} else if ( id === 'map' || id === 'mip' ) {
 

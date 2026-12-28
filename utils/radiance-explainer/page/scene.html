@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Radiance explainer: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: #000; }
+			canvas { display: block; }
+		</style>
+	</head>
+	<body>
+
+		<script>
+
+			// ?build=sweep or cascades: the three.js checkout to render with, a folder that tools/lib.js serves beside this page.
+			// It is imported from src/, so a checkout needs no build.
+			const build = '/' + new URL( location.href ).searchParams.get( 'build' ) + '/';
+
+			document.write( `<script type="importmap">${ JSON.stringify( { imports: {
+				'three': build + 'src/Three.WebGPU.js',
+				'three/webgpu': build + 'src/Three.WebGPU.js',
+				'three/tsl': build + 'src/Three.TSL.js',
+				'three/addons/': build + 'examples/jsm/'
+			} } ) }<\/script>` );
+
+		</script>
+
+		<script type="module">
+
+			// Runs the example of a build itself, stepped frame by frame through window.__explainer instead of by its own loop.
+			// A line of the example that a patch needs and does not find is an error, not a silent change of the picture.
+
+			const name = new URL( location.href ).searchParams.get( 'build' );
+
+			// The room of webgpu_radiance_sweeping. `phase` and `sun` are turns of its camera and of its sun.
+			const sweep = {
+				example: 'webgpu_radiance_sweeping',
+				frame: `( state ) => {
+
+					directIntensity.value = state.direct ?? 1;
+					bounce1Intensity.value = state.bounce1 ?? 1;
+					bounce2Intensity.value = state.bounce2 ?? 1;
+
+					updateSun( state.sun * Math.PI * 2 );
+					updateCamera( state.phase * Math.PI * 2 );
+
+					panelSweep.update( renderer );
+					volume.update( renderer );
+					renderer.render( scene, camera );
+
+				}`
+			};
+
+			// The atrium of webgpu_split_radiance_cascades_sponza on the voxel clipmap of bhouston/three.js#424, with the sun in a virtual shadow map (mrdoob/three.js#36080).
+			// `cells` shows the probes of a cascade and `voxels` the clipmap in a mode of its helper, both debug views of the example.
+			const cascades = {
+				example: 'webgpu_split_radiance_cascades_sponza',
+				patches: [
+					[ 'import { VoxelClipmapHelper } from \'three/addons/helpers/VoxelClipmapHelper.js\';', `import { VoxelClipmapHelper } from 'three/addons/helpers/VoxelClipmapHelper.js';
+						import { VirtualShadowNode } from 'three/addons/tsl/shadows/VirtualShadowNode.js';
+						import { VirtualShadowPool } from 'three/addons/tsl/shadows/VirtualShadowPool.js';` ],
+					[ 'cascades.environment = scene.environment;', `cascades.environment = scene.environment;
+
+						prePass.lighting = new THREE.Lighting();
+						prePass.lighting.enabled = false;
+
+						// the voxels are lit through a regular shadow map, which the sun no longer has: a twin of it keeps one
+
+						const twin = sun.clone();
+						twin.target = sun.target;
+						twin.visible = false;
+						scene.add( twin );
+
+						sun.shadow.normalBias = 0;
+						// a capture has the time to draw every page again at its full resolution while the sun moves
+						sun.shadow.shadowNode = new VirtualShadowNode( sun, new VirtualShadowPool( prePass, { maxPagesPerFrame: 1024 } ), { movingBias: 0 } );` ]
+				],
+				frame: `( state ) => {
+
+					camera.position.set( ...state.position );
+					camera.lookAt( ...state.target );
+					camera.updateMatrixWorld();
+
+					const sunMoved = updateSun( state.hour );
+					renderer.toneMappingExposure = state.exposure ?? params.exposure;
+					intensity.value = state.indirect ?? 1;
+
+					helper.visible = false;
+
+					// the twin of the sun takes its place while its shadow map is rendered and the voxels are lit
+
+					twin.position.copy( sun.position );
+					twin.color.copy( sun.color );
+					twin.intensity = sun.intensity;
+
+					twin.visible = true;
+					sun.visible = false;
+
+					if ( sunMoved ) renderer.render( scene, camera );
+					clipmap.update( renderer, scene, camera );
+
+					twin.visible = false;
+					sun.visible = true;
+
+					cascades.update( renderer );
+
+					const material = state.cells === undefined ? null : debugMaterials[ 'cascade ' + Math.round( state.cells ) ];
+
+					helper.visible = state.voxels !== undefined;
+					helper.showLevelBounds = false;
+					if ( helper.visible ) helper.mode.value = VoxelClipmapHelper.Modes[ state.voxels ];
+
+					// as in the example, a debug view does not update the shadow map
+					if ( sunMoved && material !== null ) renderer.render( scene, camera );
+
+					if ( material !== null ) camera.layers.disable( 1 );
+					scene.overrideMaterial = material;
+					renderPipeline.render();
+					scene.overrideMaterial = null;
+					camera.layers.enable( 1 );
+
+				}`
+			};
+
+			const { example, frame, patches = [] } = { sweep, cascades }[ name ];
+
+			window.__tsl = await import( 'three/tsl' );
+
+			const html = await ( await fetch( `${ build }examples/${ example }.html` ) ).text();
+			let source = html.match( /<script type="module">([\s\S]*?)<\/script>/ )[ 1 ];
+
+			function patch( line, replacement ) {
+
+				if ( ! source.includes( line ) ) throw new Error( `${ example } has no line "${ line }".` );
+				source = source.replace( line, () => replacement );
+
+			}
+
+			for ( const [ line, replacement ] of patches ) patch( line, replacement );
+
+			patch( 'renderer.setAnimationLoop( animate );', '' );
+			patch( 'window.addEventListener( \'resize\', onWindowResize );', `window.__hook( renderer, ${ frame } );` );
+
+			const [ renderer, render ] = await new Promise( ( resolve, reject ) => {
+
+				window.__hook = ( ...args ) => resolve( args );
+				window.addEventListener( 'error', ( event ) => reject( event.error ) );
+				window.addEventListener( 'unhandledrejection', ( event ) => reject( event.reason ) );
+
+				const script = document.createElement( 'script' );
+				script.type = 'module';
+				script.textContent = source;
+				document.body.appendChild( script );
+
+			} );
+
+			await renderer.init();
+
+			const width = window.innerWidth, height = window.innerHeight;
+			const canvas = document.createElement( 'canvas' );
+			canvas.width = width;
+			canvas.height = height;
+			const grab = canvas.getContext( '2d', { willReadFrequently: true } );
+
+			let state = null;
+
+			window.__explainer = {
+				ready: Promise.resolve(),
+				apply( next ) {
+
+					state = next;
+
+				},
+				async step( frames = 1 ) {
+
+					for ( let i = 0; i < frames; i ++ ) {
+
+						// the frame of a node that updates once per frame, which the loop of the renderer would advance
+						renderer._nodes.nodeFrame.update();
+						render( state );
+
+						if ( i === frames - 1 ) grab.drawImage( renderer.domElement, 0, 0, width, height );
+
+						await renderer.backend.device.queue.onSubmittedWorkDone();
+
+					}
+
+				},
+				// The RGBA bytes of the last frame of step(), at the size of the window.
+				pixels: () => grab.getImageData( 0, 0, width, height ).data
+			};
+
+		</script>
+
+	</body>
+</html>

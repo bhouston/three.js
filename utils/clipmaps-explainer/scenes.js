@@ -6,10 +6,10 @@ const smooth = x => clamp( x ) ** 2 * ( 3 - 2 * clamp( x ) );
 const titles = {
 	mip: 'A clipped mipmap', dense: 'One big grid', levels: 'Double the spacing', cost: 'The same reach',
 	snap: 'Snap to the world', wrap: 'Reuse the empty slot', rate: 'Only update the new slice',
-	cone: 'Voxel cone tracing', pages: 'Shadow map pages', wall: 'The thin wall problem'
+	probes: 'What does a probe see?', cone: 'Voxel cone tracing', pages: 'Shadow map pages', wall: 'The thin wall problem'
 };
 
-export function draw( c, { id, t, duration, cue, brand, maps } ) {
+export function draw( c, { id, t, duration, cue, script, section, maps } ) {
 
 	const progress = t / duration;
 	const after = ( word, length = 0.8 ) => smooth( ( t - cue( word ) ) / length );
@@ -83,29 +83,84 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 	}
 
 	// Transparent overlays for the camera shots.
-	if ( id === 'open' ) {
+	if ( id === 'title' ) {
 
-		if ( t < 7.9 ) {
+		if ( t > 5.6 ) return;
+		c.globalAlpha = 1 - smooth( ( t - 4.8 ) / 0.8 );
+		const shade = c.createLinearGradient( 0, 0, 1280, 0 );
+		shade.addColorStop( 0, '#041931ed' );
+		shade.addColorStop( 0.56, '#04193189' );
+		shade.addColorStop( 1, '#04193113' );
+		box( 0, 0, 1280, 720, shade );
+		c.shadowColor = '#071c35';
+		c.shadowBlur = 12;
+		big( 'Clipmaps Are', 74, 265, 141 );
+		big( 'Awesome', 74, 428, 186, sun );
+		big( script.subtitle, 79, 519, 76 );
+		label( 'BEN HOUSTON', 82, 607, 26, ice );
+		c.translate( 967, 358 );
+		c.rotate( - 0.105 + t * 0.014 );
+		for ( let i = 4; i >= 0; i -- ) {
 
-			const fine = t < cue( 'This one' );
-			const color = fine ? red : green;
-			box( 0, 0, 1280, 720, '#05132870' );
-			const x = 310, y = 350;
-			if ( fine ) grid( x - 212, y - 212, 424, 32, color, '#071c37bb' );
-			else for ( let i = 4; i >= 0; i -- ) {
-
-				const size = 424 / 2 ** ( 4 - i );
-				grid( x - size / 2, y - size / 2, size, 8, palette[ i ], '#071c37b0' );
-
-			}
-
-			c.shadowColor = '#041321';
-			c.shadowBlur = 16;
-			big( fine ? '34 GB' : '42 MB', 615, 403, 198, color );
-			label( fine ? 'ONE UNIFORM GRID' : 'FIVE NESTED GRIDS', 625, 472, 32 );
-			if ( t > 5.2 ) label( '10 cm nearby   /   205 m across', 627, 534, 25, ice );
+			const size = 404 / 2 ** ( 4 - i );
+			grid( - size / 2, - size / 2, size, 6, palette[ i ], '#061e38bb' );
 
 		}
+
+		return;
+
+	}
+
+	if ( section ) {
+
+		const { sections } = script;
+		const pad = n => String( n ).padStart( 2, '0' );
+		const [ first, second ] = sections[ section - 1 ][ 1 ].split( '\n' );
+		box( 0, 0, 1280, 720, '#071f3c' );
+		for ( let i = 0; i < 19; i ++ ) {
+
+			box( i * 40, 0, 1, 720, '#123050' );
+			box( 0, i * 40, 720, 1, '#123050' );
+
+		}
+
+		label( 'CHAPTER ' + pad( section ) + '  /  ' + pad( sections.length ), 76, 179, 26, sun );
+		big( first, 72, 320, 83 );
+		big( second, 72, 415, 83, ice );
+		box( 76, 485, 535, 5, blue );
+		box( 76, 485, 535 * ( section - 1 + progress ) / sections.length, 5, sun );
+		for ( let i = 0; i < sections.length; i ++ ) {
+
+			const y = 138 + i * 74, active = i + 1 === section;
+			if ( active ) box( 674, y - 41, 555, 62, sun );
+			label( pad( i + 1 ), 700, y, 24, active ? navy : ice );
+			label( sections[ i ][ 0 ], 764, y, 29, active ? navy : dim );
+
+		}
+
+		return;
+
+	}
+
+	if ( id === 'open' ) {
+
+		const fine = t < cue( 'This one' );
+		const color = fine ? red : green;
+		box( 0, 0, 1280, 720, '#05132870' );
+		const x = 310, y = 350;
+		if ( fine ) grid( x - 212, y - 212, 424, 32, color, '#071c37bb' );
+		else for ( let i = 4; i >= 0; i -- ) {
+
+			const size = 424 / 2 ** ( 4 - i );
+			grid( x - size / 2, y - size / 2, size, 8, palette[ i ], '#071c37b0' );
+
+		}
+
+		c.shadowColor = '#041321';
+		c.shadowBlur = 16;
+		big( fine ? '34 GB' : '42 MB', 615, 403, 198, color );
+		label( fine ? 'ONE UNIFORM GRID' : 'FIVE NESTED GRIDS', 625, 472, 32 );
+		if ( t > cue( 'Same distance' ) ) label( '10 cm nearby   /   205 m across', 627, 534, 25, ice );
 
 	} else if ( id === 'terrain' ) {
 
@@ -114,8 +169,8 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 			c.globalAlpha = smooth( ( progress - 0.68 ) * 7 );
 			c.shadowColor = '#061e36';
 			c.shadowBlur = 13;
-			big( 'Clipmaps', 73, 521, 135 );
-			label( 'BEN HOUSTON', 80, 571, 28, sun );
+			big( 'Small nearby', 73, 521, 76 );
+			label( 'Larger in the distance', 80, 571, 28, sun );
 
 		}
 
@@ -138,20 +193,20 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 
 	} else if ( id === 'end' ) {
 
-		if ( t > 8.2 ) {
+		if ( progress > 0.72 ) {
 
-			c.globalAlpha = smooth( ( t - 8.2 ) * 2 );
+			c.globalAlpha = smooth( ( progress - 0.72 ) * 18 );
 			box( 0, 0, 1280, 720, '#051328a6' );
 			big( 'What would you put', 114, 310, 110 );
 			big( 'in a clipmap?', 114, 426, 110, sun );
-			label( brand, 118, 514, 30, ice );
+			label( script.brand, 118, 514, 30, ice );
 
 		}
 
 	} else {
 
 		if ( id === 'snap' && t < 5.4 ) return;
-		if ( id === 'pages' && t < 5.6 ) return;
+		if ( id === 'pages' && t < 3.7 ) return;
 		box( 0, 0, 1280, 720, id === 'cost' ? '#03152b9e' : navy );
 		for ( let i = 0; id !== 'cost' && i < 33; i ++ ) {
 
@@ -188,6 +243,29 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 	} else if ( id === 'levels' || id === 'pages' ) {
 
 		const pages = id === 'pages';
+		if ( pages && t < cue( 'A fine map' ) ) {
+
+			// Side view of the first depth seen along two rays from the sun.
+			box( 125, 502, 1020, 35, dim );
+			box( 221, 300, 300, 35, ink );
+			box( 221, 497, 300, 24, '#051429' );
+			for ( const x of [ 370, 908 ] ) {
+
+				dot( x, 165, 37, sun );
+				const hit = x === 370 ? 300 : 502;
+				box( x - 3, 203, 6, hit - 203, sun );
+				dot( x, hit, 10, sun );
+				if ( x === 370 ) for ( let y = 342; y < 490; y += 18 ) box( x - 2, y, 4, 9, red );
+
+			}
+
+			label( 'First hit', 396, 272, 25, sun );
+			label( 'In shadow', 370, 587, 29, red, 'center' );
+			label( 'In sunlight', 908, 587, 29, sun, 'center' );
+			return;
+
+		}
+
 		const words = pages ? [ 'A fine', 'Coarser', 'across the landscape' ] : [ 'Now', 'Double', 'Then fifty', 'A hundred', 'And finally' ];
 		for ( let i = words.length - 1; i >= 0; i -- ) {
 
@@ -233,7 +311,7 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 		label( cost ? '5 × 128³ cells' : '2,048³ cells', 650, 223, 40, ink );
 		c.globalAlpha = after( cost ? 'take just' : 'four bytes' );
 		big( cost ? '41.9 MB' : '34.4 GB', 640, 390, 138, cost ? green : red );
-		c.globalAlpha = after( cost ? 'over eight' : 'along each' );
+		c.globalAlpha = after( cost ? 'over eight' : 'over eight billion' );
 		label( cost ? '34.4 GB ÷ 819' : '8.59 billion cells', 650, 461, 35, sun );
 		c.globalAlpha = 1;
 		label( '10 cm near   /   204.8 m across', 650, 539, 25, dim );
@@ -293,22 +371,52 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 
 		}
 
+	} else if ( id === 'probes' ) {
+
+		const move = after( 'step sideways', 1.4 );
+		const x = 737 - move * 277;
+		const y = 512;
+		path( [[ 676, 210 ], [ 838, 117 ], [ 971, 210 ]], dim );
+		box( 215, 324, 447, 32, ink );
+		box( 854, 324, 225, 32, ink );
+		label( 'Doorway', 882, 308, 24, ice );
+		if ( t > cue( 'distant mountain' ) ) {
+
+			path( [[ 737, y ], [ 838, 173 ]], green, 4 );
+			dot( 737, y, 15, green );
+			label( 'Visible', 737, y + 66, 27, green, 'center' );
+
+		}
+
+		const hit = x + ( 838 - x ) * ( y - 356 ) / ( y - 173 );
+		const blocked = hit < 662;
+		path( [[ x, y ], blocked ? [ hit, 356 ] : [ 838, 173 ] ], blocked ? red : sun, 5 );
+		dot( x, y, 18, ice );
+		label( 'Light probe', 95, y + 10, 28, ice );
+		label( blocked ? 'Blocked' : 'Visible', x, y + 66, 27, blocked ? red : sun, 'center' );
+		return;
+
 	} else if ( id === 'cone' ) {
 
-		path( [[ 100, 370 ], [ 1160, 134 ], [ 1160, 606 ]], '#28547c' );
+		box( 1156, 139, 34, 466, red );
+		label( 'Red wall', 949, 115, 25, red );
+		box( 70, 285, 30, 170, ink );
+		path( [[ 100, 370 ], [ 1156, 141 ], [ 1156, 602 ]], '#523855' );
+		const extent = after( 'cone', 3 );
+
 		for ( let i = 0; i < 5; i ++ ) {
 
 			const r = 14 * 1.85 ** i;
 			const x = 100 + 5.2 * r;
 			const color = palette[ i ];
-			grid( x - r, 370 - r, r * 2, 2, color );
+			if ( extent > i / 5 ) grid( x - r, 370 - r, r * 2, 2, color );
 			dot( x, 370, 6, color );
 
 		}
 
-		dot( 100 + 1050 * ( t / 3 % 1 ), 370, 9, ink );
+		dot( 1156 - 1056 * ( t / 2 % 1 ), 370, 10, red );
 		label( 'Surface', 88, 475, 25, ice );
-		label( 'Sample footprint', 790, 130, 25, sun );
+		label( 'Wider samples', 770, 631, 26, sun );
 
 	} else if ( id === 'wall' ) {
 
@@ -332,7 +440,7 @@ export function draw( c, { id, t, duration, cue, brand, maps } ) {
 			box( x + 10, 318, leak ? 317 : 161, 6, sun );
 			label( [ 'Fine grid', 'Centre sample', 'Any overlap' ][ i ], x, 156, 27, palette[ i ] );
 			if ( leak ) label( 'Light leak', x, 576, 25, red );
-			if ( i === 2 && t > cue( 'doorway' ) - 1 ) label( 'Door sealed', x, 576, 25, red );
+			if ( i === 2 && t > cue( 'But the doorway' ) ) label( 'Door sealed', x, 576, 25, red );
 
 		}
 

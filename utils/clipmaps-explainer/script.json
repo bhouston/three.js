@@ -1,8 +1,8 @@
 {
-	"title": "How 42 MB Can Replace 34 GB",
+	"title": "Clipmaps Are Awesome",
 	"brand": "ben3d.ca",
 	"voiceId": "ze51kCvuqfZeHmPy38XW",
-	"speed": 1.01,
+	"speed": 1.2,
 	"say": {
 		"VXGI": "V X G I",
 		"GPU": "G P U",
@@ -12,40 +12,59 @@
 	},
 	"segments": [
 		{
+			"id": "title",
+			"text": "Clipmaps are awesome. And here's why. They've become a key part of modern game engines. The same idea that lets you fly over mountains can light a room, catch a falling particle, and even cast a shadow. Let's see how."
+		},
+		{
 			"id": "open",
 			"text": "This grid takes thirty four gigabytes. This one takes just forty two megabytes. Same distance. Same detail at your feet. So where did all that memory go?"
 		},
 		{
+			"id": "chapter1",
+			"text": "The answer starts with a simple question. Where can you actually see fine detail?",
+			"section": 1
+		},
+		{
 			"id": "terrain",
-			"text": "Look down as we fly over this valley. See those tiny triangles? Now look out toward the mountains. The triangles get huge. But from here, they still look tiny. That's the whole idea behind a clipmap."
+			"text": "Look down as we fly over this valley. See the tiny triangles under us? Now look toward the mountains. The triangles get much bigger, but they're so far away that each one still covers just a few pixels. We can spend less memory out there without losing the detail at our feet."
 		},
 		{
 			"id": "mip",
-			"text": "The trick started with textures. Back in 1998, engineers at Silicon Graphics took a stack of smaller and smaller copies of one image, called a mipmap. They kept just a window of the fine detail around the viewer. A clipped mipmap. A clipmap."
+			"text": "The original problem was a huge texture. A mipmap stores smaller and smaller copies of the same image. In 1998, engineers at Silicon Graphics realized they could keep just a window of each detailed copy around the viewer. The coarsest copy still covers the whole image. A clipped mipmap. A clipmap."
 		},
 		{
 			"id": "dense",
-			"text": "So let's do the math in three dimensions. Each little cube, or voxel, is ten centimetres wide. To cover about two hundred metres, we need two thousand and forty eight of them along each axis. At four bytes per voxel, that's our thirty four gigabytes."
+			"text": "Now take that idea into three dimensions. Imagine filling a room with tiny cubes called voxels. Each one is ten centimetres wide. To cover about two hundred metres, we need two thousand and forty eight cubes along each edge. Multiply width by height by depth. That's over eight billion cubes. At four bytes each, there's our thirty four gigabytes."
 		},
 		{
 			"id": "levels",
-			"text": "Now watch the scale. Start with just a hundred and twenty eight cells per side. That gets us almost thirteen metres. Double the cell size, and the next grid covers twenty six. Then fifty one. A hundred and two. And finally, two hundred and five metres."
+			"text": "Now start with just a hundred and twenty eight cells along each edge. That gives us almost thirteen metres. Double the width of each cell, and the same number of cells covers twenty six metres. Then fifty one. A hundred and two. And finally, two hundred and five. All five grids overlap, with the finest one right around us."
 		},
 		{
 			"id": "cost",
-			"text": "There's our answer. We gave up the fine detail in the distance. All five grids together take just forty two megabytes. That's over eight hundred times smaller."
+			"text": "So what happened to those missing gigabytes? We stopped storing tiny cubes all the way to the horizon. The outer grid gives us the reach. The inner grid gives us the detail. All five together take just forty two megabytes. That's over eight hundred times less memory."
+		},
+		{
+			"id": "chapter2",
+			"text": "That works while we're standing still. What happens when we start walking?",
+			"section": 2
 		},
 		{
 			"id": "snap",
-			"text": "But hang on. If the grid follows me, don't I have to rebuild it every time I move? Here's my favourite part. Watch the yellow dot. The grid stays put until I cross a cell boundary. Then it snaps over by one whole cell."
+			"text": "Here's the puzzle. As I move, the patch of ground where I need the most detail moves too. Do I have to rebuild the whole grid? Watch the yellow dot. The window stays put until I cross a cell boundary. Then it snaps over by one cell. Seven of these eight columns still cover exactly the same ground."
 		},
 		{
 			"id": "wrap",
-			"text": "Look at the numbers. World column eight needs somewhere to go. And column zero just fell off the left edge. So write eight into slot zero. Nine goes into slot one. That's just the remainder after dividing by eight. Everything else stays right where it was in memory."
+			"text": "The top row is the world. The bottom row is memory. World column eight needs somewhere to go. And column zero just fell off the left edge. So write eight into slot zero. Nine goes into slot one. That's the remainder after dividing by eight. The other columns keep their addresses. We never have to copy them."
 		},
 		{
 			"id": "rate",
-			"text": "In three dimensions, we replace one thin slice out of a hundred and twenty eight. Less than one percent. Watch the other grids. Each one moves half as often as the one above it. Even with all five, we average less than two slices per step in a straight line."
+			"text": "In three dimensions, that column becomes a thin slice. In our real grid, that's one slice out of a hundred and twenty eight. Less than one percent. Each coarser level takes twice as long to cross a cell, so it shifts half as often. Add up those rates. Walking straight through a static world, we average fewer than two new slices per step. That's why we can afford to keep all five grids moving."
+		},
+		{
+			"id": "chapter3",
+			"text": "Now let's put something useful in those cubes. Can we store light?",
+			"section": 3
 		},
 		{
 			"id": "gi",
@@ -53,31 +72,86 @@
 		},
 		{
 			"id": "cone",
-			"text": "To gather that light, we trace a cone out from the surface. As the cone gets wider, it can sample bigger voxels. And where do we have big voxels? Further out. Right where we need them."
+			"text": "How did the colour get there? Sunlight hits the red wall. The voxels along that wall store the light it reflects. To find out how much reaches the sculpture, we look out from its surface along a cone. Each sample covers a wider patch. So further along the cone, we can read bigger voxels. A few cones in different directions give us an estimate of the light arriving at that point."
 		},
 		{
-			"id": "particles",
-			"text": "Here's a completely different use. Fill the grid with the distance to the nearest surface. When a bead gets closer than its radius, it bounces. Now watch what happens when I turn away. The floor disappears from the screen, but it's still in the grid. Turn back, and the beads are still there."
+			"id": "chapter4",
+			"text": "Tracing cones at every surface takes work. Could nearby points share a lighting measurement?",
+			"section": 4
 		},
 		{
-			"id": "pages",
-			"text": "For sunlight, go back to two dimensions. Look down from the sun, and store depth. A fine shadow map covers the ground near you. Coarser maps reach out across the landscape. Split those maps into pages, and we can spend memory on just the pages visible surfaces need."
-		},
-		{
-			"id": "sun",
-			"text": "Now watch the shadow under this drone. The sun is a disc. Close to the ground, the drone casts a sharp shadow. As it rises, more points on the ground see just part of the sun. That fuzzy edge is called the penumbra."
+			"id": "probes",
+			"text": "Think of a light probe as a tiny camera that looks in every direction. Put one near a doorway. Take a step sideways, and the door frame can block your view. But a distant mountain barely moves. That's why we need many positions for nearby light, while distant light can be shared across a wider area."
 		},
 		{
 			"id": "split",
-			"text": "Let's go back to the gallery. Each patch of colour you see here belongs to one light probe. For nearby light, we want lots of probes. For distant light, we spread them out and sample more directions. That's split radiance cascades. Those probes send rays through the same kind of voxel clipmap."
+			"text": "Back in the gallery, each patch of colour belongs to a probe. Watch the patches grow. Each time we double the spacing, fewer probes cover the room. For distant light, we can spend that saving on more directions per probe. That's split radiance cascades. The probes trace through our voxel clipmap, then surfaces combine nearby readings to get their lighting."
+		},
+		{
+			"id": "chapter5",
+			"text": "So far we've stored light. What if a cell held a distance instead?",
+			"section": 5
+		},
+		{
+			"id": "particles",
+			"text": "Each cell tells us the distance to the nearest surface. If the distance from a bead's centre is less than its radius, the bead has hit something. The direction of increasing distance tells us which way to push it out. Now I'll look away. The bowl is off screen, but it's still in the grid. Turn back, and the beads have settled right where they should."
+		},
+		{
+			"id": "chapter6",
+			"text": "The same idea also works in two dimensions. Let's look down from the sun.",
+			"section": 6
+		},
+		{
+			"id": "pages",
+			"text": "Imagine taking a picture from the sun. Instead of colour, each pixel stores the depth of the first surface the sunlight hits. If the ground is further away than that, something blocked the light. That's a shadow map. A fine map covers the ground near us. Coarser maps reach across the landscape. Split them into little pages, and we can draw just the pages visible surfaces need."
+		},
+		{
+			"id": "sun",
+			"text": "That tells us where the shadow falls. What makes the edge soft? Watch the drone. Close to the ground, its shadow is sharp. As it rises, the edge spreads out. That's because the sun is a disc. In that fuzzy band, the drone hides part of the disc. We estimate the width of that band from the gap between the drone and the ground."
+		},
+		{
+			"id": "chapter7",
+			"text": "We've saved memory by making distant cells bigger. When does that go wrong?",
+			"section": 7
 		},
 		{
 			"id": "wall",
-			"text": "There's a catch. See that thin wall? Sample at the centre of each cell, and a coarse grid can miss the wall completely. Now light leaks through. Mark every cell the wall touches, and you can seal the leak. But watch what happens to the doorway."
+			"text": "See the thin wall and the doorway? Sample at the centre of each coarse cell, and we can miss the wall entirely. Now light leaks straight through. Mark every cell the wall touches, and we seal the leak. But the doorway gets sealed too. If that opening matters, we need finer cells there. That's the trade-off. A clipmap lets us choose where to spend our detail."
 		},
 		{
 			"id": "end",
-			"text": "Heights give us mountains. Light gives us a glowing room. Distance gives us collisions. Same little grids, completely different worlds. What would you put in a clipmap?"
+			"text": "So here's the idea to take away. Keep small cells nearby, bigger ones further out, and replace just the edges as you move. Change what you store, and the same grids give you mountains, lighting, collisions and shadows. What would you put in a clipmap?"
 		}
+	],
+	"subtitle": "And here’s why",
+	"sections": [
+		[
+			"Scale and detail",
+			"Where did the\nmemory go?"
+		],
+		[
+			"Moving the grid",
+			"What changes\nwhen we move?"
+		],
+		[
+			"Bounced light",
+			"What lights\nthe shadows?"
+		],
+		[
+			"Light probes",
+			"Can we share\nthe work?"
+		],
+		[
+			"Particle collisions",
+			"What happens\noff screen?"
+		],
+		[
+			"Sun shadows",
+			"How far can a\nshadow reach?"
+		],
+		[
+			"The trade-off",
+			"What can a big\ncell miss?"
+		]
 	]
 }

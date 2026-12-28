@@ -34,6 +34,22 @@ async function shoot( name, root, example, setup, seconds ) {
 						window.gpu = renderer.backend.device?.adapterInfo?.vendor;` )
 					.replace( 'window.addEventListener( \'resize\', onWindowResize );', setup );
 
+				if ( name === 'gi' ) {
+
+					// VXGI reads a regular shadow depth texture. Only the visible pass uses virtual pages.
+					data = data.replace( 'clipmap.update( renderer, scene, camera );', `
+						voxelSun.position.copy( dirLight.position );
+						voxelSun.intensity = dirLight.intensity;
+						voxelSun.visible = true;
+						dirLight.visible = false;
+						renderer.render( scene, camera );
+						clipmap.update( renderer, scene, camera );
+						voxelSun.visible = false;
+						dirLight.visible = true;
+					` ).replace( 'function animate( timestamp )', 'let voxelSun; function animate( timestamp )' );
+
+				}
+
 				if ( ! data.includes( 'window.frame =' ) || ( name === 'gi' || name === 'split' ) && ! data.includes( 'function gallery(' ) ) {
 
 					throw new Error( 'Capture hook missing from ' + example );
@@ -101,10 +117,11 @@ const capture = `
 	window.frame = async p => {
 `;
 const finish = `
-		for ( let i = 0; i < ( first ? 48 : 1 ); i ++ ) {
+		const steps = first ? 48 : ${ shot === 'gi' ? ( preview ? 14 : 3 ) : 1 };
+		for ( let i = 0; i < steps; i ++ ) {
 			renderer._nodes.nodeFrame.update();
 			animate( 1000 * p );
-			if ( i + 1 === ( first ? 48 : 1 ) ) {
+			if ( i + 1 === steps ) {
 				first = false;
 				return renderer.domElement.toDataURL( 'image/jpeg', 0.96 );
 			}
@@ -147,7 +164,20 @@ if ( shot === 'sun' ) await shoot( shot, base + 'virtual-sun-penumbra', 'example
 	camera.lookAt( 0, 0.55 * height, 4 - 0.16 * height );
 	${ finish }`, 15 );
 
-if ( shot === 'gi' ) await shoot( shot, base + 'voxel-clipmap', 'examples/webgpu_vxgi_sponza.html', `
+if ( shot === 'gi' ) await shoot( shot, base + 'clipmaps-v3-gi', 'examples/webgpu_vxgi_sponza.html', `
+	const { VirtualShadowNode } = await import( 'three/addons/tsl/shadows/VirtualShadowNode.js' );
+	const { VirtualShadowPool } = await import( 'three/addons/tsl/shadows/VirtualShadowPool.js' );
+	const { virtualSunShadowFilter } = await import( 'three/addons/tsl/shadows/VirtualSunShadowFilter.js' );
+	const { uniform } = await import( 'three/tsl' );
+	prePass.lighting = new THREE.Lighting();
+	prePass.lighting.enabled = false;
+	voxelSun = dirLight.clone();
+	voxelSun.target = dirLight.target;
+	voxelSun.visible = false;
+	scene.add( voxelSun );
+	const pool = new VirtualShadowPool( prePass, { maxPagesPerFrame: 1024 } );
+	dirLight.shadow.shadowNode = new VirtualShadowNode( dirLight, pool, { movingBias: 0 } );
+	dirLight.shadow.filterNode = virtualSunShadowFilter( dirLight.shadow.shadowNode, uniform( 0.012 ) );
 	${ capture }
 	giPass.giIntensity.value = 0.6 * THREE.MathUtils.smoothstep( p, 0.59, 0.67 );
 	renderer.toneMappingExposure = 0.14;

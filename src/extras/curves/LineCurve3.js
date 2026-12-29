@@ -83,18 +83,54 @@ class LineCurve3 extends Curve {
 	}
 
 	// Line curve is linear, so we can overwrite default getPointAt
+	/**
+	 * @param {NormalizedFloat} u - Parameter along the line.
+	 * @param {Vector3} [optionalTarget] - Target vector.
+	 * @return {Vector3} The resulting vector.
+	 * @requires optionalTarget !== undefined
+	 * @requires optionalTarget !== this.v1
+	 * @ensures result === optionalTarget
+	 * @ensures implies( u === 1, Object.is( result.x, old( this.v2.x ) ) )
+	 * @ensures implies( u === 1, Object.is( result.y, old( this.v2.y ) ) )
+	 * @ensures implies( u === 1, Object.is( result.z, old( this.v2.z ) ) )
+	 */
 	getPointAt( u, optionalTarget ) {
 
 		return this.getPoint( u, optionalTarget );
 
 	}
 
+	/**
+	 * @param {NormalizedFloat} t - Parameter along the line.
+	 * @param {Vector3} [optionalTarget] - Target vector.
+	 * @return {Vector3} The resulting vector.
+	 * @requires !Number.isNaN( this.v2.x - this.v1.x )
+	 * @requires !Number.isNaN( this.v2.y - this.v1.y )
+	 * @requires !Number.isNaN( this.v2.z - this.v1.z )
+	 * @ensures result === optionalTarget
+	 * @ensures Object.is( result.x, ( old( this.v2.x ) - old( this.v1.x ) ) * ( 1 / ( Math.sqrt( ( old( this.v2.x ) - old( this.v1.x ) ) * ( old( this.v2.x ) - old( this.v1.x ) ) + ( old( this.v2.y ) - old( this.v1.y ) ) * ( old( this.v2.y ) - old( this.v1.y ) ) + ( old( this.v2.z ) - old( this.v1.z ) ) * ( old( this.v2.z ) - old( this.v1.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( result.y, ( old( this.v2.y ) - old( this.v1.y ) ) * ( 1 / ( Math.sqrt( ( old( this.v2.x ) - old( this.v1.x ) ) * ( old( this.v2.x ) - old( this.v1.x ) ) + ( old( this.v2.y ) - old( this.v1.y ) ) * ( old( this.v2.y ) - old( this.v1.y ) ) + ( old( this.v2.z ) - old( this.v1.z ) ) * ( old( this.v2.z ) - old( this.v1.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( result.z, ( old( this.v2.z ) - old( this.v1.z ) ) * ( 1 / ( Math.sqrt( ( old( this.v2.x ) - old( this.v1.x ) ) * ( old( this.v2.x ) - old( this.v1.x ) ) + ( old( this.v2.y ) - old( this.v1.y ) ) * ( old( this.v2.y ) - old( this.v1.y ) ) + ( old( this.v2.z ) - old( this.v1.z ) ) * ( old( this.v2.z ) - old( this.v1.z ) ) ) || 1 ) ) )
+	 */
 	getTangent( t, optionalTarget = new Vector3() ) {
 
 		return optionalTarget.subVectors( this.v2, this.v1 ).normalize();
 
 	}
 
+	/**
+	 * @param {NormalizedFloat} u - Parameter along the line.
+	 * @param {Vector3} [optionalTarget] - Target vector.
+	 * @return {Vector3} The resulting vector.
+	 * @requires optionalTarget !== undefined
+	 * @requires !Number.isNaN( this.v2.x - this.v1.x )
+	 * @requires !Number.isNaN( this.v2.y - this.v1.y )
+	 * @requires !Number.isNaN( this.v2.z - this.v1.z )
+	 * @ensures result === optionalTarget
+	 * @ensures Object.is( result.x, ( old( this.v2.x ) - old( this.v1.x ) ) * ( 1 / ( Math.sqrt( ( old( this.v2.x ) - old( this.v1.x ) ) * ( old( this.v2.x ) - old( this.v1.x ) ) + ( old( this.v2.y ) - old( this.v1.y ) ) * ( old( this.v2.y ) - old( this.v1.y ) ) + ( old( this.v2.z ) - old( this.v1.z ) ) * ( old( this.v2.z ) - old( this.v1.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( result.y, ( old( this.v2.y ) - old( this.v1.y ) ) * ( 1 / ( Math.sqrt( ( old( this.v2.x ) - old( this.v1.x ) ) * ( old( this.v2.x ) - old( this.v1.x ) ) + ( old( this.v2.y ) - old( this.v1.y ) ) * ( old( this.v2.y ) - old( this.v1.y ) ) + ( old( this.v2.z ) - old( this.v1.z ) ) * ( old( this.v2.z ) - old( this.v1.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( result.z, ( old( this.v2.z ) - old( this.v1.z ) ) * ( 1 / ( Math.sqrt( ( old( this.v2.x ) - old( this.v1.x ) ) * ( old( this.v2.x ) - old( this.v1.x ) ) + ( old( this.v2.y ) - old( this.v1.y ) ) * ( old( this.v2.y ) - old( this.v1.y ) ) + ( old( this.v2.z ) - old( this.v1.z ) ) * ( old( this.v2.z ) - old( this.v1.z ) ) ) || 1 ) ) )
+	 */
 	getTangentAt( u, optionalTarget ) {
 
 		return this.getTangent( u, optionalTarget );

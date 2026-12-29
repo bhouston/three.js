@@ -579,13 +579,11 @@ Run `npm run vsc -- check --isolated --float64 --json` with the file path. The f
 
 A possible repair is to normalize before multiplying and rescale the inputs when the span overflows. Check subnormal spans, signed zeros and endpoint behavior separately before changing the implementation.
 
-### Adversarial replay at a0914b2
+### Adversarial replay
 
-Run `npm run vsc -- explore-numerics scripts/three-numerics.mjs --seed 114 --budget 128 --gen-tests repro.mjs`, then `node --test repro.mjs`. Both commands intentionally fail on the pinned revision. The four MathUtils probes reuse the source bodies with fixed-input midpoint contracts. Bounded Node comparisons exercise those four methods, degenerate Box2 and Box3 centers, and a Vector3 interpolation endpoint. These probes add zero direct proofs.
+Run `npm test` in `verification`. The [numeric regression tests](tests/numeric-properties.test.mjs) check four MathUtils midpoint contracts with VerifyScript and replay concrete witnesses against the fork. They also exercise degenerate Box2 and Box3 centers and a Vector3 interpolation endpoint. The tests use fast-check with seed 114, finite doubles and explicit boundary inputs. They replay the six known failures and check the shrunk counterexamples. A change that fixes one of these failures requires updating the corresponding expectation. These probes add zero direct proofs.
 
 Shrinking exposed underflow in addition to the known overflow. With `u = Number.MIN_VALUE`, `mapLinear(u, 0, 2*u, 0, 2*u)` returns zero on the fork. The identity map should return `u`. Its intermediate product rounds to zero.
-
-The command executes trusted fixture code. Export a `properties` array with unique names and synchronous `accepts(x)` and `holds(x)` predicates. Each scalar can generate correlated inputs. Only properties setting `nonfinite: true` receive NaN and infinities. Optional `symbolic: { source, parameter }` supplies one isolated JavaScript contract and its scalar witness parameter. Only concrete runtime failures produce tests. The budget counts proposed inputs per property, including skips. Shrinking tries smaller boundary values then up to 64 halvings and reports its separate cost. Each test preserves one failing value per property, which may expose a different cause than the original witness.
 
 ## Sequence contracts and stronger checks on the fork
 

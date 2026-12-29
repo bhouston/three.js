@@ -136,9 +136,16 @@ class EllipseCurve extends Curve {
 		let deltaAngle = this.aEndAngle - this.aStartAngle;
 		const samePoints = Math.abs( deltaAngle ) < Number.EPSILON;
 
-		// ensures that deltaAngle is 0 .. 2 PI
-		while ( deltaAngle < 0 ) deltaAngle += twoPi;
-		while ( deltaAngle > twoPi ) deltaAngle -= twoPi;
+		// Subtracting one turn can round back to the same large angle.
+		// If subtraction overflowed, reduce the endpoints separately.
+		if ( ! Number.isFinite( deltaAngle ) ) {
+
+			deltaAngle = ( this.aEndAngle % twoPi ) - ( this.aStartAngle % twoPi );
+
+		}
+
+		if ( deltaAngle < 0 || deltaAngle > twoPi ) deltaAngle %= twoPi;
+		if ( deltaAngle < 0 ) deltaAngle += twoPi;
 
 		if ( deltaAngle < Number.EPSILON ) {
 

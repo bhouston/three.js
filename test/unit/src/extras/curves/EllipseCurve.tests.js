@@ -64,6 +64,41 @@ export default QUnit.module( 'Extras', () => {
 			} );
 
 			// OTHERS
+			QUnit.test( 'large finite sweeps', ( assert ) => {
+
+				for ( const end of [ 1e20, - 1e20 ] ) {
+
+					const arc = new EllipseCurve( 0, 0, 1, 1, 0, end );
+					const point = arc.getPoint( 0.5 );
+					const angle = end % ( 2 * Math.PI ) + ( end < 0 ? 2 * Math.PI : 0 );
+					assert.numEqual( point.x, Math.cos( angle / 2 ) );
+					assert.numEqual( point.y, Math.sin( angle / 2 ) );
+
+				}
+
+				const overflow = new EllipseCurve( 0, 0, 1, 1, - Number.MAX_VALUE, Number.MAX_VALUE );
+				assert.numEqual( overflow.getPoint( 0.5 ).length(), 1 );
+
+			} );
+
+			QUnit.test( 'zero sweep and full turns', ( assert ) => {
+
+				for ( const clockwise of [ true, false ] ) {
+
+					const empty = new EllipseCurve( 0, 0, 1, 1, 0, 0, clockwise );
+					assert.numEqual( empty.getPoint( 0.5 ).x, 1 );
+
+					for ( const end of [ 4 * Math.PI, - 4 * Math.PI ] ) {
+
+						const full = new EllipseCurve( 0, 0, 1, 1, 0, end, clockwise );
+						assert.numEqual( full.getPoint( 0.5 ).x, - 1 );
+
+					}
+
+				}
+
+			} );
+
 			QUnit.test( 'Simple curve', ( assert ) => {
 
 				const expectedPoints = [

@@ -1,0 +1,9 @@
+{
+	"name": "clipmaps-explainer",
+	"type": "module",
+	"private": true,
+	"dependencies": {
+		"@napi-rs/canvas": "^1.2.1",
+		"puppeteer-core": "^24.43.1"
+	}
+}

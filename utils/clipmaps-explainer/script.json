@@ -1,0 +1,81 @@
+{
+	"title": "Clipmaps Are Awesome",
+	"brand": "ben3d.ca",
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.16,
+	"say": { "VXGI": "V X G I", "GPU": "G P U", "clipmap": "clip map", "Clipmap": "Clip map", "mipmap": "mip map" },
+	"segments": [
+		{
+			"id": "open",
+			"text": "What does a mountain range have in common with the light bouncing off this wall? And what could either of them have to do with catching a falling particle? They can all use the same little trick. It's called a clipmap. And clipmaps are awesome."
+		},
+		{
+			"id": "map",
+			"text": "Imagine a satellite photo so sharp you can pick out your street. How much of that detail can you actually see? Right under your feet, every paving stone matters. Out by the horizon, an entire city block might fit in a single pixel."
+		},
+		{
+			"id": "mip",
+			"text": "In 1998, three engineers at Silicon Graphics took a mipmap, a stack of progressively smaller copies of a texture. And they asked, what if we keep just a little window around the viewer at each of the detailed levels? A clipped mipmap. A clipmap."
+		},
+		{
+			"id": "dense",
+			"text": "Let's take that idea into three dimensions. I want ten centimetre voxels, and about two hundred metres of coverage. That's two thousand and forty eight cells on each side. Cube that, and at four bytes per cell, I'm already spending over thirty four gigabytes."
+		},
+		{
+			"id": "levels",
+			"text": "Now watch the scale. Start with just a hundred and twenty eight cells per side. That gets us almost thirteen metres. Double the cell size, and the next grid covers twenty six. Then fifty one. A hundred and two. And finally, two hundred and five metres."
+		},
+		{
+			"id": "cost",
+			"text": "Same reach. Same detail right beside the camera. And all five grids together take just forty two megabytes. That's about eight hundred times smaller. The price we paid is resolution in the distance. And that's exactly where we can afford to give it up."
+		},
+		{
+			"id": "snap",
+			"text": "But hang on. If the grid follows me, don't I have to rebuild it every time I move? Here's my favourite part. Watch the yellow dot. The grid stays put until I cross a cell boundary. Then it snaps over by one whole cell."
+		},
+		{
+			"id": "wrap",
+			"text": "Look at the numbers. World column eight needs somewhere to go. And column zero just fell off the left edge. So write eight into slot zero. Nine goes into slot one. That's just the remainder after dividing by eight. Everything else stays right where it was in memory."
+		},
+		{
+			"id": "rate",
+			"text": "In three dimensions, that new column is a slab. One slab out of a hundred and twenty eight. Less than one percent. And as I travel along one axis, the next grid shifts half as often. Then a quarter. Then an eighth. On average, even with all five levels, that's under two slabs per step for a static world."
+		},
+		{
+			"id": "terrain",
+			"text": "So what goes in those cells? In 2004, Frank Losasso and Hugues Hoppe put heights in them. Watch the triangles. Tiny ones under the camera, bigger ones out toward the horizon. You can fly over a mountain range and keep using the same few rings of geometry."
+		},
+		{
+			"id": "gi",
+			"text": "Or put light in them. Here's direct sunlight in the atrium. Now turn on voxel cone tracing. Look underneath the arches. Light that hit the sunlit stone gets a second chance to light the room."
+		},
+		{
+			"id": "cone",
+			"text": "Here's why this works so well. As a cone travels away from a surface, its footprint grows. So we can read bigger and bigger voxels along the way. And where do we have big voxels? Further out, right where we need them. Our VXGI example feeds a little more bounced light back into the grid every frame."
+		},
+		{
+			"id": "particles",
+			"text": "Now try distance. At each point, store the signed distance to the nearest surface. When that distance drops below a particle's radius, it's hit something. The direction where distance increases fastest tells us which way to push it out. And because the field lives in the world, the floor is still there when you look away."
+		},
+		{
+			"id": "pages",
+			"text": "For sunlight, go back to two dimensions. Look down from the sun, and store depth. A fine shadow map covers the ground near you. Coarser maps reach out across the landscape. Split those maps into pages, and we can spend memory on just the pages visible surfaces need."
+		},
+		{
+			"id": "sun",
+			"text": "Softness is a separate question. The sun takes up a little disc in the sky. Right at contact, a tiny step takes you from seeing none of it to seeing all of it. Lift the blocker, and that transition spreads out. That's the penumbra."
+		},
+		{
+			"id": "split",
+			"text": "Here's the same atrium with split radiance cascades. Each coloured patch shows which probe a surface belongs to. For nearby light, we want lots of probes. For distant light, we space them further apart and sample more directions. The rays from those probes travel through the same kind of voxel clipmap we used for cone tracing."
+		},
+		{
+			"id": "wall",
+			"text": "There's a catch. See that thin wall? Sample at the centre of each cell, and a coarse grid can miss the wall completely. Now light leaks through. Mark every cell the wall touches, and you can seal the leak. But watch what happens to the doorway."
+		},
+		{
+			"id": "end",
+			"text": "A little window into a huge texture. Change what you put in that window, and you get mountains, bouncing light, collisions, even shadows. So what would you put in it?"
+		}
+	]
+}

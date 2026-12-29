@@ -1124,6 +1124,13 @@ class Vector3 {
 	 *
 	 * @param {Vector3} planeNormal - The plane normal.
 	 * @return {Vector3} A reference to this vector.
+	 * @requires !Number.isNaN( planeNormal.x ) && !Number.isNaN( planeNormal.y ) && !Number.isNaN( planeNormal.z )
+	 * @snapshot squared = planeNormal.x * planeNormal.x + planeNormal.y * planeNormal.y + planeNormal.z * planeNormal.z
+	 * @snapshot numerator = planeNormal.x * this.x + planeNormal.y * this.y + planeNormal.z * this.z
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) - ( squared === 0 ? 0 : old( planeNormal.x ) * ( numerator / squared ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) - ( squared === 0 ? 0 : old( planeNormal.y ) * ( numerator / squared ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) - ( squared === 0 ? 0 : old( planeNormal.z ) * ( numerator / squared ) ) )
 	 */
 	projectOnPlane( planeNormal ) {
 

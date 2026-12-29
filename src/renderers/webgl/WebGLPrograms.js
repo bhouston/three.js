@@ -7,6 +7,11 @@ import { UniformsUtils } from '../shaders/UniformsUtils.js';
 import { ColorManagement } from '../../math/ColorManagement.js';
 import { warn } from '../../utils.js';
 
+/**
+ * @param {float64} format - A texture format.
+ * @return {boolean} Whether this format packs red and green.
+ * @ensures result === ( format === 1030 || format === 37490 || format === 36285 )
+ */
 function isPackedRGFormat( format ) {
 
 	return format === RGFormat || format === RG11_EAC_Format || format === RED_GREEN_RGTC2_Format;

@@ -1,5 +1,5 @@
-adad9d3893e75d645dc6fc202a828b9c26e7c83b
-b71928529e9e403f7ed79e4847d65d22a70fe1a3c71d6114b5017aa2759d2f4d
+74c7358a39ab3e09b45edf48d7199e6df3305a2c
+02d8d0d523d21ba2d1bbb9a124fdc07f815a85cda8b292c32769efa65e8327f9
 animation/AnimationAction.js#AnimationAction.getClip
 animation/AnimationAction.js#AnimationAction.getEffectiveTimeScale
 animation/AnimationAction.js#AnimationAction.getEffectiveWeight
@@ -127,6 +127,9 @@ extras/curves/QuadraticBezierCurve.js#QuadraticBezierCurve.copy
 extras/curves/QuadraticBezierCurve.js#QuadraticBezierCurve.getPoint
 extras/curves/QuadraticBezierCurve3.js#QuadraticBezierCurve3.copy
 extras/curves/QuadraticBezierCurve3.js#QuadraticBezierCurve3.getPoint
+extras/lib/earcut.js#area
+extras/lib/earcut.js#equals
+extras/lib/earcut.js#onSegment
 extras/lib/earcut.js#pointInTriangle
 extras/lib/earcut.js#pointInTriangleExceptFirst
 extras/lib/earcut.js#sign
@@ -376,6 +379,7 @@ math/Ray.js#Ray.applyMatrix4
 math/Ray.js#Ray.at
 math/Ray.js#Ray.closestPointToPoint
 math/Ray.js#Ray.copy
+math/Ray.js#Ray.distanceSqToPoint
 math/Ray.js#Ray.equals
 math/Ray.js#Ray.intersectsPlane
 math/Ray.js#Ray.lookAt
@@ -401,9 +405,12 @@ math/Spherical.js#Spherical.makeSafe
 math/Spherical.js#Spherical.set
 math/Spherical.js#Spherical.setFromCartesianCoords
 math/Spherical.js#Spherical.setFromVector3
+math/SphericalHarmonics3.js#SphericalHarmonics3.add
+math/SphericalHarmonics3.js#SphericalHarmonics3.addScaledSH
 math/SphericalHarmonics3.js#SphericalHarmonics3.equals
 math/SphericalHarmonics3.js#SphericalHarmonics3.getAt
 math/SphericalHarmonics3.js#SphericalHarmonics3.getIrradianceAt
+math/SphericalHarmonics3.js#SphericalHarmonics3.lerp
 math/SphericalHarmonics3.js#SphericalHarmonics3.scale
 math/SphericalHarmonics3.js#SphericalHarmonics3.zero
 math/Triangle.js#Triangle.clone
@@ -505,6 +512,7 @@ math/Vector3.js#Vector3.multiplyScalar
 math/Vector3.js#Vector3.multiplyVectors
 math/Vector3.js#Vector3.negate
 math/Vector3.js#Vector3.normalize
+math/Vector3.js#Vector3.projectOnPlane
 math/Vector3.js#Vector3.projectOnVector
 math/Vector3.js#Vector3.random
 math/Vector3.js#Vector3.reflect
@@ -637,6 +645,7 @@ nodes/core/ContextNode.js#ContextNode.isCacheable
 nodes/core/DeferredNode.js#DeferredNode.isCacheable
 nodes/core/IndexNode.js#IndexNode.isCacheable
 nodes/core/InputNode.js#InputNode.isCacheable
+nodes/core/InputNode.js#InputNode.setPrecision
 nodes/core/InspectorNode.js#InspectorNode.getName
 nodes/core/IsolateNode.js#IsolateNode.getParent
 nodes/core/IsolateNode.js#IsolateNode.isCacheable
@@ -859,6 +868,7 @@ renderers/webgl-fallback/nodes/GLSLNodeBuilder.js#GLSLNodeBuilder.isFlipY
 renderers/webgl-fallback/utils/WebGLAttributeUtils.js#DualAttributeData.switchBuffers
 renderers/webgl-fallback/utils/WebGLAttributeUtils.js#ascStartSort
 renderers/webgl/WebGLProgram.js#filterEmptyLine
+renderers/webgl/WebGLPrograms.js#isPackedRGFormat
 renderers/webgl/WebGLRenderLists.js#painterSortStable
 renderers/webgl/WebGLRenderLists.js#reversePainterSortStable
 renderers/webgpu/WebGPUBackend.js#WebGPUBackend.get.coordinateSystem

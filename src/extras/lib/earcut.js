@@ -519,11 +519,24 @@ function isValidDiagonal(a, b) {
 }
 
 // signed area of a triangle
+/**
+ * @param {{x: float64, y: float64}} p - A point on the polygon.
+ * @param {{x: float64, y: float64}} q - A point on the polygon.
+ * @param {{x: float64, y: float64}} r - A point on the polygon.
+ * @return {float64} The signed doubled area.
+ * @ensures Object.is(result, (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y))
+ */
 function area(p, q, r) {
     return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
 }
 
 // check if two points are equal
+/**
+ * @param {{x: float64, y: float64}} p1 - A point on the polygon.
+ * @param {{x: float64, y: float64}} p2 - A point on the polygon.
+ * @return {boolean} Whether both coordinates agree.
+ * @ensures result === (p1.x === p2.x && p1.y === p2.y)
+ */
 function equals(p1, p2) {
     return p1.x === p2.x && p1.y === p2.y;
 }
@@ -546,6 +559,13 @@ function intersects(p1, q1, p2, q2) {
 }
 
 // for collinear points p, q, r, check if point q lies on segment pr
+/**
+ * @param {{x: float64, y: float64}} p - A point on the polygon.
+ * @param {{x: float64, y: float64}} q - A point on the polygon.
+ * @param {{x: float64, y: float64}} r - A point on the polygon.
+ * @return {boolean} Whether q is in the closed bounding box.
+ * @ensures result === (Math.min(p.x, r.x) <= q.x && q.x <= Math.max(p.x, r.x) && Math.min(p.y, r.y) <= q.y && q.y <= Math.max(p.y, r.y))
+ */
 function onSegment(p, q, r) {
     return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
 }

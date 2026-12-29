@@ -8,6 +8,8 @@ class LoaderUtils {
 	 *
 	 * @param {string} url -The URL to extract the base URL from.
 	 * @return {string} The extracted base URL.
+	 * @ensures implies( url.lastIndexOf( '/' ) === -1, result === './' )
+	 * @ensures implies( url.lastIndexOf( '/' ) >= 0, result === url.slice( 0, url.lastIndexOf( '/' ) + 1 ) )
 	 */
 	static extractUrlBase( url ) {
 

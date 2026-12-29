@@ -254,3 +254,8 @@ try {
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
+
+// Static methods are excluded from the inventory. Keep this proof as a separate regression.
+const urls = await verify(['../src/loaders/LoaderUtils.js'], { isolated: true, numericMode: 'float64' });
+deepStrictEqual(urls.diagnostics, []);
+deepStrictEqual(urls.verified.includes('LoaderUtils.extractUrlBase'), true);

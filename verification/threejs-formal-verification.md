@@ -1,6 +1,6 @@
 # Three.js verification with VerifyScript
 
-VerifyScript checks an [annotated fork](https://github.com/bhouston/three.js/tree/adad9d3893e75d645dc6fc202a828b9c26e7c83b) of Three.js, the branch `proofscript-math`. This report lists what that work found, ordered by what matters most to users of Three.js, and then describes the proofs and their limits.
+VerifyScript checks an [annotated fork](https://github.com/bhouston/three.js/tree/proofscript-math) of Three.js, the branch `proofscript-math`. This report lists what that work found, ordered by what matters most to users of Three.js, and then describes the proofs and their limits.
 
 ## Summary
 
@@ -196,11 +196,13 @@ The maintainer of the fork decides what is proposed upstream.
 
 ## Coverage and assumptions
 
-VerifyScript verifies **898 of 3,909 eligible declarations (23.0%)** of the fork. This includes 376 of 541 math functions and methods (69.5%), 425 of 3,178 functions and methods outside math (13.4%) and 97 of 190 accessors. Constructors and static members are excluded from the 3,909.
+VerifyScript verifies **908 of 3,909 eligible declarations (23.2%)** of the fork. This includes 381 of 541 math functions and methods (70.4%), 430 of 3,178 functions and methods outside math (13.5%) and 97 of 190 accessors. Constructors and static members are excluded from the 3,909.
+
+The contracts cover all nine coefficient vectors in `SphericalHarmonics3.add`, `addScaledSH` and `lerp`, projection onto a plane in `Vector3.projectOnPlane`, and nonnegative squared distance for `Ray.distanceSqToPoint` with finite inputs and projection. Other checks cover polygon predicates, node precision and packed texture formats. The static method `LoaderUtils.extractUrlBase` is checked separately and excluded from the count.
 
 These numbers depend on the following:
 
-- **Contracts written for this project in a fork, not inferred.** The fork's `src` has 3,170 `@ensures` and 569 `@requires` lines. A declaration counts only against its own contract. Many contracts restate the implemented formula, for example `addVectors` ensures `Object.is(this.x, old(a.x) + old(b.x))`. Such a proof mainly establishes evaluation order and safety under aliasing, not that the formula is the right one. Independent properties, where stated below, are called out separately.
+- **Contracts written for this project in a fork, not inferred.** The fork's `src` has 3,268 `@ensures` and 689 `@requires` lines. A declaration counts only against its own contract. Many contracts restate the implemented formula, for example `addVectors` ensures `Object.is(this.x, old(a.x) + old(b.x))`. Such a proof mainly establishes evaluation order and safety under aliasing, not that the formula is the right one. Independent properties, where stated below, are called out separately.
 - **Isolated, float64 checking.** Checks run in isolated mode under binary64 arithmetic. The model assumes stable object references and data fields, static dispatch, and no proxies or arbitrary callbacks. Getters that return an expression over fields are expanded; other getters are rejected. Sine, cosine, tangent, acos and atan2 are abstract functions; square root is assumed correctly rounded. Constructors are excluded and not checked. Matrix proofs assume ordinary dense numeric arrays, and buffer proofs assume stable Float64Array storage. Many proofs also require distinct destination objects or a state-preserving change callback. See [Verification model and remaining gaps](#verification-model-and-remaining-gaps).
 
 ## Declaration coverage and blocker tracking

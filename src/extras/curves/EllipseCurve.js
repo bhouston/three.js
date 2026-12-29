@@ -144,8 +144,22 @@ class EllipseCurve extends Curve {
 
 		}
 
-		if ( deltaAngle < 0 || deltaAngle > twoPi ) deltaAngle %= twoPi;
-		if ( deltaAngle < 0 ) deltaAngle += twoPi;
+		if ( deltaAngle < 0 || deltaAngle > twoPi ) {
+
+			// A rounded product such as 13 * twoPi can leave a tiny remainder.
+			const turns = Math.round( deltaAngle / twoPi );
+			if ( Number.isSafeInteger( turns ) && turns * twoPi === deltaAngle ) {
+
+				deltaAngle = twoPi;
+
+			} else {
+
+				deltaAngle %= twoPi;
+				if ( deltaAngle < 0 ) deltaAngle += twoPi;
+
+			}
+
+		}
 
 		if ( deltaAngle < Number.EPSILON ) {
 

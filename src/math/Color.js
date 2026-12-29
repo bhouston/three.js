@@ -949,12 +949,11 @@ class Color {
 	 * @param {Array<float64>} array - An array holding the RGB values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Color} A reference to this color.
-	 * @requires offset === 0
-	 * @requires array.length === 3
+	 * @requires offset <= array.length - 3
 	 * @ensures result === this
-	 * @ensures Object.is( this.r, old( array[ 0 ] ) )
-	 * @ensures Object.is( this.g, old( array[ 1 ] ) )
-	 * @ensures Object.is( this.b, old( array[ 2 ] ) )
+	 * @ensures Object.is( this.r, old( array[ offset ] ) )
+	 * @ensures Object.is( this.g, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this.b, old( array[ offset + 2 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

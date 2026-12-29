@@ -1237,13 +1237,12 @@ class Vector4 {
 	 * @param {Array<float64>} array - An array holding the vector component values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector4} A reference to this vector.
-	 * @requires offset === 0
-	 * @requires array.length === 4
+	 * @requires offset <= array.length - 4
 	 * @ensures result === this
-	 * @ensures Object.is( this.x, old( array[ 0 ] ) )
-	 * @ensures Object.is( this.y, old( array[ 1 ] ) )
-	 * @ensures Object.is( this.z, old( array[ 2 ] ) )
-	 * @ensures Object.is( this.w, old( array[ 3 ] ) )
+	 * @ensures Object.is( this.x, old( array[ offset ] ) )
+	 * @ensures Object.is( this.y, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this.z, old( array[ offset + 2 ] ) )
+	 * @ensures Object.is( this.w, old( array[ offset + 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

@@ -112,6 +112,7 @@ class AudioListener extends Object3D {
 	 * Returns the current set filter.
 	 *
 	 * @return {?AudioNode} The filter.
+	 * @ensures (result === null) === (this.filter === null)
 	 */
 	getFilter() {
 

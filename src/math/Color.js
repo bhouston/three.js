@@ -38,6 +38,7 @@ const _hslB = { h: 0, s: 0, l: 0 };
  * @return {float64} The interpolated channel value.
  * @ensures implies( t >= 1 / 6 && t < 1 / 2, Object.is( result, q ) )
  * @ensures implies( t >= 2 / 3 && t <= 1, Object.is( result, p ) )
+ * @ensures implies( t < 0 && t + 1 >= 2 / 3, Object.is( result, p ) )
  */
 function hue2rgb( p, q, t ) {
 

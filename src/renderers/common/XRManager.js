@@ -929,6 +929,7 @@ class XRManager extends EventDispatcher {
 	 * Returns the current XR frame.
 	 *
 	 * @return {?XRFrame} The XR frame. Returns `null` when used outside a XR session.
+	 * @ensures (result === null) === (this._xrFrame === null)
 	 */
 	getFrame() {
 
@@ -1233,6 +1234,7 @@ class XRManager extends EventDispatcher {
 	 * Returns the current XR session.
 	 *
 	 * @return {?XRSession} The XR session. Returns `null` when used outside a XR session.
+	 * @ensures (result === null) === (this._session === null)
 	 */
 	getSession() {
 

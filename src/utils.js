@@ -1,3 +1,4 @@
+/** @import { Matrix4 } from './math/Matrix4.js' */
 import { AlwaysDepth, EqualDepth, GreaterDepth, GreaterEqualDepth, LessDepth, LessEqualDepth, NeverDepth, NotEqualDepth } from './constants.js';
 
 /**
@@ -490,6 +491,23 @@ function probeAsync( gl, sync, interval ) {
  *
  * @private
  * @param {Matrix4} projectionMatrix - The projection matrix to convert (modified in place).
+ * @requires projectionMatrix.elements.length === 16
+ * @ensures Object.is( projectionMatrix.elements[ 0 ], old( projectionMatrix.elements[ 0 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 1 ], old( projectionMatrix.elements[ 1 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 2 ], 0.5 * old( projectionMatrix.elements[ 2 ] ) + 0.5 * old( projectionMatrix.elements[ 3 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 3 ], old( projectionMatrix.elements[ 3 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 4 ], old( projectionMatrix.elements[ 4 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 5 ], old( projectionMatrix.elements[ 5 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 6 ], 0.5 * old( projectionMatrix.elements[ 6 ] ) + 0.5 * old( projectionMatrix.elements[ 7 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 7 ], old( projectionMatrix.elements[ 7 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 8 ], old( projectionMatrix.elements[ 8 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 9 ], old( projectionMatrix.elements[ 9 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 10 ], 0.5 * old( projectionMatrix.elements[ 10 ] ) + 0.5 * old( projectionMatrix.elements[ 11 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 11 ], old( projectionMatrix.elements[ 11 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 12 ], old( projectionMatrix.elements[ 12 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 13 ], old( projectionMatrix.elements[ 13 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 14 ], 0.5 * old( projectionMatrix.elements[ 14 ] ) + 0.5 * old( projectionMatrix.elements[ 15 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 15 ], old( projectionMatrix.elements[ 15 ] ) )
  */
 function toNormalizedProjectionMatrix( projectionMatrix ) {
 
@@ -517,6 +535,23 @@ function toNormalizedProjectionMatrix( projectionMatrix ) {
  *
  * @private
  * @param {Matrix4} projectionMatrix - The projection matrix to reverse (modified in place).
+ * @requires projectionMatrix.elements.length === 16
+ * @ensures Object.is( projectionMatrix.elements[ 0 ], old( projectionMatrix.elements[ 0 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 1 ], old( projectionMatrix.elements[ 1 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 2 ], old( projectionMatrix.elements[ 2 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 3 ], old( projectionMatrix.elements[ 3 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 4 ], old( projectionMatrix.elements[ 4 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 5 ], old( projectionMatrix.elements[ 5 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 6 ], old( projectionMatrix.elements[ 6 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 7 ], old( projectionMatrix.elements[ 7 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 8 ], old( projectionMatrix.elements[ 8 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 9 ], old( projectionMatrix.elements[ 9 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 10 ], old( projectionMatrix.elements[ 11 ] ) === -1 ? - old( projectionMatrix.elements[ 10 ] ) - 1 : - old( projectionMatrix.elements[ 10 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 11 ], old( projectionMatrix.elements[ 11 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 12 ], old( projectionMatrix.elements[ 12 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 13 ], old( projectionMatrix.elements[ 13 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 14 ], old( projectionMatrix.elements[ 11 ] ) === -1 ? - old( projectionMatrix.elements[ 14 ] ) : - old( projectionMatrix.elements[ 14 ] ) + 1 )
+ * @ensures Object.is( projectionMatrix.elements[ 15 ], old( projectionMatrix.elements[ 15 ] ) )
  */
 function toReversedProjectionMatrix( projectionMatrix ) {
 

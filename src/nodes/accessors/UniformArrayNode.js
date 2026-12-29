@@ -90,6 +90,7 @@ class UniformArrayNode extends BufferNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {?string} The element type.
+	 * @ensures result === this.elementType
 	 */
 	getElementType() {
 

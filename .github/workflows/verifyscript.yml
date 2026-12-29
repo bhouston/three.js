@@ -1,0 +1,41 @@
+name: VerifyScript study
+on:
+  pull_request:
+    branches: [proofscript-math]
+    paths: ['src/**', 'verification/**', '.github/workflows/verifyscript.yml']
+  push:
+    branches: [proofscript-math]
+    paths: ['src/**', 'verification/**', '.github/workflows/verifyscript.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: verification
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            verification
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: verification/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: three-coverage
+          path: verification/coverage/three/
+          if-no-files-found: error

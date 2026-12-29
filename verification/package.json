@@ -1,0 +1,17 @@
+{
+  "name": "three-verifyscript-study",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsx scripts/check-three.ts && tsx scripts/check-three-regressions.ts",
+    "test": "vitest run --testTimeout=120000",
+    "vsc": "vsc"
+  },
+  "devDependencies": {
+    "@verifyscript/core": "0.0.20",
+    "verifyscript": "0.0.20",
+    "typescript": "6.0.3",
+    "tsx": "4.23.16",
+    "vitest": "5.1.2"
+  }
+}

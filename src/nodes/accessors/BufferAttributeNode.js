@@ -362,6 +362,7 @@ class BufferAttributeNode extends InputNode {
 	 *
 	 * @param {Object3D} object - The rendered object.
 	 * @return {?(BufferAttribute|InterleavedBufferAttribute)} The buffer attribute.
+	 * @ensures (result === null) === (this.attribute === null)
 	 */
 	getObjectAttribute( /*object*/ ) {
 

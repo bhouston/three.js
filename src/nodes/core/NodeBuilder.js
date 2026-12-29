@@ -3817,6 +3817,7 @@ class NodeBuilder {
 	 * Returns the current shader stage.
 	 *
 	 * @return {?('vertex'|'fragment'|'compute'|'any')} The current shader stage.
+	 * @ensures result === this.shaderStage
 	 */
 	getShaderStage() {
 
@@ -3839,6 +3840,7 @@ class NodeBuilder {
 	 * Returns the current build stage.
 	 *
 	 * @return {?('setup'|'analyze'|'generate')} The current build stage.
+	 * @ensures result === this.buildStage
 	 */
 	getBuildStage() {
 

@@ -805,6 +805,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
 	 * @return {string} The update type, a value of `NodeUpdateType`.
+	 * @ensures result === this.updateBeforeType
 	 */
 	getUpdateBeforeType( /*frame*/ ) {
 

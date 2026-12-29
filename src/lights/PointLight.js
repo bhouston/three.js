@@ -80,6 +80,8 @@ class PointLight extends Light {
 	 * @ensures Object.is( result, this.intensity * 4 * Math.PI )
 	 * @ensures implies( this.intensity === 1, result === 4 * Math.PI )
 	 * @ensures implies( this.intensity === 0, Object.is( result, this.intensity ) )
+	 * @ensures implies( this.intensity >= 0, result >= this.intensity )
+	 * @ensures implies( this.intensity <= 0, result <= this.intensity )
 	 */
 	get power() {
 
@@ -94,6 +96,7 @@ class PointLight extends Light {
 	 * @ensures Object.is( this.intensity, power / ( 4 * Math.PI ) )
 	 * @ensures implies( power === 4 * Math.PI, this.intensity === 1 )
 	 * @ensures implies( power === 0, Object.is( this.intensity, power ) )
+	 * @ensures implies( power >= 0, 0 <= this.intensity && this.intensity <= power )
 	 */
 	set power( power ) {
 

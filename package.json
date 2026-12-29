@@ -111,7 +111,7 @@
     "puppeteer": "^26.0.0",
     "rollup": "^4.6.0",
     "turndown": "^7.2.2",
-    "verifyscript": "0.0.19"
+    "verifyscript": "0.0.21"
   },
   "allowScripts": {
     "puppeteer": true,

@@ -948,11 +948,10 @@ class Vector2 {
 	 * @param {Array<float64>} array - An array holding the vector component values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector2} A reference to this vector.
-	 * @requires offset === 0
-	 * @requires array.length === 2
+	 * @requires offset <= array.length - 2
 	 * @ensures result === this
-	 * @ensures Object.is( this.x, old( array[ 0 ] ) )
-	 * @ensures Object.is( this.y, old( array[ 1 ] ) )
+	 * @ensures Object.is( this.x, old( array[ offset ] ) )
+	 * @ensures Object.is( this.y, old( array[ offset + 1 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

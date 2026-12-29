@@ -935,13 +935,12 @@ class Quaternion {
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Quaternion} A reference to this quaternion.
 	 * @requires preservesState( this._onChangeCallback )
-	 * @requires offset === 0
-	 * @requires array.length === 4
+	 * @requires offset <= array.length - 4
 	 * @ensures result === this
-	 * @ensures Object.is( this._x, old( array[ 0 ] ) )
-	 * @ensures Object.is( this._y, old( array[ 1 ] ) )
-	 * @ensures Object.is( this._z, old( array[ 2 ] ) )
-	 * @ensures Object.is( this._w, old( array[ 3 ] ) )
+	 * @ensures Object.is( this._x, old( array[ offset ] ) )
+	 * @ensures Object.is( this._y, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this._z, old( array[ offset + 2 ] ) )
+	 * @ensures Object.is( this._w, old( array[ offset + 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

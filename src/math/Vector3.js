@@ -1441,12 +1441,11 @@ class Vector3 {
 	 * @param {Array<float64>} array - An array holding the vector component values.
 	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector3} A reference to this vector.
-	 * @requires offset === 0
-	 * @requires array.length === 3
+	 * @requires offset <= array.length - 3
 	 * @ensures result === this
-	 * @ensures Object.is( this.x, old( array[ 0 ] ) )
-	 * @ensures Object.is( this.y, old( array[ 1 ] ) )
-	 * @ensures Object.is( this.z, old( array[ 2 ] ) )
+	 * @ensures Object.is( this.x, old( array[ offset ] ) )
+	 * @ensures Object.is( this.y, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this.z, old( array[ offset + 2 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 

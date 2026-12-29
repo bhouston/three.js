@@ -88,14 +88,24 @@ export default QUnit.module( 'Extras', () => {
 					const empty = new EllipseCurve( 0, 0, 1, 1, 0, 0, clockwise );
 					assert.numEqual( empty.getPoint( 0.5 ).x, 1 );
 
-					for ( const end of [ 4 * Math.PI, - 4 * Math.PI ] ) {
+					for ( const turns of [ 2, - 2, 13, - 13, 17, - 17 ] ) {
 
-						const full = new EllipseCurve( 0, 0, 1, 1, 0, end, clockwise );
+						const full = new EllipseCurve( 0, 0, 1, 1, 0, turns * 2 * Math.PI, clockwise );
 						assert.numEqual( full.getPoint( 0.5 ).x, - 1 );
 
 					}
 
 				}
+
+			} );
+
+			QUnit.test( 'partial turn close to a whole number of turns', ( assert ) => {
+
+				const end = 13 * 2 * Math.PI;
+				const after = new EllipseCurve( 0, 0, 1, 1, 0, end + 1e-8 );
+				const before = new EllipseCurve( 0, 0, 1, 1, 0, end - 1e-8 );
+				assert.numEqual( after.getPoint( 0.5 ).x, 1 );
+				assert.numEqual( before.getPoint( 0.5 ).x, - 1 );
 
 			} );
 

@@ -96,6 +96,8 @@ class InputNode extends Node {
 	 *
 	 * @param {('low'|'medium'|'high')} precision - The precision of the input value in the shader.
 	 * @return {InputNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.precision === precision
 	 */
 	setPrecision( precision ) {
 

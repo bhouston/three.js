@@ -192,6 +192,17 @@ class Ray {
 	 *
 	 * @param {Vector3} point - A point in 3D space to compute the distance to.
 	 * @return {float64} The squared distance.
+	 * @requires Number.isFinite( this.origin.x ) && Number.isFinite( this.origin.y ) && Number.isFinite( this.origin.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @requires Number.isFinite( this.origin.x + this.direction.x * ( ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z ) )
+	 * @requires Number.isFinite( this.origin.y + this.direction.y * ( ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z ) )
+	 * @requires Number.isFinite( this.origin.z + this.direction.z * ( ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z ) )
+	 * @snapshot t = ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z
+	 * @snapshot dx = ( t < 0 ? this.origin.x : this.origin.x + this.direction.x * t ) - point.x
+	 * @snapshot dy = ( t < 0 ? this.origin.y : this.origin.y + this.direction.y * t ) - point.y
+	 * @snapshot dz = ( t < 0 ? this.origin.z : this.origin.z + this.direction.z * t ) - point.z
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, dx * dx + dy * dy + dz * dz )
 	 */
 	distanceSqToPoint( point ) {
 

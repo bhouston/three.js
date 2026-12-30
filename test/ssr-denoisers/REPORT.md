@@ -136,71 +136,79 @@ A denoiser cannot remove that difference and should not be charged for it. The l
 | One ray with ray reuse (PR #374) | 57.7 | 855 |
 | Two rays with ray reuse | 43.5 | |
 
-Some denoisers depend on it. Without ray reuse AMD's still error goes from 11.0 to 33.2 and its brightness from 0.94 to 0.83, the pmndrs FFX port from 11.0 to 25.0. three.js (9.9 to 11.5) and SVGF (5.3 to 6.5) barely notice.
+The matched comparison below shows how each denoiser responds to removing reuse. Against the reference without reuse, dev's still error rises from 19.8 to 49.5; PR #374 changes from 11.3 to 11.5, while A-SVGF changes from 8.0 to 6.4.
 
-### More rays do not fix motion
+### More rays per pixel
 
-| Mean of Floor, Motion, Edges, Light switch | Cold | Δ | Still | Δ | Moving | Δ |
+Production SSR, mean of Floor, Motion, Edges and Light switch, on the same frames. Errors are display-space RMSE times 1000. The 4-ray adaptive configuration traces extra rays where history is missing.
+
+| Candidate | cold rmse | still rmse | moving rmse | moving flicker | moving trail |
+| --- | --- | --- | --- | --- | --- |
+| three.js dev, 1 ray | 20.3 | 16.8 | 25.2 | 12.7 | 53.8 |
+| three.js dev, 2 rays | 13.9 | 11.9 | 20.6 | 11.5 | 47.0 |
+| three.js dev, 4 rays where history is missing | 11.8 | 16.0 | 25.0 | 12.6 | 53.7 |
+| Input, 1 ray | 57.7 | 57.7 | 57.1 | 78.8 | 82.5 |
+| three.js (PR #374), 1 ray | 12.7 | 8.4 | 29.3 | 15.1 | 90.9 |
+| B4, 1 ray | 29.0 | 8.8 | 44.1 | 15.9 | 130.9 |
+| AMD (ladder A7), 1 ray | 12.1 | 9.4 | 19.2 | 12.5 | 45.3 |
+| pmndrs SVGF, 1 ray | 5.8 | 4.5 | 21.5 | 11.9 | 61.1 |
+| Input, 2 rays | 43.4 | 43.5 | 43.0 | 58.8 | 60.1 |
+| three.js (PR #374), 2 rays | 9.3 | 7.9 | 28.1 | 13.3 | 88.5 |
+| B4, 2 rays | 21.3 | 5.8 | 43.6 | 15.3 | 130.5 |
+| AMD (ladder A7), 2 rays | 9.7 | 6.3 | 16.9 | 12.1 | 42.1 |
+| pmndrs SVGF, 2 rays | 4.6 | 3.7 | 21.2 | 11.5 | 60.7 |
+| Input, 4 rays where history is missing | 49.7 | 57.7 | 57.1 | 78.7 | 82.4 |
+| three.js (PR #374), 4 rays where history is missing | 8.6 | 8.4 | 29.3 | 15.0 | 90.9 |
+| B4, 4 rays where history is missing | 18.5 | 8.6 | 44.0 | 15.6 | 130.8 |
+| AMD (ladder A7), 4 rays where history is missing | 9.2 | 9.2 | 19.1 | 12.5 | 45.3 |
+| pmndrs SVGF, 4 rays where history is missing | 4.3 | 4.5 | 21.5 | 11.8 | 61.1 |
+
+### Noise and bias
+
+Eight seeds on Floor, Motion and Staircase. Noise is the component that changes between seeds; bias is estimated from the remaining squared error. The input has no denoiser bias and indicates estimator uncertainty.
+
+| Candidate | Still error | Still noise | Still bias | Moving error | Moving noise | Moving bias |
 | --- | --- | --- | --- | --- | --- | --- |
-| three.js, 1 ray | 12.7 | | 8.4 | | 29.3 | |
-| three.js, 2 rays | 9.3 | -3.4 | 7.9 | -0.5 | 28.1 | -1.2 |
-| three.js, 4 rays where history is missing | 8.6 | -4.1 | 8.4 | 0.0 | 29.2 | -0.1 |
-| pmndrs SVGF, 1 ray | 5.8 | | 4.5 | | 21.5 | |
-| pmndrs SVGF, 2 rays | 4.6 | -1.2 | 3.7 | -0.8 | 21.2 | -0.3 |
-| pmndrs SVGF, 4 rays where history is missing | 4.3 | -1.5 | 4.5 | 0.0 | 21.5 | 0.0 |
-
-"Where history is missing" traces four rays in the first frames after a reset and on pixels the previous frame did not show. That is 37.5% more rays over the first eight frames and under 1% while moving (0.38% on Floor, 0.90% on Edges). It beats doubling every ray in the first frames and does nothing afterwards.
-
-The moving error does not respond to rays at all, because it is not noise. Splitting each candidate's error with two seeds shows that in motion nearly all of it is bias (stale history, blur, lost light):
-
-| Mean of Floor, Motion, Staircase | Still error | Still noise | Still bias | Moving error | Moving noise | Moving bias |
-| --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 19.5 | 3.1 | 19.3 | 24.9 | 5.5 | 24.3 |
 | Input | 58.1 | 60.7 | 0.0 | 57.5 | 60.0 | 0.0 |
-| three.js | 12.3 | 3.9 | 11.7 | 21.3 | 8.2 | 19.7 |
-| AMD | 11.9 | 3.3 | 11.5 | 23.3 | 4.9 | 22.8 |
-| pmndrs SVGF | 6.0 | 3.8 | 4.7 | 14.7 | 3.9 | 14.2 |
-| pmndrs A-SVGF | 6.4 | 4.2 | 4.8 | 9.1 | 4.8 | 7.7 |
-| Plain 32-frame accumulation | 9.6 | 10.4 | 0.0 | 33.5 | 8.5 | 32.4 |
-
-Squares add: error² = noise² + bias². The noise estimate reads about 4% high (the input, which has no bias, shows 60.7 against an error of 58.1), so a bias of 0.0 means "none measurable". three.js's still error is 11.7 bias against 3.9 noise: it is not a noisy image, it is a blurred one.
+| three.js (PR #374) | 12.2 | 3.9 | 11.6 | 21.4 | 8.2 | 19.7 |
+| AMD (ladder A7) | 11.9 | 3.3 | 11.5 | 23.3 | 5.0 | 22.8 |
+| AMD published | 14.8 | 4.5 | 14.1 | 26.7 | 7.0 | 25.8 |
+| pmndrs FFX | 12.7 | 5.7 | 11.3 | 26.5 | 7.4 | 25.4 |
+| pmndrs SVGF | 6.0 | 3.8 | 4.6 | 14.7 | 3.9 | 14.2 |
+| pmndrs A-SVGF | 6.4 | 4.2 | 4.8 | 9.1 | 4.9 | 7.7 |
+| pmndrs recurrent | 9.6 | 6.0 | 7.4 | 14.4 | 6.4 | 12.9 |
+| B4 | 9.6 | 10.4 | 0.0 | 33.6 | 8.5 | 32.5 |
 
 ### FAST blue noise in place of Hashed Weyl
 
-The tracer takes its random numbers from `sampleNoise( uv, index )`, by default the texture-free Hierarchical Hashed Weyl sequence. `fastNoise()` and the two FAST textures of the closed upstream PR mrdoob/three.js#35244 (128 x 128 x 32 values, optimized for a Gaussian blur of sigma 1 and an exponential average of 0.1; one in space only, one in space and time) were put in its place. The reference keeps Hashed Weyl.
+Mean of Floor, Motion, Edges and Light switch. The reference keeps Hashed Weyl. Each Δ compares a FAST texture with Hashed Weyl under the same denoiser.
 
-| Mean of Floor, Motion, Edges, Light switch | Cold, Hashed Weyl | Δ spatial | Δ spatio-temporal | Still, Hashed Weyl | Δ spatial | Δ spatio-temporal | Moving, Hashed Weyl | Δ spatial | Δ spatio-temporal |
+| Candidate | cold.rmse (Hashed Weyl) | Δ FAST spatial | Δ FAST spatio-temporal | still.rmse (Hashed Weyl) | Δ FAST spatial | Δ FAST spatio-temporal | moving.rmse (Hashed Weyl) | Δ FAST spatial | Δ FAST spatio-temporal |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 20.3 | -0.6 | -0.3 | 16.8 | -0.3 | -0.3 | 25.2 | -0.2 | -0.2 |
 | Input | 57.7 | -0.6 | -0.7 | 57.7 | -0.7 | -0.7 | 57.1 | -0.6 | -0.7 |
-| three.js | 12.7 | -0.4 | -0.2 | 8.4 | 0.0 | 0.0 | 29.3 | 0.0 | 0.0 |
-| B4 (accumulation only) | 29.0 | +0.2 | -0.1 | 8.8 | -0.1 | -0.3 | 44.1 | 0.0 | 0.0 |
-| AMD | 12.1 | -0.2 | -0.2 | 9.4 | -0.2 | -0.2 | 19.2 | -0.1 | -0.1 |
-| pmndrs SVGF | 5.8 | -0.2 | -0.1 | 4.5 | -0.1 | -0.1 | 21.5 | -0.1 | 0.0 |
-| pmndrs A-SVGF | 6.0 | -0.3 | -0.2 | 4.8 | -0.2 | -0.2 | 7.9 | -0.2 | -0.1 |
-
-- **It helps, a little.** The input's error falls by 1% on all four scenes and its blotch band, the part a blur cannot remove, by 5% (12.5 to 11.9). Brightness stays 1.00: the textures are unbiased here.
-- **After a denoiser the gain is 0 to 0.4.** A-SVGF gains 0.2 when still and in motion (4% of its error, above the seed spread on three of the four scenes), AMD 0.2, three.js 0.4 in the first frames and nothing after. The differences between denoisers are 4 to 18.
-- **Neither texture wins.** The spatio-temporal one is ahead only where nothing filters in space (B4 when still, -0.3 against -0.1), which is what it is built for.
-- **Why so little:** after any of these denoisers the remaining error is bias, not noise (the table above), and a better-shaped noise does not change what a filter blurs or what a history drags along.
-- **By eye** the three patterns cannot be told apart, in the raw frame or after 32 frames of accumulation, and none of them bands (captures of Floor, `results/captures/Floor, FAST *`).
-- **Verdict: drop for SSR.** The gain is real but does not pay for a 3 MB texture and a fetch per ray against a few lines of arithmetic. It agrees with the upstream choice of Hashed Weyl (#35429).
+| three.js (PR #374) | 12.7 | -0.4 | -0.3 | 8.4 | -0.0 | +0.0 | 29.3 | -0.0 | -0.0 |
+| B4 | 29.0 | +0.2 | -0.2 | 8.8 | -0.1 | -0.3 | 44.1 | -0.0 | -0.0 |
+| AMD (ladder A7) | 12.1 | -0.2 | -0.2 | 9.4 | -0.2 | -0.2 | 19.2 | -0.1 | -0.1 |
+| pmndrs SVGF | 5.8 | -0.2 | -0.1 | 4.5 | -0.1 | -0.1 | 21.5 | -0.1 | -0.0 |
+| pmndrs A-SVGF | 6.0 | -0.2 | -0.2 | 4.8 | -0.2 | -0.2 | 7.8 | -0.2 | -0.1 |
 
 ### Ray reuse under each denoiser
 
-Ray reuse halves the error of the input, but it estimates a slightly different quantity than one ray does, so a denoiser on reused rays can match the reuse reference and still be further from the true reflection. Here both inputs go through the same denoiser and both are compared with the reference without reuse.
+Mean of six scenes against the reference without reuse. Each Δ compares no reuse with reuse under the same denoiser.
 
-| Mean of six scenes, against the reference without reuse | Cold, reuse | No reuse | Δ | Still, reuse | No reuse | Δ | Moving, reuse | No reuse | Δ |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Input | 58.0 | 102.5 | +44.5 | 58.0 | 102.5 | +44.5 | 56.0 | 99.4 | +43.4 |
-| three.js (PR #374) | 14.6 | 20.4 | +5.8 | 11.3 | 11.5 | +0.2 | 28.7 | 32.2 | +3.5 |
-| AMD | 15.6 | 29.2 | +13.6 | 13.1 | 33.2 | +20.1 | 24.4 | 42.5 | +18.1 |
-| pmndrs A-SVGF | 9.0 | 7.8 | -1.2 | 8.0 | 6.4 | -1.6 | 11.5 | 11.2 | -0.3 |
-| A-SVGF, noise floor 4 | 8.8 | 7.7 | -1.1 | 7.4 | 6.0 | -1.4 | 11.7 | 12.1 | +0.4 |
-| A-SVGF, 3 a-trous passes, noise floor 4 | 9.6 | 8.6 | -1.0 | 7.6 | 5.9 | -1.8 | 12.0 | 12.2 | +0.2 |
+| Candidate | cold.rmse (Ray reuse) | Δ No reuse | still.rmse (Ray reuse) | Δ No reuse | moving.rmse (Ray reuse) | Δ No reuse |
+| --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 22.5 | +30.7 | 19.8 | +29.8 | 28.0 | +26.3 |
+| Input | 57.9 | +44.5 | 57.9 | +44.5 | 55.9 | +43.4 |
+| three.js (PR #374) | 14.6 | +5.7 | 11.3 | +0.2 | 28.7 | +3.4 |
+| AMD (ladder A7) | 15.6 | +13.6 | 13.1 | +20.1 | 24.4 | +18.0 |
+| pmndrs A-SVGF | 9.0 | -1.2 | 8.0 | -1.6 | 11.5 | -0.3 |
+| A-SVGF, noise floor 4 | 8.8 | -1.1 | 7.4 | -1.4 | 11.7 | +0.4 |
+| A-SVGF, 3 a-trous passes, noise floor 4 | 9.6 | -1.0 | 7.6 | -1.8 | 12.0 | +0.2 |
 
-- **Which input is better depends on the denoiser.** PR #374's denoiser needs the reuse (first frames +5.8 and motion +3.5 without it), AMD's cannot do without it, and A-SVGF is better without it: when still on all six scenes for all three settings, in the first frames by about 1, and the same in motion within 0.4 (two to three scenes each way).
-- **Why:** SVGF removes the noise in space by itself, so the reuse buys it nothing, and what the reuse leaves behind is its own bias. Against the true reflection the reused input keeps that bias through every filter; sharpness is 0.90 with reuse and 0.92 without.
-- **The cheaper setting holds without reuse too:** three a-trous passes read 8.6 / 5.9 / 12.2, level with five passes when still.
-- This was found by eye first: the lab's default was switched to rays without reuse and A-SVGF because it looked best, and the measurement followed.
+The full results, including scene values and more metrics, are in [the matched tracer tables](results/dev-rest.md).
 
 ### Half-float history rounds down on Apple GPUs
 

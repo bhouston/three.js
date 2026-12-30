@@ -175,7 +175,7 @@ function byScene( title, entries, names, column, { scenes = SCENES, baseline = n
 				const higher = pairs.filter( ( [ a, b ] ) => a > b * ( 1 + SPREAD ) ).length;
 				const lowerIsBetter = ! /sharpness/.test( column );
 
-				cells.push( format( mean( pairs.map( ( [ a, b ] ) => a - b ) ), column, true ), lowerIsBetter ? lower : higher, lowerIsBetter ? higher : lower );
+				cells.push( format( mean( pairs.map( ( [ a, b ] ) => a - b ) ), column, true ), /brightness/.test( column ) ? '' : lowerIsBetter ? lower : higher, /brightness/.test( column ) ? '' : lowerIsBetter ? higher : lower );
 
 			}
 

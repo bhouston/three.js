@@ -66,8 +66,6 @@ const clipToBox = ( low, high, value ) => {
  * the tile average and the radiance weight of the prefilter), `stabilityFactor`, `dropBlack` (black samples drop the
  * history), `maxFrames`, `minFrames` and `roughnessFrames` (shorter history on glossy surfaces).
  *
- * `historyFix` is a transplant from ReBLUR: history younger than 3 frames is rebuilt from a wide, sparse neighborhood.
- *
  * @augments DenoiseLabNode
  */
 class FFXReflectionLabNode extends DenoiseLabNode {
@@ -83,7 +81,7 @@ class FFXReflectionLabNode extends DenoiseLabNode {
 		super( inputs, {
 			motion: true, rejection: true, virtualPoint: true,
 			maxFrames: 32, minFrames: 8, roughnessFrames: true,
-			lateStatistics: false, varianceBlend: 'published', radianceWeights: true, stabilityFactor: 0.7, dropBlack: false, historyFix: false,
+			lateStatistics: false, varianceBlend: 'published', radianceWeights: true, stabilityFactor: 0.7, dropBlack: false,
 			...RUNGS[ options.rung ?? 'A7' ], ...options
 		} );
 
@@ -96,8 +94,6 @@ class FFXReflectionLabNode extends DenoiseLabNode {
 		const tileUV = () => vec2( this.texel ).add( 0.5 ).div( this.resolution.div( TILE_SIZE ).ceil().mul( TILE_SIZE ) );
 
 		const moments = options.pick ? this.moments( 'signalMoments', () => signal ) : null;
-
-		let fix = null;
 
 		// history of the pixel with its variance, sample count and whether it can be used
 
@@ -115,7 +111,7 @@ class FFXReflectionLabNode extends DenoiseLabNode {
 
 			If( guide.depth.greaterThan( 0 ), () => {
 
-				const history = ( fix ?? resolve ).previous( 0 );
+				const history = resolve.previous( 0 );
 				const data = resolve.previous( 1 );
 				const previousCount = reproject.previous( 1 );
 
@@ -416,57 +412,7 @@ class FFXReflectionLabNode extends DenoiseLabNode {
 
 		}, { count: 2, history: true } );
 
-		if ( options.historyFix ) {
-
-			fix = this.pass( 'historyFix', () => {
-
-				const texel = this.texel.toVar();
-				const guide = this.loadGuide( texel );
-				const color = resolve.texture( 0 ).load( texel ).toVar();
-				const young = reproject.texture( 1 ).load( texel ).g.div( 3 ).saturate().oneMinus().toVar();
-
-				If( guide.depth.greaterThan( 0 ).and( young.greaterThan( 0 ) ), () => {
-
-					const position = this.worldPosition( this.uv, guide.depth ).toVar();
-					const stride = young.mul( 14 ).max( 1 ).toVar();
-					const sum = color.toVar();
-					const total = float( 1 ).toVar();
-
-					for ( let j = - 2; j <= 2; j ++ ) {
-
-						for ( let i = - 2; i <= 2; i ++ ) {
-
-							if ( ( i === 0 && j === 0 ) || ( Math.abs( i ) === 2 && Math.abs( j ) === 2 ) ) continue;
-
-							const tap = this.clampTexel( texel.add( ivec2( vec2( i, j ).mul( stride ).round() ) ) ).toVar();
-							const tapGuide = this.loadGuide( tap );
-							const tapPosition = this.worldPosition( vec2( tap ).add( 0.5 ).div( this.resolution ), tapGuide.depth );
-
-							// taps on the plane of the pixel with its normal and roughness, the settled ones count more
-							const plane = tapPosition.sub( position ).dot( guide.normal ).abs().div( guide.depth ).lessThan( 0.02 );
-							const weight = plane.and( tapGuide.depth.greaterThan( 0 ) ).select( 1, 0 )
-								.mul( dot( guide.normal, tapGuide.normal ).max( 0 ).pow( 16 ) )
-								.mul( exp( tapGuide.roughness.sub( guide.roughness ).abs().mul( - 20 ) ) )
-								.mul( reproject.texture( 1 ).load( tap ).g.add( 1 ) ).toVar();
-
-							sum.addAssign( resolve.texture( 0 ).load( tap ).mul( weight ) );
-							total.addAssign( weight );
-
-						}
-
-					}
-
-					color.assign( mix( color, sum.div( total ), young ) );
-
-				} );
-
-				return roundHalf( color );
-
-			}, { history: true } );
-
-		}
-
-		this.setOutput( ( fix ?? resolve ).texture( 0 ) );
+		this.setOutput( resolve.texture( 0 ) );
 
 	}
 

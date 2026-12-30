@@ -58,8 +58,6 @@
 			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
 			import { rayBudgetLab, temporalLab } from 'three/addons/tsl/display/DenoiseLabNode.js';
 			import { ffxReflectionLab } from 'three/addons/tsl/display/FFXReflectionLabNode.js';
-			import { reblurLab } from 'three/addons/tsl/display/ReblurLabNode.js';
-			import { hdrpReflectionLab } from 'three/addons/tsl/display/HDRPReflectionLabNode.js';
 			import { pmndrsDenoiserLab } from 'three/addons/misc/PmndrsDenoiserLab.js';
 			import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
 			import { taau } from 'three/addons/tsl/display/TAAUNode.js';
@@ -95,10 +93,6 @@
 				'pmndrs recurrent': { type: 'pmndrs', options: { algorithm: 'recurrent' } },
 				'pmndrs FFX': { type: 'pmndrs', options: { algorithm: 'ffx' } },
 				'AMD FidelityFX': { type: 'ffx', options: { rung: 'A7' } },
-				'NVIDIA ReBLUR': { type: 'reblur', options: { rung: 'N11' } },
-				'Unity SSR accumulation': { type: 'hdrp', options: { mode: 'ssr' } },
-				'Unity RT denoiser': { type: 'hdrp', options: { mode: 'raytraced' } },
-				'Unity ReBlur': { type: 'hdrp', options: { mode: 'reblur' } },
 				'None': { type: 'raw' }
 			};
 
@@ -885,7 +879,7 @@
 
 			// The denoiser nodes of the lab by type, all take the same inputs and their own options
 
-			const labNodes = { raymask: ( inputs ) => rayBudgetLab( inputs, { adaptive: true, mask: true } ), temporal: temporalLab, ffx: ffxReflectionLab, reblur: reblurLab, hdrp: hdrpReflectionLab, pmndrs: pmndrsDenoiserLab };
+			const labNodes = { raymask: ( inputs ) => rayBudgetLab( inputs, { adaptive: true, mask: true } ), temporal: temporalLab, ffx: ffxReflectionLab, pmndrs: pmndrsDenoiserLab };
 
 			// Builds a denoiser on the shared input, the texture holds the denoised color premultiplied by its coverage in alpha
 

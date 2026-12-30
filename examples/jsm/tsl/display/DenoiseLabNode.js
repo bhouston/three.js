@@ -570,10 +570,10 @@ class DenoiseLabNode extends Node {
 	 * Adds the temporal accumulation shared by the ladders: color in attachment 0, frame count in the r of attachment 1.
 	 *
 	 * @param {Node<vec4>} signal - The signal to accumulate.
-	 * @param {Object} [options] - `motion`, `rejection`, `virtualPoint`, `maxFrames`, `roughnessFrames` (a function of roughness), `feedback` (the history to read in place of the own result), `type`, `rounding` of half float writes ('down' as Apple GPUs write them, 'nearest' or 'dither'), and `antiLag` with `antiLagSigma` and `antiLagGain`.
+	 * @param {Object} [options] - `motion`, `rejection`, `virtualPoint`, `maxFrames`, `roughnessFrames` (a function of roughness), `type`, `rounding` of half float writes ('down' as Apple GPUs write them, 'nearest' or 'dither'), and `antiLag` with `antiLagSigma` and `antiLagGain`.
 	 * @return {Object} The pass.
 	 */
-	temporalPass( signal, { motion = true, rejection = true, virtualPoint = true, maxFrames = 32, roughnessFrames = null, feedback = null, type = HalfFloatType, rounding = 'nearest', antiLag = false, antiLagSigma = 4, antiLagGain = 1 } = {} ) {
+	temporalPass( signal, { motion = true, rejection = true, virtualPoint = true, maxFrames = 32, roughnessFrames = null, type = HalfFloatType, rounding = 'nearest', antiLag = false, antiLagSigma = 4, antiLagGain = 1 } = {} ) {
 
 		// anti-lag compares the mean of the frame around a pixel with the mean of its history, the same 9x9 Gaussian for both
 
@@ -592,7 +592,7 @@ class DenoiseLabNode extends Node {
 
 			If( guide.depth.greaterThan( 0 ), () => {
 
-				const history = this.reproject( [ feedback ?? temporal.previous( 0 ), temporal.previous( 1 ) ], texel, uv, guide, { motion, rejection, virtualPoint } );
+				const history = this.reproject( [ temporal.previous( 0 ), temporal.previous( 1 ) ], texel, uv, guide, { motion, rejection, virtualPoint } );
 				const result = history.values[ 0 ];
 				const frames = history.values[ 1 ].r.mul( history.valid );
 

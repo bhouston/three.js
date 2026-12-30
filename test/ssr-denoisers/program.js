@@ -9,11 +9,10 @@ const threejs = { name: 'three.js', type: 'threejs' };
 const rungs = ( type, names ) => names.map( ( rung ) => ( { name: rung, type, options: { rung } } ) );
 const variants = ( type, rung, list ) => Object.entries( list ).map( ( [ name, options ] ) => ( { name, type, options: { rung, ...options } } ) );
 
-// the shared base and the two ladders, each rung adds one feature
+// the shared base and the AMD ladder, each rung adds one feature
 
 const base = rungs( 'temporal', [ 'B1', 'B2', 'B3', 'B4', 'B5' ] );
 const amd = rungs( 'ffx', [ 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7' ] );
-const reblur = rungs( 'reblur', [ 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11' ] );
 
 // the complete AMD denoiser without one feature, and with the published behaviors under question
 
@@ -26,8 +25,7 @@ const amdWithout = variants( 'ffx', 'A7', {
 	'A7 - A6 clip': { clip: false },
 	'A7 - A7 pull': { pull: false },
 	'A7 - B5 short history': { roughnessFrames: false },
-	'A7 - A3 - A6': { tileAverage: false, clip: false },
-	'A7 + N5 history fix': { historyFix: true }
+	'A7 - A3 - A6': { tileAverage: false, clip: false }
 } );
 
 const amdSwitches = variants( 'ffx', 'A7', {
@@ -41,50 +39,16 @@ const amdSwitches = variants( 'ffx', 'A7', {
 	'AMD published, no radiance weights': { lateStatistics: true, dropBlack: true, radianceWeights: false }
 } );
 
-// the complete ReBLUR without one feature, the pairs that may hide each other, and its settings under question
-
-const reblurWithout = variants( 'reblur', 'N11', {
-	'N11 - N2 feedback': { feedback: false },
-	'N11 - N3 lobe kernel': { lobe: false },
-	'N11 - N4 hit distance': { hitDistance: false },
-	'N11 - N5 history fix': { historyFix: false },
-	'N11 - N6 pre-blur': { prePass: false },
-	'N11 - N7 confidence': { temporal: 'base' },
-	'N11 - N8 post-blur': { postBlur: false },
-	'N11 - N9 fast history': { fastHistory: false },
-	'N11 - N10 firefly limit': { fireflySuppressor: false, antiFirefly: false },
-	'N11 - N11 stabilization': { stabilization: false },
-	'N11 - N2 - N11': { feedback: false, stabilization: false },
-	'N11 - N9 - N10': { fastHistory: false, fireflySuppressor: false, antiFirefly: false },
-	'N11 - N6 - N8': { prePass: false, postBlur: false },
-	'N11, pre-blur only for motion': { prePassOnlyForMotion: true },
-	'N11, pre-blur only for motion - N8': { prePassOnlyForMotion: true, postBlur: false },
-	'N11, bilinear history': { catmullRom: false },
-	'N11 - anti-firefly': { antiFirefly: false },
-	'N11 - N9 + AMD clip': { fastHistory: false, frameClip: true }
-} );
-
-// the pre-blur changes the hit distance that the virtual point is built from
-
-const prePassPairs = [
-	...variants( 'reblur', 'N6', { 'N6': {}, 'N6 - B4 virtual point': { virtualPoint: false } } ),
-	...variants( 'reblur', 'N5', { 'N5': {}, 'N5 - B4 virtual point': { virtualPoint: false } } )
-];
-
 // the complete denoisers that are compared at the end
 
 const complete = [
 	threejs,
 	{ name: 'AMD (ladder A7)', type: 'ffx', options: { rung: 'A7' } },
 	{ name: 'AMD published', type: 'ffx', options: { rung: 'published' } },
-	{ name: 'NVIDIA ReBLUR', type: 'reblur', options: { rung: 'N11' } },
 	{ name: 'pmndrs FFX', type: 'pmndrs', options: { algorithm: 'ffx' } },
 	{ name: 'pmndrs SVGF', type: 'pmndrs', options: { algorithm: 'svgf' } },
 	{ name: 'pmndrs A-SVGF', type: 'pmndrs', options: { algorithm: 'asvgf' } },
-	{ name: 'pmndrs recurrent', type: 'pmndrs', options: { algorithm: 'recurrent' } },
-	{ name: 'Unity SSR accumulation', type: 'hdrp', options: { mode: 'ssr' } },
-	{ name: 'Unity RT denoiser', type: 'hdrp', options: { mode: 'raytraced' } },
-	{ name: 'Unity ReBlur', type: 'hdrp', options: { mode: 'reblur' } }
+	{ name: 'pmndrs recurrent', type: 'pmndrs', options: { algorithm: 'recurrent' } }
 ];
 
 const jobs = [];
@@ -106,15 +70,14 @@ function add( group, list, { scene = 'Floor', input = 'Production SSR', speed = 
 
 for ( const input of CARDS ) {
 
-	add( 'cards', [ ...base, ...amd, ...reblur, ...complete ], { input, loopFrames: 60 } );
+	add( 'cards', [ ...base, ...amd, ...complete ], { input, loopFrames: 60 } );
 
 }
 
 for ( const scene of SCENES ) {
 
-	add( 'ladder', [ ...base, ...amd, ...reblur, threejs ], { scene } );
+	add( 'ladder', [ ...base, ...amd, threejs ], { scene } );
 	add( 'amd-without', [ ...amdWithout, ...amdSwitches ], { scene } );
-	add( 'reblur-without', [ ...reblurWithout, ...prePassPairs ], { scene } );
 	add( 'complete', complete, { scene } );
 	add( 'complete', complete, { scene, input: 'Ideal rays' } );
 
@@ -136,23 +99,10 @@ for ( const scene of [ 'Floor', 'Motion', 'Edges' ] ) {
 
 }
 
-// mixes of the features that did best: plain accumulation, one blur of the output, and a way to drop outdated history
+// test anti-lag on plain accumulation
 
 const mixes = [
-	{ name: 'B4 + anti-lag', type: 'temporal', options: { rung: 'B4', antiLag: true } },
-	...variants( 'reblur', 'N1', {
-		'B4 + blur': {},
-		'B4 + blur + anti-lag 3 sigma': { antiLag: true, antiLagSigma: 3 },
-		'B4 + blur + anti-lag': { antiLag: true },
-		'B4 + blur + anti-lag 6 sigma': { antiLag: true, antiLagSigma: 6 },
-		'B4 + blur + clip of the output': { frameClip: true },
-		'B4 + blur + clip of the history': { frameClip: true, feedback: 'fix' }
-	} ),
-	...variants( 'reblur', 'N4', {
-		'B4 + lobe blur': { feedback: false },
-		'B4 + lobe blur + anti-lag': { feedback: false, antiLag: true },
-		'B4 + lobe blur + NVIDIA accumulation + clip of the history': { feedback: 'fix', frameClip: true, temporal: 'nrd' }
-	} )
+	{ name: 'B4 + anti-lag', type: 'temporal', options: { rung: 'B4', antiLag: true } }
 ];
 
 for ( const scene of SCENES ) add( 'mix', mixes, { scene } );
@@ -260,9 +210,8 @@ for ( const scene of [ 'Floor', 'Motion', 'Edges', 'Light switch' ] ) {
 const finalists = [
 	threejs,
 	{ name: 'three.js, resting clamp 1', type: 'threejs', options: { reproject: { restingClamp: 1 } } },
-	...complete.filter( ( candidate ) => [ 'AMD (ladder A7)', 'NVIDIA ReBLUR', 'pmndrs SVGF', 'pmndrs A-SVGF', 'pmndrs recurrent', 'Unity RT denoiser' ].includes( candidate.name ) ),
-	base[ 3 ],
-	mixes[ 1 ]
+	...complete.filter( ( candidate ) => [ 'AMD (ladder A7)', 'pmndrs SVGF', 'pmndrs A-SVGF', 'pmndrs recurrent' ].includes( candidate.name ) ),
+	base[ 3 ]
 ];
 
 for ( const scene of [ 'Floor', 'Motion', 'Light switch', 'Curved gloss' ] ) add( 'finalists', finalists, { scene, size: [ 1920, 1080 ] } );
@@ -273,7 +222,7 @@ const captures = [ 'Floor', 'Motion', 'Light switch', 'Curved gloss' ].map( ( sc
 
 // FAST blue noise textures in place of the tracer's Hierarchical Hashed Weyl noise
 
-const noises = [ threejs, base[ 3 ], mixes[ 1 ], ...complete.filter( ( candidate ) => [ 'AMD (ladder A7)', 'NVIDIA ReBLUR', 'pmndrs SVGF', 'pmndrs A-SVGF' ].includes( candidate.name ) ) ];
+const noises = [ threejs, base[ 3 ], ...complete.filter( ( candidate ) => [ 'AMD (ladder A7)', 'pmndrs SVGF', 'pmndrs A-SVGF' ].includes( candidate.name ) ) ];
 
 for ( const scene of [ 'Floor', 'Motion', 'Edges', 'Light switch' ] ) {
 

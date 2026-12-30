@@ -30,7 +30,11 @@ function select( filter ) {
 
 		if ( result === undefined || filter( job ) === false ) continue;
 
-		for ( const candidate of result.candidates ) list.push( { job, candidate } );
+		for ( const candidate of result.candidates ) {
+
+			if ( job.candidates.some( ( entry ) => entry.name === candidate.name ) ) list.push( { job, candidate } );
+
+		}
 
 	}
 
@@ -315,7 +319,7 @@ output += '## Ladders\n\nEach rung adds one feature to the rung above it. Mean o
 {
 
 	const entries = select( ( job ) => job.group === 'ladder' );
-	const ladders = { 'Shared base': [ 'Input', 'B1', 'B2', 'B3', 'B4', 'B5' ], 'AMD': [ 'B5', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7' ], 'NVIDIA ReBLUR': [ 'B4', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7', 'N8', 'N9', 'N10', 'N11' ] };
+	const ladders = { 'Shared base': [ 'Input', 'B1', 'B2', 'B3', 'B4', 'B5' ], 'AMD': [ 'B5', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7' ] };
 
 	for ( const [ title, list ] of Object.entries( ladders ) ) {
 
@@ -332,17 +336,21 @@ output += '## Ladders\n\nEach rung adds one feature to the rung above it. Mean o
 
 // take one out
 
-for ( const [ group, baseline, title ] of [[ 'amd-without', 'AMD (ladder A7)', 'AMD' ], [ 'reblur-without', 'NVIDIA ReBLUR', 'NVIDIA ReBLUR' ]] ) {
+{
 
-	const entries = [ ...select( ( job ) => job.group === group ), ...select( ( job ) => job.group === 'complete' && job.input === 'Production SSR' ).filter( ( entry ) => entry.candidate.name === baseline ) ];
+	const baseline = 'AMD (ladder A7)';
+
+	const entries = [ ...select( ( job ) => job.group === 'amd-without' ), ...select( ( job ) => job.group === 'complete' && job.input === 'Production SSR' ).filter( ( entry ) => entry.candidate.name === baseline ) ];
 	const list = [ baseline, ...names( entries ).filter( ( name ) => name !== baseline && name !== 'Input' ) ];
 
-	if ( entries.length <= 6 ) continue;
+	if ( entries.length > 6 ) {
 
-	output += `## ${ title }: one feature out, pairs, switches and transplants\n\n`;
-	output += table( 'Δ to the complete denoiser, mean of the six scenes', entries, list, quality, { baseline } );
-	output += byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline } );
-	output += byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline } );
+		output += '## AMD: one feature out, pairs and switches\n\n';
+		output += table( 'Δ to the complete denoiser, mean of the six scenes', entries, list, quality, { baseline } );
+		output += byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline } );
+		output += byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline } );
+
+	}
 
 }
 

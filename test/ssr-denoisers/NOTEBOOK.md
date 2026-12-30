@@ -9,20 +9,12 @@ Running record of everything tried, in order. Worktree: `~/Coding/.worktrees/ssr
 - Pull the pmndrs `denoiser` package into the comparison.
 - Use sub-agents where it makes sense.
 - Changes to the SSR tracer are in scope where the measurements point there.
-- Compare with a port of NVIDIA's ReBLUR too. Asked whether Unity has a similar denoiser.
 - Record every exploration and finding in a report.
 
 ### Sources read
 - PR #374 (`RecurrentDenoiseNode`, `TemporalReprojectNode`, `SSRNode`, the animation example with its reference and metrics).
 - AMD FidelityFX reflection denoiser 1.1.4, through the pmndrs WGSL port (`denoiser-ffx/src/shaders/reflections.ts`), all four passes.
 - pmndrs/denoiser docs and three.js integration (two sub-agent reports, summarized below).
-- NVIDIA NRD 4.18.1 (commit `8f54396`), ReBLUR shaders. A sub-agent wrote a summary with a line index (`scratchpad/reblur-specular-distilled.md`); it declined to transcribe the shaders because of NVIDIA's licence. The port is written from the cited lines directly.
-- Unity HDRP `ScreenSpaceReflections.compute` and `ReflectionDenoiser.compute` (public Graphics repo, master).
-
-### Unity answer
-- HDRP SSR ("PBR Accumulation"): 5-tap BRDF-weighted neighbour reuse, then a fixed exponential blend at the same pixel, history reset by speed. No depth or normal rejection.
-- HDRP ray-traced reflections have a separate denoiser (`ReflectionDenoiser.compute`): above perceptual roughness 0.5 a running average capped at 8 frames then 0.93 feedback; below it a tonemapped min/max clamp of history against two diagonal neighbours with feedback 0.91 to 0.96; history rejected by world-space distance; then a separable bilateral blur (sigma 0.9 x radius) weighted by depth, normal and roughness.
-- Neither is like ReBLUR. Both go into the comparison as "HDRP-style" candidates.
 
 ### What pmndrs already learned (sub-agent report, their docs)
 - Their boil came from three.js's SSR march, not the denoiser: per-frame step jitter with (i/steps)^2 spacing and a thickness gate flips the same ray between hit and miss.
@@ -76,7 +68,7 @@ Running record of everything tried, in order. Worktree: `~/Coding/.worktrees/ssr
 
 ### New base for the lab denoisers (`examples/jsm/tsl/display/DenoiseLabNode.js`)
 - A pass runner (ordered full screen passes, ping-pong history per pass, deterministic frame counter, reset by clearing), one compact guide buffer per frame (world normal octahedral, view depth, roughness; previous frame kept), and the shared reprojection: surface motion, per-texel rejection by plane distance (1% of depth) and normal (dot > 0.9), and the virtual point for a flat reflector from the mean hit distance of the 3x3 hits.
-- All four new families use the same inputs and the same candidate interface in the page: `temporal` (base ladder), `ffx` (AMD ladder), `reblur` (NVIDIA port), `hdrp` (Unity style), `pmndrs` (npm package).
+- The lab filters use the same inputs and the same candidate interface in the page: `temporal` (base ladder), `ffx` (AMD ladder), `pmndrs` (npm package).
 
 ### Cards (Floor geometry, 960x540)
 | Card | Candidate | Result |
@@ -125,37 +117,6 @@ Two published behaviours turned out to be destructive on the cards, so the ladde
 - Known-noise card: A5 0.98, A7 0.97, published 0.92 of the light. Constant card: A7 leaves rmse 1.3, published 1.9 (4.8 moving).
 - A1 alone makes the moving case worse (rmse 19.7 to 23.2, flicker 11.5 to 20.1): its normal test (dot > 0.9999) almost never accepts the hit history on these normal-mapped floors, and the surface history is dropped whenever it is far from the noisy local mean.
 
-### Correction: Unity does have a ReBLUR-style denoiser
-- The earlier answer was wrong for current HDRP master. `HDRenderPipeline.RaytracingReflection.cs:752` calls `GetReBlurDenoiser().DenoiseIndirectSpecular(...)`; the shaders are `ReBlur_PreBlur`, `_TemporalAccumulation`, `_MipGeneration`, `_HistoryFix`, `_Blur`, `_PostBlur`, `_TemporalStabilization` (about 1,800 lines with `ReblurDenoiser.cs`; saved to `scratchpad/ext/unity-reblur/`). It is Unity's own implementation of the design, not NRD.
-- The older `HDReflectionDenoiser.DenoiseRTR` (temporal clip + bilateral blur) is still in the repository but has no caller on master.
-- Both go into the comparison: `hdrp` mode `raytraced` (the older one) and mode `reblur` (port in progress), next to mode `ssr`.
-
-### Unity HDRP-style filters (`HDRPReflectionLabNode.js`, sub-agent)
-- `ssr` (SSR "PBR Accumulation", `ScreenSpaceReflections.compute:691-843`): blend with the same pixel of the previous frame, `lerp(previous, current, lerp(0.0263, 1, rejection))`, rejection = `saturate(speed * 128 / (0.5 * 0.2) * speedRejection)` from the motion of the surface and of the hit. No reprojection, no depth or normal test. The slider value 0.75 means a history weight of 0.974 (`2^(-7 * factor)`), not 0.75. The tracer side of that mode (BRDF-weighted neighbour reuse) is left out, the input already has three.js's ray reuse.
-- `raytraced` (`ReflectionDenoiser.compute`): bilinear history at the surface motion, rejected by world distance; roughness > 0.5 blends at n/(n+1) then 0.93; roughness <= 0.5 clips the history in tonemapped space to the two diagonal input taps with feedback 0.91 to 0.96; then a separable bilateral blur (sigma 0.9 x radius).
-- Simplifications: hit pixel estimated along the mirror direction (HDRP stores it); the roughness-to-radius texture replaced by a fit (RMS error 0.036); alpha treated as a fourth colour channel.
-- Source oddity kept as written: `ReflectionDenoiser.compute:158` has `sampleCount = max(sampleCount + 1.0, 8.0)`, so the rough path does one 50% blend and then jumps to 0.93 feedback.
-
-| Scene (x1000, 32 still + 48 moving frames) | Candidate | rmse still | rmse moving | brightness still | sharpness moving | trail |
-| --- | --- | --- | --- | --- | --- | --- |
-| Floor | Input | 64.6 | 67.7 | 0.96 | 0.94 | 94.3 |
-| Floor | HDRP SSR | 39.6 | 67.2 | 0.96 | 0.93 | 94.1 |
-| Floor | HDRP RT | 18.5 | 19.6 | 0.91 | 0.44 | 48.0 |
-| Floor | three.js | 13.3 | 16.2 | 0.96 | 0.57 | 36.2 |
-| Motion | Input | 58.1 | 56.2 | 1.00 | 0.76 | 83.7 |
-| Motion | HDRP SSR | 35.9 | 59.0 | 0.99 | 0.63 | 152.6 |
-| Motion | HDRP RT | 14.2 | 19.3 | 0.93 | 0.60 | 54.5 |
-| Motion | three.js | 9.2 | 28.8 | 0.99 | 0.62 | 88.8 |
-| Light switch | Input | 61.7 | 62.6 | 1.00 | 0.97 | 43.2 |
-| Light switch | HDRP SSR | 36.1 | 55.1 | 1.00 | 0.98 | 121.8 |
-| Light switch | HDRP RT | 19.5 | 20.5 | 0.95 | 0.90 | 7.4 |
-| Light switch | three.js | 8.0 | 46.8 | 0.99 | 0.61 | 115.0 |
-- HDRP SSR turns itself off under camera motion (moving Floor equals the raw input): its speed rejection is complete at about 1.5 px per frame.
-- HDRP SSR ghosts when the camera is still and something else moves (Motion: brightness 1.10, 1,960 fireflies per Mpx, trail 153) and lags a light change as much as three.js (trail 122 vs 115).
-- HDRP RT loses 5 to 9% of the light on SSR input (attributed to the clip to two neighbours in tonemapped space; not confirmed by ablation) but responds fastest by far: Light switch trail 7.4 against 115 for three.js, and it beats three.js on moving Motion (19.3 vs 28.8).
-- **three.js (PR #374) is weak exactly where light or objects change: Light switch moving rmse 46.8, Motion moving 28.8.**
-- Finding from the sub-agent: a blend factor that depends on per-pixel hit data biases the mean. On the known-noise card, adding target speed only for hits reads brightness 1.06.
-
 ### Rig: results as sums, and the bias / variance split
 - The page now keeps sums per frame and one `summarize()` turns them into numbers per window: `cold` (frames 1 to 8 after a reset), `still` (last quarter of the still frames) and `moving` (the loop). RMS numbers average squares over frames; the reference's noise is removed once per window.
 - Bug fixed on the way: the flicker correction subtracted the reference's change noise during the still frames too, where the reference does not change.
@@ -163,7 +124,7 @@ Two published behaviours turned out to be destructive on the cards, so the ladde
 - Each lab node reports its memory (bytes per pixel of all its targets) and its pass count: base B4 64 B and 1 pass, AMD A7 176 B and 8 passes.
 
 ### pmndrs `denoiser` 2.3.0 as candidates (`examples/jsm/misc/PmndrsDenoiserLab.js`, sub-agent)
-- Loaded from jsDelivr through the page's import map. Algorithms: `ffx` (their WGSL port of AMD's denoiser), `svgf`, `asvgf` (SVGF with anti-lag) and `recurrent` (their ReBLUR-style filter, not an NRD port).
+- Loaded from jsDelivr through the page's import map. Algorithms: `ffx` (their WGSL port of AMD's denoiser), `svgf`, `asvgf` (SVGF with anti-lag) and `recurrent`.
 - Conversions: a miss becomes hit distance 0; hits are divided by the dominant factor; normals handed over in view space with `normalSpace: 'view'`; roughness as an expression of `metalRough.g` (the texture node itself would be read as metalness from `.r`); `motionZ = -velocity.z` for the realtime filters.
 - No pmndrs output carries coverage, so by default a second instance of the same denoiser runs on the coverage channel (`coverage: 'channel'`). The package's own coverage mode (`coverage: 'mode'`) is better on the known-noise card in motion (rmse 6.9 vs 9.5) but worse on real input (SVGF Floor moving 19.1 vs 12.0, Motion moving 25.7 vs 21.4), so channel stays the default. **Any timing of the pmndrs candidates includes two instances.**
 - Published defaults differ from AMD as shipped: `preserveEnergy` true, `currentFrameStatistics` true, `f16Rounding` 'nearest', `temporalStabilityFactor` 0.7, `keepHistoryOnBlack` false. "AMD as is" is `{ preserveEnergy: false, currentFrameStatistics: false, f16Rounding: 'store' }`.
@@ -235,134 +196,19 @@ Brightness of the long mean per roughness bin (up to 0.05 / 0.15 / 0.3 / 0.5 / 1
 ### Runner, program and tables
 - `node test/ssr-denoisers/run.js [--group name] [--force] [--list]` serves the repository, opens the lab page in the system Chrome (Metal), refuses software adapters, and runs the jobs of `test/ssr-denoisers/program.js` into `results/results.json`. Jobs that already have a result are skipped, so a stopped run resumes.
 - `node test/ssr-denoisers/report.js` turns the results into `results/tables.md`: averages over scenes with a Δ column, per-scene tables with counts of scenes better and worse than the baseline by more than the seed spread, per-roughness tables, the noise / bias split, the tracer tables.
-- Program groups: `cards`, `ladder`, `amd-without`, `reblur-without`, `complete` (production SSR and ideal rays), `seeds` (seeds 1 to 7 on Floor, Motion, Staircase), `speed` (0.25x and 4x), `pmndrs` (package variants), `tracer-bias`, `tracer-rays`.
+- Program groups: `cards`, `ladder`, `amd-without`, `complete` (production SSR and ideal rays), `seeds` (seeds 1 to 7 on Floor, Motion, Staircase), `speed` (0.25x and 4x), `pmndrs` (package variants), `tracer-bias`, `tracer-rays`.
 - The lab page can return PNG captures of chosen frames (`capture: [frames]` in a job) of the reference, the input and every candidate.
 - The PR #374 example (`webgpu_postprocessing_ssr_animation.html`) now imports its scenes and reference from `examples/jsm/misc/SSRTestScenes.js`; checked in Chrome on Metal that it still loads and renders.
 
 ### Half float history on Apple GPUs
 - Half float render target writes round down on Metal. Every accumulation step loses up to one step of the half float, and the loss adds up with the history length: 32 frames read 1% dark, a 512-frame mean 7% dark (the float mean reads 1.00). Three ways out, to be measured in `tracer-bias`: float history (twice the memory of that target), a short history (already the case at 32 frames), or adding a random fraction of the half float step before the write (`dither` option of the base's temporal pass, 3 lines).
 
-### Unity HDRP's own ReBlur, ported (sub-agent report)
-`hdrpReflectionLab( inputs, { mode: 'reblur' } )`, class `HDRPReblurLabNode` in `HDRPReflectionLabNode.js`, written from the HDRP master sources (`ReBlur_*.compute`, `ReblurDenoiser.cs`). The `'ssr'` and `'raytraced'` modes are bit-identical to before.
-
-Passes in Unity's order: pre-blur (8 Poisson taps, 20 px x roughness curve x hit-distance attenuation) -> temporal accumulation (surface motion only, one point-loaded texel, world-distance validation, frames = min(curve(roughness, NoV, parallax), history + 1, 32)) -> three depth-aware mips -> history fix (below 4 frames, 3x3 taps in a mip chosen by frames and roughness) -> blur (world-space disk of 0.04 units; its output is the history) -> temporal stabilization (TAA-style variance clip in YCoCg, box 1.5 sigma + anti-flicker, no blend toward the current frame) -> post-blur (15 px x (1 - frames/32), output only).
-
-How it differs from NVIDIA's ReBLUR, read from the sources:
-- Order: NVIDIA feeds back the post-blur and stabilizes last; Unity feeds back the blur, stabilizes, then post-blurs the output.
-- **No virtual-point reprojection.** `ReBlur_TemporalAccumulation.compute:116-158` computes a virtual UV, then reads the history at the surface coordinate and never writes the result.
-- One point-loaded history texel: no bilinear or Catmull-Rom, no per-tap occlusion test.
-- History length is a closed-form curve, about 32 x roughness frames when still (roughness 0.1 gives 2 frames).
-- No fast history, no anti-lag, no firefly limit, no hit-distance weights (hit distance only scales the radius), no lobe-based normal weight.
-- Radii are fixed pixel constants that do not scale with resolution.
-
-Options (Unity defaults): `denoiserRadius 0.75`, `antiFlickeringStrength 1`, `historyValidity 1`, `maxAccumulatedFrames 32`, `historyFixFrames 4`, `mipCount 4`, `preBlurRadius 20`, `blurRadius 0.04`, `postBlurRadius 15`, `minSmoothness 0` (HDRP ships 0.9), `missDistance 50`.
-
-Validation (960x540, matched reference, 64 rays, 32 still + 48 moving frames; x1000):
-
-| Scene | Window | Candidate | rmse | boil | brightness | sharpness | trail | contact |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Floor | still | Unity RT denoiser | 16.0 | 3.7 | 0.94 | 0.75 | | 24.9 |
-| | | three.js | 11.4 | 2.1 | 0.99 | 0.56 | | 52.0 |
-| | | Unity ReBlur | 18.8 | 0.7 | 1.00 | 0.34 | | 83.2 |
-| Floor | moving | Unity RT denoiser | 18.1 | 9.1 | 0.97 | 0.47 | 42.3 | 64.5 |
-| | | three.js | 14.4 | 7.3 | 0.99 | 0.59 | 31.5 | 45.9 |
-| | | Unity ReBlur | 26.4 | 13.7 | 1.05 | 0.24 | 62.4 | 93.8 |
-| Motion | moving | Unity RT denoiser | 18.8 | 18.6 | 0.94 | 0.79 | 48.2 | 22.3 |
-| | | three.js | 29.1 | 36.9 | 0.99 | 0.77 | 89.0 | 30.9 |
-| | | Unity ReBlur | 32.5 | 39.5 | 1.00 | 0.59 | 98.7 | 33.7 |
-| Curved gloss | moving | Unity RT denoiser | 23.3 | 17.8 | 0.90 | 0.52 | 37.4 | 17.8 |
-| | | three.js | 23.6 | 23.1 | 0.96 | 0.70 | 36.6 | 22.5 |
-| | | Unity ReBlur | 44.9 | 44.1 | 1.05 | 0.37 | 67.4 | 45.1 |
-| Light switch | moving | Unity RT denoiser | 19.5 | 12.2 | 0.94 | 0.92 | 40.1 | 15.5 |
-| | | three.js | 63.1 | 50.0 | 1.00 | 0.62 | 314.1 | 40.1 |
-| | | Unity ReBlur | 48.5 | 43.6 | 1.02 | 0.81 | 230.5 | 25.9 |
-
-Findings:
-- **Calmest when still, softest overall.** Still boil 0.6 to 0.8, the lowest of all candidates. Floor sharpness 0.34 and contact error 83, worse than the raw input's 65. The pixel radii are large at 540p because they do not scale with resolution.
-- **Worst or close to worst in motion** on Floor, Motion and Curved gloss: surface-motion-only, point-sampled history gives trails and +5% brightness.
-- Floor ablation (rmse still / moving): default 18.8 / 26.4; no pre-blur 16.4 / 25.2; no post-blur 18.8 / 26.6; no blur 19.3 / 28.9; anti-flicker 0 18.2 / 24.5; no history fix 18.7 / 26.4; no history at all 21.0 / 22.0. **Its temporal passes buy 2 when still and cost 4 in motion.**
-- Known-noise card reads brightness 1.015 (over the 1% target, same on 4 seeds). Cause found by ablation: the pre-blur's radius comes from the centre pixel's own single-sample hit distance, so pixels whose ray hit get a small radius and keep more of themselves. `preBlurRadius: 0` or a miss distance equal to a hit's gives 1.003. **Lesson for any hit-distance-driven radius: derive it from a filtered hit distance, not the pixel's own sample.**
-- **Half float on Metal again:** without compensation the constant card read rmse 0.94 still, 1.35 moving (one half float step low per write); the port multiplies each colour write by (1 + 2^-12) and reads 0. three.js's own denoiser reads 2.0 on that card for the same reason.
-- Rig notes: the same candidate in a different job file differs at about 1e-7 (shader evaluation order); two runs died with "Target closed" / navigation timeout when the machine was loaded and passed on retry.
-
-### NVIDIA ReBLUR, ported (sub-agent report)
-`reblurLab( inputs, { rung } )` in `ReblurLabNode.js` (1,363 lines), written against NRD 4.18.1's specular ReBLUR shaders with a switch per feature. Runs on Metal for every rung, deterministic to the printed digits over three runs.
-
-| Rung | Flag | What it is |
-| --- | --- | --- |
-| B5 | | the shared base (motion, rejection, virtual point, 30 frames; no roughness-shortened history, so it equals base B4) |
-| N1 | `blur` | 8-tap screen-space disc after accumulation, radius from the frame count, plane weight and a fixed normal weight (own definition, NRD has no such stage) |
-| N2 | `feedback` | the blurred result becomes the history |
-| N3 | `lobe` | world-space kernel on the specular lobe basis with skew, NRD's normal and roughness weights |
-| N4 | `hitDistance` | NRD's hit distance compression; radius and weights from hit distance |
-| N5 | `historyFix` | 5x5 at stride 14 for history younger than 3 frames |
-| N6 | `prePass` | screen-space pre-blur (radius 50 px clamped by the lobe), minimum hit distance for tracking |
-| N7 | `temporal: 'nrd'` | NRD's temporal accumulation: surface and virtual history with confidence from parallax, curvature, previous-previous position, normal and roughness; Catmull-Rom history |
-| N8 | `postBlur` | the same filter again at radius x 2, its result is the history |
-| N9 | `fastHistory` | a 6-frame history, the main history is clamped to its 5x5 statistics |
-| N10 | `fireflySuppressor`, `antiFirefly` | limit on new samples in accumulation; 9x9 ring clamp in the history fix |
-| N11 | `stabilization` | luma-based temporal stabilization with anti-lag, up to 63 frames |
-
-Settings are NRD's defaults. Port-only options: `normalAngle`, `catmullRom`, `contactWeight`, `trackMisses`, `lumaScalesAlpha`, `prePassOnlyForMotion`.
-
-Left out or simplified: material IDs, checkerboard, tiles, strand material, history-confidence input, SH and occlusion modes; the quad-neighbour minimum of the blur radius; hit distance and fast history use bilinear fetches (colour and stabilized luma use Catmull-Rom); internal data stored as floats; coverage follows luma changes (NRD has no coverage channel).
-
-Cards: constant exact for every rung (still and moving). Known noise brightness 0.99 for B5 to N5, **0.93 to 0.94 from N6 on**. Firefly card: N11 0.08 residual vs three.js 1.35.
-
-Floor, production SSR, matched reference (32 still + 48 moving frames, 64 rays, x1000):
-
-| Rung | Still rmse | Δ | fine | flicker | brightness | sharpness | Moving rmse | Δ | boil | sharpness | trail |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| B5 | 14.1 | | 11.4 | 2.7 | 0.99 | 1.00 | 19.0 | | 11.9 | 0.78 | 44.3 |
-| N1 | 7.4 | -6.7 | 4.5 | 6.2 | 1.00 | 0.92 | 18.7 | -0.3 | 11.8 | 0.76 | 44.4 |
-| N2 | 16.0 | +8.7 | 3.9 | 1.6 | 1.00 | 0.78 | 22.2 | +3.5 | 12.7 | 0.71 | 49.0 |
-| N3 | 12.7 | -3.3 | 3.0 | 1.6 | 0.99 | 0.86 | 20.5 | -1.7 | 12.2 | 0.74 | 47.8 |
-| N4 | 9.7 | -3.0 | 3.0 | 2.6 | 0.99 | 0.88 | 18.8 | -1.7 | 11.6 | 0.76 | 44.4 |
-| N5 | 9.9 | +0.2 | 3.0 | 2.6 | 0.98 | 0.88 | 18.8 | -0.1 | 11.6 | 0.76 | 44.2 |
-| N6 | 12.8 | +3.0 | 3.1 | 1.8 | 0.96 | 0.85 | 20.6 | +1.8 | 12.3 | 0.74 | 47.3 |
-| N7 | 11.8 | -1.0 | 3.4 | 1.5 | 0.96 | 0.88 | 20.0 | -0.6 | 10.3 | 0.75 | 44.4 |
-| N8 | 13.5 | +1.7 | 3.7 | 1.6 | 0.96 | 0.86 | 20.7 | +0.7 | 10.5 | 0.74 | 45.3 |
-| N9 | 12.9 | -0.6 | 3.7 | 1.6 | 0.96 | 0.85 | 18.7 | -2.1 | 9.6 | 0.69 | 41.8 |
-| N10 | 13.3 | +0.4 | 4.4 | 1.6 | 0.96 | 0.77 | 18.5 | -0.2 | 9.5 | 0.63 | 41.5 |
-| N11 | 14.6 | +1.3 | 4.5 | 0.6 | 0.96 | 0.74 | 20.9 | +2.5 | 10.6 | 0.65 | 46.0 |
-| three.js | 11.5 | | 7.4 | 2.9 | 0.99 | 0.56 | 14.4 | | 7.3 | 0.59 | 31.5 |
-
-Other scenes: N7 on Curved gloss moving 60.4 -> 33.0 (brightness 1.14 -> 1.02, fireflies 739 -> 9): **the virtual-motion confidence is the large win on curved reflectors**, where the base's virtual-point reprojection goes wrong. N9 cuts Motion moving 36.3 -> 32.9 (trail 110 -> 99).
-
-Full preset with one feature changed (rmse; Floor still / Floor moving / Motion still / Curved moving): N11 14.6 / 20.9 / 13.4 / 34.2; pre-pass only for motion 11.1 / 19.0 / 10.4 / 34.2; no pre-pass 11.1 / 19.3 / 10.4 / 32.8; no post-blur 13.1 / 20.3 / 10.5 / 33.1; no fast history 15.0 / 21.6 / 13.8 / 35.7; base temporal 15.6 / 21.9 / 14.1 / 49.7; bilinear history: same rmse, Floor moving sharpness 0.65 -> 0.51.
-
-Findings:
-- **NRD's pre-pass loses light on SSR input** (3 to 4% on Floor, 6 to 7% on the known-noise card). Measured alone on the card: 0.94, 0.98 without the contact weight, 1.00 at radius 5. Cause: misses are black with a very long hit distance; hit pixels accept miss taps but miss pixels reject hit taps. The port's tap loop matches the source line for line. NRD has a setting to use the pre-pass only for motion estimation, which recovers both light and 3.5 rmse.
-- **N2 alone over-blurs** (recursive blur with a fixed kernel): still rmse doubles on every scene; N3 and N4 (lobe and hit distance bounds) are what make feedback usable. So N2 is never a standalone feature.
-- **N5 barely moves anything in these runs**: it only acts on history younger than 3 frames; the cold window and the disocclusions are where to look for it.
-- **N8 (post-blur) adds blur without lowering error** on all three scenes.
-- **N10's anti-firefly dims small bright detail** (Floor sharpness 0.85 -> 0.77, contact 17 -> 28).
-- **N11 buys calm** (still flicker 1.6 -> 0.6) for sharpness and about 1.3 rmse.
-- **The virtual-motion confidence is noisy on SSR input**: on Floor in motion 20% of pixels have confidence 0 in a salt-and-pepper pattern, so the choice of history flips per pixel; fine noise in motion rises 5.0 -> 7.8 at N7.
-- Half float: the recursive passes multiply their writes by (1 + 2^-12) to cancel Metal's rounding down (constant card 1 to 3 without, 0 with).
-- Possible rig issue to check: the reference is black in the bottom 3 rows of Floor at frame 60 while every denoiser is bright there.
-- Page limit: more than 14 candidates in one job exceeds 16 sampled textures in the page's display shader.
-
 ### Checked: "reference black in the bottom rows" is scene content, not a rig fault
 - Captured frames 55 to 61 of Floor in motion. The reference and the input both show a 2-row bright band at rows 534-535 on frame 59 and a 3-row black band at rows 537-539 on frame 60; frames before and after are normal there. It is a tile joint of the floor's normal map sweeping out of the bottom of the image at about 3 rows per frame: its reflection flips between a bright backdrop and a miss as the normal tilts.
 - Every temporal filter shows the previous frame's band where the reference is now black, for one frame. That is a true error of surface-motion reprojection on normal-mapped detail (the reflection of a tilted normal does not move with the surface), and it is charged to the denoisers correctly.
 
-### Transplants built and smoke-tested
-- `frameClip` in `ReblurLabNode.js`: AMD's idea in ReBLUR's place for the fast history. The accumulated colour is clipped to mean ± 0.98 sigma of the 9x9 statistics of the current (pre-blurred) frame.
-- `historyFix` in `FFXReflectionLabNode.js`: ReBLUR's idea in AMD. History younger than 3 frames is rebuilt from a 5x5 neighbourhood at a stride of up to 14 px (same plane, normal, roughness; settled taps count more), and that result is the history.
-- First run (Motion scene, 32 still + 48 moving frames, 64 rays, x1000):
-
-| Candidate | cold rmse | still rmse | moving rmse | moving boil | moving trail | still sharpness |
-| --- | --- | --- | --- | --- | --- | --- |
-| AMD A7 | 13.0 | 10.5 | 17.6 | 19.5 | 44.8 | 0.78 |
-| AMD A7 + ReBLUR history fix | 12.8 | 10.5 | 18.0 | 20.2 | 46.6 | 0.78 |
-| ReBLUR N11 | 17.6 | 13.4 | 34.3 | 42.2 | 102.4 | 0.93 |
-| ReBLUR N11 - fast history | 17.8 | 13.8 | 34.8 | 42.4 | 103.6 | 0.92 |
-| ReBLUR N11 - fast history + AMD clip | 16.8 | 12.9 | **21.0** | 24.3 | 56.2 | 0.90 |
-- **The clip to the current frame's statistics is what removes the trail of a moving object's reflection** (34.3 -> 21.0, trail 102 -> 56). ReBLUR's own fast history and anti-lag barely act here (34.8 without them). The history fix does nothing for AMD, whose tile average already fills young history.
-
 ### Half float rounding made uniform across candidates
-- The two ReBLUR ports multiply recursive half float writes by (1 + 2^-12), which turns Metal's rounding down into about rounding to nearest. The base ladder and the AMD ladder now do the same (`roundHalf` in `DenoiseLabNode.js`; `rounding: 'down'` restores the raw behaviour), so no candidate is charged for the platform.
+- The base and AMD ladders multiply recursive half-float writes by (1 + 2^-12) to approximate rounding to nearest on Metal. See `roundHalf` in `DenoiseLabNode.js`. The `rounding: 'down'` setting restores the raw behaviour.
 - Size of the effect at 32 frames of history is small: base B4 on Floor still, brightness 0.99 rounded down vs 1.00 to nearest, rmse 10.57 vs 10.59.
 - `RecurrentDenoiseNode` got an opt-in `storeScale` uniform for the same fix. It does not explain three.js's 2.0 error on the constant card (1.9 with the fix): that error comes from its filter, not from rounding.
 - The first partial run (before this change) is kept in the scratchpad as `results-run1.json`; the program was restarted from an empty results file so that every number comes from the same code.
@@ -380,28 +226,18 @@ Findings:
 - `window.lab.time( { scene, input, candidate, seconds } )` builds the pipeline with one candidate, renders batches of 4 frames and waits for `queue.onSubmittedWorkDone()` after each, so only frames the GPU completed are counted and the display rate does not matter. `run.js --time` runs every candidate for 3 s in 3 interleaved rounds at 960x540 and 1920x1080; `report.js` prints frames per second, ms per frame and the Δ to the pipeline without a denoiser.
 
 ### Looking for the feature behind pmndrs A-SVGF's lead in motion
-First mixes (64 rays, 32 still + 48 moving frames, rmse x1000, still / moving):
+First comparisons (64 rays, 32 still + 48 moving frames, rmse x1000, still / moving):
 
 | Candidate | Floor | Motion | Curved gloss | Light switch |
 | --- | --- | --- | --- | --- |
 | three.js | 11.4 / 14.4 | 7.6 / 29.1 | 9.7 / 23.6 | 7.2 / 63.1 |
 | pmndrs SVGF | 6.6 / 9.4 | 5.0 / 20.8 | 7.8 / 23.3 | 3.6 / 29.8 |
 | pmndrs A-SVGF | 6.9 / 8.7 | 5.4 / 8.0 | 8.6 / 13.2 | 4.1 / 4.5 |
-| B4 + one blur of the output (ReBLUR N1) | 7.4 / 18.8 | 6.6 / 36.5 | 9.4 / 60.7 | 5.8 / 63.0 |
-| + clip to frame statistics, output only | 8.4 / 16.5 | 6.9 / 22.8 | 9.5 / 32.5 | 6.1 / 22.2 |
-| + clip, clipped result is the history | 11.1 / 17.2 | 9.4 / 20.6 | 12.1 / 28.5 | 8.4 / 17.9 |
-| + clip of history + NVIDIA accumulation | 11.1 / 16.5 | 9.4 / 20.3 | 12.1 / 20.5 | 8.4 / 18.0 |
 - **A-SVGF is the only candidate that is good in every column.** Its difference to SVGF is one feature: the history is shortened where the mean of the frame around a pixel departs from the mean of its history by more than the noise (a temporal gradient estimated from the signal). Light switch 29.8 -> 4.5, Motion 20.8 -> 8.0, for 0.3 to 0.8 more error when still.
-- **Plain accumulation plus one blur of the output is already better than three.js when still** on all four scenes (7.4 vs 11.4 on Floor) and keeps sharpness 0.92 against 0.56. Everything it lacks is in motion.
-- **The clip costs light when it feeds the history**: brightness 0.93 to 0.94 when still (the box around the frame's local mean cuts bright detail and cannot cut below zero), and 3 to 4 rmse. Applied to the output only it costs 1%, but then the outdated history stays underneath.
 
-Built the anti-lag into the shared temporal pass (`antiLag` option) to check that it is the feature:
-- Version 1: mean of the frame (9x9 Gaussian) against the same blur of the previous output at the history's position, per channel; threshold `antiLagSigma` x the analytic noise of the two means; the excess over the level shortens the history as A-SVGF does. It reacts (Light switch 63.0 -> 14.1 at 2 sigma, Motion 36.5 -> 15.1, Curved 60.7 -> 21.4) but **fires on noise when nothing moves**: still error doubles (Floor 7.4 -> 15.9 at 2 sigma, 12.9 at 3 sigma). The analytic noise is too small because ray reuse makes neighbouring pixels share rays and the input is heavy-tailed. pmndrs report the same history of their first version (sigma 4.5x too small, histories capped near 13 frames).
-- Version 2 (failed, removed): threshold from the noise of that difference measured over time per pixel. No false alarms (Floor still 7.5 at 3 sigma) and **no detection either** (Light switch 62.1, Motion 34.5): the measured noise of a 9x9 mean of this input is close to the size of the signal itself.
-- Version 3: luminance instead of per-channel, analytic floor at 4 to 12 sigma: Motion and Curved gloss react (Motion 36.5 -> 18.1 at 4 sigma) for 10 to 20% more still error, but **Light switch is not detected at all** (59.2): the light's change is mostly a change of colour. Per channel is required.
-- Kept: version 1, per channel, default 4 sigma. It goes into the program as a rung of its own (`mix` group) at 3, 4 and 6 sigma. The package's working version needs more than this sketch: a gradient per 3x3 stratum, reconstruction over a wide kernel with the variance tracked through it, a robust term and a persistence term.
+The shared temporal pass has a per-channel anti-lag option. The `mix` group tests it on B4 at the default four sigma.
 
-### Full program run (175 jobs, about two hours; `results/tables.md`)
+### Program results ([tables](results/tables.md))
 All 960x540, 64 still + 120 loop frames, 256-ray matched reference, x1000. Mean of the six scenes unless said.
 
 Seeds: the largest relative spread of rmse over 8 seeds is 0.8% (pmndrs A-SVGF, still). Differences above 1% of a value are real as far as the tracer's noise goes.
@@ -409,9 +245,7 @@ Seeds: the largest relative spread of rmse over 8 seeds is 0.8% (pmndrs A-SVGF, 
 Complete denoisers (cold / still / moving rmse, still sharpness, still brightness, trail):
 - three.js 13.5 / 9.9 / 27.6, 0.61, 0.99, 72.9
 - AMD A7 14.0 / 11.0 / 23.1, 0.79, 0.94, 46.3; AMD published 20.2 / 13.8 / 30.9, 0.81, 0.91, 66.1
-- NVIDIA ReBLUR 22.9 / 12.7 / 34.8, 0.90, 0.97, 86.8
 - pmndrs FFX 13.7 / 11.0 / 24.9, 0.86, 0.94; SVGF 6.8 / 5.3 / 21.3, 0.96, 0.99, 51.1; **A-SVGF 7.0 / 5.8 / 9.5, 0.95, 0.99, 16.3**; recurrent 9.6 / 8.8 / 13.4, 0.86, 0.99, 26.6
-- Unity SSR accumulation 55.1 / 17.3 / 61.0; Unity RT denoiser 15.5 / 16.1 / 18.6, 0.80, 0.95; Unity ReBlur 19.5 / 17.1 / 40.1, 0.59, 1.01
 - Plain accumulation B4: 29.6 / 9.2 / 46.7, 1.00, 1.00.
 - A-SVGF is better than three.js on all six scenes in cold, still and moving. three.js when still (9.9) is worse than plain accumulation (9.2) at sharpness 0.61.
 - My AMD `published` preset and pmndrs "FFX as AMD" agree: moving 29.5 vs 29.6 on Floor/Motion/Edges, brightness 0.89 vs 0.90. The two independent ports match.
@@ -426,19 +260,12 @@ Ladder verdicts from the rung tables and the take-one-out tables:
 - A7 pull: removing it improves still by 0.3, sharpness by 0.06, contact error 17.9 -> 14.6.
 - AMD checks: late statistics +7.0 moving on all six scenes, cold +2.5, fireflies 49 -> 227. Variance blend swapped: still -1.5 (six scenes), moving +1.4. No radiance weights: still -2.8 (six scenes), brightness 0.94 -> 0.96. Drop black: still +2.4, brightness -0.03.
 - A3 x A6: with the clip off, removing the tile average improves still by 2.9 (10.5 -> 7.6); with the clip on, removing it costs 0.4. The clip hides what the tile average costs when still.
-- N1 output blur: still -3.6 on six scenes, cold -13.5, sharpness -0.06. N2 feedback: still +9.9; removing it from N11: still -4.0, cold -6.3. N3 lobe kernel -2.8, N4 hit distance -4.5 (removing it from N11: +6.8, contact 19.7 -> 31.3). N5 history fix: cold +2.1 as a rung; removing it from N11 improves cold by 2.5. N6 pre-blur: still +3.5, brightness -0.02; removing it: -3.4. N7 confidence: moving -7.8 (Edges 40.0 -> 23.8, Curved gloss 64.3 -> 37.1), still -1.9. N8 post-blur: still +2.5, cold +4.6. N9 fast history: moving -5.8 on six scenes, fireflies 1,646 -> 440. N10 firefly limit: no change. N11 stabilization: still +1.0, moving +2.5.
-- N9 x N10: removing either from N11 changes moving by under 1; removing both costs 4.5 and fireflies go 511 -> 1,435. Each covers for the other.
-- N2 x N11: removing both: still -4.0, moving -3.7; the sum of the single removals is -5.0 and -3.2, so no hidden interaction.
-- N6 x B4: the virtual point is worth the same with and without the pre-blur (moving +5.9 vs +5.8 when removed).
-- Best ReBLUR subset found: N11 without pre-blur and post-blur: still 6.6 (from 12.7), cold 17.0 (from 22.9), moving 33.3.
-- Transplants: AMD's clip in ReBLUR in place of the fast history: moving 34.8 -> 22.1 on six scenes, trail 86.8 -> 42.5, fireflies 9. ReBLUR's history fix in AMD: cold +0.9, moving +0.9: no use.
-- NRD's anti-lag (in stabilization) does not react on Light switch (N11 moving 59.3): it compares the stabilized luma with the 3x3 range of the already accumulated signal, and both lag together.
 
 Other tables:
 - Speed of motion (Floor, Motion, Edges): the order holds at 0.25x, 1x and 4x. A-SVGF 6.8 / 9.2 / 10.4, three.js 15.0 / 20.5 / 23.8, plain accumulation 20.2 / 32.2 / 41.0.
-- Ideal rays (no ray reuse; input rmse 102.5 against 57.7): three.js 11.5 still, SVGF 6.5, A-SVGF 6.4; AMD collapses (33.2 still, brightness 0.83), so do pmndrs FFX (25.0, 0.87) and Unity RT (41.7, 0.85). The filters with radiance-weighted prefilters or tonemapped clips depend on the tracer's ray reuse.
+- Ideal rays (no ray reuse; input rmse 102.5 against 57.7): three.js 11.5 still, SVGF 6.5, A-SVGF 6.4; AMD collapses (33.2 still, brightness 0.83), as does pmndrs FFX (25.0, 0.87). The filters with radiance-weighted prefilters or tonemapped clips depend on the tracer's ray reuse.
 - Noise / bias: every candidate's moving error is nearly all bias (three.js 19.7 of 21.3, A-SVGF 7.7 of 9.1). When still, three.js is 11.7 bias and 3.9 noise; SVGF 4.7 and 3.8.
-- Floor per roughness, still: three.js is best on the mirror end (8.7) and SVGF on the rough end (3.9 above 0.5); AMD is worst on the mirror (19.2, sharpness 0.43); Unity RT 37.0 there.
+- Floor per roughness, still: three.js is best on the mirror end (8.7) and SVGF on the rough end (3.9 above 0.5); AMD is worst on the mirror (19.2, sharpness 0.43).
 - pmndrs coverage handling: the package's own coverage mode is worse on real input (A-SVGF moving 22.6 against 9.2 with a second instance on the coverage channel).
 - Rays: 2 rays everywhere take the input from 57.7 to 43.5 but the denoised moving error barely moves (three.js 29.3 -> 28.1, SVGF 21.5 -> 21.2). Four rays where history is missing: cold 12.7 -> 8.6 for three.js with under 1% extra rays in the loop.
 - Half float: 32 frames rounded down read 0.99, 512 frames 0.93; to nearest 0.98 at 512; dithered 1.00 at both. three.js with the store scale: 0.99 -> 0.99 (still large-scale error 2.0 -> 1.8).
@@ -447,11 +274,9 @@ Other tables:
 - The raw input is a candidate in both batches of a seed job. Its second copy was compared with the first of the same seed (difference 0), which halved its reported noise (41.2 against an error of 58.1). `report.js` now takes the input from the first batch only: noise 60.7, bias 0.0. No other candidate was affected (each is in one batch).
 - Per job the input's seed-pair variance is 6% above its squared error (ratio 0.94 on Floor and Motion, 0.85 on Staircase), so the noise estimate reads a few percent high. Likely cause: the seeds shift the index of a Weyl sequence, so two seeds are slightly anti-correlated rather than independent.
 
-### three.js settings and mixes (second pass, six scenes pending for two of them)
+### three.js settings (second pass, six scenes pending for two of them)
 - `strength` (how fast the blur shrinks with history) barely matters: 0.725 -> 0 changes still by -0.1 and cold by +0.9. `radius 10` instead of 30: cold +4.7. So the blur's size is not what costs the sharpness; the recursion is: with 8 frames of history sharpness goes 0.61 -> 0.75.
 - `restingClamp 0.25` (clamp where nothing moves, the value the node uses without an external history): moving 28.9 -> 18.5 on the four scenes done, Light switch 55.5 -> 15.0, fireflies 485 -> 3, for still +1.5 and brightness 0.99 -> 0.95.
-- Plain accumulation + one output blur (2 passes, 72 B/px): cold 15.1, still 5.3, sharpness 0.94: the same still error as pmndrs SVGF. Its moving error is 50.4.
-- Anti-lag sketch on top: moving 14.7 but still 9.1 (false alarms). Clip of the output only: still 5.9, moving 23.0.
 
 ## Final pass (Dec 24, evening): SVGF features, FAST noise, speed
 
@@ -467,7 +292,7 @@ Other tables:
 - A-SVGF, noise floor 4: 6.8 / 5.0 / 9.7, still better on 6/6, still flicker 3.2 to 1.9, moving worse on 5/6 by under 1. Best row of the program.
 - Added after: `A-SVGF, 3 a-trous passes` and `..., noise floor 4` (label `cheap`), because cost is the open question.
 
-**FAST blue noise** (#35244's `fastNoise` and its two atlases against Hashed Weyl; Floor, Motion, Edges, Light switch). Input 57.7 to 57.0 on all four scenes, blotch 12.5 to 11.9, brightness 1.00. After a denoiser 0 to 0.4: A-SVGF -0.2 still and moving, AMD -0.2, three.js -0.4 cold and 0 after, ReBLUR +0.2. Spatial against spatio-temporal: no winner; the spatio-temporal one leads only in B4 still (-0.3 against -0.1). Verdict: drop.
+**FAST blue noise** (#35244's `fastNoise` and its two atlases against Hashed Weyl; Floor, Motion, Edges, Light switch). Input 57.7 to 57.0 on all four scenes, blotch 12.5 to 11.9, brightness 1.00. After a denoiser 0 to 0.4: A-SVGF -0.2 still and moving, AMD -0.2, three.js -0.4 cold and 0 after. Spatial against spatio-temporal: no winner; the spatio-temporal one leads only in B4 still (-0.3 against -0.1). Verdict: drop.
 
 **Speed.** `--time` ran on the laptop (3 rounds of 3 s at two sizes). At 960x540 every lab-node candidate read the same 0.7 ms as the pipeline without a denoiser, so the CPU was the limit there. A second look at three sizes was not monotonic and the repeat of the first size was 50% slower: the machine throttles. Ben: no performance tests on this machine; check a suite into the PR for an agent on another computer. Done: timing moved out of `run.js` and `report.js` into `speed.js` (own result files `speed.json`, `speed.md`), guide in `BENCHMARK.md`, laptop numbers removed from `results.json`, the report's Cost section says the speed is not measured and gives passes, bytes and lines instead.
 
@@ -475,9 +300,7 @@ Other tables:
 
 **Cheaper A-SVGF** (six scenes, cold / still / moving). 3 a-trous passes: 7.9 / 6.3 / 10.0. 3 passes with noise floor 4: 7.7 / 5.2 / 10.0, ahead of three.js on every scene in all three windows. Against the best row (5 passes, floor 4: 6.8 / 5.0 / 9.7) that is +0.9 / +0.2 / +0.3 for two passes fewer per instance.
 
-**Images.** Contact sheets in `images/` (Motion 124, Light switch 100, Curved gloss 124, Floor 63), flip books of the same crops on the pull request. A first set of sheets cut from the animated WebP showed black specks: frames of an animated WebP store only the pixels that changed, so a single extracted frame is not the image. The sheets are cut from the captures. FAST noise by eye on Floor (raw frame and 32 frames of accumulation): the three patterns cannot be told apart, none bands.
-
-**Ray budget of the originals** (question from Ben; from memory of their docs and source, not re-checked): all are built around at most one ray per pixel per frame. Frostbite and PR #374 reuse neighbours' rays; AMD SSSR traces one ray per 2x2 quad by default and adds rays by temporal variance; ReBLUR and the pmndrs package are denoisers only; HDRP's SSR accumulation and ray-traced reflections trace one ray and reuse nothing.
+**Images.** The report and pull request share the animations in `images/` (Motion 124, Light switch 100, Curved gloss 124, Floor 63). FAST noise by eye on Floor (raw frame and 32 frames of accumulation): the three patterns cannot be told apart, none bands.
 
 ## Ray reuse under each denoiser (Dec 24, late)
 

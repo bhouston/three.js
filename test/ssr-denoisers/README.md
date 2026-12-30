@@ -8,6 +8,6 @@ node test/ssr-denoisers/report.js          # writes results/tables.md from resul
 node test/ssr-denoisers/speed.js           # measures the speed, see BENCHMARK.md
 ```
 
-- `run.js` skips jobs that already have a result; `--force` runs them again, `--group <name>` runs one group, `--list` prints the jobs. `--capture` writes the frames behind the images of the report to `results/captures/`. It needs a hardware WebGPU adapter and stops on a software one. `CHROME_PATH` selects the browser.
+- `run.js` skips jobs that already have a result; `--force` runs them again, `--group <name>` runs one group, `--list` prints the jobs. `--capture` writes comparison frames to `results/captures/`. It needs a hardware WebGPU adapter and stops on a software one. `CHROME_PATH` selects the browser.
 - `program.js` lists the jobs: which candidates run on which scene, input, speed and seed.
-- The candidates live in `examples/jsm/tsl/display/` (`DenoiseLabNode.js`, `FFXReflectionLabNode.js`, `ReblurLabNode.js`, `HDRPReflectionLabNode.js`) and `examples/jsm/misc/PmndrsDenoiserLab.js`. They are for study and are not meant for upstream: `ReblurLabNode.js` and the ReBlur mode of `HDRPReflectionLabNode.js` derive from sources under the NVIDIA RTX SDKs License and the Unity Companion License.
+- The lab candidates live in `examples/jsm/tsl/display/` (`DenoiseLabNode.js`, `FFXReflectionLabNode.js`) and `examples/jsm/misc/PmndrsDenoiserLab.js`.

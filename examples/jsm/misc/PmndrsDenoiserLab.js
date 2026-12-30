@@ -7,7 +7,7 @@ const _quadMesh = /*@__PURE__*/ new QuadMesh();
 
 let _rendererState;
 
-// the filters of the package by the names of the lab, 'recurrent' is its ReBLUR-style filter and not a port of NRD
+// The filters of the package by their names in the lab.
 const _algorithms = {
 	ffx: null,
 	svgf: { filter: 'svgf', antiLag: 'off' },

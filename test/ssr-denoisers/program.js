@@ -249,6 +249,41 @@ for ( const scene of SCENES ) {
 
 for ( const noise of [ 'spatial', 'spatio-temporal' ] ) captures.push( { ...captures[ 0 ], folder: `Floor, FAST ${ noise }`, capture: [ 3, 63 ], candidates: [ raw, base[ 3 ] ], tracer: { noise } } );
 
+// Re-measure cross-denoiser comparisons with current dev on the same inputs and frames.
+// Keep the original group so the report can distinguish the experimental conditions.
+for ( const job of [ ...jobs ] ) {
+
+	const speedOne = job.group === 'complete' && job.input === 'Production SSR' && [ 'Floor', 'Motion', 'Edges' ].includes( job.scene );
+	if ( ! ( speedOne || ( job.group === 'complete' && job.input === 'Ideal rays' ) || [ 'finalists', 'speed', 'mix' ].includes( job.group ) ) ) continue;
+
+	let candidates = [ job.candidates[ 0 ], original, ...job.candidates.slice( 1 ) ];
+	if ( speedOne ) candidates.push( base[ 3 ] );
+	if ( job.group === 'mix' ) candidates = [ raw, original, threejs, base[ 3 ], ...complete.filter( ( candidate ) => [ 'pmndrs SVGF', 'pmndrs A-SVGF' ].includes( candidate.name ) ), ...job.candidates.slice( 1 ) ];
+	jobs.push( { ...job, id: 'dev-extended/' + job.id, group: 'dev-extended', comparisonGroup: speedOne ? 'speed' : job.group, candidates } );
+
+}
+
+// Remaining multi-approach studies, re-run with dev on the same inputs.
+for ( const job of [ ...jobs ] ) {
+
+	const seedZero = job.group === 'complete' && job.input === 'Production SSR' && [ 'Floor', 'Motion', 'Staircase' ].includes( job.scene );
+	if ( ! seedZero && ! [ 'seeds', 'cards', 'tracer-rays', 'tracer-noise', 'reuse', 'tracer-bias' ].includes( job.group ) ) continue;
+
+	const candidates = [ job.candidates[ 0 ], original, ...job.candidates.slice( 1 ) ];
+	if ( seedZero ) candidates.push( base[ 3 ] );
+	jobs.push( { ...job, id: 'dev-rest/' + job.id, group: 'dev-rest', comparisonGroup: seedZero ? 'seeds' : job.group, pairs: seedZero || job.pairs, candidates } );
+
+}
+
+// The one-ray control for the ray-count study uses the complete-denoiser inputs.
+for ( const job of [ ...jobs ] ) {
+
+	if ( job.group !== 'complete' || ! [ 'Floor', 'Motion', 'Edges', 'Light switch' ].includes( job.scene ) ) continue;
+	const candidates = [ raw, original, threejs, base[ 3 ], ...complete.filter( ( candidate ) => [ 'AMD (ladder A7)', 'pmndrs SVGF' ].includes( candidate.name ) ) ];
+	jobs.push( { ...job, id: 'dev-rest/ray-control/' + job.id, group: 'dev-rest', comparisonGroup: 'tracer-rays', label: '1 ray', candidates } );
+
+}
+
 // the reference of a scene, input and speed is rendered once for the jobs that follow each other
 
 jobs.sort( ( a, b ) => a.key.localeCompare( b.key ) );

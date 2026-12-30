@@ -485,7 +485,7 @@ for ( const [ reference, input, title ] of [[ 'ideal', 'Production SSR', 'Produc
 
 	}
 
-	const mask = select( ( job ) => job.group === 'tracer-rays' && job.tracer.adaptive === true ).filter( ( entry ) => entry.candidate.name === 'Extra rays' );
+	const mask = select( ( job ) => job.group === 'tracer-rays' && job.tracer?.adaptive === true ).filter( ( entry ) => entry.candidate.name === 'Extra rays' );
 
 	if ( mask.length > 0 ) {
 

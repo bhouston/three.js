@@ -56,6 +56,8 @@
 			import { ssr } from 'three/addons/tsl/display/SSRNode.js';
 			import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
 			import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+			import { temporalReproject as originalTemporalReproject } from 'three/addons/tsl/display/OriginalTemporalReprojectNode.js';
+			import { recurrentDenoise as originalRecurrentDenoise } from 'three/addons/tsl/display/OriginalRecurrentDenoiseNode.js';
 			import { rayBudgetLab, temporalLab } from 'three/addons/tsl/display/DenoiseLabNode.js';
 			import { ffxReflectionLab } from 'three/addons/tsl/display/FFXReflectionLabNode.js';
 			import { pmndrsDenoiserLab } from 'three/addons/misc/PmndrsDenoiserLab.js';
@@ -84,6 +86,7 @@
 			const inputs = [ 'Production SSR', 'Ideal rays', 'Card: constant', 'Card: clean', 'Card: known noise', 'Card: firefly' ];
 
 			const denoisers = {
+				'three.js dev': { type: 'original' },
 				'three.js': { type: 'threejs' },
 				'three.js, resting clamp 0.25': { type: 'threejs', options: { reproject: { restingClamp: 0.25 } } },
 				'A-SVGF, noise floor 4': { type: 'pmndrs', options: { algorithm: 'asvgf', antiLagNoiseFloor: 4 } },
@@ -890,6 +893,32 @@
 				if ( spec.type === 'raw' ) {
 
 					return { ...spec, textureNode: source.color, texture: source.color.value, reset() {}, dispose() {} };
+
+				}
+
+				// Upstream dev at 88a99efe, adapted to this branch's node lifecycle.
+				if ( spec.type === 'original' ) {
+
+					const reprojectNode = originalTemporalReproject( source.color, prePassDepth, prePassNormal, prePassVelocity, camera, { mode: 'specular', accumulate: false, normalDecode, hitDistance: source.hitDistance } );
+					reprojectNode.maxFrames.value = 16;
+					reprojectNode.clampIntensity.value = 0.25;
+					reprojectNode.flickerSuppression.value = 1;
+					reprojectNode.hitPointReprojection.value = true;
+					const denoiseNode = originalRecurrentDenoise( reprojectNode, camera, { depth: prePassDepth, normal: sceneNormal, raw: source.color, hitDistance: source.hitDistance, metalRoughness: prePassMetalRough, mode: 'specular', accumulate: true } );
+					for ( const [ name, value ] of Object.entries( { lumaPhi: 0.75, depthPhi: 20, normalPhi: 0.3, roughnessPhi: 100, radius: 1.5, alphaPhi: 5, strength: 0.725, adapt: 0.5, smoothDisocclusions: true, flickerSuppression: 1, adaptiveTrust: 1 } ) ) denoiseNode[ name ].value = value;
+					reprojectNode.setHistoryTexture( denoiseNode );
+					return {
+						...spec,
+						textureNode: denoiseNode.getTextureNode(),
+						texture: denoiseNode.getTextureNode().value,
+						reset: () => reprojectNode.setSize( 1, 1 ),
+						dispose() {
+
+							reprojectNode.dispose();
+							denoiseNode.dispose();
+
+						}
+					};
 
 				}
 

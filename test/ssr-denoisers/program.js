@@ -4,6 +4,7 @@ const SCENES = [ 'Floor', 'Staircase', 'Motion', 'Edges', 'Light switch', 'Curve
 const CARDS = [ 'Card: constant', 'Card: clean', 'Card: known noise', 'Card: firefly' ];
 
 const raw = { name: 'Input', type: 'raw' };
+const original = { name: 'three.js dev', type: 'original' };
 const threejs = { name: 'three.js', type: 'threejs' };
 
 const rungs = ( type, names ) => names.map( ( rung ) => ( { name: rung, type, options: { rung } } ) );
@@ -76,6 +77,7 @@ for ( const input of CARDS ) {
 
 for ( const scene of SCENES ) {
 
+	add( 'dev-baseline', [ original, ...complete ], { scene } );
 	add( 'ladder', [ ...base, ...amd, threejs ], { scene } );
 	add( 'amd-without', [ ...amdWithout, ...amdSwitches ], { scene } );
 	add( 'complete', complete, { scene } );

@@ -8,8 +8,9 @@ import { jobs } from './program.js';
 
 const devBaseline = process.argv[ 2 ] === '--dev-baseline';
 const devExtended = process.argv[ 2 ] === '--dev-extended';
-const directory = process.argv[ 2 ] && ! devBaseline && ! devExtended ? pathToFileURL( path.resolve( process.argv[ 2 ] ) + path.sep ) : new URL( './results/', import.meta.url );
-const file = JSON.parse( fs.readFileSync( new URL( devBaseline ? 'dev-baseline-results.json' : devExtended ? 'dev-extended-results.json' : 'results.json', directory ) ) );
+const devRest = process.argv[ 2 ] === '--dev-rest';
+const directory = process.argv[ 2 ] && ! devBaseline && ! devExtended && ! devRest ? pathToFileURL( path.resolve( process.argv[ 2 ] ) + path.sep ) : new URL( './results/', import.meta.url );
+const file = JSON.parse( fs.readFileSync( new URL( devBaseline ? 'dev-baseline-results.json' : devExtended ? 'dev-extended-results.json' : devRest ? 'dev-rest-results.json' : 'results.json', directory ) ) );
 const results = file.jobs;
 
 const SCENES = [ 'Floor', 'Staircase', 'Motion', 'Edges', 'Light switch', 'Curved gloss' ];
@@ -26,15 +27,17 @@ function select( filter ) {
 
 	const list = [];
 
-	for ( const job of jobs ) {
+	for ( const sourceJob of jobs ) {
 
+		if ( devRest && sourceJob.group !== 'dev-rest' ) continue;
+		const job = devRest ? { ...sourceJob, group: sourceJob.comparisonGroup } : sourceJob;
 		const result = results[ job.id ];
 
 		if ( result === undefined || filter( job ) === false ) continue;
 
 		for ( const candidate of result.candidates ) {
 
-			if ( job.candidates.some( ( entry ) => entry.name === candidate.name ) ) list.push( { job, candidate } );
+			if ( job.candidates.some( ( entry ) => entry.name === candidate.name ) ) list.push( { job, candidate: devRest && candidate.name === 'three.js' ? { ...candidate, name: 'three.js (PR #374)' } : candidate } );
 
 		}
 
@@ -193,9 +196,21 @@ function byScene( title, entries, names, column, { scenes = SCENES, baseline = n
 
 }
 
-const names = ( entries ) => [ ...new Set( entries.map( ( entry ) => entry.candidate.name ) ) ];
+const names = ( entries ) => {
+
+	const list = [ ...new Set( entries.map( ( entry ) => entry.candidate.name ) ) ];
+	return [ ...list.filter( ( name ) => name === 'three.js dev' || name.startsWith( 'three.js dev, ' ) ), ...list.filter( ( name ) => name !== 'three.js dev' && ! name.startsWith( 'three.js dev, ' ) ) ];
+
+};
 
 let SPREAD = 0.02;
+
+if ( devRest ) {
+
+	const expected = jobs.filter( ( job ) => job.group === 'dev-rest' );
+	if ( expected.length === 0 || expected.some( ( job ) => ! results[ job.id ] || job.candidates.some( ( candidate ) => ! results[ job.id ].candidates.some( ( result ) => result.name === candidate.name ) ) ) ) throw new Error( 'The dev-rest measurements are incomplete.' );
+
+}
 
 if ( devBaseline ) {
 
@@ -348,7 +363,7 @@ const seeded = select( ( job ) => job.group === 'seeds' || ( job.group === 'comp
 
 		const header = [ 'Candidate', 'Still error', 'Still noise', 'Still bias', 'Moving error', 'Moving noise', 'Moving bias' ];
 
-		output += '### Error split into noise and bias\n\nOver Floor, Motion and Staircase at the last still frame and three frames of the loop. Noise is what changes with the seed, bias is what stays (blur, lag, lost light, ghosting). Squares add: error² = noise² + bias². The noise estimate reads about 4% high: the input has no bias and its noise comes out above its error.\n\n';
+		output += '### Error split into noise and bias\n\nOver Floor, Motion and Staircase at the last still frame and three frames of the loop. Noise is what changes with the seed, bias is what stays (blur, lag, lost light, ghosting). Squares add: error² = noise² + bias². The input has no denoiser bias; differences between its estimated noise and error indicate estimator uncertainty.\n\n';
 		output += [ header, header.map( () => '---' ), ...split ].map( ( cells ) => `| ${ cells.join( ' | ' ) } |` ).join( '\n' ) + '\n\n';
 
 	}
@@ -464,9 +479,9 @@ for ( const [ reference, input, title ] of [[ 'ideal', 'Production SSR', 'Produc
 
 		const one = select( ( job ) => ( job.group === 'complete' || job.group === 'ladder' ) && job.input === input && scenes.includes( job.scene ) ).map( ( entry ) => ( { ...entry, job: { ...entry.job, label: '1 ray' } } ) );
 		const more = select( ( job ) => job.group === 'tracer-rays' && job.input === input );
-		const entries = [ ...one, ...more ].filter( ( entry ) => [ 'Input', 'three.js', 'B4', 'AMD (ladder A7)', 'pmndrs SVGF' ].includes( entry.candidate.name ) ).map( ( entry ) => ( { ...entry, candidate: { ...entry.candidate, name: `${ entry.candidate.name }, ${ entry.job.label }` } } ) );
+		const entries = [ ...one, ...more ].filter( ( entry ) => [ 'Input', 'three.js', 'three.js (PR #374)', 'three.js dev', 'B4', 'AMD (ladder A7)', 'pmndrs SVGF' ].includes( entry.candidate.name ) ).map( ( entry ) => ( { ...entry, candidate: { ...entry.candidate, name: `${ entry.candidate.name }, ${ entry.job.label }` } } ) );
 
-		output += table( `${ input }: rays per pixel, mean of ${ scenes.join( ', ' ) }`, entries, names( entries ).sort(), columns );
+		output += table( `${ input }: rays per pixel, mean of ${ scenes.join( ', ' ) }`, entries, names( entries ), columns );
 
 	}
 
@@ -533,6 +548,22 @@ for ( const [ reference, input, title ] of [[ 'ideal', 'Production SSR', 'Produc
 
 }
 
-fs.writeFileSync( new URL( 'tables.md', directory ), output );
+if ( devRest ) {
 
-console.log( `tables.md: ${ output.split( '\n' ).length } lines` );
+	const section = ( start, end ) => {
+
+		const from = output.indexOf( start );
+		const to = end ? output.indexOf( end, from ) : output.length;
+		if ( from < 0 || to < 0 ) throw new Error( `Missing expected section ${ start }` );
+		return output.slice( from, to );
+
+	};
+
+	output = '# Matched current-dev comparison studies\n\nThese matched runs use the lab tracer and a common reference on NVIDIA RTX 3060 Ti. The configuration and scene subsets are identified in each section. Within-denoiser Δ columns compare the tracer intervention named in the table to that denoiser’s own original input; they do not imply an across-denoiser baseline. Errors are display-space RMSE times 1000.\n\n' + section( '## Spread over seeds', '## Ladders' ) + section( '## Tracer', null );
+
+}
+
+const outputName = devRest ? 'dev-rest.md' : 'tables.md';
+fs.writeFileSync( new URL( outputName, directory ), output );
+
+console.log( `${ outputName }: ${ output.split( '\n' ).length } lines` );

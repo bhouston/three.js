@@ -4,7 +4,7 @@ December 24, 2026. Branch `ssr-denoiser-research`, stacked on PR #374 (`ssr-deno
 
 The current baseline is the SSR denoiser from mrdoob/three.js dev (commit `88a99efe17046e89692d1fc35299628a79a994d8`), configured as in its stochastic SSR example. The lab compares it on identical traced frames with the #374 candidate and other complete denoisers, against a 256-ray reference. [Current baseline tables](results/dev-baseline.md) contain the per-scene results and the recorded measurements are reproducible.
 
-The rest of this report is the earlier feature study, measured on Apple M3. Its references to “three.js” and its deltas refer to PR #374, **not** current dev. Its raw results were not committed, so those historical feature tables cannot be recalculated against dev from the available data.
+The feature study is historical and was measured on Apple M3; its references to “three.js” and feature-isolation deltas refer to PR #374. Its raw results were not committed. The complete-denoiser comparison tables below use the newer, matched NVIDIA measurements against current dev.
 
 ## Current baseline comparison
 
@@ -24,7 +24,7 @@ These comparisons use the example's default settings and a common lab tracer, no
 
 ## Historical feature study against PR #374
 
-The following recommendations and numbers are the original study of #374. They have not been re-evaluated against current dev.
+Unless identified as a current-dev comparison, the following feature-study recommendations and numbers are from the original study of #374 and have not been re-evaluated against current dev.
 
 Separate changes, safest first:
 

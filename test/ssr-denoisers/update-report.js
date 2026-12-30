@@ -71,7 +71,7 @@ requireCandidates( rays, 'ray counts', [ 'three.js dev, 1 ray', 'three.js dev, 2
 const noiseResult = table( rest, '### Error split into noise and bias' );
 const fastResult = table( rest, '### FAST noise' );
 const reuseResult = table( rest, '### Ray reuse' );
-for ( const [ result, heading ] of [ [ noiseResult, 'noise and bias' ], [ fastResult, 'FAST noise' ], [ reuseResult, 'ray reuse' ] ] ) requireCandidates( result, heading, [ 'three.js dev', 'three.js (PR #374)', 'AMD (ladder A7)', 'pmndrs A-SVGF' ] );
+for ( const [ result, heading ] of [[ noiseResult, 'noise and bias' ], [ fastResult, 'FAST noise' ], [ reuseResult, 'ray reuse' ]] ) requireCandidates( result, heading, [ 'three.js dev', 'three.js (PR #374)', 'AMD (ladder A7)', 'pmndrs A-SVGF' ] );
 const noise = noiseResult.text;
 const fast = fastResult.text;
 const reuse = reuseResult.text;

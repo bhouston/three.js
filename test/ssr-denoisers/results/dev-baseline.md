@@ -72,6 +72,34 @@ Production SSR, 960 x 540, matched 256-ray reference, one seed per scene. Hardwa
 | pmndrs A-SVGF | 0.92 | 0.96 | 0.96 | 1.03 | 1.00 | 0.85 | 0.95 | +0.34 | 6 | 0 |
 | pmndrs recurrent | 0.69 | 0.87 | 0.87 | 0.97 | 0.97 | 0.80 | 0.86 | +0.25 | 6 | 0 |
 
+### still.brightness per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 0.80 | 0.93 | 0.85 | 0.94 | 0.89 | 0.85 | 0.88 |  |  |  |
+| Input | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | +0.12 | 0 | 6 |
+| three.js (PR #374) | 0.99 | 0.99 | 0.99 | 0.99 | 0.99 | 0.99 | 0.99 | +0.11 | 0 | 6 |
+| AMD (ladder A7) | 0.89 | 0.96 | 0.92 | 0.98 | 0.96 | 0.90 | 0.94 | +0.06 | 0 | 6 |
+| AMD published | 0.83 | 0.95 | 0.88 | 0.97 | 0.93 | 0.87 | 0.91 | +0.03 | 0 | 5 |
+| pmndrs FFX | 0.88 | 0.98 | 0.92 | 0.99 | 0.96 | 0.94 | 0.94 | +0.07 | 0 | 6 |
+| pmndrs SVGF | 0.99 | 1.00 | 0.99 | 1.00 | 1.00 | 0.99 | 0.99 | +0.12 | 0 | 6 |
+| pmndrs A-SVGF | 0.99 | 1.00 | 0.99 | 1.00 | 1.00 | 0.99 | 0.99 | +0.12 | 0 | 6 |
+| pmndrs recurrent | 0.98 | 1.00 | 0.98 | 1.00 | 0.99 | 0.97 | 0.99 | +0.11 | 0 | 6 |
+
+### moving.flicker per scene
+
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 14.4 | 14.5 | 12.4 | 13.8 | 10.1 | 16.0 | 13.5 |  |  |  |
+| Input | 93.0 | 64.4 | 76.7 | 68.9 | 76.5 | 79.8 | 76.6 | +63.0 | 0 | 6 |
+| three.js (PR #374) | 13.6 | 14.6 | 14.4 | 14.3 | 18.0 | 19.2 | 15.7 | +2.1 | 1 | 4 |
+| AMD (ladder A7) | 13.6 | 15.9 | 12.0 | 12.7 | 11.9 | 17.0 | 13.8 | +0.3 | 3 | 3 |
+| AMD published | 15.5 | 18.7 | 16.9 | 20.7 | 19.9 | 20.4 | 18.7 | +5.2 | 0 | 6 |
+| pmndrs FFX | 15.3 | 19.8 | 12.3 | 13.2 | 12.1 | 18.4 | 15.2 | +1.7 | 1 | 4 |
+| pmndrs SVGF | 7.8 | 10.2 | 11.9 | 12.0 | 15.8 | 12.4 | 11.7 | -1.9 | 5 | 1 |
+| pmndrs A-SVGF | 7.9 | 9.6 | 7.6 | 8.2 | 2.9 | 11.5 | 8.0 | -5.6 | 6 | 0 |
+| pmndrs recurrent | 15.9 | 16.2 | 11.4 | 9.2 | 7.7 | 15.3 | 12.6 | -0.9 | 4 | 2 |
+
 ### moving.trail per scene
 
 | Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
@@ -85,4 +113,60 @@ Production SSR, 960 x 540, matched 256-ray reference, one seed per scene. Hardwa
 | pmndrs SVGF | 18.9 | 24.1 | 59.6 | 36.3 | 129.8 | 38.0 | 51.1 | -0.3 | 5 | 1 |
 | pmndrs A-SVGF | 17.0 | 17.2 | 19.4 | 16.2 | 6.7 | 21.2 | 16.3 | -35.2 | 6 | 0 |
 | pmndrs recurrent | 34.5 | 25.4 | 33.8 | 14.2 | 27.4 | 27.1 | 27.1 | -24.4 | 6 | 0 |
+
+### Floor, still rmse per roughness
+
+| Candidate | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
+| --- | --- | --- | --- | --- | --- |
+| three.js dev | 22.1 | 17.5 | 21.7 | 23.5 | 20.8 |
+| Input | 72.5 | 67.0 | 66.1 | 77.3 | 59.0 |
+| three.js (PR #374) | 8.7 | 10.8 | 13.0 | 14.1 | 11.1 |
+| AMD (ladder A7) | 19.1 | 15.0 | 14.8 | 14.8 | 12.8 |
+| AMD published | 19.0 | 14.9 | 15.7 | 16.6 | 17.5 |
+| pmndrs FFX | 15.8 | 13.2 | 13.2 | 12.7 | 15.5 |
+| pmndrs SVGF | 10.0 | 9.8 | 9.4 | 10.0 | 3.8 |
+| pmndrs A-SVGF | 9.9 | 10.0 | 9.8 | 10.3 | 4.2 |
+| pmndrs recurrent | 14.3 | 14.1 | 13.1 | 13.9 | 9.2 |
+
+### Floor, still sharpness per roughness
+
+| Candidate | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
+| --- | --- | --- | --- | --- | --- |
+| three.js dev | 0.41 | 0.49 | 0.39 | 0.52 | 0.34 |
+| Input | 0.84 | 0.88 | 0.97 | 0.97 | 0.96 |
+| three.js (PR #374) | 0.74 | 0.59 | 0.48 | 0.56 | 0.48 |
+| AMD (ladder A7) | 0.43 | 0.50 | 0.55 | 0.74 | 0.67 |
+| AMD published | 0.44 | 0.53 | 0.57 | 0.76 | 0.71 |
+| pmndrs FFX | 0.49 | 0.56 | 0.62 | 0.84 | 0.79 |
+| pmndrs SVGF | 0.91 | 0.79 | 0.86 | 0.89 | 0.98 |
+| pmndrs A-SVGF | 0.91 | 0.78 | 0.86 | 0.88 | 0.98 |
+| pmndrs recurrent | 0.88 | 0.71 | 0.72 | 0.71 | 0.65 |
+
+### Floor, moving rmse per roughness
+
+| Candidate | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
+| --- | --- | --- | --- | --- | --- |
+| three.js dev | 31.9 | 31.5 | 30.6 | 28.4 | 21.6 |
+| Input | 63.4 | 57.8 | 64.4 | 82.3 | 64.8 |
+| three.js (PR #374) | 21.6 | 24.1 | 22.1 | 17.6 | 11.7 |
+| AMD (ladder A7) | 24.3 | 26.4 | 25.0 | 23.6 | 18.2 |
+| AMD published | 24.6 | 27.8 | 28.0 | 27.0 | 22.9 |
+| pmndrs FFX | 22.6 | 26.2 | 25.7 | 23.5 | 20.5 |
+| pmndrs SVGF | 16.8 | 16.2 | 14.1 | 12.6 | 5.7 |
+| pmndrs A-SVGF | 17.6 | 13.2 | 12.2 | 11.9 | 5.5 |
+| pmndrs recurrent | 18.5 | 18.9 | 20.6 | 16.5 | 12.8 |
+
+### Floor, moving sharpness per roughness
+
+| Candidate | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
+| --- | --- | --- | --- | --- | --- |
+| three.js dev | 0.39 | 0.46 | 0.47 | 0.55 | 0.50 |
+| Input | 0.89 | 0.91 | 0.98 | 0.97 | 0.98 |
+| three.js (PR #374) | 0.53 | 0.51 | 0.52 | 0.65 | 0.65 |
+| AMD (ladder A7) | 0.35 | 0.33 | 0.45 | 0.58 | 0.61 |
+| AMD published | 0.35 | 0.34 | 0.42 | 0.56 | 0.61 |
+| pmndrs FFX | 0.38 | 0.36 | 0.41 | 0.56 | 0.58 |
+| pmndrs SVGF | 0.80 | 0.67 | 0.84 | 0.83 | 0.94 |
+| pmndrs A-SVGF | 0.81 | 0.70 | 0.85 | 0.84 | 0.96 |
+| pmndrs recurrent | 0.65 | 0.53 | 0.38 | 0.58 | 0.53 |
 

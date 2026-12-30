@@ -364,55 +364,77 @@ Mean of six scenes, Δ to the settings of the PR.
 
 ## Complete denoisers compared
 
-Production SSR input, mean of the six scenes, Δ to three.js.
+Production SSR at 960 x 540, mean of six scenes, one seed per scene on NVIDIA RTX 3060 Ti. Δ is relative to the current mrdoob/three.js dev denoiser. Scene better/worse counts use a 2% threshold, not a measured seed spread. See [the full tables](results/dev-baseline.md) for all metrics and scenes.
 
-| Candidate | Cold | Δ | Still | Δ | Sharpness | Δ | Brightness | Δ | Moving | Δ | Flicker | Δ | Trail | Δ | Fireflies per Mpx | Scenes better / worse (still, moving) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| three.js (PR #374) | 13.5 | | 9.9 | | 0.61 | | 0.99 | | 27.6 | | 15.7 | | 72.9 | | 336 | |
-| AMD (ladder A7) | 14.0 | +0.5 | 11.0 | +1.2 | 0.79 | +0.18 | 0.94 | -0.05 | 23.1 | -4.5 | 13.8 | -1.8 | 46.3 | -26.6 | 49 | 2 / 4, 2 / 4 |
-| AMD published | 20.2 | +6.7 | 13.8 | +3.9 | 0.81 | +0.20 | 0.91 | -0.08 | 30.9 | +3.2 | 18.7 | +3.0 | 66.1 | -6.8 | 216 | 2 / 4, 2 / 4 |
-| pmndrs FFX | 13.7 | +0.2 | 11.0 | +1.1 | 0.86 | +0.25 | 0.94 | -0.04 | 24.9 | -2.8 | 15.2 | -0.5 | 49.1 | -23.8 | 73 | 2 / 4, 2 / 4 |
-| pmndrs SVGF | 6.8 | -6.8 | 5.3 | -4.5 | 0.96 | +0.35 | 0.99 | +0.01 | 21.3 | -6.4 | 11.6 | -4.0 | 51.1 | -21.8 | 177 | 6 / 0, 4 / 1 |
-| **pmndrs A-SVGF** | 7.0 | -6.6 | 5.8 | -4.1 | 0.95 | +0.35 | 0.99 | 0.00 | 9.5 | -18.2 | 8.0 | -7.7 | 16.3 | -56.6 | 0 | 6 / 0, 6 / 0 |
-| pmndrs recurrent | 9.6 | -4.0 | 8.8 | -1.0 | 0.86 | +0.25 | 0.99 | 0.00 | 13.4 | -14.3 | 12.3 | -3.4 | 26.6 | -46.3 | 0 | 4 / 2, 6 / 0 |
+### Mean of six scenes, Δ to three.js dev
 
-### Per scene
+| Candidate | cold rmse | Δ | still rmse | Δ | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 21.5 |  | 18.5 |  | 0.88 |  | 0.61 |  | 26.9 |  | 13.5 |  | 51.5 |  | 2 |
+| Input | 57.7 | +36.1 | 57.7 | +39.2 | 1.00 | +0.12 | 0.97 | +0.36 | 55.6 | +28.7 | 76.6 | +63.0 | 77.9 | +26.4 | 851 |
+| three.js (PR #374) | 13.5 | -8.0 | 9.9 | -8.6 | 0.99 | +0.11 | 0.61 | -0.00 | 27.7 | +0.8 | 15.7 | +2.1 | 73.0 | +21.6 | 337 |
+| AMD (ladder A7) | 14.0 | -7.5 | 11.0 | -7.4 | 0.94 | +0.06 | 0.79 | +0.18 | 23.1 | -3.8 | 13.8 | +0.3 | 46.3 | -5.1 | 53 |
+| AMD published | 20.2 | -1.3 | 13.8 | -4.7 | 0.91 | +0.03 | 0.81 | +0.20 | 30.9 | +4.0 | 18.7 | +5.2 | 66.1 | +14.6 | 219 |
+| pmndrs FFX | 13.7 | -7.8 | 11.0 | -7.4 | 0.94 | +0.07 | 0.86 | +0.25 | 24.9 | -2.0 | 15.2 | +1.7 | 49.1 | -2.4 | 78 |
+| pmndrs SVGF | 6.8 | -14.8 | 5.3 | -13.1 | 0.99 | +0.12 | 0.96 | +0.35 | 21.3 | -5.6 | 11.7 | -1.9 | 51.1 | -0.3 | 178 |
+| pmndrs A-SVGF | 6.9 | -14.6 | 5.8 | -12.7 | 0.99 | +0.12 | 0.95 | +0.34 | 9.5 | -17.4 | 8.0 | -5.6 | 16.3 | -35.2 | 0 |
+| pmndrs recurrent | 9.6 | -11.9 | 8.9 | -9.6 | 0.99 | +0.11 | 0.86 | +0.25 | 13.6 | -13.3 | 12.6 | -0.9 | 27.1 | -24.4 | 0 |
 
-| Moving rmse | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ to three.js |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| three.js | 15.3 | 22.9 | 27.3 | 19.0 | 55.5 | 25.9 | 27.6 | |
-| AMD (ladder A7) | 20.6 | 30.1 | 17.7 | 21.7 | 16.6 | 31.9 | 23.1 | -4.5 |
-| pmndrs SVGF | 9.5 | 15.6 | 19.4 | 26.7 | 30.7 | 25.9 | 21.3 | -6.4 |
-| pmndrs A-SVGF | 8.7 | 11.4 | 7.8 | 10.9 | 3.9 | 14.0 | 9.5 | -18.2 |
-| pmndrs recurrent | 14.1 | 16.0 | 13.2 | 9.3 | 9.6 | 17.9 | 13.4 | -14.3 |
+### moving.rmse per scene
 
-| Still rmse | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ to three.js |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| three.js | 11.9 | 15.6 | 7.8 | 6.5 | 7.5 | 10.1 | 9.9 | |
-| AMD (ladder A7) | 13.7 | 11.7 | 10.2 | 4.3 | 9.4 | 16.9 | 11.0 | +1.2 |
-| pmndrs SVGF | 6.6 | 6.5 | 4.8 | 3.0 | 3.6 | 7.6 | 5.3 | -4.5 |
-| pmndrs A-SVGF | 6.9 | 6.9 | 5.4 | 2.9 | 4.2 | 8.4 | 5.8 | -4.1 |
-| pmndrs recurrent | 10.9 | 9.7 | 7.7 | 5.6 | 7.8 | 11.4 | 8.8 | -1.0 |
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 24.7 | 26.0 | 27.8 | 27.0 | 21.0 | 34.7 | 26.9 |  |  |  |
+| Input | 67.7 | 47.0 | 55.3 | 49.6 | 55.8 | 58.3 | 55.6 | +28.7 | 0 | 6 |
+| three.js (PR #374) | 15.2 | 23.0 | 27.4 | 19.0 | 55.6 | 25.9 | 27.7 | +0.8 | 4 | 1 |
+| AMD (ladder A7) | 20.6 | 30.2 | 17.7 | 21.7 | 16.6 | 32.0 | 23.1 | -3.8 | 5 | 1 |
+| AMD published | 24.5 | 30.7 | 25.5 | 38.5 | 28.2 | 37.9 | 30.9 | +4.0 | 1 | 4 |
+| pmndrs FFX | 21.9 | 34.0 | 19.1 | 22.4 | 19.4 | 32.4 | 24.9 | -2.0 | 5 | 1 |
+| pmndrs SVGF | 9.4 | 15.6 | 19.4 | 26.6 | 30.7 | 25.9 | 21.3 | -5.6 | 4 | 1 |
+| pmndrs A-SVGF | 8.7 | 11.4 | 7.8 | 10.9 | 3.9 | 14.0 | 9.5 | -17.4 | 6 | 0 |
+| pmndrs recurrent | 14.9 | 16.5 | 13.2 | 9.3 | 9.6 | 17.9 | 13.6 | -13.3 | 6 | 0 |
 
-three.js beats AMD in motion on the four scenes where the camera moves (its clamp works there) and loses on the two where it does not.
+### still.rmse per scene
 
-### Per roughness (Floor, still)
+| Candidate | Floor | Staircase | Motion | Edges | Light switch | Curved gloss | Mean | Δ | Scenes better | Scenes worse |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 21.2 | 20.1 | 16.7 | 12.0 | 17.1 | 23.6 | 18.5 |  |  |  |
+| Input | 63.9 | 52.0 | 58.1 | 47.1 | 61.6 | 63.3 | 57.7 | +39.2 | 0 | 6 |
+| three.js (PR #374) | 11.7 | 15.4 | 7.8 | 6.5 | 7.5 | 10.1 | 9.9 | -8.6 | 6 | 0 |
+| AMD (ladder A7) | 13.7 | 11.7 | 10.2 | 4.3 | 9.4 | 16.9 | 11.0 | -7.4 | 6 | 0 |
+| AMD published | 17.1 | 13.3 | 13.9 | 6.4 | 13.5 | 18.6 | 13.8 | -4.7 | 6 | 0 |
+| pmndrs FFX | 14.7 | 12.0 | 11.1 | 5.9 | 11.0 | 11.5 | 11.0 | -7.4 | 6 | 0 |
+| pmndrs SVGF | 6.5 | 6.5 | 4.8 | 3.0 | 3.6 | 7.7 | 5.3 | -13.1 | 6 | 0 |
+| pmndrs A-SVGF | 6.8 | 7.0 | 5.3 | 2.9 | 4.2 | 8.5 | 5.8 | -12.7 | 6 | 0 |
+| pmndrs recurrent | 11.0 | 9.8 | 7.7 | 5.6 | 7.8 | 11.6 | 8.9 | -9.6 | 6 | 0 |
 
-| rmse | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
+### Floor, still rmse per roughness
+
+| Candidate | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
 | --- | --- | --- | --- | --- | --- |
-| three.js | 8.7 | 10.9 | 13.0 | 14.1 | 11.2 |
-| AMD (ladder A7) | 19.2 | 15.0 | 14.9 | 15.0 | 12.8 |
-| pmndrs SVGF | 9.9 | 9.9 | 9.5 | 10.1 | 3.9 |
-| pmndrs A-SVGF | 9.7 | 10.2 | 9.9 | 10.4 | 4.2 |
+| three.js dev | 22.1 | 17.5 | 21.7 | 23.5 | 20.8 |
+| Input | 72.5 | 67.0 | 66.1 | 77.3 | 59.0 |
+| three.js (PR #374) | 8.7 | 10.8 | 13.0 | 14.1 | 11.1 |
+| AMD (ladder A7) | 19.1 | 15.0 | 14.8 | 14.8 | 12.8 |
+| AMD published | 19.0 | 14.9 | 15.7 | 16.6 | 17.5 |
+| pmndrs FFX | 15.8 | 13.2 | 13.2 | 12.7 | 15.5 |
+| pmndrs SVGF | 10.0 | 9.8 | 9.4 | 10.0 | 3.8 |
+| pmndrs A-SVGF | 9.9 | 10.0 | 9.8 | 10.3 | 4.2 |
+| pmndrs recurrent | 14.3 | 14.1 | 13.1 | 13.9 | 9.2 |
 
-| sharpness | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
+### Floor, still sharpness per roughness
+
+| Candidate | 0 - 0.05 | 0.05 - 0.15 | 0.15 - 0.3 | 0.3 - 0.5 | 0.5 - 1 |
 | --- | --- | --- | --- | --- | --- |
-| three.js | 0.69 | 0.59 | 0.48 | 0.56 | 0.48 |
-| AMD (ladder A7) | 0.43 | 0.50 | 0.55 | 0.73 | 0.67 |
-| pmndrs SVGF | 0.91 | 0.79 | 0.86 | 0.88 | 0.98 |
-| pmndrs A-SVGF | 0.91 | 0.79 | 0.86 | 0.88 | 0.98 |
-
-three.js has the lowest error on the mirror end. SVGF leads elsewhere. AMD blurs mirrors (sharpness 0.43).
+| three.js dev | 0.41 | 0.49 | 0.39 | 0.52 | 0.34 |
+| Input | 0.84 | 0.88 | 0.97 | 0.97 | 0.96 |
+| three.js (PR #374) | 0.74 | 0.59 | 0.48 | 0.56 | 0.48 |
+| AMD (ladder A7) | 0.43 | 0.50 | 0.55 | 0.74 | 0.67 |
+| AMD published | 0.44 | 0.53 | 0.57 | 0.76 | 0.71 |
+| pmndrs FFX | 0.49 | 0.56 | 0.62 | 0.84 | 0.79 |
+| pmndrs SVGF | 0.91 | 0.79 | 0.86 | 0.89 | 0.98 |
+| pmndrs A-SVGF | 0.91 | 0.78 | 0.86 | 0.88 | 0.98 |
+| pmndrs recurrent | 0.88 | 0.71 | 0.72 | 0.71 | 0.65 |
 
 ### Speed of the motion
 

@@ -7,8 +7,9 @@ import { pathToFileURL } from 'node:url';
 import { jobs } from './program.js';
 
 const devBaseline = process.argv[ 2 ] === '--dev-baseline';
-const directory = process.argv[ 2 ] && ! devBaseline ? pathToFileURL( path.resolve( process.argv[ 2 ] ) + path.sep ) : new URL( './results/', import.meta.url );
-const file = JSON.parse( fs.readFileSync( new URL( devBaseline ? 'dev-baseline-results.json' : 'results.json', directory ) ) );
+const devExtended = process.argv[ 2 ] === '--dev-extended';
+const directory = process.argv[ 2 ] && ! devBaseline && ! devExtended ? pathToFileURL( path.resolve( process.argv[ 2 ] ) + path.sep ) : new URL( './results/', import.meta.url );
+const file = JSON.parse( fs.readFileSync( new URL( devBaseline ? 'dev-baseline-results.json' : devExtended ? 'dev-extended-results.json' : 'results.json', directory ) ) );
 const results = file.jobs;
 
 const SCENES = [ 'Floor', 'Staircase', 'Motion', 'Edges', 'Light switch', 'Curved gloss' ];
@@ -205,8 +206,49 @@ if ( devBaseline ) {
 	const quality = [ 'cold.rmse', 'still.rmse', 'still.brightness', 'still.sharpness', 'moving.rmse', 'moving.flicker', 'moving.trail', 'moving.fireflies' ];
 	let baselineOutput = '# Current dev baseline: complete denoisers\n\nProduction SSR, 960 x 540, matched 256-ray reference, one seed per scene. Hardware: NVIDIA RTX 3060 Ti. Errors are display-space RMSE times 1000; Δ is relative to three.js dev. Scene comparisons use a 2% threshold, not a measured seed spread for this run.\n\n';
 	baselineOutput += table( 'Mean of six scenes, Δ to three.js dev', entries, list, quality, { baseline: 'three.js dev' } );
-	for ( const column of [ 'cold.rmse', 'still.rmse', 'moving.rmse', 'still.sharpness', 'moving.trail' ] ) baselineOutput += byScene( column + ' per scene', entries, list, column, { baseline: 'three.js dev' } );
+	for ( const column of [ 'cold.rmse', 'still.rmse', 'moving.rmse', 'still.sharpness', 'still.brightness', 'moving.flicker', 'moving.trail' ] ) baselineOutput += byScene( column + ' per scene', entries, list, column, { baseline: 'three.js dev' } );
+	for ( const window of [ 'still', 'moving' ] ) {
+
+		const floor = entries.filter( ( entry ) => entry.job.scene === 'Floor' );
+		for ( const metric of [ 'rmse', 'sharpness' ] ) baselineOutput += table( `Floor, ${ window } ${ metric } per roughness`, floor, list, BINS.map( ( bin, i ) => `${ window }.bins.${ i }.${ metric }` ), { labels: Object.fromEntries( BINS.map( ( bin, i ) => [ `${ window }.bins.${ i }.${ metric }`, bin ] ) ) } );
+
+	}
+
 	fs.writeFileSync( new URL( 'dev-baseline.md', directory ), baselineOutput );
+	process.exit( 0 );
+
+}
+
+if ( devExtended ) {
+
+	let extendedOutput = '# Extended comparisons against current dev\n\nEach table uses measurements from the same run and input configuration. Δ is relative to three.js dev; scene comparisons use a 2% threshold.\n\n';
+	const quality = [ 'cold.rmse', 'still.rmse', 'still.brightness', 'still.sharpness', 'moving.rmse', 'moving.flicker', 'moving.trail', 'moving.fireflies' ];
+	const groups = [
+		{ id: 'complete', title: 'Ideal rays', filter: ( job ) => job.input === 'Ideal rays', scenes: SCENES },
+		{ id: 'finalists', title: 'Finalists at 1920 x 1080', filter: () => true, scenes: [ 'Floor', 'Motion', 'Light switch', 'Curved gloss' ] },
+		...[ 0.25, 1, 4 ].map( ( speed ) => ( { id: 'speed', title: `Motion speed ${ speed }`, filter: ( job ) => job.speed === speed, scenes: [ 'Floor', 'Motion', 'Edges' ] } ) ),
+		{ id: 'mix', title: 'Mixes', filter: () => true, scenes: SCENES }
+	];
+
+	for ( const group of groups ) {
+
+		const entries = select( ( job ) => job.group === 'dev-extended' && job.comparisonGroup === group.id && group.filter( job ) ).map( ( entry ) => entry.candidate.name === 'three.js' ? { ...entry, candidate: { ...entry.candidate, name: 'three.js (PR #374)' } } : entry );
+		if ( entries.length === 0 ) continue;
+		const list = [ 'three.js dev', ...names( entries ).filter( ( name ) => name !== 'three.js dev' ) ];
+		for ( const name of list ) {
+
+			const actual = new Set( entries.filter( ( entry ) => entry.candidate.name === name ).map( ( entry ) => entry.job.scene ) );
+			if ( actual.size !== group.scenes.length || group.scenes.some( ( scene ) => ! actual.has( scene ) ) ) throw new Error( `${ group.title }: incomplete scenes for ${ name }` );
+
+		}
+
+		extendedOutput += `## ${ group.title }\n\n`;
+		extendedOutput += table( 'Mean, Δ to three.js dev', entries, list, quality, { baseline: 'three.js dev' } );
+		for ( const column of [ 'still.rmse', 'moving.rmse' ] ) extendedOutput += byScene( `${ column } per scene`, entries, list, column, { baseline: 'three.js dev', scenes: group.scenes } );
+
+	}
+
+	fs.writeFileSync( new URL( 'dev-extended.md', directory ), extendedOutput );
 	process.exit( 0 );
 
 }

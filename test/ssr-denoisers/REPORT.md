@@ -539,6 +539,7 @@ What does not depend on the machine:
 
 | Candidate | Passes per frame | History and intermediate targets, bytes per pixel | Code, lines |
 | --- | --- | --- | --- |
+| three.js dev | not measured | not measured | not measured |
 | three.js (PR #374) | 2 | 48 | 1,680 (`TemporalReprojectNode.js`, `RecurrentDenoiseNode.js`) |
 | B4 (accumulation only) | 1 | 64 | part of `DenoiseLabNode.js` (900) |
 | AMD | 8 | 176 | 432 (`FFXReflectionLabNode.js`) |

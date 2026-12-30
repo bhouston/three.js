@@ -412,56 +412,9 @@ output += '## Ladders\n\nEach rung adds one feature to the rung above it. Mean o
 
 }
 
-// complete denoisers
+// Complete comparisons are generated separately from matched current-dev measurements.
 
-output += '## Complete denoisers\n\n';
-
-for ( const input of [ 'Production SSR', 'Ideal rays' ] ) {
-
-	const entries = select( ( job ) => job.group === 'complete' && job.input === input );
-	const list = names( entries );
-
-	output += table( `${ input }: mean of the six scenes, Δ to three.js`, entries, list, [ ...quality, ...cost ], { baseline: 'three.js' } );
-
-	for ( const column of [ 'still.rmse', 'moving.rmse', 'cold.rmse', 'still.sharpness', 'still.brightness', 'moving.flicker', 'moving.trail' ] ) {
-
-		output += byScene( `${ input }: ${ column.replace( '.', ' ' ) } per scene`, entries, list, column, { baseline: 'three.js' } );
-
-	}
-
-	for ( const window of [ 'still', 'moving' ] ) {
-
-		const floor = entries.filter( ( entry ) => entry.job.scene === 'Floor' );
-
-		output += table( `${ input }: Floor, ${ window } rmse per roughness`, floor, list, BINS.map( ( bin, i ) => `${ window }.bins.${ i }.rmse` ), { labels: Object.fromEntries( BINS.map( ( bin, i ) => [ `${ window }.bins.${ i }.rmse`, bin ] ) ) } );
-		output += table( `${ input }: Floor, ${ window } sharpness per roughness`, floor, list, BINS.map( ( bin, i ) => `${ window }.bins.${ i }.sharpness` ), { labels: Object.fromEntries( BINS.map( ( bin, i ) => [ `${ window }.bins.${ i }.sharpness`, bin ] ) ) } );
-
-	}
-
-}
-
-// full HD
-
-{
-
-	const entries = select( ( job ) => job.group === 'finalists' );
-
-	if ( entries.length > 0 ) output += '## Finalists at 1920 x 1080\n\n' + table( 'Mean of the scenes, Δ to three.js', entries, names( entries ), quality, { baseline: 'three.js' } ) + byScene( 'Still rmse per scene', entries, names( entries ), 'still.rmse', { baseline: 'three.js' } ) + byScene( 'Moving rmse per scene', entries, names( entries ), 'moving.rmse', { baseline: 'three.js' } );
-
-}
-
-// speeds
-
-output += '## Speed of the motion\n\n';
-
-for ( const speed of [ 0.25, 1, 4 ] ) {
-
-	const scenes = [ 'Floor', 'Motion', 'Edges' ];
-	const entries = select( ( job ) => ( job.group === 'speed' || job.group === 'complete' ) && job.input === 'Production SSR' && job.speed === speed && scenes.includes( job.scene ) );
-
-	output += table( `Speed ${ speed }: mean of Floor, Motion and Edges, Δ to three.js`, entries, names( entries ), [ 'moving.rmse', 'moving.flicker', 'moving.boil', 'moving.trail', 'moving.sharpness', 'moving.brightness' ], { baseline: 'three.js' } );
-
-}
+output += '## Complete denoisers\n\nSee [current dev baseline tables](dev-baseline.md) and [extended comparisons](dev-extended.md). Historical tables without a matching dev run are omitted.\n\n';
 
 // three.js settings
 
@@ -473,16 +426,9 @@ for ( const speed of [ 0.25, 1, 4 ] ) {
 
 }
 
-// mixes
+// Mixes are generated separately from matched current-dev measurements.
 
-{
-
-	const entries = [ ...select( ( job ) => job.group === 'mix' ), ...select( ( job ) => job.group === 'complete' && job.input === 'Production SSR' ).filter( ( entry ) => [ 'three.js', 'pmndrs SVGF', 'pmndrs A-SVGF' ].includes( entry.candidate.name ) ), ...select( ( job ) => job.group === 'ladder' ).filter( ( entry ) => entry.candidate.name === 'B4' ) ];
-	const list = [ 'three.js', 'B4', ...names( entries ).filter( ( name ) => ! [ 'three.js', 'B4', 'Input' ].includes( name ) ) ];
-
-	if ( entries.length > 24 ) output += '## Mixes\n\n' + table( 'Mean of the six scenes, Δ to three.js', entries, list, [ ...quality, ...cost ], { baseline: 'three.js' } ) + byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline: 'three.js' } ) + byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline: 'three.js' } ) + byScene( 'Still sharpness per scene', entries, list, 'still.sharpness', { baseline: 'three.js' } ) + byScene( 'Still brightness per scene', entries, list, 'still.brightness' );
-
-}
+output += '## Mixes\n\nSee [extended comparisons](dev-extended.md).\n\n';
 
 // SVGF features
 
@@ -492,16 +438,6 @@ for ( const speed of [ 0.25, 1, 4 ] ) {
 	const list = [ 'pmndrs SVGF', ...names( entries ).filter( ( name ) => name.startsWith( 'SVGF' ) ), 'pmndrs A-SVGF', ...names( entries ).filter( ( name ) => name.startsWith( 'A-SVGF' ) ) ];
 
 	if ( entries.length > 12 ) output += '## SVGF features\n\nThe SVGF filter of the pmndrs package with one option changed.\n\n' + table( 'Mean of the six scenes, Δ to pmndrs SVGF', entries, list, quality, { baseline: 'pmndrs SVGF' } ) + byScene( 'Still rmse per scene', entries, list, 'still.rmse', { baseline: 'pmndrs SVGF' } ) + byScene( 'Moving rmse per scene', entries, list, 'moving.rmse', { baseline: 'pmndrs SVGF' } );
-
-}
-
-// pmndrs variants
-
-{
-
-	const entries = select( ( job ) => job.group === 'pmndrs' );
-
-	if ( entries.length > 0 ) output += '## pmndrs variants\n\n' + table( 'Mean of Floor, Motion and Edges', entries, names( entries ), quality );
 
 }
 

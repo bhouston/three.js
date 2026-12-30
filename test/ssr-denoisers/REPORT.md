@@ -2,24 +2,29 @@
 
 December 24, 2026. Branch `ssr-denoiser-research`, stacked on PR #374 (`ssr-denoiser-simplified`).
 
-The research program asked one question: which reflection denoiser should three.js move to, decided feature by feature on measured evidence. This report answers it. Eleven complete denoisers and about a hundred single-feature variants ran on identical traced frames of six scenes, each against a many-ray reference. Every number quoted here comes from [results/tables.md](results/tables.md), which `report.js` regenerates.
+The current baseline is the SSR denoiser from mrdoob/three.js dev (commit `88a99efe17046e89692d1fc35299628a79a994d8`), configured as in its stochastic SSR example. The lab compares it on identical traced frames with the #374 candidate and other complete denoisers, against a 256-ray reference. [Current baseline tables](results/dev-baseline.md) contain the per-scene results and the recorded measurements are reproducible.
 
-## Recommendation
+The rest of this report is the earlier feature study, measured on Apple M3. Its references to “three.js” and its deltas refer to PR #374, **not** current dev. Its raw results were not committed, so those historical feature tables cannot be recalculated against dev from the available data.
 
-**Move three.js's reflection denoiser from the recurrent blur of PR #374 to SVGF with anti-lag**: a short temporal accumulation, a few variance-guided a-trous passes that are not fed back in full, and a history that shortens where the new frame departs from it. The implementation measured here is the `asvgf` filter of the pmndrs `denoiser` package (MIT). It beat PR #374 on all six scenes in the first frames, when still and in motion, and no feature of AMD's denoiser, added or swapped in, reached it. Raise its anti-lag noise floor from 1 to 4: the still error falls from 5.8 to 5.0 on all six scenes for 0.2 in motion.
+## Current baseline comparison
 
-| Mean of six scenes, 960 x 540 | three.js (PR #374) | pmndrs A-SVGF | Δ |
-| --- | --- | --- | --- |
-| Error in the first 8 frames | 13.5 | 7.0 | -6.6 |
-| Error when still | 9.9 | 5.8 | -4.1 |
-| Error in motion | 27.6 | 9.5 | -18.2 |
-| Sharpness when still (1 is the reference) | 0.61 | 0.95 | +0.35 |
-| Brightness when still | 0.99 | 0.99 | 0.00 |
-| Flicker in motion | 15.7 | 8.0 | -7.7 |
-| Trail behind changes | 72.9 | 16.3 | -56.6 |
-| Fireflies per million pixels in motion | 336 | 0 | -336 |
-| Passes per frame | 2 | 13 per instance, two instances in the lab | |
-| Time per frame | not measured | not measured | see [Cost](#cost) |
+Mean of six scenes, 960 x 540, one seed per scene, on NVIDIA RTX 3060 Ti. Error is display-space RMSE times 1000; brightness and sharpness are relative to the 256-ray reference. See the [tables](results/dev-baseline.md) for all candidates and per-scene values.
+
+| Metric | three.js dev | three.js (PR #374) | pmndrs A-SVGF | A-SVGF Δ to dev |
+| --- | --- | --- | --- | --- |
+| Error, first 8 frames | 21.5 | 13.5 | 6.9 | -14.6 |
+| Error, still | 18.5 | 9.9 | 5.8 | -12.7 |
+| Error, moving | 26.9 | 27.7 | 9.5 | -17.4 |
+| Sharpness, still | 0.61 | 0.61 | 0.95 | +0.34 |
+| Brightness, still | 0.88 | 0.99 | 0.99 | +0.12 |
+| Trail behind changes | 51.5 | 73.0 | 16.3 | -35.2 |
+| Fireflies per million pixels, moving | 2 | 337 | 0 | -2 |
+
+These comparisons use the example's default settings and a common lab tracer, not the complete upstream example pipeline. They do not measure runtime performance; see [BENCHMARK.md](BENCHMARK.md).
+
+## Historical feature study against PR #374
+
+The following recommendations and numbers are the original study of #374. They have not been re-evaluated against current dev.
 
 Separate changes, safest first:
 

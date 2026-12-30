@@ -559,7 +559,42 @@ if ( devRest ) {
 
 	};
 
-	output = '# Matched current-dev comparison studies\n\nThese matched runs use the lab tracer and a common reference on NVIDIA RTX 3060 Ti. The configuration and scene subsets are identified in each section. Within-denoiser Δ columns compare the tracer intervention named in the table to that denoiser’s own original input; they do not imply an across-denoiser baseline. Errors are display-space RMSE times 1000.\n\n' + section( '## Spread over seeds', '## Ladders' ) + section( '## Tracer', null );
+	const comparison = ( group, title, labels, scenes ) => {
+
+		const entries = select( ( job ) => job.group === group );
+		const rows = [];
+		const columns = [ 'cold.rmse', 'still.rmse', 'moving.rmse' ];
+		for ( const name of names( entries ) ) {
+
+			const cells = [ name ];
+			for ( const column of columns ) {
+
+				const values = labels.map( ( label ) => {
+
+					const own = entries.filter( ( entry ) => entry.candidate.name === name && entry.job.label === label );
+					const found = new Set( own.map( ( entry ) => entry.job.scene ) );
+					if ( found.size !== scenes.length || scenes.some( ( scene ) => ! found.has( scene ) ) ) throw new Error( `${ title }: incomplete scenes for ${ name }, ${ label }` );
+					const metrics = own.map( ( entry ) => read( entry.candidate, column ) ).filter( ( value ) => value !== null );
+					if ( metrics.length !== own.length ) throw new Error( `${ title }: missing ${ column } for ${ name }, ${ label }` );
+					return mean( metrics );
+
+				} );
+				cells.push( format( values[ 0 ], column ) );
+				for ( const value of values.slice( 1 ) ) cells.push( format( value - values[ 0 ], column, true ) );
+
+			}
+
+			rows.push( cells );
+
+		}
+
+		const header = [ 'Candidate', ...columns.flatMap( ( column ) => [ `${ column } (${ labels[ 0 ] })`, ...labels.slice( 1 ).map( ( label ) => `Δ ${ label }` ) ] ) ];
+		return `### ${ title }\n\nMean of ${ scenes.join( ', ' ) }. Each Δ is relative to ${ labels[ 0 ] } for the same candidate.\n\n` + [ header, header.map( () => '---' ), ...rows ].map( ( cells ) => `| ${ cells.join( ' | ' ) } |` ).join( '\n' ) + '\n\n';
+
+	};
+	const summary = '## Compact tracer comparisons\n\n' + comparison( 'tracer-noise', 'FAST noise', [ 'Hashed Weyl', 'FAST spatial', 'FAST spatio-temporal' ], [ 'Floor', 'Motion', 'Edges', 'Light switch' ] ) + comparison( 'reuse', 'Ray reuse', [ 'Ray reuse', 'No reuse' ], SCENES );
+
+	output = '# Matched current-dev comparison studies\n\nThese matched runs use the lab tracer and a common reference on NVIDIA RTX 3060 Ti. The configuration and scene subsets are identified in each section. Within-denoiser Δ columns compare the tracer intervention named in the table to that denoiser’s own original input; they do not imply an across-denoiser baseline. Errors are display-space RMSE times 1000.\n\n' + summary + section( '## Spread over seeds', '## Ladders' ) + section( '## Tracer', null );
 
 }
 

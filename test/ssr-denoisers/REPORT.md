@@ -438,31 +438,36 @@ Production SSR at 960 x 540, mean of six scenes, one seed per scene on NVIDIA RT
 
 ### Speed of the motion
 
-Moving rmse, mean of Floor, Motion and Edges, with the loop replayed at a quarter of the speed and at four times the speed.
+Moving RMSE, mean of Floor, Motion and Edges. The loop is replayed at each speed using matched inputs and references.
 
 | Candidate | 0.25x | 1x | 4x |
 | --- | --- | --- | --- |
-| three.js | 15.0 | 20.5 | 23.8 |
+| three.js dev | 21.8 | 26.5 | 30.5 |
+| Input | 56.8 | 57.6 | 57.4 |
+| three.js (PR #374) | 14.9 | 20.5 | 23.8 |
 | AMD (ladder A7) | 16.8 | 20.0 | 25.3 |
-| pmndrs SVGF | 9.8 | 18.5 | 21.9 |
+| AMD published | 21.4 | 29.5 | 41.1 |
+| pmndrs FFX | 17.5 | 21.1 | 26.3 |
+| pmndrs SVGF | 9.7 | 18.5 | 21.9 |
 | pmndrs A-SVGF | 6.8 | 9.2 | 10.4 |
-| pmndrs recurrent | 10.0 | 12.2 | 15.5 |
-
-The order does not change with speed, and A-SVGF degrades least.
+| pmndrs recurrent | 10.2 | 12.5 | 15.6 |
+| B4 | 20.2 | 32.3 | 41.0 |
 
 ### At 1920 x 1080
 
-Mean of Floor, Motion, Light switch and Curved gloss, Δ to three.js.
+Mean of Floor, Motion, Light switch and Curved gloss. Δ is relative to three.js dev. See [the extended tables](results/dev-extended.md) for per-scene results.
 
-| Candidate | Cold | Δ | Still | Δ | Sharpness | Δ | Moving | Δ | Trail | Δ | Fireflies per Mpx |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| three.js (PR #374) | 13.2 | | 7.7 | | 0.55 | | 29.7 | | 91.2 | | 492 |
-| three.js, `restingClamp` 1 | 15.5 | +2.3 | 13.4 | +5.7 | 0.69 | +0.14 | 16.5 | -13.1 | 29.1 | -62.1 | 3 |
-| AMD (ladder A7) | 12.8 | -0.5 | 11.3 | +3.6 | 0.79 | +0.24 | 19.4 | -10.3 | 43.0 | -48.2 | 0 |
-| pmndrs SVGF | 5.7 | -7.5 | 4.3 | -3.4 | 0.94 | +0.39 | 20.8 | -8.8 | 60.7 | -30.4 | 257 |
-| pmndrs A-SVGF | 5.9 | -7.3 | 4.7 | -3.0 | 0.94 | +0.38 | 7.2 | -22.5 | 13.3 | -77.8 | 0 |
-| pmndrs recurrent | 7.4 | -5.8 | 6.7 | -1.0 | 0.86 | +0.31 | 12.0 | -17.6 | 27.2 | -64.0 | 1 |
-| Plain accumulation (B4) | 32.1 | +18.9 | 10.0 | +2.3 | 1.00 | +0.44 | 50.2 | +20.5 | 140.4 | +49.2 | 3,184 |
+| Candidate | cold rmse | Δ | still rmse | Δ | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 23.6 |  | 17.9 |  | 0.86 |  | 0.63 |  | 25.6 |  | 12.5 |  | 55.5 |  | 1 |
+| Input | 61.0 | +37.5 | 61.0 | +43.2 | 1.00 | +0.14 | 0.97 | +0.34 | 58.8 | +33.2 | 80.8 | +68.4 | 84.1 | +28.6 | 977 |
+| three.js (PR #374) | 13.2 | -10.3 | 7.7 | -10.2 | 0.99 | +0.13 | 0.56 | -0.08 | 29.7 | +4.1 | 15.9 | +3.5 | 91.3 | +35.8 | 493 |
+| three.js, resting clamp 1 | 15.5 | -8.0 | 13.4 | -4.5 | 0.92 | +0.06 | 0.69 | +0.06 | 16.5 | -9.1 | 14.6 | +2.1 | 29.1 | -26.4 | 3 |
+| AMD (ladder A7) | 12.8 | -10.8 | 11.3 | -6.5 | 0.92 | +0.07 | 0.79 | +0.16 | 19.4 | -6.2 | 12.6 | +0.1 | 43.0 | -12.5 | 0 |
+| pmndrs SVGF | 5.7 | -17.8 | 4.3 | -13.5 | 0.99 | +0.14 | 0.94 | +0.31 | 20.8 | -4.7 | 11.8 | -0.7 | 60.7 | +5.3 | 257 |
+| pmndrs A-SVGF | 5.9 | -17.7 | 4.7 | -13.1 | 0.99 | +0.13 | 0.94 | +0.31 | 7.2 | -18.4 | 6.5 | -6.0 | 13.4 | -42.1 | 0 |
+| pmndrs recurrent | 7.4 | -16.2 | 6.7 | -11.2 | 0.99 | +0.13 | 0.86 | +0.23 | 12.2 | -13.4 | 10.4 | -2.0 | 27.7 | -27.8 | 1 |
+| B4 | 32.1 | +8.6 | 10.0 | -7.9 | 1.00 | +0.14 | 1.00 | +0.37 | 50.3 | +24.7 | 18.1 | +5.7 | 140.5 | +85.0 | 3208 |
 
 ## By eye
 

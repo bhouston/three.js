@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const directory = new URL( './', import.meta.url );
 const read = ( path ) => fs.readFileSync( new URL( path, directory ), 'utf8' ).replace( /\r\n/g, '\n' );
+const baseline = read( 'results/dev-baseline.md' );
 const extended = read( 'results/dev-extended.md' );
 const rest = read( 'results/dev-rest.md' );
 let report = read( 'REPORT.md' );
@@ -56,6 +57,26 @@ const candidates = [ ...motion[ 0 ].keys() ];
 if ( candidates[ 0 ] !== 'three.js dev' || motion.some( ( values ) => values.size !== candidates.length || candidates.some( ( name ) => ! values.has( name ) || values.get( name ) === '' || ! Number.isFinite( Number( values.get( name ) ) ) ) ) ) throw new Error( 'Motion speed tables have different candidates or missing values.' );
 const speedTable = [ '| Candidate | 0.25x | 1x | 4x |', '| --- | --- | --- | --- |', ...candidates.map( ( name ) => `| ${ name } | ${ motion.map( ( values ) => values.get( name ) ).join( ' | ' ) } |` ) ].join( '\n' );
 const finalists = table( section( extended, '## Finalists at 1920 x 1080' ), '### Mean, Δ to three.js dev' ).text;
+const comparison = table( baseline, '### Mean of six scenes, Δ to three.js dev' );
+const comparisonNames = [ 'three.js dev', 'pmndrs FFX', 'pmndrs SVGF', 'pmndrs A-SVGF', 'pmndrs recurrent' ];
+const comparisonRows = comparisonNames.map( ( name ) => {
+
+	const rows = comparison.cells.slice( 2 ).filter( ( row ) => row[ 0 ] === name );
+	if ( rows.length !== 1 ) throw new Error( `Missing or duplicate baseline candidate: ${ name }` );
+	return rows[ 0 ];
+
+} );
+const pmndrsTable = [ ...comparison.cells.slice( 0, 2 ), ...comparisonRows ].map( ( row ) => `| ${ row.join( ' | ' ) } |` ).join( '\n' );
+const pmndrsSection = section( report, '## pmndrs `denoiser`' );
+const oldTableStart = pmndrsSection.indexOf( '| ' );
+if ( oldTableStart < 0 ) throw new Error( 'Missing pmndrs comparison table.' );
+const oldTableEnd = pmndrsSection.indexOf( '\n\n', oldTableStart );
+if ( oldTableEnd < 0 ) throw new Error( 'Missing end of pmndrs comparison table.' );
+const provenance = 'Matched production SSR, 960 x 540, mean of six scenes on NVIDIA RTX 3060 Ti. Δ is relative to three.js dev.';
+let pmndrsPrefix = pmndrsSection.slice( 0, oldTableStart );
+if ( ! pmndrsPrefix.includes( provenance ) ) pmndrsPrefix += provenance + '\n\n';
+report = report.replace( pmndrsSection, pmndrsPrefix + pmndrsTable + pmndrsSection.slice( oldTableEnd ) );
+
 const rays = table( rest, '### Production SSR: rays per pixel, mean of Floor, Motion, Edges, Light switch', { prefix: true } );
 // A ray-count table has several dev rows; require its first row to be the dev 1-ray control.
 if ( ! rays.cells.some( ( row ) => row[ 0 ] === 'three.js dev, 1 ray' ) ) throw new Error( 'Missing the dev 1-ray control.' );

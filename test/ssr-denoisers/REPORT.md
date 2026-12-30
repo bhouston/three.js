@@ -286,12 +286,15 @@ Other settings: the clip's width (`temporalStabilityFactor`) at 0.3 instead of 0
 
 ## pmndrs `denoiser`
 
-| Mean of six scenes | Cold | Still | Sharpness | Brightness | Moving | Trail | Fireflies per Mpx |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| FFX (their port of AMD's, their defaults) | 13.7 | 11.0 | 0.86 | 0.94 | 24.9 | 49.1 | 73 |
-| SVGF | 6.8 | 5.3 | 0.96 | 0.99 | 21.3 | 51.1 | 177 |
-| A-SVGF (SVGF with anti-lag) | 7.0 | 5.8 | 0.95 | 0.99 | 9.5 | 16.3 | 0 |
-| Recurrent | 9.6 | 8.8 | 0.86 | 0.99 | 13.4 | 26.6 | 0 |
+Matched production SSR, 960 x 540, mean of six scenes on NVIDIA RTX 3060 Ti. Δ is relative to three.js dev.
+
+| Candidate | cold rmse | Δ | still rmse | Δ | still brightness | Δ | still sharpness | Δ | moving rmse | Δ | moving flicker | Δ | moving trail | Δ | moving fireflies |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| three.js dev | 21.5 |  | 18.5 |  | 0.88 |  | 0.61 |  | 26.9 |  | 13.5 |  | 51.5 |  | 2 |
+| pmndrs FFX | 13.7 | -7.8 | 11.0 | -7.4 | 0.94 | +0.07 | 0.86 | +0.25 | 24.9 | -2.0 | 15.2 | +1.7 | 49.1 | -2.4 | 78 |
+| pmndrs SVGF | 6.8 | -14.8 | 5.3 | -13.1 | 0.99 | +0.12 | 0.96 | +0.35 | 21.3 | -5.6 | 11.7 | -1.9 | 51.1 | -0.3 | 178 |
+| pmndrs A-SVGF | 6.9 | -14.6 | 5.8 | -12.7 | 0.99 | +0.12 | 0.95 | +0.34 | 9.5 | -17.4 | 8.0 | -5.6 | 16.3 | -35.2 | 0 |
+| pmndrs recurrent | 9.6 | -11.9 | 8.9 | -9.6 | 0.99 | +0.11 | 0.86 | +0.25 | 13.6 | -13.3 | 12.6 | -0.9 | 27.1 | -24.4 | 0 |
 
 - The realtime filters have no coverage output. The lab runs a second instance on the coverage channel, which measured better on real input than the package's own coverage mode (A-SVGF moving 9.2 against 22.6 on Floor, Motion and Edges). The speed suite times both instances.
 - Their FFX defaults already fix AMD's late statistics and rounding; set back to AMD's behavior it matches the lab's `AMD published`.

@@ -51,7 +51,7 @@ test.each([
   // These never reach the solver.
   ["TS2304 Cannot find name 'missing'.", 'half', 'return missing(a);', 'unsupported'],
   [
-    'Expected bigint, number, boolean or string, found a function. A function can be a parameter that the contract names with @pure, but no result, local or field',
+    'A function inside a function can be a const, be called at once, or be passed to an array method or to a checked function. It cannot be stored in another way or returned',
     'half',
     'let c; c = () => a; return a;',
     'unsupported',

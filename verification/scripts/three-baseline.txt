@@ -24,10 +24,6 @@ audio/AudioListener.js#AudioListener.getMasterVolume
 audio/PositionalAudio.js#PositionalAudio.getMaxDistance
 audio/PositionalAudio.js#PositionalAudio.getRefDistance
 audio/PositionalAudio.js#PositionalAudio.getRolloffFactor
-audio/PositionalAudio.js#PositionalAudio.setDirectionalCone
-audio/PositionalAudio.js#PositionalAudio.setMaxDistance
-audio/PositionalAudio.js#PositionalAudio.setRefDistance
-audio/PositionalAudio.js#PositionalAudio.setRolloffFactor
 cameras/Camera.js#Camera.get.reversedDepth
 cameras/PerspectiveCamera.js#PerspectiveCamera.getFilmHeight
 cameras/PerspectiveCamera.js#PerspectiveCamera.getFilmWidth
@@ -50,7 +46,6 @@ core/BufferAttribute.js#BufferAttribute.setXYZW
 core/BufferAttribute.js#BufferAttribute.setY
 core/BufferAttribute.js#BufferAttribute.setZ
 core/BufferGeometry.js#BufferGeometry.getIndirect
-core/BufferGeometry.js#BufferGeometry.setDrawRange
 core/GLBufferAttribute.js#GLBufferAttribute.set.needsUpdate
 core/GLBufferAttribute.js#GLBufferAttribute.setCount
 core/GLBufferAttribute.js#GLBufferAttribute.setItemSize
@@ -908,6 +903,11 @@ utils.js#arrayMin
 utils.js#arrayNeedsUint32
 utils.js#toNormalizedProjectionMatrix
 utils.js#toReversedProjectionMatrix
+rejected: audio/PositionalAudio.js#PositionalAudio.setDirectionalCone
+rejected: audio/PositionalAudio.js#PositionalAudio.setMaxDistance
+rejected: audio/PositionalAudio.js#PositionalAudio.setRefDistance
+rejected: audio/PositionalAudio.js#PositionalAudio.setRolloffFactor
+rejected: core/BufferGeometry.js#BufferGeometry.setDrawRange
 rejected: core/Timer.js#Timer.update
 rejected: materials/nodes/NodeMaterialInstance.js#NodeMaterialInstance.customProgramCacheKey
 rejected: nodes/core/Node.js#Node.getHash

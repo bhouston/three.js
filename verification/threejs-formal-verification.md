@@ -196,7 +196,7 @@ The maintainer of the fork decides what is proposed upstream.
 
 ## Coverage and assumptions
 
-VerifyScript verifies **908 of 3,909 eligible declarations (23.2%)** of the fork. This includes 381 of 541 math functions and methods (70.4%), 430 of 3,178 functions and methods outside math (13.5%) and 97 of 190 accessors. Constructors and static members are excluded from the 3,909.
+VerifyScript verifies **903 of 3,909 eligible declarations (23.1%)** of the fork. This includes 381 of 541 math functions and methods (70.4%), 425 of 3,178 functions and methods outside math (13.4%) and 97 of 190 accessors. Constructors and static members are excluded from the 3,909.
 
 The contracts cover all nine coefficient vectors in `SphericalHarmonics3.add`, `addScaledSH` and `lerp`, projection onto a plane in `Vector3.projectOnPlane`, and nonnegative squared distance for `Ray.distanceSqToPoint` with finite inputs and projection. Other checks cover polygon predicates, node precision and packed texture formats. The static method `LoaderUtils.extractUrlBase` is checked separately and excluded from the count.
 

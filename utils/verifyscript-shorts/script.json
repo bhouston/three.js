@@ -1,0 +1,80 @@
+{
+	"voiceId": "ze51kCvuqfZeHmPy38XW",
+	"speed": 1.25,
+	"say": {
+		"2.5": "two point five",
+		"3D": "three D",
+		"PlayCanvas": "Play Canvas",
+		"VerifyScript": "Verify Script",
+		"AI": "A I",
+		"React Three Fiber": "React Three Fiber",
+		"three.js": "three J S",
+		"HTML": "H T M L",
+		"CSS": "C S S",
+		"TradingAgents": "Trading Agents",
+		"e7": "E seven",
+		"PixiJS": "Pixie J S",
+		"2D": "two D",
+		"webp": "web P",
+		"png": "P N G",
+		" pi ": " pie ",
+		" pi,": " pie,",
+		"56.99": "fifty-six point nine nine",
+		"OpenCode": "Open Code",
+		"OpenClaw": "Open Claw",
+		"HyperFrames": "Hyper Frames",
+		"entitys": "entity's",
+		"K O.": "K, O.",
+		"crème brûlée": "crem broo-lay"
+	},
+	"segments": [
+		{
+			"id": "playcanvas",
+			"text": "Formal verification found 24 bugs in PlayCanvas, a 3D engine for the web. Here's one. This function says whether a number is a power of two. We write a contract in a comment: if the answer is yes, the number must be whole. VerifyScript tries to prove it for every input. Instead, it finds one that breaks it. So according to this code, 2.5 is a power of two. Oops. We put contracts on 437 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. This engine passes more than five thousand tests. These bugs got through. Run faster than the blend tree expects, and your character freezes mid-stride. A looping animation can step right over its exit, and never leave. And export a texture one pixel tall? You can get one with no pixels at all. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "react-three-fiber",
+			"text": "Formal verification found 11 bugs in React Three Fiber, the React renderer for three.js. Here's one. This test helper returns the time step of a frame. We write a contract in a comment: you get back the number you put in. VerifyScript tries to prove it. Instead, it finds an input that breaks it. The input is zero. Zero counts as false, so the step is lost. Classic. We put contracts on 32 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. Two hundred ninety-two unit tests pass. These bugs got through. Remove the color and intensity from a light, and it should go back to white. It goes black. Zoom a camera in by two, and the viewport never notices, so your full-screen plane is twice too big. And capture the pointer, and one move can arrive twice. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "react",
+			"text": "Formal verification found 5 bugs in React. Yes, that React. Here's one. This function decides which HTML tags can go inside which. A table caption can't go in a div. We write a contract in a comment: a caption in a div is not valid. VerifyScript tries to prove it. Instead, it finds an input that breaks it. The caption falls through to the rule for input fields, and React says it's fine. Oops. We put contracts on 293 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. More than seven thousand tests pass. These bugs got through. So you get no warning, the browser throws the tag away, and hydration fails. A component that fails once gets a second try, unless it's in a hidden Activity. Then it shows the fallback, even after you reveal it. And one style gets pixels it should not have, because of a single capital K. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "understand-anything",
+			"text": "Formal verification found 51 bugs in Understand Anything, which turns a codebase into a graph. Here's one. This function checks if a folder name matches a pattern, or its plural. We write a contract in a comment: entities is the plural of entity. VerifyScript tries to prove it. Instead, it finds an input that breaks it. The code just adds an S. So it's looking for entitys. English is hard. We put contracts on 109 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. More than thirteen hundred core tests pass. These bugs got through. Checkout and signup both have a step called validate. In the graph, they become one. If the model's answer mentions a code fence, the whole answer is thrown away. And the lesson prompt can flip an import, so the file that gets imported seems to do the importing. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "tradingagents",
+			"text": "Formal verification found 15 bugs in TradingAgents, a team of AI agents that research stocks. Here's one. This function counts open markets. We write a contract in a comment: if there is one, it says one open market. VerifyScript tries to prove it. Instead, it finds an input that breaks it. It says one open markets. A small bug, but the next ones are not. We put contracts on 136 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. Bugs like these. Ask for the currency of euro dollar, and it can answer euro dollar. So it refuses to combine that pair with a stock in dollars. When a price stops moving, the Bollinger bands should close. Rounding errors keep them open, and the price sits at 75 percent of nothing. And if the model cites a range from e7 to e7, the program counts up from 8, looking for 7. Forever. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "pretext",
+			"text": "Formal verification found 1 bug in Pretext, which measures text without asking the browser. Just one. Here's one. This function reads the size out of a font. We write a contract in a comment: twelve pixels is 12, even in capitals. VerifyScript tries to prove it. Instead, it finds an input that breaks it. CSS doesn't care about capitals. This code does, and it falls back to 16. We put contracts on 68 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. Three hundred forty-one tests pass. This bug got through. So what does it break? Emoji. On a Mac, Chrome measures small emoji too wide, and Pretext corrects that, if it knows the font size. With the wrong size, it skips the correction. The text seems wider than it is, and one line becomes two. One bug in this much text math? That's impressive. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "pixijs",
+			"text": "Formal verification found 5 bugs in PixiJS, the 2D renderer for the web. Here's one. This function finds the file type in a web address. We write a contract in a comment: for this address, the answer is webp. VerifyScript tries to prove it. Instead, it finds an input that breaks it. The version number has a dot in it, so PixiJS thinks this image is a 2 file. We put contracts on 105 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. Bugs like these. That can also change what you download: it picks the png, when you asked for webp. Multiply a matrix by itself, and it overwrites numbers it still has to read. Half of the answer is wrong. And with the math extras, an empty rectangle can contain another one. That's a neat trick. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "pi",
+			"text": "Formal verification found 25 bugs in pi, an AI coding agent for the terminal. Here's one. This function writes a file size for humans. We write a contract in a comment: it never says one thousand twenty-four kilobytes, because that's a megabyte. VerifyScript tries to prove it. Instead, it finds an input that breaks it. Just below a megabyte, it rounds up after it picked the unit. We put contracts on 191 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. More than three thousand tests pass. These bugs got through. Two panels with equal weight should split the screen in half. One gets 53 columns, the other 27. Ask for an edit of foo with a space. It's in the file once, but pi finds it twice, and refuses. And write two and a half in a formula? The terminal shows twenty-one halves. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "opencode",
+			"text": "Formal verification found 18 bugs in OpenCode, an AI coding agent for the terminal. Here's one. This function shortens a text from the left. We write a contract in a comment: the result fits in the space you have. VerifyScript tries to prove it. Instead, it finds an input that breaks it. Shorten a text to one character, and it gets longer. That's not how shortening works. We put contracts on 217 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. More than a thousand tests pass. These bugs got through. Title case puts a capital after every apostrophe and accent. Don't try it on crème brûlée. Patch one line of a Windows file, and part of it switches to Unix line endings. The rest does not. And if your browser speaks Konkani, a language of India, the site greets you in Korean. They both start with K O. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "openclaw",
+			"text": "Formal verification found 10 bugs in OpenClaw, a personal AI assistant. Here's one. This code turns a cache hit rate into a percentage. We write a contract in a comment: 57 out of 100 is 57 percent. VerifyScript tries to prove it. Instead, it finds an input that breaks it. It says 56.99. Floating point strikes again. We put contracts on 250 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. Almost three thousand tests pass. These bugs got through. Let the assistant explain one of its own commands, and the streamed answer loses it. The finished text has it, the live one has a hole. Just below a billion tokens, it shows one thousand million. And send 100 tokens, 20 of them written to the cache, and the report says 80. Then 80 plus 10 makes 110. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "hyperframes",
+			"text": "Formal verification found 15 bugs in HyperFrames, which renders videos from web pages. Like this one. Here's one. This function knows how an element looks at rest. We write a contract in a comment: when a fade-in ends, you can see the element. VerifyScript tries to prove it. Instead, it finds an input that breaks it. The fade with auto alpha ends at zero. So it fades in, to invisible. We put contracts on 480 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. Twelve thousand tests pass. These bugs got through. Write five hundred milliseconds in a storyboard, and you get five hundred seconds. That's a long scene. Bend a volume curve down to silence, and first it gets louder than it ever was. And click next to a small image, and you can still hit one of its pixels. None of those are in this video. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		},
+		{
+			"id": "motion",
+			"text": "Formal verification found 17 bugs in Motion, the animation library for the web. Here's one. This function reads the slant of an element from its matrix. We write a contract in a comment: a slant of 45 degrees is 45 degrees. VerifyScript tries to prove it. Instead, it finds an input that breaks it. It reads the wrong number, and says zero. Skew X and skew Y are swapped. We put contracts on 115 functions. Why bother? A test checks one input. A proof covers them all. AI makes it practical: your agent writes the contracts, VerifyScript checks its work. And it finds the bugs your tests miss. More than three thousand tests pass. These bugs got through. Two easings are swapped as well. Ask for a slow start on a fade, and the browser gives you a fast one. Animate a blur from zero, and the zero disappears. What's left is not valid CSS. And map a scroll to an opacity in reverse, and it can crash the whole React tree. Write a contract in a comment. Get an input that breaks it. VerifyScript dot org."
+		}
+	]
+}

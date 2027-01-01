@@ -1,0 +1,66 @@
+/* The frame around a diagram. Sizes are in rem: 1rem is 16 pixels at 1080 by 1920. Colors and fonts are those of verifyscript.org. */
+@font-face {
+	font-family: 'Barlow Condensed';
+	font-weight: 900;
+	src: url( 'barlow.woff2' ) format( 'woff2' );
+}
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+html, body {
+	overflow: hidden;
+	background: #ffce36;
+}
+#root {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	font-family: 'Inter', sans-serif;
+}
+.overlay {
+	position: absolute;
+	inset: 0;
+}
+/* Captions: between the diagram and the logo. The plate vanishes on the dark scenes. */
+.caption {
+	position: absolute;
+	left: 5rem;
+	right: 5rem;
+	top: 83.5rem;
+	height: 12rem;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	font-weight: 800;
+	line-height: 1.35;
+	text-wrap: balance;
+}
+.caption span {
+	font-size: 3.4rem;
+	padding: 0.4rem 1.25rem;
+	background: #201b19;
+	color: #fff3cf;
+	-webkit-box-decoration-break: clone;
+	box-decoration-break: clone;
+}
+/* The diagram: an SVG with viewBox="0 0 1080 1920" */
+.dg {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+.dg text {
+	font-family: 'Inter', sans-serif;
+}
+.dg .mono {
+	font-family: 'JetBrains Mono', monospace;
+	font-variant-ligatures: none;
+}
+.dg .head {
+	font-family: 'Barlow Condensed', sans-serif;
+	font-weight: 900;
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>Rendering shorts: capture page</title>
+		<meta charset="utf-8">
+		<style>
+			html, body { margin: 0; overflow: hidden; background: transparent; }
+			canvas { display: block; }
+		</style>
+		<script type="importmap">
+			{ "imports": {
+				"three": "/src/Three.WebGPU.js",
+				"three/webgpu": "/src/Three.WebGPU.js",
+				"three/tsl": "/src/Three.TSL.js",
+				"three/addons/": "/examples/jsm/"
+			} }
+		</script>
+	</head>
+	<body>
+		<script type="module">
+
+			// Renders scenes/<?scene>.js frame by frame on a transparent ground, driven by tools/capture.js through window.__explainer.
+
+			import * as THREE from 'three/webgpu';
+
+			const query = new URL( location.href ).searchParams;
+			const width = window.innerWidth, height = window.innerHeight;
+
+			const renderer = new THREE.WebGPURenderer( { antialias: true, alpha: true } );
+			renderer.setPixelRatio( 1 );
+			renderer.setSize( width, height, false );
+			renderer.setClearColor( 0x000000, 0 );
+			document.body.appendChild( renderer.domElement );
+
+			await renderer.init();
+
+			// frames are stepped by hand: the loop of the renderer would advance the frame id between them
+			renderer._animation.stop();
+			renderer._animation.setAnimationLoop( null );
+			renderer._animation.start = () => {};
+
+			const module = await import( `/utils/rendering-shorts/scenes/${ query.get( 'scene' ) }.js` );
+			const shot = await module.default( { THREE, renderer, width, height, theme: JSON.parse( query.get( 'theme' ) ?? '{}' ), duration: Number( query.get( 'duration' ) ) } );
+
+			const copy = document.createElement( 'canvas' );
+			copy.width = width;
+			copy.height = height;
+			const context = copy.getContext( '2d', { willReadFrequently: true } );
+
+			window.__explainer = {
+				warmup: shot.warmup ?? 8,
+				step( t ) {
+
+					renderer._nodes.nodeFrame.update();
+					shot.update?.( t );
+
+					if ( shot.render ) shot.render( t );
+					else renderer.render( shot.scene, shot.camera );
+
+					// the canvas is read in the task of its render: it is blank after an await
+					context.clearRect( 0, 0, width, height );
+					context.drawImage( renderer.domElement, 0, 0 );
+
+				},
+				pixels: () => context.getImageData( 0, 0, width, height ).data
+			};
+
+		</script>
+	</body>
+</html>

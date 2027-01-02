@@ -14,7 +14,7 @@ permissions:
 jobs:
   study:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,3 +31,9 @@ jobs:
           PUPPETEER_SKIP_DOWNLOAD: true
       - run: npm run test:verification
       - run: npm run verify
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: verification-coverage
+          path: coverage/verifyscript/
+          if-no-files-found: error

@@ -22,3 +22,5 @@ test/treeshake/three.webgpu.bundle.min.js
 test/unit/build
 
 **/node_modules
+
+/coverage/verifyscript/

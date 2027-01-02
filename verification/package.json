@@ -8,11 +8,11 @@
     "vsc": "vsc"
   },
   "devDependencies": {
-    "@verifyscript/core": "0.0.24",
+    "@verifyscript/core": "0.0.26",
     "fast-check": "4.3.0",
     "tsx": "4.23.16",
     "typescript": "6.0.3",
-    "verifyscript": "0.0.24",
+    "verifyscript": "0.0.26",
     "vitest": "5.1.2"
   }
 }

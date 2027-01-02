@@ -3,6 +3,8 @@ import { Vector4 } from '../../math/Vector4.js';
 import { FramebufferTexture } from '../../textures/FramebufferTexture.js';
 import { DepthTexture } from '../../textures/DepthTexture.js';
 
+/** @import { Vector2 } from '../../math/Vector2.js' */
+
 /**
  * CanvasTarget is a class that represents the final output destination of the renderer.
  *
@@ -30,7 +32,7 @@ class CanvasTarget extends EventDispatcher {
 		 * The renderer's pixel ratio.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._pixelRatio = 1;
@@ -39,7 +41,7 @@ class CanvasTarget extends EventDispatcher {
 		 * The width of the renderer's default framebuffer in logical pixel unit.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this._width = this.domElement.width;
 
@@ -47,7 +49,7 @@ class CanvasTarget extends EventDispatcher {
 		 * The height of the renderer's default framebuffer in logical pixel unit.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this._height = this.domElement.height;
 
@@ -94,7 +96,8 @@ class CanvasTarget extends EventDispatcher {
 	/**
 	 * Returns the pixel ratio.
 	 *
-	 * @return {number} The pixel ratio.
+	 * @return {float64} The pixel ratio.
+	 * @ensures Object.is( result, this._pixelRatio )
 	 */
 	getPixelRatio() {
 
@@ -107,6 +110,9 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The drawing buffer size.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, Math.floor( this._width * this._pixelRatio ) )
+	 * @ensures Object.is( target.y, Math.floor( this._height * this._pixelRatio ) )
 	 */
 	getDrawingBufferSize( target ) {
 
@@ -119,6 +125,10 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The renderer's size in logical pixels.
+	 * @writes target.x, target.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._width ) )
+	 * @ensures Object.is( target.y, old( this._height ) )
 	 */
 	getSize( target ) {
 
@@ -129,7 +139,7 @@ class CanvasTarget extends EventDispatcher {
 	/**
 	 * Sets the given pixel ratio and resizes the canvas if necessary.
 	 *
-	 * @param {number} [value=1] - The pixel ratio.
+	 * @param {float64} [value=1] - The pixel ratio.
 	 */
 	setPixelRatio( value = 1 ) {
 
@@ -150,9 +160,9 @@ class CanvasTarget extends EventDispatcher {
 	 * size.y = height * pixelRatio;
 	 * ```
 	 *
-	 * @param {number} width - The width in logical pixels.
-	 * @param {number} height - The height in logical pixels.
-	 * @param {number} pixelRatio - The pixel ratio.
+	 * @param {float64} width - The width in logical pixels.
+	 * @param {float64} height - The height in logical pixels.
+	 * @param {FiniteNumber} pixelRatio - The pixel ratio.
 	 */
 	setDrawingBufferSize( width, height, pixelRatio ) {
 
@@ -176,8 +186,8 @@ class CanvasTarget extends EventDispatcher {
 	/**
 	 * Sets the size of the renderer.
 	 *
-	 * @param {number} width - The width in logical pixels.
-	 * @param {number} height - The height in logical pixels.
+	 * @param {float64} width - The width in logical pixels.
+	 * @param {float64} height - The height in logical pixels.
 	 * @param {boolean} [updateStyle=true] - Whether to update the `style` attribute of the canvas or not.
 	 */
 	setSize( width, height, updateStyle = true ) {
@@ -209,6 +219,16 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The scissor rectangle.
+	 * @writes target.x, target.y, target.width, target.height
+	 * @snapshot x = this._scissor.x
+	 * @snapshot y = this._scissor.y
+	 * @snapshot width = this._scissor.width
+	 * @snapshot height = this._scissor.height
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, x )
+	 * @ensures Object.is( target.y, y )
+	 * @ensures Object.is( target.width, width )
+	 * @ensures Object.is( target.height, height )
 	 */
 	getScissor( target ) {
 
@@ -226,11 +246,11 @@ class CanvasTarget extends EventDispatcher {
 	/**
 	 * Defines the scissor rectangle.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
 	 * Instead of passing four arguments, the method also works with a single four-dimensional vector.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
-	 * @param {number} width - The width of the scissor box in logical pixel unit.
-	 * @param {number} height - The height of the scissor box in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64} width - The width of the scissor box in logical pixel unit.
+	 * @param {float64} height - The height of the scissor box in logical pixel unit.
 	 */
 	setScissor( x, y, width, height ) {
 
@@ -252,6 +272,7 @@ class CanvasTarget extends EventDispatcher {
 	 * Returns the scissor test value.
 	 *
 	 * @return {boolean} Whether the scissor test should be enabled or not.
+	 * @ensures result === this._scissorTest
 	 */
 	getScissorTest() {
 
@@ -263,6 +284,8 @@ class CanvasTarget extends EventDispatcher {
 	 * Defines the scissor test.
 	 *
 	 * @param {boolean} boolean - Whether the scissor test should be enabled or not.
+	 * @return {void}
+	 * @ensures this._scissorTest === boolean
 	 */
 	setScissorTest( boolean ) {
 
@@ -275,6 +298,12 @@ class CanvasTarget extends EventDispatcher {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The viewport definition.
+	 * @writes target.x, target.y, target.z, target.w
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._viewport.x ) )
+	 * @ensures Object.is( target.y, old( this._viewport.y ) )
+	 * @ensures Object.is( target.z, old( this._viewport.z ) )
+	 * @ensures Object.is( target.w, old( this._viewport.w ) )
 	 */
 	getViewport( target ) {
 
@@ -285,12 +314,12 @@ class CanvasTarget extends EventDispatcher {
 	/**
 	 * Defines the viewport.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} width - The width of the viewport in logical pixel unit.
-	 * @param {number} height - The height of the viewport in logical pixel unit.
-	 * @param {number} [minDepth=0] - The minimum depth value of the viewport. WebGPU only.
-	 * @param {number} [maxDepth=1] - The maximum depth value of the viewport. WebGPU only.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} width - The width of the viewport in logical pixel unit.
+	 * @param {float64} height - The height of the viewport in logical pixel unit.
+	 * @param {float64} [minDepth=0] - The minimum depth value of the viewport. WebGPU only.
+	 * @param {float64} [maxDepth=1] - The maximum depth value of the viewport. WebGPU only.
 	 */
 	setViewport( x, y, width, height, minDepth = 0, maxDepth = 1 ) {
 

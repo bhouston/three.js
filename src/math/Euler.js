@@ -27,9 +27,9 @@ class Euler {
 	/**
 	 * Constructs a new euler instance.
 	 *
-	 * @param {number} [x=0] - The angle of the x axis in radians.
-	 * @param {number} [y=0] - The angle of the y axis in radians.
-	 * @param {number} [z=0] - The angle of the z axis in radians.
+	 * @param {float64} [x=0] - The angle of the x axis in radians.
+	 * @param {float64} [y=0] - The angle of the y axis in radians.
+	 * @param {float64} [z=0] - The angle of the z axis in radians.
 	 * @param {string} [order=Euler.DEFAULT_ORDER] - A string representing the order that the rotations are applied.
 	 */
 	constructor( x = 0, y = 0, z = 0, order = Euler.DEFAULT_ORDER ) {
@@ -46,6 +46,7 @@ class Euler {
 		this._x = x;
 		this._y = y;
 		this._z = z;
+		/** @type {string} */
 		this._order = order;
 
 	}
@@ -53,8 +54,10 @@ class Euler {
 	/**
 	 * The angle of the x axis in radians.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The x component.
+	 * @ensures Object.is( result, this._x )
 	 */
 	get x() {
 
@@ -72,8 +75,10 @@ class Euler {
 	/**
 	 * The angle of the y axis in radians.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The y component.
+	 * @ensures Object.is( result, this._y )
 	 */
 	get y() {
 
@@ -91,8 +96,10 @@ class Euler {
 	/**
 	 * The angle of the z axis in radians.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The z component.
+	 * @ensures Object.is( result, this._z )
 	 */
 	get z() {
 
@@ -117,6 +124,7 @@ class Euler {
 	 *
 	 * @type {string}
 	 * @default 'XYZ'
+	 * @ensures result === this._order
 	 */
 	get order() {
 
@@ -134,11 +142,17 @@ class Euler {
 	/**
 	 * Sets the Euler components.
 	 *
-	 * @param {number} x - The angle of the x axis in radians.
-	 * @param {number} y - The angle of the y axis in radians.
-	 * @param {number} z - The angle of the z axis in radians.
+	 * @param {float64} x - The angle of the x axis in radians.
+	 * @param {float64} y - The angle of the y axis in radians.
+	 * @param {float64} z - The angle of the z axis in radians.
 	 * @param {string} [order] - A string representing the order that the rotations are applied.
 	 * @return {Euler} A reference to this Euler instance.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, x )
+	 * @ensures Object.is( this._y, y )
+	 * @ensures Object.is( this._z, z )
+	 * @ensures this._order === order
 	 */
 	set( x, y, z, order = this._order ) {
 
@@ -169,6 +183,12 @@ class Euler {
 	 *
 	 * @param {Euler} euler - The Euler instance to copy.
 	 * @return {Euler} A reference to this Euler instance.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( euler._x ) )
+	 * @ensures Object.is( this._y, old( euler._y ) )
+	 * @ensures Object.is( this._z, old( euler._z ) )
+	 * @ensures this._order === old( euler._order )
 	 */
 	copy( euler ) {
 
@@ -344,6 +364,12 @@ class Euler {
 	 * @param {Vector3} v - The vector.
 	 * @param {string} [order] - A string representing the order that the rotations are applied.
 	 * @return {Euler} A reference to this Euler instance.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( v.x ) )
+	 * @ensures Object.is( this._y, old( v.y ) )
+	 * @ensures Object.is( this._z, old( v.z ) )
+	 * @ensures this._order === order
 	 */
 	setFromVector3( v, order = this._order ) {
 
@@ -374,6 +400,7 @@ class Euler {
 	 *
 	 * @param {Euler} euler - The Euler instance to test for equality.
 	 * @return {boolean} Whether this Euler instance is equal with the given one.
+	 * @ensures result === ( this._x === euler._x && this._y === euler._y && this._z === euler._z && this._order === euler._order )
 	 */
 	equals( euler ) {
 
@@ -386,7 +413,7 @@ class Euler {
 	 * entries of the array are assign to the x,y and z components. An optional fourth entry
 	 * defines the Euler order.
 	 *
-	 * @param {Array<number,number,number,?string>} array - An array holding the Euler component values.
+	 * @param {Array<float64,float64,float64,?string>} array - An array holding the Euler component values.
 	 * @return {Euler} A reference to this Euler instance.
 	 */
 	fromArray( array ) {
@@ -406,9 +433,9 @@ class Euler {
 	 * Writes the components of this Euler instance to the given array. If no array is provided,
 	 * the method returns a new instance.
 	 *
-	 * @param {Array<number,number,number,string>} [array=[]] - The target array holding the Euler components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
-	 * @return {Array<number,number,number,string>} The Euler components.
+	 * @param {Array<float64,float64,float64,string>} [array=[]] - The target array holding the Euler components.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
+	 * @return {Array<float64,float64,float64,string>} The Euler components.
 	 */
 	toArray( array = [], offset = 0 ) {
 

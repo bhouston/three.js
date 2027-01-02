@@ -56,7 +56,7 @@ class Animation {
 		 * The requestId which is returned from the `requestAnimationFrame()` call.
 		 * Can be used to cancel the stop the animation loop.
 		 *
-		 * @type {?number}
+		 * @type {?int}
 		 * @default null
 		 */
 		this._requestId = null;
@@ -108,7 +108,7 @@ class Animation {
 	/**
 	 * Finishes the current frame and starts a new one.
 	 *
-	 * @param {number} [deltaTime] - The delta time in seconds. If not defined, the elapsed time since the last frame update is used.
+	 * @param {FiniteNumber} [deltaTime] - The delta time in seconds. If not defined, the elapsed time since the last frame update is used.
 	 */
 	updateFrame( deltaTime ) {
 
@@ -134,6 +134,7 @@ class Animation {
 	 * Returns the user-level animation loop.
 	 *
 	 * @return {?Function} The animation loop.
+	 * @ensures result === this._animationLoop
 	 */
 	getAnimationLoop() {
 

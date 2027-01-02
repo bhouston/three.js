@@ -91,7 +91,7 @@ class GPUMultisampleState {
 		/**
 		 * The number of samples per pixel.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.count = 1;
@@ -99,7 +99,7 @@ class GPUMultisampleState {
 		/**
 		 * A bitmask determining which samples are written to.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0xFFFFFFFF
 		 */
 		this.mask = 0xFFFFFFFF;
@@ -116,6 +116,10 @@ class GPUMultisampleState {
 
 	/**
 	 * Resets the state to its default values.
+	 * @return {void}
+	 * @ensures this.count === 1
+	 * @ensures this.mask === 4294967295
+	 * @ensures this.alphaToCoverageEnabled === false
 	 */
 	reset() {
 

@@ -78,6 +78,17 @@ class BezierInterpolant extends Interpolant {
 
 }
 
+/**
+ * @param {float64} s
+ * @param {FiniteNumber} p0
+ * @param {FiniteNumber} p1
+ * @param {FiniteNumber} p2
+ * @param {FiniteNumber} p3
+ * @return {float64}
+ * @ensures Object.is( result, ( 1 - s ) * ( 1 - s ) * ( 1 - s ) * p0 + 3 * ( 1 - s ) * ( 1 - s ) * s * p1 + 3 * ( 1 - s ) * s * s * p2 + s * s * s * p3 )
+ * @ensures s !== 0 || result === p0
+ * @ensures s !== 1 || result === p3
+ */
 function cubicBezier( s, p0, p1, p2, p3 ) {
 
 	const k = 1 - s;
@@ -86,6 +97,17 @@ function cubicBezier( s, p0, p1, p2, p3 ) {
 
 }
 
+/**
+ * @param {float64} s
+ * @param {float64} p0
+ * @param {float64} p1
+ * @param {float64} p2
+ * @param {float64} p3
+ * @return {float64}
+ * @ensures s !== 0 || Object.is( result, 3 * ( p1 - p0 ) )
+ * @ensures s !== 1 || Object.is( result, 3 * ( p3 - p2 ) )
+ * @ensures s === 0 || s === 1 || Object.is( result, 3 * ( 1 - s ) * ( 1 - s ) * ( p1 - p0 ) + 6 * ( 1 - s ) * s * ( p2 - p1 ) + 3 * s * s * ( p3 - p2 ) )
+ */
 function cubicBezierSlope( s, p0, p1, p2, p3 ) {
 
 	const k = 1 - s;

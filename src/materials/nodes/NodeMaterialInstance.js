@@ -70,6 +70,7 @@ class NodeMaterialInstance extends Material {
 	 * the node graph for each instance.
 	 *
 	 * @return {string} The custom program cache key.
+	 * @ensures result === `${ this.nodeMaterial.uuid },${ this.nodeMaterial.version }`
 	 */
 	customProgramCacheKey() {
 
@@ -93,7 +94,7 @@ class NodeMaterialInstance extends Material {
 	 * The version of the node material. Setting `needsUpdate` on the node material
 	 * updates all its instances, while setting it on an instance has no effect.
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 */
 	get version() {
 

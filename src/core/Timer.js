@@ -28,7 +28,9 @@ class Timer {
 
 		this._timescale = 1;
 
+		/** @type {?Document} */
 		this._document = null;
+		/** @type {?Function} */
 		this._pageVisibilityHandler = null;
 
 	}
@@ -75,7 +77,10 @@ class Timer {
 	/**
 	 * Returns the time delta in seconds.
 	 *
-	 * @return {number} The time delta in second.
+	 * @return {float64} The time delta in second.
+	 * @ensures Object.is( result, this._delta / 1000 )
+	 * @ensures implies( this._delta === 0, Object.is( result, this._delta ) )
+	 * @ensures implies( this._delta === 1000, result === 1 )
 	 */
 	getDelta() {
 
@@ -86,7 +91,10 @@ class Timer {
 	/**
 	 * Returns the elapsed time in seconds.
 	 *
-	 * @return {number} The elapsed time in second.
+	 * @return {float64} The elapsed time in second.
+	 * @ensures Object.is( result, this._elapsed / 1000 )
+	 * @ensures implies( this._elapsed === 0, Object.is( result, this._elapsed ) )
+	 * @ensures implies( this._elapsed === 1000, result === 1 )
 	 */
 	getElapsed() {
 
@@ -97,7 +105,8 @@ class Timer {
 	/**
 	 * Returns the timescale.
 	 *
-	 * @return {number} The timescale.
+	 * @return {float64} The timescale.
+	 * @ensures Object.is( result, this._timescale )
 	 */
 	getTimescale() {
 
@@ -109,8 +118,13 @@ class Timer {
 	 * Sets the given timescale which scale the time delta computation
 	 * in `update()`.
 	 *
-	 * @param {number} timescale - The timescale to set.
+	 * @param {float64} timescale - The timescale to set.
 	 * @return {Timer} A reference to this timer.
+	 * @ensures result === this
+	 * @ensures Object.is( this._timescale, timescale )
+	 * @ensures Object.is( this._elapsed, old( this._elapsed ) )
+	 * @ensures Object.is( this._delta, old( this._delta ) )
+	 * @ensures Object.is( this._currentTime, old( this._currentTime ) )
 	 */
 	setTimescale( timescale ) {
 
@@ -148,10 +162,20 @@ class Timer {
 	 * once per simulation step and before you perform queries against the timer
 	 * (e.g. via `getDelta()`).
 	 *
-	 * @param {number} [timestamp] - The current time in milliseconds. Can be obtained
+	 * @param {float64} [timestamp] - The current time in milliseconds. Can be obtained
 	 * from the `requestAnimationFrame` callback argument. If not provided, the current
 	 * time will be determined with `performance.now`.
 	 * @return {Timer} A reference to this timer.
+	 * @requires this._pageVisibilityHandler === null
+	 * @snapshot now = timestamp - this._startTime
+	 * @snapshot delta = ( now - this._currentTime ) * this._timescale
+	 * @ensures result === this
+	 * @ensures Object.is( this._previousTime, old( this._currentTime ) )
+	 * @ensures Object.is( this._currentTime, now )
+	 * @ensures Object.is( this._delta, delta )
+	 * @ensures Object.is( this._elapsed, old( this._elapsed ) + delta )
+	 * @ensures Object.is( this._startTime, old( this._startTime ) )
+	 * @ensures Object.is( this._timescale, old( this._timescale ) )
 	 */
 	update( timestamp ) {
 

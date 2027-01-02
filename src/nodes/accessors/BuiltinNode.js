@@ -36,6 +36,10 @@ class BuiltinNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -47,6 +51,7 @@ class BuiltinNode extends Node {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The generated code snippet.
+	 * @ensures result === this.name
 	 */
 	generate( /* builder */ ) {
 

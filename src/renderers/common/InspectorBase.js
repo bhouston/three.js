@@ -17,7 +17,7 @@ class InspectorBase extends EventDispatcher {
 		/**
 		 * The renderer associated with this inspector.
 		 *
-		 * @type {Renderer}
+		 * @type {?Renderer}
 		 * @private
 		 */
 		this._renderer = null;
@@ -25,7 +25,7 @@ class InspectorBase extends EventDispatcher {
 		/**
 		 * The current frame being processed.
 		 *
-		 * @type {Object}
+		 * @type {?Object}
 		 */
 		this.currentFrame = null;
 
@@ -63,6 +63,8 @@ class InspectorBase extends EventDispatcher {
 	 *
 	 * @param {Renderer} renderer - The renderer to associate with this inspector.
 	 * @return {InspectorBase} This inspector instance.
+	 * @ensures this._renderer === renderer
+	 * @ensures result === this
 	 */
 	setRenderer( renderer ) {
 
@@ -75,7 +77,8 @@ class InspectorBase extends EventDispatcher {
 	/**
 	 * Returns the renderer associated with this inspector.
 	 *
-	 * @return {Renderer} The associated renderer.
+	 * @return {?Renderer} The associated renderer.
+	 * @ensures result === this._renderer
 	 */
 	getRenderer() {
 
@@ -85,6 +88,8 @@ class InspectorBase extends EventDispatcher {
 
 	/**
 	 * Called when a frame begins.
+	 * @return {void}
+	 * @ensures this.isRunning === true
 	 */
 	begin() {
 
@@ -94,6 +99,8 @@ class InspectorBase extends EventDispatcher {
 
 	/**
 	 * Called when a frame ends.
+	 * @return {void}
+	 * @ensures this.isRunning === false
 	 */
 	finish() {
 
@@ -112,7 +119,7 @@ class InspectorBase extends EventDispatcher {
 	 * When a compute operation is performed.
 	 *
 	 * @param {ComputeNode} computeNode - The compute node being executed.
-	 * @param {number|Array<number>|IndirectStorageBufferAttribute} dispatchSizeOrCount - The dispatch size or count.
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} dispatchSizeOrCount - The dispatch size or count.
 	 */
 	computeAsync( /*computeNode, dispatchSizeOrCount*/ ) { }
 

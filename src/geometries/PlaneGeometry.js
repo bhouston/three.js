@@ -19,10 +19,10 @@ class PlaneGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new plane geometry.
 	 *
-	 * @param {number} [width=1] - The width along the X axis.
-	 * @param {number} [height=1] - The height along the Y axis
-	 * @param {number} [widthSegments=1] - The number of segments along the X axis.
-	 * @param {number} [heightSegments=1] - The number of segments along the Y axis.
+	 * @param {float64} [width=1] - The width along the X axis.
+	 * @param {float64} [height=1] - The height along the Y axis
+	 * @param {NonNegativeInteger} [widthSegments=1] - The number of segments along the X axis.
+	 * @param {NonNegativeInteger} [heightSegments=1] - The number of segments along the Y axis.
 	 */
 	constructor( width = 1, height = 1, widthSegments = 1, heightSegments = 1 ) {
 

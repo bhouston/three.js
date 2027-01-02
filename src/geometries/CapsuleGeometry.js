@@ -20,11 +20,11 @@ class CapsuleGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new capsule geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the capsule.
-	 * @param {number} [height=1] - Height of the middle section.
-	 * @param {number} [capSegments=4] - Number of curve segments used to build each cap.
-	 * @param {number} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
-	 * @param {number} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
+	 * @param {float64} [radius=1] - Radius of the capsule.
+	 * @param {float64} [height=1] - Height of the middle section.
+	 * @param {NonNegativeInteger} [capSegments=4] - Number of curve segments used to build each cap.
+	 * @param {NonNegativeInteger} [radialSegments=8] - Number of segmented faces around the circumference of the capsule. Must be an integer >= 3.
+	 * @param {NonNegativeInteger} [heightSegments=1] - Number of rows of faces along the height of the middle section. Must be an integer >= 1.
 	 */
 	constructor( radius = 1, height = 1, capSegments = 4, radialSegments = 8, heightSegments = 1 ) {
 

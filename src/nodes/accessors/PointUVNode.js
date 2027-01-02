@@ -36,12 +36,19 @@ class PointUVNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
 
 	}
 
+	/**
+	 * @ensures result === 'vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y )'
+	 */
 	generate( /*builder*/ ) {
 
 		return 'vec2( gl_PointCoord.x, 1.0 - gl_PointCoord.y )';

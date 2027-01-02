@@ -12,7 +12,7 @@ class NodeVar {
 	 * @param {string} name - The name of the variable.
 	 * @param {string} type - The type of the variable.
 	 * @param {boolean} [readOnly=false] - The read-only flag.
-	 * @param {?number} [count=null] - The size.
+	 * @param {?NonNegativeInteger} [count=null] - The size.
 	 * @param {boolean} [local=false] - Whether the variable is declared locally in the flow.
 	 * @param {?string} [addressSpace=null] - The address space of the variable.
 	 */
@@ -59,7 +59,7 @@ class NodeVar {
 		/**
 		 * The size.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 */
 		this.count = count;
 

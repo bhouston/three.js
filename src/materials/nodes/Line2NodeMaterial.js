@@ -464,7 +464,7 @@ class Line2NodeMaterial extends NodeMaterial {
 		/**
 		 * The dash offset.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.dashOffset = 0;
@@ -506,13 +506,16 @@ class Line2NodeMaterial extends NodeMaterial {
 		 * is blended in the shader over the opaque scene, so other transparent
 		 * objects are not visible behind it.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 * @default 0
 		 */
 		this.blending = NoBlending;
 
+		/** @type {boolean} */
 		this._useDash = parameters.dashed;
+		/** @type {boolean} */
 		this._useAlphaToCoverage = true;
+		/** @type {boolean} */
 		this._useWorldUnits = false;
 
 		this.setValues( parameters );
@@ -599,6 +602,7 @@ class Line2NodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default false
+	 * @ensures result === this._useWorldUnits
 	 */
 	get worldUnits() {
 
@@ -622,6 +626,7 @@ class Line2NodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default false
+	 * @ensures result === this._useDash
 	 */
 	get dashed() {
 
@@ -645,6 +650,7 @@ class Line2NodeMaterial extends NodeMaterial {
 	 *
 	 * @type {boolean}
 	 * @default true
+	 * @ensures result === this._useAlphaToCoverage
 	 */
 	get alphaToCoverage() {
 

@@ -12,15 +12,15 @@ class CubeDepthTexture extends DepthTexture {
 	/**
 	 * Constructs a new cube depth texture.
 	 *
-	 * @param {number} size - The size (width and height) of each cube face.
-	 * @param {number} [type=UnsignedIntType] - The texture type.
-	 * @param {number} [mapping=CubeReflectionMapping] - The texture mapping.
-	 * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-	 * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-	 * @param {number} [magFilter=NearestFilter] - The mag filter value.
-	 * @param {number} [minFilter=NearestFilter] - The min filter value.
-	 * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
-	 * @param {number} [format=DepthFormat] - The texture format.
+	 * @param {float64} size - The size (width and height) of each cube face.
+	 * @param {int} [type=UnsignedIntType] - The texture type.
+	 * @param {int} [mapping=CubeReflectionMapping] - The texture mapping.
+	 * @param {int} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	 * @param {int} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	 * @param {int} [magFilter=NearestFilter] - The mag filter value.
+	 * @param {int} [minFilter=NearestFilter] - The min filter value.
+	 * @param {float64} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	 * @param {int} [format=DepthFormat] - The texture format.
 	 */
 	constructor( size, type = UnsignedIntType, mapping = CubeReflectionMapping, wrapS, wrapT, magFilter = NearestFilter, minFilter = NearestFilter, anisotropy, format = DepthFormat ) {
 

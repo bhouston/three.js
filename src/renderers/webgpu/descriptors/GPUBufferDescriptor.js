@@ -17,7 +17,7 @@ class GPUBufferDescriptor {
 		/**
 		 * The size of the buffer in bytes.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.size = 0;
@@ -25,7 +25,7 @@ class GPUBufferDescriptor {
 		/**
 		 * The allowed usages for the buffer.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.usage = 0;
@@ -42,6 +42,10 @@ class GPUBufferDescriptor {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.label === ''
+	 * @ensures this.size === 0
+	 * @ensures this.usage === 0
+	 * @ensures this.mappedAtCreation === false
 	 */
 	reset() {
 

@@ -37,6 +37,8 @@ import { highpModelNormalViewMatrix, highpModelViewMatrix } from '../../nodes/ac
 import { context } from '../../nodes/core/ContextNode.js';
 import { error, warn, warnOnce, yieldToMain } from '../../utils.js';
 
+/** @import MRTNode from '../../nodes/core/MRTNode.js' */
+
 const _scene = /*@__PURE__*/ new Scene();
 const _drawingBufferSize = /*@__PURE__*/ new Vector2();
 const _screen = /*@__PURE__*/ new Vector4();
@@ -138,10 +140,10 @@ class Renderer {
 	 * @property {boolean} [depth=true] - Whether the default framebuffer should have a depth buffer or not.
 	 * @property {boolean} [stencil=false] - Whether the default framebuffer should have a stencil buffer or not.
 	 * @property {boolean} [antialias=false] - Whether MSAA as the default anti-aliasing should be enabled or not.
-	 * @property {number} [samples=0] - The number of MSAA samples. When `antialias` is `true`, `4` samples are used by default. A value other than `0`
+	 * @property {int} [samples=0] - The number of MSAA samples. When `antialias` is `true`, `4` samples are used by default. A value other than `0`
 	 * overwrites the default and enables MSAA even without `antialias`. The WebGPU backend only supports `4` samples.
 	 * @property {?Function} [getFallback=null] - This callback function can be used to provide a fallback backend, if the primary backend can't be targeted.
-	 * @property {number} [outputBufferType=HalfFloatType] - Defines the type of output buffers. The default `HalfFloatType` is recommend for best
+	 * @property {int} [outputBufferType=HalfFloatType] - Defines the type of output buffers. The default `HalfFloatType` is recommend for best
 	 * quality. To save memory and bandwidth, `UnsignedByteType` might be used. This will reduce rendering quality though.
 	 * @property {boolean} [multiview=false] - If set to `true`, the renderer will use multiview during WebXR rendering if supported.
 	 */
@@ -261,7 +263,7 @@ class Renderer {
 		/**
 		 * Defines the tone mapping of the renderer.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 * @default NoToneMapping
 		 */
 		this.toneMapping = NoToneMapping;
@@ -269,7 +271,7 @@ class Renderer {
 		/**
 		 * Defines the tone mapping exposure.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.toneMappingExposure = 1.0;
@@ -360,7 +362,7 @@ class Renderer {
 		 * The current drawing pipeline. See {@link Renderer#drawingPipeline}.
 		 *
 		 * @private
-		 * @type {StandardDrawingPipeline}
+		 * @type {?StandardDrawingPipeline}
 		 */
 		this._drawingPipeline = null;
 
@@ -372,7 +374,7 @@ class Renderer {
 		 * The number of MSAA samples.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._samples = samples || ( antialias === true ? 4 : 0 );
@@ -535,7 +537,7 @@ class Renderer {
 		 * like the tone mapping and color space output pass.
 		 *
 		 * @private
-		 * @type {Map<Texture,QuadMesh>}
+		 * @type {Map<RenderTarget,{quad: QuadMesh, cacheKey: string}>}
 		 */
 		this._quadCache = new Map();
 
@@ -588,7 +590,7 @@ class Renderer {
 		 * The clear depth value.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this._clearDepth = 1;
@@ -597,7 +599,7 @@ class Renderer {
 		 * The clear stencil value.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {uint8}
 		 * @default 0
 		 */
 		this._clearStencil = 0;
@@ -615,7 +617,7 @@ class Renderer {
 		 * The active cube face.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._activeCubeFace = 0;
@@ -624,7 +626,7 @@ class Renderer {
 		 * The active mipmap level.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._activeMipmapLevel = 0;
@@ -723,7 +725,7 @@ class Renderer {
 		 * This will reduce rendering quality though.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {int}
 		 * @default HalfFloatType
 		 */
 		this._outputBufferType = outputBufferType;
@@ -750,7 +752,7 @@ class Renderer {
 		 * nested render calls.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {int}
 		 * @default - 1
 		 */
 		this._callDepth = - 1;
@@ -788,7 +790,7 @@ class Renderer {
 		 * version being compiled and its compilation, so later calls can wait on it.
 		 *
 		 * @private
-		 * @type {WeakMap<Node,{version:number,promise:Promise}>}
+		 * @type {WeakMap<Node,{version:NonNegativeInteger,promise:Promise}>}
 		 */
 		this._compilingComputeNodes = new WeakMap();
 
@@ -823,7 +825,7 @@ class Renderer {
 		 * @typedef {Object} ShadowMapConfig
 		 * @property {boolean} enabled - Whether to globally enable shadows or not.
 		 * @property {boolean} transmitted - Whether to enable light transmission through non-opaque materials.
-		 * @property {number} type - The shadow map type.
+		 * @property {int} type - The shadow map type.
 		 */
 
 		/**
@@ -1017,7 +1019,7 @@ class Renderer {
 	 * `THREE.WebGPUCoordinateSystem`.
 	 *
 	 * @readonly
-	 * @type {number}
+	 * @type {int}
 	 */
 	get coordinateSystem() {
 
@@ -1582,6 +1584,7 @@ class Renderer {
 	 * The inspector instance. The inspector can be any class that extends from `InspectorBase`.
 	 *
 	 * @type {InspectorBase}
+	 * @ensures result === this._inspector
 	 */
 	get inspector() {
 
@@ -1635,6 +1638,8 @@ class Renderer {
 	 *
 	 * @param {MRTNode} mrt - The MRT node to set.
 	 * @return {Renderer} A reference to this renderer.
+	 * @ensures this._mrt === mrt
+	 * @ensures result === this
 	 */
 	setMRT( mrt ) {
 
@@ -1647,7 +1652,8 @@ class Renderer {
 	/**
 	 * Returns the MRT configuration.
 	 *
-	 * @return {MRTNode} The MRT configuration.
+	 * @return {?MRTNode} The MRT configuration.
+	 * @ensures result === this._mrt
 	 */
 	getMRT() {
 
@@ -1658,7 +1664,8 @@ class Renderer {
 	/**
 	 * Returns the output buffer type.
 	 *
-	 * @return {number} The output buffer type.
+	 * @return {int} The output buffer type.
+	 * @ensures Object.is( result, this._outputBufferType )
 	 */
 	getOutputBufferType() {
 
@@ -1670,7 +1677,7 @@ class Renderer {
 	 * Returns the output buffer type.
 	 *
 	 * @deprecated since r182. Use `.getOutputBufferType()` instead.
-	 * @return {number} The output buffer type.
+	 * @return {int} The output buffer type.
 	 */
 	getColorBufferType() { // @deprecated, r182
 
@@ -1897,6 +1904,7 @@ class Renderer {
 	 *
 	 * @readonly
 	 * @return {boolean} Whether the renderer has been initialized or not.
+	 * @ensures result === this._initialized
 	 */
 	get initialized() {
 
@@ -2410,7 +2418,7 @@ class Renderer {
 	 * Returns the maximum available anisotropy for texture filtering. The renderer
 	 * must be initialized via {@link Renderer#init} before.
 	 *
-	 * @return {number} The maximum available anisotropy.
+	 * @return {float64} The maximum available anisotropy.
 	 */
 	getMaxAnisotropy() {
 
@@ -2421,7 +2429,8 @@ class Renderer {
 	/**
 	 * Returns the active cube face.
 	 *
-	 * @return {number} The active cube face.
+	 * @return {NonNegativeInteger} The active cube face.
+	 * @ensures Object.is( result, this._activeCubeFace )
 	 */
 	getActiveCubeFace() {
 
@@ -2432,7 +2441,8 @@ class Renderer {
 	/**
 	 * Returns the active mipmap level.
 	 *
-	 * @return {number} The active mipmap level.
+	 * @return {NonNegativeInteger} The active mipmap level.
+	 * @ensures Object.is( result, this._activeMipmapLevel )
 	 */
 	getActiveMipmapLevel() {
 
@@ -2475,7 +2485,7 @@ class Renderer {
 	 * Finishes the current frame and starts a new one. Call this method once per frame
 	 * when {@link Renderer#frameAutoUpdate} is set to `false`.
 	 *
-	 * @param {number} [deltaTime] - The delta time in seconds. If not defined, the elapsed time since the last frame update is used.
+	 * @param {FiniteNumber} [deltaTime] - The delta time in seconds. If not defined, the elapsed time since the last frame update is used.
 	 */
 	updateFrame( deltaTime ) {
 
@@ -2500,8 +2510,8 @@ class Renderer {
 	 * @async
 	 * @param {BufferAttribute} attribute - The storage buffer attribute to read from.
 	 * @param {?(ReadbackBuffer|ArrayBuffer)} [target=null] - The readback buffer or array buffer that receives the data. If `null`, a new array buffer is returned.
-	 * @param {number} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
-	 * @param {number} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
+	 * @param {NonNegativeInteger} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
+	 * @param {int} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
 	 * @return {Promise<ArrayBuffer|ReadbackBuffer>} A promise that resolves with the buffer data when the data are ready.
 	 */
 	async getArrayBufferAsync( attribute, target = null, offset = 0, count = - 1 ) {
@@ -2551,7 +2561,8 @@ class Renderer {
 	/**
 	 * Returns the pixel ratio.
 	 *
-	 * @return {number} The pixel ratio.
+	 * @return {float64} The pixel ratio.
+	 * @ensures Object.is( result, this._canvasTarget._pixelRatio )
 	 */
 	getPixelRatio() {
 
@@ -2564,6 +2575,10 @@ class Renderer {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The drawing buffer size.
+	 * @writes target.x, target.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, Math.floor( old( this._canvasTarget._width ) * old( this._canvasTarget._pixelRatio ) ) )
+	 * @ensures Object.is( target.y, Math.floor( old( this._canvasTarget._height ) * old( this._canvasTarget._pixelRatio ) ) )
 	 */
 	getDrawingBufferSize( target ) {
 
@@ -2576,6 +2591,10 @@ class Renderer {
 	 *
 	 * @param {Vector2} target - The method writes the result in this target object.
 	 * @return {Vector2} The renderer's size in logical pixels.
+	 * @writes target.x, target.y
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._canvasTarget._width ) )
+	 * @ensures Object.is( target.y, old( this._canvasTarget._height ) )
 	 */
 	getSize( target ) {
 
@@ -2586,7 +2605,7 @@ class Renderer {
 	/**
 	 * Sets the given pixel ratio and resizes the canvas if necessary.
 	 *
-	 * @param {number} [value=1] - The pixel ratio.
+	 * @param {float64} [value=1] - The pixel ratio.
 	 */
 	setPixelRatio( value = 1 ) {
 
@@ -2603,9 +2622,9 @@ class Renderer {
 	 * size.y = height * pixelRatio;
 	 * ```
 	 *
-	 * @param {number} width - The width in logical pixels.
-	 * @param {number} height - The height in logical pixels.
-	 * @param {number} pixelRatio - The pixel ratio.
+	 * @param {float64} width - The width in logical pixels.
+	 * @param {float64} height - The height in logical pixels.
+	 * @param {FiniteNumber} pixelRatio - The pixel ratio.
 	 */
 	setDrawingBufferSize( width, height, pixelRatio ) {
 
@@ -2619,8 +2638,8 @@ class Renderer {
 	/**
 	 * Sets the size of the renderer.
 	 *
-	 * @param {number} width - The width in logical pixels.
-	 * @param {number} height - The height in logical pixels.
+	 * @param {float64} width - The width in logical pixels.
+	 * @param {float64} height - The height in logical pixels.
 	 * @param {boolean} [updateStyle=true] - Whether to update the `style` attribute of the canvas or not.
 	 */
 	setSize( width, height, updateStyle = true ) {
@@ -2637,6 +2656,7 @@ class Renderer {
 	 * Pass `null` to use the default sort.
 	 *
 	 * @param {Function} method - The sort function.
+	 * @ensures this._opaqueSort === method
 	 */
 	setOpaqueSort( method ) {
 
@@ -2649,6 +2669,7 @@ class Renderer {
 	 * Pass `null` to use the default sort.
 	 *
 	 * @param {Function} method - The sort function.
+	 * @ensures this._transparentSort === method
 	 */
 	setTransparentSort( method ) {
 
@@ -2661,6 +2682,16 @@ class Renderer {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The scissor rectangle.
+	 * @writes target.x, target.y, target.width, target.height
+	 * @snapshot x = this._canvasTarget._scissor.x
+	 * @snapshot y = this._canvasTarget._scissor.y
+	 * @snapshot width = this._canvasTarget._scissor.width
+	 * @snapshot height = this._canvasTarget._scissor.height
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, x )
+	 * @ensures Object.is( target.y, y )
+	 * @ensures Object.is( target.width, width )
+	 * @ensures Object.is( target.height, height )
 	 */
 	getScissor( target ) {
 
@@ -2672,11 +2703,11 @@ class Renderer {
 	 * Defines the scissor rectangle. Only affects rendering to the canvas. When a render
 	 * target is set, its own {@link RenderTarget#scissor} is used.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
 	 * Instead of passing four arguments, the method also works with a single four-dimensional vector.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
-	 * @param {number} width - The width of the scissor box in logical pixel unit.
-	 * @param {number} height - The height of the scissor box in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64} width - The width of the scissor box in logical pixel unit.
+	 * @param {float64} height - The height of the scissor box in logical pixel unit.
 	 */
 	setScissor( x, y, width, height ) {
 
@@ -2688,6 +2719,7 @@ class Renderer {
 	 * Returns the scissor test value.
 	 *
 	 * @return {boolean} Whether the scissor test should be enabled or not.
+	 * @ensures result === this._canvasTarget._scissorTest
 	 */
 	getScissorTest() {
 
@@ -2732,6 +2764,12 @@ class Renderer {
 	 *
 	 * @param {Vector4} target - The method writes the result in this target object.
 	 * @return {Vector4} The viewport definition.
+	 * @writes target.x, target.y, target.z, target.w
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this._canvasTarget._viewport.x ) )
+	 * @ensures Object.is( target.y, old( this._canvasTarget._viewport.y ) )
+	 * @ensures Object.is( target.z, old( this._canvasTarget._viewport.z ) )
+	 * @ensures Object.is( target.w, old( this._canvasTarget._viewport.w ) )
 	 */
 	getViewport( target ) {
 
@@ -2743,12 +2781,12 @@ class Renderer {
 	 * Defines the viewport. Only affects rendering to the canvas. When a render
 	 * target is set, its own {@link RenderTarget#viewport} is used.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} width - The width of the viewport in logical pixel unit.
-	 * @param {number} height - The height of the viewport in logical pixel unit.
-	 * @param {number} [minDepth=0] - The minimum depth value of the viewport. WebGPU only.
-	 * @param {number} [maxDepth=1] - The maximum depth value of the viewport. WebGPU only.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} width - The width of the viewport in logical pixel unit.
+	 * @param {float64} height - The height of the viewport in logical pixel unit.
+	 * @param {float64} [minDepth=0] - The minimum depth value of the viewport. WebGPU only.
+	 * @param {float64} [maxDepth=1] - The maximum depth value of the viewport. WebGPU only.
 	 */
 	setViewport( x, y, width, height, minDepth = 0, maxDepth = 1 ) {
 
@@ -2771,8 +2809,8 @@ class Renderer {
 	/**
 	 * Defines the clear color and optionally the clear alpha.
 	 *
-	 * @param {(number|Color|string)} color - The clear color.
-	 * @param {number} [alpha=1] - The clear alpha.
+	 * @param {(float64|Color|string)} color - The clear color.
+	 * @param {float64} [alpha=1] - The clear alpha.
 	 */
 	setClearColor( color, alpha = 1 ) {
 
@@ -2784,7 +2822,8 @@ class Renderer {
 	/**
 	 * Returns the clear alpha.
 	 *
-	 * @return {number} The clear alpha.
+	 * @return {float64} The clear alpha.
+	 * @ensures Object.is( result, this._clearColor.a )
 	 */
 	getClearAlpha() {
 
@@ -2795,7 +2834,10 @@ class Renderer {
 	/**
 	 * Defines the clear alpha.
 	 *
-	 * @param {number} alpha - The clear alpha.
+	 * @param {float64} alpha - The clear alpha.
+	 * @return {void}
+	 * @writes this._clearColor.a
+	 * @ensures Object.is( this._clearColor.a, alpha )
 	 */
 	setClearAlpha( alpha ) {
 
@@ -2807,7 +2849,9 @@ class Renderer {
 	 * Returns the depth value the depth buffer is cleared with. With a reversed depth
 	 * buffer, this is `1` minus the value defined via {@link Renderer#setClearDepth}.
 	 *
-	 * @return {number} The clear depth.
+	 * @return {float64} The clear depth.
+	 * @ensures implies( ! this.reversedDepthBuffer, Object.is( result, this._clearDepth ) )
+	 * @ensures implies( this.reversedDepthBuffer, Object.is( result, 1 - this._clearDepth ) )
 	 */
 	getClearDepth() {
 
@@ -2819,7 +2863,10 @@ class Renderer {
 	 * Defines the clear depth in the conventional range where `1` represents the far plane.
 	 * The value is inverted automatically when a reversed depth buffer is in use.
 	 *
-	 * @param {number} depth - The clear depth.
+	 * @param {NormalizedFloat} depth - The clear depth.
+	 * @return {void}
+	 * @writes this._clearDepth
+	 * @ensures Object.is( this._clearDepth, depth )
 	 */
 	setClearDepth( depth ) {
 
@@ -2830,7 +2877,8 @@ class Renderer {
 	/**
 	 * Returns the clear stencil.
 	 *
-	 * @return {number} The clear stencil.
+	 * @return {uint8} The clear stencil.
+	 * @ensures Object.is( result, this._clearStencil )
 	 */
 	getClearStencil() {
 
@@ -2841,7 +2889,10 @@ class Renderer {
 	/**
 	 * Defines the clear stencil.
 	 *
-	 * @param {number} stencil - The clear stencil.
+	 * @param {uint8} stencil - The clear stencil.
+	 * @return {void}
+	 * @writes this._clearStencil
+	 * @ensures Object.is( this._clearStencil, stencil )
 	 */
 	setClearStencil( stencil ) {
 
@@ -3037,8 +3088,10 @@ class Renderer {
 	/**
 	 * The number of samples used for multi-sample anti-aliasing (MSAA).
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 * @default 0
+	 * @return {NonNegativeInteger} The number of samples.
+	 * @ensures Object.is( result, this._samples )
 	 */
 	get samples() {
 
@@ -3053,7 +3106,7 @@ class Renderer {
 	 * The number of samples is set to 0 when the renderer needs an internal framebuffer target for
 	 * tone mapping or color space conversion, or when rendering a fullscreen quad to screen.
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 */
 	get currentSamples() {
 
@@ -3077,7 +3130,9 @@ class Renderer {
 	 * The current tone mapping of the renderer. When not producing screen output,
 	 * the tone mapping is always `NoToneMapping`.
 	 *
-	 * @type {number}
+	 * @type {int}
+	 * @ensures implies( ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget ), result === this.toneMapping )
+	 * @ensures implies( ! ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget ), result === NoToneMapping )
 	 */
 	get currentToneMapping() {
 
@@ -3102,6 +3157,7 @@ class Renderer {
 	 * dithering is always disabled.
 	 *
 	 * @type {boolean}
+	 * @ensures result === ( ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget ) && this.dithering )
 	 */
 	get currentDithering() {
 
@@ -3113,6 +3169,7 @@ class Renderer {
 	 * Returns `true` if the rendering settings are set to screen output.
 	 *
 	 * @returns {boolean} True if the current render target is the same of output render target or `null`, otherwise false.
+	 * @ensures result === ( this._renderTarget === null || this._renderTarget === this._outputRenderTarget )
 	 */
 	get isOutputTarget() {
 
@@ -3188,8 +3245,8 @@ class Renderer {
 	 * Use `null` as the first argument to reset the state.
 	 *
 	 * @param {?RenderTarget} renderTarget - The render target to set.
-	 * @param {number} [activeCubeFace=0] - The active cube face.
-	 * @param {number} [activeMipmapLevel=0] - The active mipmap level.
+	 * @param {NonNegativeInteger} [activeCubeFace=0] - The active cube face.
+	 * @param {NonNegativeInteger} [activeMipmapLevel=0] - The active mipmap level.
 	 */
 	setRenderTarget( renderTarget, activeCubeFace = 0, activeMipmapLevel = 0 ) {
 
@@ -3203,6 +3260,7 @@ class Renderer {
 	 * Returns the current render target.
 	 *
 	 * @return {?RenderTarget} The render target. Returns `null` if no render target is set.
+	 * @ensures result === this._renderTarget
 	 */
 	getRenderTarget() {
 
@@ -3225,6 +3283,7 @@ class Renderer {
 	 * Returns the current output target.
 	 *
 	 * @return {?RenderTarget} The current output render target. Returns `null` if no output target is set.
+	 * @ensures result === this._outputRenderTarget
 	 */
 	getOutputRenderTarget() {
 
@@ -3254,6 +3313,7 @@ class Renderer {
 	 * Returns the current canvas target.
 	 *
 	 * @return {CanvasTarget} The current canvas target.
+	 * @ensures result === this._canvasTarget
 	 */
 	getCanvasTarget() {
 
@@ -3316,6 +3376,7 @@ class Renderer {
 	 * Returns the current render object function.
 	 *
 	 * @return {?Function} The current render object function. Returns `null` if no function is set.
+	 * @ensures result === this._renderObjectFunction
 	 */
 	getRenderObjectFunction() {
 
@@ -3328,7 +3389,7 @@ class Renderer {
 	 * if the renderer has been initialized.
 	 *
 	 * @param {Node|Array<Node>} computeNodes - The compute node(s).
-	 * @param {number|Array<number>|IndirectStorageBufferAttribute} [dispatchSize=null]
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} [dispatchSize=null]
 	 * An argument that defines the number of compute invocations executed in a compute call
 	 * and the size of the dispatched workgroup grid in which they are executed.
 	 * It can only be used with compute nodes created via `computeKernel()`. Nodes created
@@ -3463,7 +3524,7 @@ class Renderer {
 	 *
 	 * @async
 	 * @param {Node|Array<Node>} computeNodes - The compute node(s).
-	 * @param {number|Array<number>|IndirectStorageBufferAttribute} [dispatchSize=null]
+	 * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} [dispatchSize=null]
 	 * An argument that defines the number of compute invocations executed in a compute call
 	 * and the size of the dispatched workgroup grid in which they are executed.
 	 * It can only be used with compute nodes created via `computeKernel()`. Nodes created
@@ -3539,6 +3600,7 @@ class Renderer {
 	 * Returns `true` when the renderer has been initialized.
 	 *
 	 * @return {boolean} Whether the renderer has been initialized or not.
+	 * @ensures result === this._initialized
 	 */
 	hasInitialized() {
 
@@ -3688,8 +3750,8 @@ class Renderer {
 	 * @param {Texture} dstTexture - The destination texture.
 	 * @param {Box2|Box3} [srcRegion=null] - A bounding box which describes the source region. Can be two or three-dimensional.
 	 * @param {Vector2|Vector3} [dstPosition=null] - A vector that represents the origin of the destination region. Can be two or three-dimensional.
-	 * @param {number} [srcLevel=0] - The source mip level to copy from.
-	 * @param {number} [dstLevel=0] - The destination mip level to copy to.
+	 * @param {NonNegativeInteger} [srcLevel=0] - The source mip level to copy from.
+	 * @param {NonNegativeInteger} [dstLevel=0] - The destination mip level to copy to.
 	 */
 	copyTextureToTexture( srcTexture, dstTexture, srcRegion = null, dstPosition = null, srcLevel = 0, dstLevel = 0 ) {
 
@@ -3707,14 +3769,14 @@ class Renderer {
 	 *
 	 * @async
 	 * @param {RenderTarget} renderTarget - The render target to read from.
-	 * @param {number} x - The `x` coordinate of the copy region's origin.
-	 * @param {number} y - The `y` coordinate of the copy region's origin. It is measured from the top
+	 * @param {float64} x - The `x` coordinate of the copy region's origin.
+	 * @param {float64} y - The `y` coordinate of the copy region's origin. It is measured from the top
 	 * with the WebGPU backend and from the bottom with the WebGL backend. The row order of the
 	 * returned data follows the same convention.
-	 * @param {number} width - The width of the copy region.
-	 * @param {number} height - The height of the copy region.
-	 * @param {number} [textureIndex=0] - The texture index of a MRT render target.
-	 * @param {number} [faceIndex=0] - The cube face, depth slice or array layer index.
+	 * @param {NonNegativeInteger} width - The width of the copy region.
+	 * @param {NonNegativeInteger} height - The height of the copy region.
+	 * @param {NonNegativeInteger} [textureIndex=0] - The texture index of a MRT render target.
+	 * @param {NonNegativeInteger} [faceIndex=0] - The cube face, depth slice or array layer index.
 	 * @return {Promise<TypedArray>} A Promise that resolves when the read has been finished. The resolve provides the read data as a typed array.
 	 */
 	async readRenderTargetPixelsAsync( renderTarget, x, y, width, height, textureIndex = 0, faceIndex = 0 ) {
@@ -4024,7 +4086,7 @@ class Renderer {
 	 *
 	 * @private
 	 * @param {ComputeNode} computeNode - The compute node.
-	 * @param {?(number|Array<number>|IndirectStorageBufferAttribute)} dispatchSize - The dispatch size of the compute call.
+	 * @param {?(NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute)} dispatchSize - The dispatch size of the compute call.
 	 */
 	_updateDispatchSize( computeNode, dispatchSize ) {
 
@@ -4198,7 +4260,7 @@ class Renderer {
 	 * @param {Scene} scene - The scene the 3D object belongs to.
 	 * @param {Camera} camera - The camera the object should be rendered with.
 	 * @param {LightsNode} lightsNode - The current lights node.
-	 * @param {?{start: number, count: number}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
+	 * @param {?{start: NonNegativeInteger, count: float64}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The clipping context.
 	 * @param {string} [passId] - An optional ID for identifying the pass.
 	 */
@@ -4267,7 +4329,7 @@ class Renderer {
 	 * @param {Scene} scene - The scene the 3D object belongs to.
 	 * @param {Camera} camera - The camera the object should be rendered with.
 	 * @param {LightsNode} lightsNode - The current lights node.
-	 * @param {?{start: number, count: number}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
+	 * @param {?{start: NonNegativeInteger, count: float64}} group - Only relevant for objects using multiple materials. This represents a group entry from the respective `BufferGeometry`.
 	 * @param {ClippingContext} clippingContext - The clipping context.
 	 * @param {string} [passId] - An optional ID for identifying the pass.
 	 */

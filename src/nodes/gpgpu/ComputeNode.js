@@ -23,7 +23,7 @@ class ComputeNode extends Node {
 	 * Constructs a new compute node.
 	 *
 	 * @param {Node} computeNode - The node that defines the compute shader logic.
-	 * @param {Array<number>} workgroupSize - An array defining the X, Y, and Z dimensions of the workgroup for compute shader execution.
+	 * @param {Array<NonNegativeInteger>} workgroupSize - An array defining the X, Y, and Z dimensions of the workgroup for compute shader execution.
 	 */
 	constructor( computeNode, workgroupSize ) {
 
@@ -48,7 +48,7 @@ class ComputeNode extends Node {
 		/**
 		 * An array defining the X, Y, and Z dimensions of the workgroup for compute shader execution.
 		 *
-		 * @type {Array<number>}
+		 * @type {Array<NonNegativeInteger>}
 		 * @default [ 64 ]
 		 */
 		this.workgroupSize = workgroupSize;
@@ -57,7 +57,7 @@ class ComputeNode extends Node {
 		 * The total number of threads (invocations) to execute. If it is a number, it will be used
 		 * to automatically generate bounds checking against `instanceIndex`.
 		 *
-		 * @type {number|Array<number>}
+		 * @type {NonNegativeInteger|Array<NonNegativeInteger>}
 		 */
 		this.count = null;
 
@@ -65,14 +65,14 @@ class ComputeNode extends Node {
 		 * The dispatch size for workgroups on X, Y, and Z axes.
 		 * Used directly if `count` is not provided.
 		 *
-		 * @type {number|Array<number>|IndirectStorageBufferAttribute}
+		 * @type {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute}
 		 */
 		this.dispatchSize = null;
 
 		/**
 		 * The version of the node.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = 1;
 
@@ -110,6 +110,10 @@ class ComputeNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -121,6 +125,8 @@ class ComputeNode extends Node {
 	 *
 	 * @param {string} name - The name of the uniform.
 	 * @return {ComputeNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 
@@ -150,6 +156,8 @@ class ComputeNode extends Node {
 	 *
 	 * @param {Function} callback - The callback function.
 	 * @return {ComputeNode} A reference to this node.
+	 * @ensures this.onInitFunction === callback
+	 * @ensures result === this
 	 */
 	onInit( callback ) {
 
@@ -162,8 +170,8 @@ class ComputeNode extends Node {
 	/**
 	 * Returns the update type of {@link Node#updateBefore}.
 	 *
-	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @param {NodeFrame} frame - The current node frame.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
 	 */
 	getUpdateBeforeType( frame ) {
 
@@ -254,7 +262,7 @@ export default ComputeNode;
  * @tsl
  * @function
  * @param {Node} node - The TSL logic for the compute shader.
- * @param {Array<number>} [workgroupSize=[64]] - The workgroup size.
+ * @param {Array<NonNegativeInteger>} [workgroupSize=[64]] - The workgroup size.
  * @returns {ComputeNode}
  */
 export const computeKernel = ( node, workgroupSize = [ 64 ] ) => {
@@ -293,11 +301,11 @@ export const computeKernel = ( node, workgroupSize = [ 64 ] ) => {
  * @tsl
  * @function
  * @param {Node} node - The TSL logic for the compute shader.
- * @param {number|Array<number>|IndirectStorageBufferAttribute} count - The compute count or dispatch size.
+ * @param {NonNegativeInteger|Array<NonNegativeInteger>|IndirectStorageBufferAttribute} count - The compute count or dispatch size.
  * A number defines the total number of invocations. An array [x, y, z] defines the number of
  * workgroups per dimension, each executing `workgroupSize` invocations. An `IndirectStorageBufferAttribute`
  * defines the workgroup grid via its first three values. Arrays and indirect dispatches require the WebGPU backend.
- * @param {Array<number>} [workgroupSize=[64]] - The workgroup size.
+ * @param {Array<NonNegativeInteger>} [workgroupSize=[64]] - The workgroup size.
  * @returns {ComputeNode}
  */
 export const compute = ( node, count, workgroupSize ) => {

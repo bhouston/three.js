@@ -49,7 +49,7 @@ class ContextNode extends Node {
 		/**
 		 * The node whose context should be modified.
 		 *
-		 * @type {Node}
+		 * @type {?Node}
 		 */
 		this.node = node;
 
@@ -63,6 +63,10 @@ class ContextNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -222,7 +226,7 @@ export const setName = ( node, name ) => context( node, { nodeName: name } );
  * @function
  * @param {ShadowNode} shadowNode - The shadow node representing the light's shadow.
  * @param {Light} light - The light associated with the shadow.
- * @param {Node} [node=null] - The node whose context should be modified.
+ * @param {?Node} [node=null] - The node whose context should be modified.
  * @returns {ContextNode}
  */
 export function builtinShadowContext( shadowNode, light, node = null ) {
@@ -242,7 +246,7 @@ export function builtinShadowContext( shadowNode, light, node = null ) {
  * @tsl
  * @function
  * @param {Node} aoNode - The ambient occlusion value node to apply.
- * @param {Node} [node=null] - The node whose context should be modified.
+ * @param {?Node} [node=null] - The node whose context should be modified.
  * @returns {ContextNode}
  */
 export function builtinAOContext( aoNode, node = null ) {
@@ -264,7 +268,7 @@ export function builtinAOContext( aoNode, node = null ) {
  * @tsl
  * @function
  * @param {Node<vec4>} diffuseNode - The indirect diffuse irradiance and coverage node to apply.
- * @param {Node} [node=null] - The node whose context should be modified.
+ * @param {?Node} [node=null] - The node whose context should be modified.
  * @returns {ContextNode}
  */
 export function builtinIndirectDiffuseContext( diffuseNode, node = null ) {
@@ -286,7 +290,7 @@ export function builtinIndirectDiffuseContext( diffuseNode, node = null ) {
  * @tsl
  * @function
  * @param {Node<vec4>} specularNode - The indirect specular radiance and coverage node to apply.
- * @param {Node} [node=null] - The node whose context should be modified.
+ * @param {?Node} [node=null] - The node whose context should be modified.
  * @returns {ContextNode}
  */
 export function builtinIndirectSpecularContext( specularNode, node = null ) {

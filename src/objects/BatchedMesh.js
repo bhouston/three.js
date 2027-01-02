@@ -13,18 +13,40 @@ import { Color } from '../math/Color.js';
 import { FrustumArray } from '../math/FrustumArray.js';
 import { minHeapPush, minHeapPop } from '../utils.js';
 
+/**
+ * Order available instance IDs before trimming the heap.
+ *
+ * @param {NonNegativeInteger} a - The first instance ID.
+ * @param {NonNegativeInteger} b - The second instance ID.
+ * @return {int} The signed difference.
+ * @ensures ( result < 0 ) === ( a < b )
+ * @ensures ( result === 0 ) === ( a === b )
+ * @ensures ( result > 0 ) === ( a > b )
+ */
 function ascIdSort( a, b ) {
 
 	return a - b;
 
 }
 
+/**
+ * @param {{z: float64}} a - The first item.
+ * @param {{z: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, a.z - b.z )
+ */
 function sortOpaque( a, b ) {
 
 	return a.z - b.z;
 
 }
 
+/**
+ * @param {{z: float64}} a - The first item.
+ * @param {{z: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, b.z - a.z )
+ */
 function sortTransparent( a, b ) {
 
 	return b.z - a.z;
@@ -190,9 +212,9 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Constructs a new batched mesh.
 	 *
-	 * @param {number} maxInstanceCount - The maximum number of individual instances planned to be added and rendered.
-	 * @param {number} maxVertexCount - The maximum number of vertices to be used by all unique geometries.
-	 * @param {number} [maxIndexCount=maxVertexCount*2] - The maximum number of indices to be used by all unique geometries
+	 * @param {NonNegativeInteger} maxInstanceCount - The maximum number of individual instances planned to be added and rendered.
+	 * @param {NonNegativeInteger} maxVertexCount - The maximum number of vertices to be used by all unique geometries.
+	 * @param {NonNegativeInteger} [maxIndexCount=maxVertexCount*2] - The maximum number of indices to be used by all unique geometries
 	 * @param {Material|Array<Material>} [material] - The mesh material.
 	 */
 	constructor( maxInstanceCount, maxVertexCount, maxIndexCount = maxVertexCount * 2, material ) {
@@ -261,7 +283,15 @@ class BatchedMesh extends Mesh {
 		this._availableGeometryIds = [];
 
 		// used to track where the next point is that geometry should be inserted
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._nextIndexStart = 0;
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._nextVertexStart = 0;
 		this._geometryCount = 0;
 
@@ -270,8 +300,20 @@ class BatchedMesh extends Mesh {
 		this._geometryInitialized = false;
 
 		// cached user options
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._maxInstanceCount = maxInstanceCount;
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._maxVertexCount = maxVertexCount;
+		/**
+		 * @private
+		 * @type {NonNegativeInteger}
+		 */
 		this._maxIndexCount = maxIndexCount;
 
 		// buffers for multi draw
@@ -287,10 +329,13 @@ class BatchedMesh extends Mesh {
 		this._mergedDrawCount = 0;
 
 		// Local matrix and color per geometry by using data texture
+		/** @type {?DataTexture} */
 		this._matricesTexture = null;
+		/** @type {?DataTexture} */
 		this._colorsTexture = null;
 
 		// instance id per draw, written by the per-camera culling and sorting
+		/** @type {?DataTexture} */
 		this._indirectTexture = this._createIndirectTexture();
 		this._indirectTextures = []; // indirect textures of nested renders, only needed for WebGPU
 
@@ -304,8 +349,10 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The maximum number of individual instances that can be stored in the batch.
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 * @readonly
+	 * @return {NonNegativeInteger} The maximum number of instances.
+	 * @ensures Object.is( result, this._maxInstanceCount )
 	 */
 	get maxInstanceCount() {
 
@@ -316,8 +363,9 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The instance count.
 	 *
-	 * @type {number}
+	 * @type {int}
 	 * @readonly
+	 * @ensures result === this._instanceInfo.length - this._availableInstanceIds.length
 	 */
 	get instanceCount() {
 
@@ -328,8 +376,9 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The number of unused vertices.
 	 *
-	 * @type {number}
+	 * @type {int}
 	 * @readonly
+	 * @ensures Object.is( result, this._maxVertexCount - this._nextVertexStart )
 	 */
 	get unusedVertexCount() {
 
@@ -340,8 +389,9 @@ class BatchedMesh extends Mesh {
 	/**
 	 * The number of unused indices.
 	 *
-	 * @type {number}
+	 * @type {int}
 	 * @readonly
+	 * @ensures Object.is( result, this._maxIndexCount - this._nextIndexStart )
 	 */
 	get unusedIndexCount() {
 
@@ -355,7 +405,7 @@ class BatchedMesh extends Mesh {
 	 * of the outer render are executed when its pass is submitted.
 	 *
 	 * @private
-	 * @param {number} callDepth - The call depth of the renderer.
+	 * @param {NonNegativeInteger} callDepth - The call depth of the renderer.
 	 * @return {DataTexture} The indirect texture.
 	 */
 	_getIndirectTexture( callDepth ) {
@@ -491,7 +541,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Validates the instance defined by the given ID.
 	 *
-	 * @param {number} instanceId - The instance to validate.
+	 * @param {NonNegativeInteger} instanceId - The instance to validate.
 	 */
 	validateInstanceId( instanceId ) {
 
@@ -507,7 +557,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Validates the geometry defined by the given ID.
 	 *
-	 * @param {number} geometryId - The geometry to validate.
+	 * @param {NonNegativeInteger} geometryId - The geometry to validate.
 	 */
 	validateGeometryId( geometryId ) {
 
@@ -526,6 +576,8 @@ class BatchedMesh extends Mesh {
 	 *
 	 * @param {Function} func - The custom sort function.
 	 * @return {BatchedMesh} A reference to this batched mesh.
+	 * @ensures this.customSort === func
+	 * @ensures result === this
 	 */
 	setCustomSort( func ) {
 
@@ -598,8 +650,8 @@ class BatchedMesh extends Mesh {
 	 * Adds a new instance to the batch using the geometry of the given ID and returns
 	 * a new id referring to the new instance to be used by other functions.
 	 *
-	 * @param {number} geometryId - The ID of a previously added geometry via {@link BatchedMesh#addGeometry}.
-	 * @return {number} The instance ID.
+	 * @param {NonNegativeInteger} geometryId - The ID of a previously added geometry via {@link BatchedMesh#addGeometry}.
+	 * @return {NonNegativeInteger} The instance ID.
 	 */
 	addInstance( geometryId ) {
 
@@ -655,15 +707,15 @@ class BatchedMesh extends Mesh {
 	 * geometry id referring to it to be used in other functions.
 	 *
 	 * @param {BufferGeometry} geometry - The geometry to add.
-	 * @param {number} [reservedVertexCount=-1] - Optional parameter specifying the amount of
+	 * @param {int} [reservedVertexCount=-1] - Optional parameter specifying the amount of
 	 * vertex buffer space to reserve for the added geometry. This is necessary if it is planned
 	 * to set a new geometry at this index at a later time that is larger than the original geometry.
 	 * Defaults to the length of the given geometry vertex buffer.
-	 * @param {number} [reservedIndexCount=-1] - Optional parameter specifying the amount of index
+	 * @param {int} [reservedIndexCount=-1] - Optional parameter specifying the amount of index
 	 * buffer space to reserve for the added geometry. This is necessary if it is planned to set a
 	 * new geometry at this index at a later time that is larger than the original geometry. Defaults to
 	 * the length of the given geometry index buffer.
-	 * @return {number} The geometry ID.
+	 * @return {NonNegativeInteger} The geometry ID.
 	 */
 	addGeometry( geometry, reservedVertexCount = - 1, reservedIndexCount = - 1 ) {
 
@@ -746,9 +798,9 @@ class BatchedMesh extends Mesh {
 	 * is not enough space reserved for geometry. Calling this will change all instances that are
 	 * rendering that geometry.
 	 *
-	 * @param {number} geometryId - The ID of the geometry that should be replaced with the given geometry.
+	 * @param {NonNegativeInteger} geometryId - The ID of the geometry that should be replaced with the given geometry.
 	 * @param {BufferGeometry} geometry - The new geometry.
-	 * @return {number} The geometry ID.
+	 * @return {NonNegativeInteger} The geometry ID.
 	 */
 	setGeometryAt( geometryId, geometry ) {
 
@@ -859,7 +911,7 @@ class BatchedMesh extends Mesh {
 	 * Deletes the geometry defined by the given ID from this batch. Any instances referencing
 	 * this geometry will also be removed as a side effect.
 	 *
-	 * @param {number} geometryId - The ID of the geometry to remove from the batch.
+	 * @param {NonNegativeInteger} geometryId - The ID of the geometry to remove from the batch.
 	 * @return {BatchedMesh} A reference to this batched mesh.
 	 */
 	deleteGeometry( geometryId ) {
@@ -894,7 +946,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Deletes an existing instance from the batch using the given ID.
 	 *
-	 * @param {number} instanceId - The ID of the instance to remove from the batch.
+	 * @param {NonNegativeInteger} instanceId - The ID of the instance to remove from the batch.
 	 * @return {BatchedMesh} A reference to this batched mesh.
 	 */
 	deleteInstance( instanceId ) {
@@ -1009,7 +1061,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Returns the bounding box for the given geometry.
 	 *
-	 * @param {number} geometryId - The ID of the geometry to return the bounding box for.
+	 * @param {NonNegativeInteger} geometryId - The ID of the geometry to return the bounding box for.
 	 * @param {Box3} target - The target object that is used to store the method's result.
 	 * @return {?Box3} The geometry's bounding box. Returns `null` if no geometry has been found for the given ID.
 	 */
@@ -1054,7 +1106,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Returns the bounding sphere for the given geometry.
 	 *
-	 * @param {number} geometryId - The ID of the geometry to return the bounding sphere for.
+	 * @param {NonNegativeInteger} geometryId - The ID of the geometry to return the bounding sphere for.
 	 * @param {Sphere} target - The target object that is used to store the method's result.
 	 * @return {?Sphere} The geometry's bounding sphere. Returns `null` if no geometry has been found for the given ID.
 	 */
@@ -1107,7 +1159,7 @@ class BatchedMesh extends Mesh {
 	 * Sets the given local transformation matrix to the defined instance.
 	 * Negatively scaled matrices are not supported.
 	 *
-	 * @param {number} instanceId - The ID of an instance to set the matrix of.
+	 * @param {NonNegativeInteger} instanceId - The ID of an instance to set the matrix of.
 	 * @param {Matrix4} matrix - A 4x4 matrix representing the local transformation of a single instance.
 	 * @return {BatchedMesh} A reference to this batched mesh.
 	 */
@@ -1127,7 +1179,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Returns the local transformation matrix of the defined instance.
 	 *
-	 * @param {number} instanceId - The ID of an instance to get the matrix of.
+	 * @param {NonNegativeInteger} instanceId - The ID of an instance to get the matrix of.
 	 * @param {Matrix4} matrix - The target object that is used to store the method's result.
 	 * @return {Matrix4} The instance's local transformation matrix.
 	 */
@@ -1141,7 +1193,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Sets the given color to the defined instance.
 	 *
-	 * @param {number} instanceId - The ID of an instance to set the color of.
+	 * @param {NonNegativeInteger} instanceId - The ID of an instance to set the color of.
 	 * @param {Color|Vector4} color - The color to set the instance to. Use a `Vector4` to also define alpha.
 	 * @return {BatchedMesh} A reference to this batched mesh.
 	 */
@@ -1165,7 +1217,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Returns the color of the defined instance.
 	 *
-	 * @param {number} instanceId - The ID of an instance to get the color of.
+	 * @param {NonNegativeInteger} instanceId - The ID of an instance to get the color of.
 	 * @param {Color|Vector4} color - The target object that is used to store the method's result.
 	 * @return {Color|Vector4} The instance's color.  Use a `Vector4` to also retrieve alpha.
 	 */
@@ -1195,7 +1247,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Sets the visibility of the instance.
 	 *
-	 * @param {number} instanceId - The id of the instance to set the visibility of.
+	 * @param {NonNegativeInteger} instanceId - The id of the instance to set the visibility of.
 	 * @param {boolean} visible - Whether the instance is visible or not.
 	 * @return {BatchedMesh} A reference to this batched mesh.
 	 */
@@ -1219,7 +1271,7 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Returns the visibility state of the defined instance.
 	 *
-	 * @param {number} instanceId - The ID of an instance to get the visibility state of.
+	 * @param {NonNegativeInteger} instanceId - The ID of an instance to get the visibility state of.
 	 * @return {boolean} Whether the instance is visible or not.
 	 */
 	getVisibleAt( instanceId ) {
@@ -1233,8 +1285,8 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Sets the geometry ID of the instance at the given index.
 	 *
-	 * @param {number} instanceId - The ID of the instance to set the geometry ID of.
-	 * @param {number} geometryId - The geometry ID to be use by the instance.
+	 * @param {NonNegativeInteger} instanceId - The ID of the instance to set the geometry ID of.
+	 * @param {NonNegativeInteger} geometryId - The geometry ID to be use by the instance.
 	 * @return {BatchedMesh} A reference to this batched mesh.
 	 */
 	setGeometryIdAt( instanceId, geometryId ) {
@@ -1252,8 +1304,8 @@ class BatchedMesh extends Mesh {
 	/**
 	 * Returns the geometry ID of the defined instance.
 	 *
-	 * @param {number} instanceId - The ID of an instance to get the geometry ID of.
-	 * @return {number} The instance's geometry ID.
+	 * @param {NonNegativeInteger} instanceId - The ID of an instance to get the geometry ID of.
+	 * @return {NonNegativeInteger} The instance's geometry ID.
 	 */
 	getGeometryIdAt( instanceId ) {
 
@@ -1267,12 +1319,12 @@ class BatchedMesh extends Mesh {
 	 * Get the range representing the subset of triangles related to the attached geometry,
 	 * indicating the starting offset and count, or throws an error if invalid.
 	 *
-	 * @param {number} geometryId - The id of the geometry to get the range of.
+	 * @param {NonNegativeInteger} geometryId - The id of the geometry to get the range of.
 	 * @param {Object} [target] - The target object that is used to store the method's result.
 	 * @return {{
-	 * 	vertexStart:number,vertexCount:number,reservedVertexCount:number,
-	 * 	indexStart:number,indexCount:number,reservedIndexCount:number,
-	 * 	start:number,count:number
+	 * 	vertexStart:int,vertexCount:int,reservedVertexCount:int,
+	 * 	indexStart:int,indexCount:int,reservedIndexCount:int,
+	 * 	start:int,count:int
 	 * }} The result object with range data.
 	 */
 	getGeometryRangeAt( geometryId, target = {} ) {
@@ -1300,7 +1352,7 @@ class BatchedMesh extends Mesh {
 	 * If the provided arguments shrink the number of instances but there are not enough
 	 * unused Ids at the end of the list then an error is thrown.
 	 *
-	 * @param {number} maxInstanceCount - The max number of individual instances that can be added and rendered by the batch.
+	 * @param {NonNegativeInteger} maxInstanceCount - The max number of individual instances that can be added and rendered by the batch.
 	*/
 	setInstanceCount( maxInstanceCount ) {
 
@@ -1380,8 +1432,8 @@ class BatchedMesh extends Mesh {
 	 * If the provided arguments shrink the geometry buffers but there is not enough unused space at the
 	 * end of the geometry attributes then an error is thrown.
 	 *
-	 * @param {number} maxVertexCount - The maximum number of vertices to be used by all unique geometries to resize to.
-	 * @param {number} maxIndexCount - The maximum number of indices to be used by all unique geometries to resize to.
+	 * @param {NonNegativeInteger} maxVertexCount - The maximum number of vertices to be used by all unique geometries to resize to.
+	 * @param {NonNegativeInteger} maxIndexCount - The maximum number of indices to be used by all unique geometries to resize to.
 	*/
 	setGeometrySize( maxVertexCount, maxIndexCount ) {
 

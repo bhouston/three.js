@@ -136,7 +136,7 @@ class CameraHelper extends LineSegments {
 		/**
 		 * This contains the points used to visualize the camera.
 		 *
-		 * @type {Object<string,Array<number>>}
+		 * @type {Object<string,Array<float64>>}
 		 */
 		this.pointMap = pointMap;
 

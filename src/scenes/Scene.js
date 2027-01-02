@@ -65,7 +65,7 @@ class Scene extends Object3D {
 		 * assigned to {@link Scene#background}. Valid input is a float between `0`
 		 * and `1`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.backgroundBlurriness = 0;
@@ -73,7 +73,7 @@ class Scene extends Object3D {
 		/**
 		 * Attenuates the color of the background. Only applies to background textures.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.backgroundIntensity = 1;
@@ -93,7 +93,7 @@ class Scene extends Object3D {
 		 * use this value instead of their own `envMapIntensity`, which only applies to
 		 * a material's own `envMap`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.environmentIntensity = 1;

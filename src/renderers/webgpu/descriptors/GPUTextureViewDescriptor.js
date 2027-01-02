@@ -31,7 +31,7 @@ class GPUTextureViewDescriptor {
 		/**
 		 * The allowed usages for the texture view.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.usage = 0;
@@ -47,7 +47,7 @@ class GPUTextureViewDescriptor {
 		/**
 		 * The first mip level accessible to the texture view.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.baseMipLevel = 0;
@@ -55,14 +55,14 @@ class GPUTextureViewDescriptor {
 		/**
 		 * The number of mip levels accessible to the texture view.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.mipLevelCount = undefined;
 
 		/**
 		 * The first array layer accessible to the texture view.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0
 		 */
 		this.baseArrayLayer = 0;
@@ -70,7 +70,7 @@ class GPUTextureViewDescriptor {
 		/**
 		 * The number of array layers accessible to the texture view.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.arrayLayerCount = undefined;
 

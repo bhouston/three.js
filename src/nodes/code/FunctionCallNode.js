@@ -93,6 +93,8 @@ class FunctionCallNode extends Node {
 	 *
 	 * @param {Object<string, Node>} parameters - The parameters to set.
 	 * @return {FunctionCallNode} A reference to this node.
+	 * @ensures this.parameters === parameters
+	 * @ensures result === this
 	 */
 	setParameters( parameters ) {
 
@@ -106,6 +108,7 @@ class FunctionCallNode extends Node {
 	 * Returns the parameters of the function call node.
 	 *
 	 * @return {Object<string, Node>} The parameters of this node.
+	 * @ensures result === this.parameters
 	 */
 	getParameters() {
 

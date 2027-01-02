@@ -19,7 +19,7 @@ class GPUTexelCopyBufferInfo {
 		/**
 		 * The byte offset within the buffer where the texel data begins.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.offset = 0;
@@ -27,14 +27,14 @@ class GPUTexelCopyBufferInfo {
 		/**
 		 * The stride, in bytes, between rows of texel blocks.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.bytesPerRow = undefined;
 
 		/**
 		 * The number of texel block rows per single image of the texture.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.rowsPerImage = undefined;
 
@@ -42,6 +42,10 @@ class GPUTexelCopyBufferInfo {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.buffer === null
+	 * @ensures this.offset === 0
+	 * @ensures this.bytesPerRow === undefined
+	 * @ensures this.rowsPerImage === undefined
 	 */
 	reset() {
 

@@ -143,6 +143,7 @@ class MeshSSSNodeMaterial extends MeshPhysicalNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.thicknessColorNode !== null )
 	 */
 	get useSSS() {
 

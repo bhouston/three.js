@@ -30,7 +30,7 @@ class SpotLightHelper extends Object3D {
 	 * Constructs a new spot light helper.
 	 *
 	 * @param {SpotLight} light - The light to be visualized.
-	 * @param {number|Color|string} [color] - The helper's color. If not set, the helper will take
+	 * @param {float64|Color|string} [color] - The helper's color. If not set, the helper will take
 	 * the color of the light.
 	 */
 	constructor( light, color ) {
@@ -50,7 +50,7 @@ class SpotLightHelper extends Object3D {
 		 * The color parameter passed in the constructor.
 		 * If not set, the helper will take the color of the light.
 		 *
-		 * @type {number|Color|string}
+		 * @type {float64|Color|string}
 		 */
 		this.color = color;
 

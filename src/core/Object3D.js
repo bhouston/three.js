@@ -10,6 +10,7 @@ import { error, warnOnce } from '../utils.js';
 
 let _object3DId = 0;
 
+/** @scratch */
 const _v1 = /*@__PURE__*/ new Vector3();
 const _q1 = /*@__PURE__*/ new Quaternion();
 const _m1 = /*@__PURE__*/ new Matrix4();
@@ -19,8 +20,11 @@ const _position = /*@__PURE__*/ new Vector3();
 const _scale = /*@__PURE__*/ new Vector3();
 const _quaternion = /*@__PURE__*/ new Quaternion();
 
+/** @fixedXYZ */
 const _xAxis = /*@__PURE__*/ new Vector3( 1, 0, 0 );
+/** @fixedXYZ */
 const _yAxis = /*@__PURE__*/ new Vector3( 0, 1, 0 );
+/** @fixedXYZ */
 const _zAxis = /*@__PURE__*/ new Vector3( 0, 0, 1 );
 
 /**
@@ -94,7 +98,7 @@ class Object3D extends EventDispatcher {
 		 * The ID of the 3D object.
 		 *
 		 * @name Object3D#id
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _object3DId ++ } );
@@ -328,7 +332,7 @@ class Object3D extends EventDispatcher {
 		 * objects will be sorted and rendered together. Sorting is from lowest to highest
 		 * render order.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.renderOrder = 0;
@@ -493,7 +497,7 @@ class Object3D extends EventDispatcher {
 	 * Sets the given rotation represented as an axis/angle couple to the 3D object.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 */
 	setRotationFromAxisAngle( axis, angle ) {
 
@@ -545,7 +549,7 @@ class Object3D extends EventDispatcher {
 	 * Rotates the 3D object along an axis in local space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateOnAxis( axis, angle ) {
@@ -567,7 +571,7 @@ class Object3D extends EventDispatcher {
 	 * parent's space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateOnWorldAxis( axis, angle ) {
@@ -587,7 +591,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Rotates the 3D object around its X axis in local space.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateX( angle ) {
@@ -599,7 +603,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Rotates the 3D object around its Y axis in local space.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateY( angle ) {
@@ -611,7 +615,7 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Rotates the 3D object around its Z axis in local space.
 	 *
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Object3D} A reference to this instance.
 	 */
 	rotateZ( angle ) {
@@ -624,8 +628,20 @@ class Object3D extends EventDispatcher {
 	 * Translate the 3D object by a distance along the given axis in local space.
 	 *
 	 * @param {Vector3} axis - The (normalized) axis vector.
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * axis.z - this.quaternion.z * axis.y )
+	 * @snapshot ty = 2 * ( this.quaternion.z * axis.x - this.quaternion.x * axis.z )
+	 * @snapshot tz = 2 * ( this.quaternion.x * axis.y - this.quaternion.y * axis.x )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( old( axis.x ) + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( old( axis.y ) + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( old( axis.z ) + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateOnAxis( axis, distance ) {
 
@@ -643,8 +659,20 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Translate the 3D object by a distance along its X-axis in local space.
 	 *
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * 0 - this.quaternion.z * 0 )
+	 * @snapshot ty = 2 * ( this.quaternion.z * 1 - this.quaternion.x * 0 )
+	 * @snapshot tz = 2 * ( this.quaternion.x * 0 - this.quaternion.y * 1 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( 1 + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( 0 + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( 0 + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateX( distance ) {
 
@@ -655,8 +683,20 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Translate the 3D object by a distance along its Y-axis in local space.
 	 *
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * 0 - this.quaternion.z * 1 )
+	 * @snapshot ty = 2 * ( this.quaternion.z * 0 - this.quaternion.x * 0 )
+	 * @snapshot tz = 2 * ( this.quaternion.x * 1 - this.quaternion.y * 0 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( 0 + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( 1 + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( 0 + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateY( distance ) {
 
@@ -667,8 +707,20 @@ class Object3D extends EventDispatcher {
 	/**
 	 * Translate the 3D object by a distance along its Z-axis in local space.
 	 *
-	 * @param {number} distance - The distance in world units.
+	 * @param {float64} distance - The distance in world units.
 	 * @return {Object3D} A reference to this instance.
+	 * @requires this.position !== this.quaternion
+	 * @snapshot tx = 2 * ( this.quaternion.y * 1 - this.quaternion.z * 0 )
+	 * @snapshot ty = 2 * ( this.quaternion.z * 0 - this.quaternion.x * 1 )
+	 * @snapshot tz = 2 * ( this.quaternion.x * 0 - this.quaternion.y * 0 )
+	 * @ensures result === this
+	 * @ensures Object.is( this.quaternion.x, old( this.quaternion.x ) )
+	 * @ensures Object.is( this.quaternion.y, old( this.quaternion.y ) )
+	 * @ensures Object.is( this.quaternion.z, old( this.quaternion.z ) )
+	 * @ensures Object.is( this.quaternion.w, old( this.quaternion.w ) )
+	 * @ensures Object.is( this.position.x, old( this.position.x ) + ( 0 + old( this.quaternion.w ) * tx + old( this.quaternion.y ) * tz - old( this.quaternion.z ) * ty ) * distance )
+	 * @ensures Object.is( this.position.y, old( this.position.y ) + ( 0 + old( this.quaternion.w ) * ty + old( this.quaternion.z ) * tx - old( this.quaternion.x ) * tz ) * distance )
+	 * @ensures Object.is( this.position.z, old( this.position.z ) + ( 1 + old( this.quaternion.w ) * tz + old( this.quaternion.x ) * ty - old( this.quaternion.y ) * tx ) * distance )
 	 */
 	translateZ( distance ) {
 
@@ -711,9 +763,9 @@ class Object3D extends EventDispatcher {
 	 *
 	 * This method does not support objects having non-uniformly-scaled parent(s).
 	 *
-	 * @param {number|Vector3} x - The x coordinate in world space. Alternatively, a vector representing a position in world space
-	 * @param {number} [y] - The y coordinate in world space.
-	 * @param {number} [z] - The z coordinate in world space.
+	 * @param {float64|Vector3} x - The x coordinate in world space. Alternatively, a vector representing a position in world space
+	 * @param {float64} [y] - The y coordinate in world space.
+	 * @param {float64} [z] - The z coordinate in world space.
 	 */
 	lookAt( x, y, z ) {
 
@@ -935,7 +987,7 @@ class Object3D extends EventDispatcher {
 	 * Searches through the 3D object and its children, starting with the 3D object
 	 * itself, and returns the first with a matching ID.
 	 *
-	 * @param {number} id - The id.
+	 * @param {NonNegativeInteger} id - The id.
 	 * @return {Object3D|undefined} The found 3D object. Returns `undefined` if no 3D object has been found.
 	 */
 	getObjectById( id ) {
@@ -1091,6 +1143,7 @@ class Object3D extends EventDispatcher {
 	 *
 	 * @param {Frustum|FrustumArray} frustum - The frustum to test.
 	 * @return {boolean} Whether this 3D object intersects the given frustum or not.
+	 * @ensures result === true
 	 */
 	intersectsFrustum( /* frustum */ ) {
 

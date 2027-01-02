@@ -26,7 +26,7 @@ class InstancedBufferGeometry extends BufferGeometry {
 		/**
 		 * The instance count.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Infinity
 		 */
 		this.instanceCount = Infinity;

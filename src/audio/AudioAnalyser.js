@@ -31,7 +31,7 @@ class AudioAnalyser {
 	 * Constructs a new audio analyzer.
 	 *
 	 * @param {Audio} audio - The audio to analyze.
-	 * @param {number} [fftSize=2048] - The window size in samples that is used when performing a Fast Fourier Transform (FFT) to get frequency domain data.
+	 * @param {NonNegativeInteger} [fftSize=2048] - The window size in samples that is used when performing a Fast Fourier Transform (FFT) to get frequency domain data.
 	 */
 	constructor( audio, fftSize = 2048 ) {
 
@@ -76,7 +76,7 @@ class AudioAnalyser {
 	 * Returns the average of the frequency data returned by {@link AudioAnalyser#getFrequencyData},
 	 * i.e. the mean magnitude across all frequency bins.
 	 *
-	 * @return {number} The average magnitude in the range `[0, 255]`.
+	 * @return {float64} The average magnitude in the range `[0, 255]`.
 	 */
 	getAverageFrequency() {
 

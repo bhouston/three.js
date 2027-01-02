@@ -3,6 +3,12 @@ import { DataTexture } from '../../../textures/DataTexture.js';
 
 let _id = 0;
 
+/**
+ * @param {{start: float64}} a - The first item.
+ * @param {{start: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, a.start - b.start )
+ */
 function ascStartSort( a, b ) {
 
 	return a.start - b.start;
@@ -46,6 +52,10 @@ class DualAttributeData {
 
 	}
 
+	/**
+	 * @requires this.activeBufferIndex === 0 || this.activeBufferIndex === 1
+	 * @ensures this.activeBufferIndex === 1 - old( this.activeBufferIndex )
+	 */
 	switchBuffers() {
 
 		this.activeBufferIndex ^= 1;
@@ -79,7 +89,7 @@ class WebGLAttributeUtils {
 		 * Maps buffer attributes to their Pixel Buffer Object (PBO) textures,
 		 * the attribute version last uploaded to them and their `dispose` listeners.
 		 *
-		 * @type {WeakMap<BufferAttribute, {texture: DataTexture, version: number, onDispose: Function}>}
+		 * @type {WeakMap<BufferAttribute, {texture: DataTexture, version: NonNegativeInteger, onDispose: Function}>}
 		 */
 		this.pbos = new WeakMap();
 
@@ -395,8 +405,8 @@ class WebGLAttributeUtils {
 	 * @async
 	 * @param {BufferAttribute} attribute - The storage buffer attribute to read from.
 	 * @param {?(ReadbackBuffer|ArrayBuffer)} [target=null] - The readback buffer or array buffer that receives the data. If `null`, a new array buffer is returned.
-	 * @param {number} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
-	 * @param {number} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
+	 * @param {NonNegativeInteger} [offset=0] - The byte offset to start reading from. Must be a multiple of 4.
+	 * @param {int} [count=-1] - The number of bytes to read. Must be a multiple of 4, or `-1` to read to the end of the buffer.
 	 * @return {Promise<ArrayBuffer|ReadbackBuffer>} A promise that resolves with the buffer data when the data are ready.
 	 */
 	async getArrayBufferAsync( attribute, target = null, offset = 0, count = - 1 ) {

@@ -20,12 +20,19 @@ class BarrierNode extends Node {
 
 		super();
 
+		/** @type {string} */
 		this.scope = scope;
 
 		this.isBarrierNode = true;
 
 	}
 
+	/**
+	 * Each barrier must synchronize the invocations at its own position in the shader.
+	 *
+	 * @return {boolean} Always `false`.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;

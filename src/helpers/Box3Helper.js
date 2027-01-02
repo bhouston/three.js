@@ -22,7 +22,7 @@ class Box3Helper extends LineSegments {
 	 * Constructs a new box3 helper.
 	 *
 	 * @param {Box3} box - The box to visualize.
-	 * @param {number|Color|string} [color=0xffff00] - The box's color.
+	 * @param {float64|Color|string} [color=0xffff00] - The box's color.
 	 */
 	constructor( box, color = 0xffff00 ) {
 

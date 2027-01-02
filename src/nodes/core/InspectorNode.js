@@ -36,6 +36,7 @@ class InspectorNode extends Node {
 
 		super();
 
+		/** @type {Node} */
 		this.node = node;
 		this.name = name;
 		this.callback = callback;
@@ -50,6 +51,8 @@ class InspectorNode extends Node {
 	 * Returns the name of the inspector node.
 	 *
 	 * @returns {string}
+	 * @ensures implies( this.name !== '', result === this.name )
+	 * @ensures implies( this.name === '', result === this.node.name )
 	 */
 	getName() {
 

@@ -1,11 +1,14 @@
+/** @import { Matrix4 } from './math/Matrix4.js' */
 import { AlwaysDepth, EqualDepth, GreaterDepth, GreaterEqualDepth, LessDepth, LessEqualDepth, NeverDepth, NotEqualDepth } from './constants.js';
 
 /**
  * Finds the minimum value in an array.
  *
  * @private
- * @param {Array<number>} array - The array to search for the minimum value.
- * @return {number} The minimum value in the array, or Infinity if the array is empty.
+ * @param {Array<float64>} array - The array to search for the minimum value.
+ * @return {float64} The minimum value in the array, or Infinity if the array is empty.
+ * @requires noNaN( array )
+ * @ensures Object.is( result, firstMinimum( array ) )
  */
 function arrayMin( array ) {
 
@@ -27,8 +30,10 @@ function arrayMin( array ) {
  * Finds the maximum value in an array.
  *
  * @private
- * @param {Array<number>} array - The array to search for the maximum value.
- * @return {number} The maximum value in the array, or -Infinity if the array is empty.
+ * @param {Array<float64>} array - The array to search for the maximum value.
+ * @return {float64} The maximum value in the array, or -Infinity if the array is empty.
+ * @requires noNaN( array )
+ * @ensures Object.is( result, firstMaximum( array ) )
  */
 function arrayMax( array ) {
 
@@ -55,8 +60,9 @@ function arrayMax( array ) {
  * typically located at the end.
  *
  * @private
- * @param {Array<number>} array - The array to check.
+ * @param {Array<float64>} array - The array to check.
  * @return {boolean} True if the array contains values >= 65535, false otherwise.
+ * @ensures result === someAtLeast( array, Uint16.MAX_VALUE )
  */
 function arrayNeedsUint32( array ) {
 
@@ -76,8 +82,8 @@ function arrayNeedsUint32( array ) {
  * Adds a value to an array that is used as a binary min-heap.
  *
  * @private
- * @param {Array<number>} heap - The min-heap.
- * @param {number} value - The value to add.
+ * @param {Array<float64>} heap - The min-heap.
+ * @param {float64} value - The value to add.
  */
 function minHeapPush( heap, value ) {
 
@@ -102,8 +108,8 @@ function minHeapPush( heap, value ) {
  * Removes and returns the smallest value of an array that is used as a binary min-heap.
  *
  * @private
- * @param {Array<number>} heap - The min-heap.
- * @return {number|undefined} The smallest value, or `undefined` if the heap is empty.
+ * @param {Array<float64>} heap - The min-heap.
+ * @return {float64|undefined} The smallest value, or `undefined` if the heap is empty.
  */
 function minHeapPop( heap ) {
 
@@ -442,7 +448,7 @@ function yieldToMain() {
  * @private
  * @param {WebGL2RenderingContext} gl - The WebGL rendering context.
  * @param {WebGLSync} sync - The WebGL sync object to wait for.
- * @param {number} interval - The polling interval in milliseconds.
+ * @param {float64} interval - The polling interval in milliseconds.
  * @return {Promise<void>} A promise that resolves when the sync completes or rejects if it fails.
  */
 function probeAsync( gl, sync, interval ) {
@@ -485,6 +491,23 @@ function probeAsync( gl, sync, interval ) {
  *
  * @private
  * @param {Matrix4} projectionMatrix - The projection matrix to convert (modified in place).
+ * @requires projectionMatrix.elements.length === 16
+ * @ensures Object.is( projectionMatrix.elements[ 0 ], old( projectionMatrix.elements[ 0 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 1 ], old( projectionMatrix.elements[ 1 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 2 ], 0.5 * old( projectionMatrix.elements[ 2 ] ) + 0.5 * old( projectionMatrix.elements[ 3 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 3 ], old( projectionMatrix.elements[ 3 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 4 ], old( projectionMatrix.elements[ 4 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 5 ], old( projectionMatrix.elements[ 5 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 6 ], 0.5 * old( projectionMatrix.elements[ 6 ] ) + 0.5 * old( projectionMatrix.elements[ 7 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 7 ], old( projectionMatrix.elements[ 7 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 8 ], old( projectionMatrix.elements[ 8 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 9 ], old( projectionMatrix.elements[ 9 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 10 ], 0.5 * old( projectionMatrix.elements[ 10 ] ) + 0.5 * old( projectionMatrix.elements[ 11 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 11 ], old( projectionMatrix.elements[ 11 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 12 ], old( projectionMatrix.elements[ 12 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 13 ], old( projectionMatrix.elements[ 13 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 14 ], 0.5 * old( projectionMatrix.elements[ 14 ] ) + 0.5 * old( projectionMatrix.elements[ 15 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 15 ], old( projectionMatrix.elements[ 15 ] ) )
  */
 function toNormalizedProjectionMatrix( projectionMatrix ) {
 
@@ -512,6 +535,23 @@ function toNormalizedProjectionMatrix( projectionMatrix ) {
  *
  * @private
  * @param {Matrix4} projectionMatrix - The projection matrix to reverse (modified in place).
+ * @requires projectionMatrix.elements.length === 16
+ * @ensures Object.is( projectionMatrix.elements[ 0 ], old( projectionMatrix.elements[ 0 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 1 ], old( projectionMatrix.elements[ 1 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 2 ], old( projectionMatrix.elements[ 2 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 3 ], old( projectionMatrix.elements[ 3 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 4 ], old( projectionMatrix.elements[ 4 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 5 ], old( projectionMatrix.elements[ 5 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 6 ], old( projectionMatrix.elements[ 6 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 7 ], old( projectionMatrix.elements[ 7 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 8 ], old( projectionMatrix.elements[ 8 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 9 ], old( projectionMatrix.elements[ 9 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 10 ], old( projectionMatrix.elements[ 11 ] ) === -1 ? - old( projectionMatrix.elements[ 10 ] ) - 1 : - old( projectionMatrix.elements[ 10 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 11 ], old( projectionMatrix.elements[ 11 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 12 ], old( projectionMatrix.elements[ 12 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 13 ], old( projectionMatrix.elements[ 13 ] ) )
+ * @ensures Object.is( projectionMatrix.elements[ 14 ], old( projectionMatrix.elements[ 11 ] ) === -1 ? - old( projectionMatrix.elements[ 14 ] ) : - old( projectionMatrix.elements[ 14 ] ) + 1 )
+ * @ensures Object.is( projectionMatrix.elements[ 15 ], old( projectionMatrix.elements[ 15 ] ) )
  */
 function toReversedProjectionMatrix( projectionMatrix ) {
 

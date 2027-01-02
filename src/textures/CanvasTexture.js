@@ -14,14 +14,14 @@ class CanvasTexture extends Texture {
 	 * Constructs a new texture.
 	 *
 	 * @param {HTMLCanvasElement} [canvas] - The HTML canvas element.
-	 * @param {number} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
-	 * @param {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
-	 * @param {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
-	 * @param {number} [magFilter=LinearFilter] - The mag filter value.
-	 * @param {number} [minFilter=LinearMipmapLinearFilter] - The min filter value.
-	 * @param {number} [format=RGBAFormat] - The texture format.
-	 * @param {number} [type=UnsignedByteType] - The texture type.
-	 * @param {number} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
+	 * @param {int} [mapping=Texture.DEFAULT_MAPPING] - The texture mapping.
+	 * @param {int} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+	 * @param {int} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+	 * @param {int} [magFilter=LinearFilter] - The mag filter value.
+	 * @param {int} [minFilter=LinearMipmapLinearFilter] - The min filter value.
+	 * @param {int} [format=RGBAFormat] - The texture format.
+	 * @param {int} [type=UnsignedByteType] - The texture type.
+	 * @param {float64} [anisotropy=Texture.DEFAULT_ANISOTROPY] - The anisotropy value.
 	 */
 	constructor( canvas, mapping, wrapS, wrapT, magFilter, minFilter, format, type, anisotropy ) {
 

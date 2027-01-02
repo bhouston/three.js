@@ -59,14 +59,14 @@ class WebXRDepthSensing {
 		/**
 		 * The depth near value.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.depthNear = 0;
 
 		/**
 		 * The depth near far.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.depthFar = 0;
 
@@ -133,6 +133,8 @@ class WebXRDepthSensing {
 
 	/**
 	 * Resets the module
+	 * @ensures this.texture === null
+	 * @ensures this.mesh === null
 	 */
 	reset() {
 
@@ -145,6 +147,7 @@ class WebXRDepthSensing {
 	 * Returns a texture representing the depth of the user's environment.
 	 *
 	 * @return {?ExternalTexture} The depth texture.
+	 * @ensures result === this.texture
 	 */
 	getDepthTexture() {
 

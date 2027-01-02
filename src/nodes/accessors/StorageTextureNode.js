@@ -2,6 +2,8 @@ import TextureNode from './TextureNode.js';
 import { nodeProxy } from '../tsl/TSLBase.js';
 import { NodeAccess } from '../core/constants.js';
 
+/** @import Node from '../core/Node.js' */
+
 /**
  * This special version of a texture node can be used to
  * write data into a storage texture with a compute shader.
@@ -63,7 +65,7 @@ class StorageTextureNode extends TextureNode {
 		/**
 		 * The mip level to write to for storage textures.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.mipLevel = 0;
@@ -92,6 +94,7 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === false
 	 */
 	get updateMatrix() {
 
@@ -104,6 +107,7 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'storageTexture'
 	 */
 	getInputType( /*builder*/ ) {
 
@@ -118,6 +122,7 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {Node} uvNode - The uv node.
 	 * @return {Node} The unmodified uv node.
+	 * @ensures result === uvNode
 	 */
 	getTransformedUV( uvNode ) {
 
@@ -141,6 +146,8 @@ class StorageTextureNode extends TextureNode {
 	 *
 	 * @param {string} value - The node access.
 	 * @return {StorageTextureNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.access === value
 	 */
 	setAccess( value ) {
 
@@ -152,8 +159,10 @@ class StorageTextureNode extends TextureNode {
 	/**
 	 * Sets the mip level to write to.
 	 *
-	 * @param {number} level - The mip level.
+	 * @param {NonNegativeInteger} level - The mip level.
 	 * @return {StorageTextureNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures Object.is( this.mipLevel, level )
 	 */
 	setMipLevel( level ) {
 
@@ -242,7 +251,7 @@ class StorageTextureNode extends TextureNode {
 	 * Stores a value in this storage texture at the given coordinates.
 	 *
 	 * @param {Node<uvec2|uvec3>} uvNode - The integer texel coordinates (not normalized uvs).
-	 * @param {?Node} [storeNode=null] - The value node that should be stored in the texture.
+	 * @param {?Node} storeNode - The value node that should be stored in the texture.
 	 * @return {StorageTextureNode} A storage texture node representing the store operation.
 	 */
 	store( uvNode, storeNode ) {
@@ -303,7 +312,7 @@ export default StorageTextureNode;
  * @function
  * @param {StorageTexture} value - The storage texture.
  * @param {?Node<uvec2|uvec3>} [uvNode=null] - The integer texel coordinates (not normalized uvs).
- * @param {?Node} [storeNode=null] - The value node that should be stored in the texture.
+ * @param {?Node} storeNode - The value node that should be stored in the texture.
  * @returns {StorageTextureNode}
  */
 export const storageTexture = /*@__PURE__*/ nodeProxy( StorageTextureNode ).setParameterLength( 1, 3 );

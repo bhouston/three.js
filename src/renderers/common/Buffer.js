@@ -14,7 +14,7 @@ class Buffer extends Binding {
 	 * Constructs a new buffer.
 	 *
 	 * @param {string} name - The buffer's name.
-	 * @param {TypedArray} [buffer=null] - The buffer.
+	 * @param {?TypedArray} [buffer=null] - The buffer.
 	 */
 	constructor( name, buffer = null ) {
 
@@ -32,7 +32,7 @@ class Buffer extends Binding {
 		/**
 		 * The bytes per element.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.bytesPerElement = Float32Array.BYTES_PER_ELEMENT;
 
@@ -48,7 +48,7 @@ class Buffer extends Binding {
 		 * An array of update ranges.
 		 *
 		 * @private
-		 * @type {Array<{start: number, count: number}>}
+		 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 		 */
 		this._updateRanges = [];
 
@@ -57,7 +57,7 @@ class Buffer extends Binding {
 	/**
 	 * The array of update ranges.
 	 *
-	 * @type {Array<{start: number, count: number}>}
+	 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 	 */
 	get updateRanges() {
 
@@ -68,8 +68,8 @@ class Buffer extends Binding {
 	/**
 	 * Adds an update range.
 	 *
-	 * @param {number} start - The start index.
-	 * @param {number} count - The number of elements.
+	 * @param {NonNegativeInteger} start - The start index.
+	 * @param {NonNegativeInteger} count - The number of elements.
 	 */
 	addUpdateRange( start, count ) {
 
@@ -89,7 +89,7 @@ class Buffer extends Binding {
 	/**
 	 * The buffer's byte length.
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 * @readonly
 	 */
 	get byteLength() {
@@ -115,6 +115,7 @@ class Buffer extends Binding {
 	 *
 	 * @return {boolean} Whether the buffer has been updated and must be
 	 * uploaded to the GPU.
+	 * @ensures result === true
 	 */
 	update() {
 

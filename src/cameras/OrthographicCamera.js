@@ -19,12 +19,12 @@ class OrthographicCamera extends Camera {
 	/**
 	 * Constructs a new orthographic camera.
 	 *
-	 * @param {number} [left=-1] - The left plane of the camera's frustum.
-	 * @param {number} [right=1] - The right plane of the camera's frustum.
-	 * @param {number} [top=1] - The top plane of the camera's frustum.
-	 * @param {number} [bottom=-1] - The bottom plane of the camera's frustum.
-	 * @param {number} [near=0.1] - The camera's near plane.
-	 * @param {number} [far=2000] - The camera's far plane.
+	 * @param {float64} [left=-1] - The left plane of the camera's frustum.
+	 * @param {float64} [right=1] - The right plane of the camera's frustum.
+	 * @param {float64} [top=1] - The top plane of the camera's frustum.
+	 * @param {float64} [bottom=-1] - The bottom plane of the camera's frustum.
+	 * @param {float64} [near=0.1] - The camera's near plane.
+	 * @param {float64} [far=2000] - The camera's far plane.
 	 */
 	constructor( left = - 1, right = 1, top = 1, bottom = - 1, near = 0.1, far = 2000 ) {
 
@@ -44,7 +44,7 @@ class OrthographicCamera extends Camera {
 		/**
 		 * The zoom factor of the camera.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.zoom = 1;
@@ -61,7 +61,7 @@ class OrthographicCamera extends Camera {
 		/**
 		 * The left plane of the camera's frustum.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default -1
 		 */
 		this.left = left;
@@ -69,7 +69,7 @@ class OrthographicCamera extends Camera {
 		/**
 		 * The right plane of the camera's frustum.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.right = right;
@@ -77,7 +77,7 @@ class OrthographicCamera extends Camera {
 		/**
 		 * The top plane of the camera's frustum.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.top = top;
@@ -85,7 +85,7 @@ class OrthographicCamera extends Camera {
 		/**
 		 * The bottom plane of the camera's frustum.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default -1
 		 */
 		this.bottom = bottom;
@@ -97,7 +97,7 @@ class OrthographicCamera extends Camera {
 		 * Note that, unlike for the {@link PerspectiveCamera}, `0` and negative values
 		 * are valid for an orthographic camera's near plane.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0.1
 		 */
 		this.near = near;
@@ -106,7 +106,7 @@ class OrthographicCamera extends Camera {
 		 * The camera's far plane. Must be greater than the
 		 * current value of {@link OrthographicCamera#near}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 2000
 		 */
 		this.far = far;
@@ -137,12 +137,12 @@ class OrthographicCamera extends Camera {
 	 * Sets an offset in a larger frustum. This is useful for multi-window or
 	 * multi-monitor/multi-machine setups.
 	 *
-	 * @param {number} fullWidth - The full width of multiview setup.
-	 * @param {number} fullHeight - The full height of multiview setup.
-	 * @param {number} x - The horizontal offset of the subcamera.
-	 * @param {number} y - The vertical offset of the subcamera.
-	 * @param {number} width - The width of subcamera.
-	 * @param {number} height - The height of subcamera.
+	 * @param {float64} fullWidth - The full width of multiview setup.
+	 * @param {float64} fullHeight - The full height of multiview setup.
+	 * @param {float64} x - The horizontal offset of the subcamera.
+	 * @param {float64} y - The vertical offset of the subcamera.
+	 * @param {float64} width - The width of subcamera.
+	 * @param {float64} height - The height of subcamera.
 	 * @see {@link PerspectiveCamera#setViewOffset}
 	 */
 	setViewOffset( fullWidth, fullHeight, x, y, width, height ) {

@@ -30,6 +30,7 @@ class GPUTimer {
 		 */
 		this.renderer = renderer;
 
+		/** @type {boolean} */
 		this._active = false;
 		this._measurement = null;
 
@@ -69,7 +70,7 @@ class GPUTimer {
 	 * The result is `null` when the backend doesn't support timing.
 	 *
 	 * @async
-	 * @return {Promise<?{start: ?number, end: ?number, delta: number}>} The GPU timing in milliseconds.
+	 * @return {Promise<?{start: ?float64, end: ?float64, delta: float64}>} The GPU timing in milliseconds.
 	 */
 	end() {
 

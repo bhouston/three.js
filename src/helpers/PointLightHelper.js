@@ -24,8 +24,8 @@ class PointLightHelper extends Mesh {
 	 * Constructs a new point light helper.
 	 *
 	 * @param {PointLight} light - The light to be visualized.
-	 * @param {number} [sphereSize=1] - The size of the sphere helper.
-	 * @param {number|Color|string} [color] - The helper's color. If not set, the helper will take
+	 * @param {float64} [sphereSize=1] - The size of the sphere helper.
+	 * @param {float64|Color|string} [color] - The helper's color. If not set, the helper will take
 	 * the color of the light.
 	 */
 	constructor( light, sphereSize, color ) {
@@ -46,7 +46,7 @@ class PointLightHelper extends Mesh {
 		 * The color parameter passed in the constructor.
 		 * If not set, the helper will take the color of the light.
 		 *
-		 * @type {number|Color|string}
+		 * @type {float64|Color|string}
 		 */
 		this.color = color;
 

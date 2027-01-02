@@ -1,5 +1,11 @@
 import { hashArray, hashString } from '../../nodes/core/NodeUtils.js';
 
+/** @import { BufferGeometry } from '../../core/BufferGeometry.js' */
+/** @import { BufferAttribute } from '../../core/BufferAttribute.js' */
+/** @import Geometries from './Geometries.js' */
+
+/** @import ClippingContext from './ClippingContext.js' */
+
 let _id = 0;
 const _protoKeysCache = new WeakMap();
 const _cacheKeyValues = [ 0, 0, 0, 0, 0 ];
@@ -174,7 +180,7 @@ class RenderObject {
 		/**
 		 * The geometry's version. Incremented whenever the geometry is updated.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.geometryVersion = 0;
@@ -182,7 +188,7 @@ class RenderObject {
 		/**
 		 * The render object's version.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.version = material.version;
 
@@ -209,7 +215,7 @@ class RenderObject {
 		 * attributes. The keys are the attribute names
 		 * and the values are the attribute versions.
 		 *
-		 * @type {?Object<string, number>}
+		 * @type {?Object<string, NonNegativeInteger>}
 		 * @default null
 		 */
 		this.attributesId = null;
@@ -228,7 +234,7 @@ class RenderObject {
 		 * multiple materials. This represents a group entry
 		 * from the respective `BufferGeometry`.
 		 *
-		 * @type {?{start: number, count: number}}
+		 * @type {?{start: NonNegativeInteger, count: float64}}
 		 * @default null
 		 */
 		this.group = null;
@@ -276,14 +282,14 @@ class RenderObject {
 		/**
 		 * The initial node cache key.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.initialNodesCacheKey = this.getDynamicCacheKey();
 
 		/**
 		 * The initial cache key.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.initialCacheKey = this.getCacheKey();
 
@@ -334,7 +340,7 @@ class RenderObject {
 		/**
 		 * The version of the source material this render object was validated against.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.sourceMaterialVersion = this._sourceMaterial !== null ? this._sourceMaterial.version : 0;
 
@@ -428,6 +434,7 @@ class RenderObject {
 	 * Updates the clipping context.
 	 *
 	 * @param {ClippingContext} context - The clipping context to set.
+	 * @ensures this.clippingContext === context
 	 */
 	updateClipping( context ) {
 
@@ -440,6 +447,9 @@ class RenderObject {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === ( this.clippingContext !== null && this.clippingContext.cacheKey !== old( this.clippingContextCacheKey ) )
+	 * @ensures this.clippingContext === null || this.clippingContextCacheKey === this.clippingContext.cacheKey
+	 * @ensures implies( ! result, this.clippingContextCacheKey === old( this.clippingContextCacheKey ) )
 	 */
 	get clippingNeedsUpdate() {
 
@@ -454,7 +464,7 @@ class RenderObject {
 	/**
 	 * The number of clipping planes defined in context of hardware clipping.
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 * @readonly
 	 */
 	get hardwareClippingPlanes() {
@@ -531,6 +541,7 @@ class RenderObject {
 	 * Returns the indirect buffer attribute.
 	 *
 	 * @return {?BufferAttribute} The indirect attribute. `null` if no indirect drawing is used.
+	 * @ensures result === this.geometry.indirect
 	 */
 	getIndirect() {
 
@@ -541,7 +552,7 @@ class RenderObject {
 	/**
 	 * Returns the byte offset into the indirect attribute buffer.
 	 *
-	 * @return {number|Array<number>} The byte offset into the indirect attribute buffer.
+	 * @return {NonNegativeInteger|Array<NonNegativeInteger>} The byte offset into the indirect attribute buffer.
 	 */
 	getIndirectOffset() {
 
@@ -670,7 +681,7 @@ class RenderObject {
 	/**
 	 * Returns the draw parameters for the render object.
 	 *
-	 * @return {?{vertexCount: number, firstVertex: number, instanceCount: number, firstInstance: number}} The draw parameters.
+	 * @return {?{vertexCount: NonNegativeInteger, firstVertex: NonNegativeInteger, instanceCount: float64, firstInstance: NonNegativeInteger}} The draw parameters.
 	 */
 	getDrawParameters() {
 
@@ -803,7 +814,7 @@ class RenderObject {
 	 *
 	 * The material cache key is part of the render object cache key.
 	 *
-	 * @return {number} The material cache key.
+	 * @return {NonNegativeInteger} The material cache key.
 	 */
 	getMaterialCacheKey() {
 
@@ -1013,7 +1024,7 @@ class RenderObject {
 	/**
 	 * Returns the dynamic cache key which represents a key that is computed per draw command.
 	 *
-	 * @return {number} The cache key.
+	 * @return {NonNegativeInteger} The cache key.
 	 */
 	getDynamicCacheKey() {
 
@@ -1041,7 +1052,7 @@ class RenderObject {
 	/**
 	 * Returns the render object's cache key.
 	 *
-	 * @return {number} The cache key.
+	 * @return {float64} The cache key.
 	 */
 	getCacheKey() {
 

@@ -1,5 +1,6 @@
 import { Vector3 } from './Vector3.js';
 
+/** @scratch */
 const _vector = /*@__PURE__*/ new Vector3();
 const _segCenter = /*@__PURE__*/ new Vector3();
 const _segDir = /*@__PURE__*/ new Vector3();
@@ -43,6 +44,14 @@ class Ray {
 	 * @param {Vector3} origin - The origin.
 	 * @param {Vector3} direction - The direction.
 	 * @return {Ray} A reference to this ray.
+	 * @requires this.origin !== this.direction
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( origin.x ) )
+	 * @ensures Object.is( this.origin.y, old( origin.y ) )
+	 * @ensures Object.is( this.origin.z, old( origin.z ) )
+	 * @ensures Object.is( this.direction.x, old( direction.x ) )
+	 * @ensures Object.is( this.direction.y, old( direction.y ) )
+	 * @ensures Object.is( this.direction.z, old( direction.z ) )
 	 */
 	set( origin, direction ) {
 
@@ -58,6 +67,14 @@ class Ray {
 	 *
 	 * @param {Ray} ray - The ray to copy.
 	 * @return {Ray} A reference to this ray.
+	 * @requires this.origin !== this.direction
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( ray.origin.x ) )
+	 * @ensures Object.is( this.origin.y, old( ray.origin.y ) )
+	 * @ensures Object.is( this.origin.z, old( ray.origin.z ) )
+	 * @ensures Object.is( this.direction.x, old( ray.direction.x ) )
+	 * @ensures Object.is( this.direction.y, old( ray.direction.y ) )
+	 * @ensures Object.is( this.direction.z, old( ray.direction.z ) )
 	 */
 	copy( ray ) {
 
@@ -71,9 +88,13 @@ class Ray {
 	/**
 	 * Returns a vector that is located at a given distance along this ray.
 	 *
-	 * @param {number} t - The distance along the ray to retrieve a position for.
+	 * @param {float64} t - The distance along the ray to retrieve a position for.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} A position on the ray.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.origin.x ) + old( this.direction.x ) * t )
+	 * @ensures Object.is( target.y, old( this.origin.y ) + old( this.direction.y ) * t )
+	 * @ensures Object.is( target.z, old( this.origin.z ) + old( this.direction.z ) * t )
 	 */
 	at( t, target ) {
 
@@ -86,6 +107,17 @@ class Ray {
 	 *
 	 * @param {Vector3} v - The target position.
 	 * @return {Ray} A reference to this ray.
+	 * @requires this.direction !== this.origin
+	 * @requires ! Number.isNaN( v.x - this.origin.x )
+	 * @requires ! Number.isNaN( v.y - this.origin.y )
+	 * @requires ! Number.isNaN( v.z - this.origin.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( this.origin.x ) )
+	 * @ensures Object.is( this.origin.y, old( this.origin.y ) )
+	 * @ensures Object.is( this.origin.z, old( this.origin.z ) )
+	 * @ensures Object.is( this.direction.x, ( old( v.x ) - old( this.origin.x ) ) * ( 1 / ( Math.sqrt( ( old( v.x ) - old( this.origin.x ) ) * ( old( v.x ) - old( this.origin.x ) ) + ( old( v.y ) - old( this.origin.y ) ) * ( old( v.y ) - old( this.origin.y ) ) + ( old( v.z ) - old( this.origin.z ) ) * ( old( v.z ) - old( this.origin.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( this.direction.y, ( old( v.y ) - old( this.origin.y ) ) * ( 1 / ( Math.sqrt( ( old( v.x ) - old( this.origin.x ) ) * ( old( v.x ) - old( this.origin.x ) ) + ( old( v.y ) - old( this.origin.y ) ) * ( old( v.y ) - old( this.origin.y ) ) + ( old( v.z ) - old( this.origin.z ) ) * ( old( v.z ) - old( this.origin.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( this.direction.z, ( old( v.z ) - old( this.origin.z ) ) * ( 1 / ( Math.sqrt( ( old( v.x ) - old( this.origin.x ) ) * ( old( v.x ) - old( this.origin.x ) ) + ( old( v.y ) - old( this.origin.y ) ) * ( old( v.y ) - old( this.origin.y ) ) + ( old( v.z ) - old( this.origin.z ) ) * ( old( v.z ) - old( this.origin.z ) ) ) || 1 ) ) )
 	 */
 	lookAt( v ) {
 
@@ -98,8 +130,12 @@ class Ray {
 	/**
 	 * Shift the origin of this ray along its direction by the given distance.
 	 *
-	 * @param {number} t - The distance along the ray to interpolate.
+	 * @param {float64} t - The distance along the ray to interpolate.
 	 * @return {Ray} A reference to this ray.
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, old( this.origin.x ) + old( this.direction.x ) * t )
+	 * @ensures Object.is( this.origin.y, old( this.origin.y ) + old( this.direction.y ) * t )
+	 * @ensures Object.is( this.origin.z, old( this.origin.z ) + old( this.direction.z ) * t )
 	 */
 	recast( t ) {
 
@@ -115,6 +151,11 @@ class Ray {
 	 * @param {Vector3} point - A point in 3D space to get the closet location on the ray for.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The closest point on this ray.
+	 * @snapshot t = ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, t < 0 ? old( this.origin.x ) : old( this.origin.x ) + old( this.direction.x ) * t )
+	 * @ensures Object.is( target.y, t < 0 ? old( this.origin.y ) : old( this.origin.y ) + old( this.direction.y ) * t )
+	 * @ensures Object.is( target.z, t < 0 ? old( this.origin.z ) : old( this.origin.z ) + old( this.direction.z ) * t )
 	 */
 	closestPointToPoint( point, target ) {
 
@@ -136,7 +177,7 @@ class Ray {
 	 * Returns the distance of the closest approach between this ray and the given point.
 	 *
 	 * @param {Vector3} point - A point in 3D space to compute the distance to.
-	 * @return {number} The distance.
+	 * @return {float64} The distance.
 	 */
 	distanceToPoint( point ) {
 
@@ -148,7 +189,18 @@ class Ray {
 	 * Returns the squared distance of the closest approach between this ray and the given point.
 	 *
 	 * @param {Vector3} point - A point in 3D space to compute the distance to.
-	 * @return {number} The squared distance.
+	 * @return {float64} The squared distance.
+	 * @requires Number.isFinite( this.origin.x ) && Number.isFinite( this.origin.y ) && Number.isFinite( this.origin.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @requires Number.isFinite( this.origin.x + this.direction.x * ( ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z ) )
+	 * @requires Number.isFinite( this.origin.y + this.direction.y * ( ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z ) )
+	 * @requires Number.isFinite( this.origin.z + this.direction.z * ( ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z ) )
+	 * @snapshot t = ( point.x - this.origin.x ) * this.direction.x + ( point.y - this.origin.y ) * this.direction.y + ( point.z - this.origin.z ) * this.direction.z
+	 * @snapshot dx = ( t < 0 ? this.origin.x : this.origin.x + this.direction.x * t ) - point.x
+	 * @snapshot dy = ( t < 0 ? this.origin.y : this.origin.y + this.direction.y * t ) - point.y
+	 * @snapshot dz = ( t < 0 ? this.origin.z : this.origin.z + this.direction.z * t ) - point.z
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, dx * dx + dy * dy + dz * dz )
 	 */
 	distanceSqToPoint( point ) {
 
@@ -175,7 +227,7 @@ class Ray {
 	 * @param {Vector3} v1 - The end point of the line segment.
 	 * @param {Vector3} [optionalPointOnRay] - When provided, it receives the point on this ray that is closest to the segment.
 	 * @param {Vector3} [optionalPointOnSegment] - When provided, it receives the point on the line segment that is closest to this ray.
-	 * @return {number} The squared distance.
+	 * @return {float64} The squared distance.
 	 */
 	distanceSqToSegment( v0, v1, optionalPointOnRay, optionalPointOnSegment ) {
 
@@ -355,7 +407,7 @@ class Ray {
 	 * does not intersect with the plane.
 	 *
 	 * @param {Plane} plane - The plane to compute the distance to.
-	 * @return {?number} The distance from the ray's origin to the plane, or `null` if there is no intersection.
+	 * @return {?float64} The distance from the ray's origin to the plane, or `null` if there is no intersection.
 	 */
 	distanceToPlane( plane ) {
 
@@ -411,6 +463,9 @@ class Ray {
 	 *
 	 * @param {Plane} plane - The plane to intersect.
 	 * @return {boolean} Whether this ray intersects with the given plane or not.
+	 * @snapshot distance = plane.normal.x * this.origin.x + plane.normal.y * this.origin.y + plane.normal.z * this.origin.z + plane.constant
+	 * @snapshot slope = plane.normal.x * this.direction.x + plane.normal.y * this.direction.y + plane.normal.z * this.direction.z
+	 * @ensures result === ( distance === 0 || slope * distance < 0 )
 	 */
 	intersectsPlane( plane ) {
 
@@ -667,6 +722,18 @@ class Ray {
 	 *
 	 * @param {Matrix4} matrix4 - The transformation matrix.
 	 * @return {Ray} A reference to this ray.
+	 * @requires matrix4.elements.length === 16
+	 * @requires this.origin !== this.direction
+	 * @requires ! Number.isNaN( matrix4.elements[ 0 ] * this.direction.x + matrix4.elements[ 4 ] * this.direction.y + matrix4.elements[ 8 ] * this.direction.z )
+	 * @requires ! Number.isNaN( matrix4.elements[ 1 ] * this.direction.x + matrix4.elements[ 5 ] * this.direction.y + matrix4.elements[ 9 ] * this.direction.z )
+	 * @requires ! Number.isNaN( matrix4.elements[ 2 ] * this.direction.x + matrix4.elements[ 6 ] * this.direction.y + matrix4.elements[ 10 ] * this.direction.z )
+	 * @ensures result === this
+	 * @ensures Object.is( this.origin.x, ( old( this.origin.x ) * matrix4.elements[ 0 ] + old( this.origin.y ) * matrix4.elements[ 4 ] + old( this.origin.z ) * matrix4.elements[ 8 ] + matrix4.elements[ 12 ] ) * ( 1 / ( old( this.origin.x ) * matrix4.elements[ 3 ] + old( this.origin.y ) * matrix4.elements[ 7 ] + old( this.origin.z ) * matrix4.elements[ 11 ] + matrix4.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.origin.y, ( old( this.origin.x ) * matrix4.elements[ 1 ] + old( this.origin.y ) * matrix4.elements[ 5 ] + old( this.origin.z ) * matrix4.elements[ 9 ] + matrix4.elements[ 13 ] ) * ( 1 / ( old( this.origin.x ) * matrix4.elements[ 3 ] + old( this.origin.y ) * matrix4.elements[ 7 ] + old( this.origin.z ) * matrix4.elements[ 11 ] + matrix4.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.origin.z, ( old( this.origin.x ) * matrix4.elements[ 2 ] + old( this.origin.y ) * matrix4.elements[ 6 ] + old( this.origin.z ) * matrix4.elements[ 10 ] + matrix4.elements[ 14 ] ) * ( 1 / ( old( this.origin.x ) * matrix4.elements[ 3 ] + old( this.origin.y ) * matrix4.elements[ 7 ] + old( this.origin.z ) * matrix4.elements[ 11 ] + matrix4.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.direction.x, ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) * ( 1 / ( Math.sqrt( ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) * ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) + ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) * ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) + ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) * ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( this.direction.y, ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) * ( 1 / ( Math.sqrt( ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) * ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) + ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) * ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) + ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) * ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) ) || 1 ) ) )
+	 * @ensures Object.is( this.direction.z, ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) * ( 1 / ( Math.sqrt( ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) * ( matrix4.elements[ 0 ] * old( this.direction.x ) + matrix4.elements[ 4 ] * old( this.direction.y ) + matrix4.elements[ 8 ] * old( this.direction.z ) ) + ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) * ( matrix4.elements[ 1 ] * old( this.direction.x ) + matrix4.elements[ 5 ] * old( this.direction.y ) + matrix4.elements[ 9 ] * old( this.direction.z ) ) + ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) * ( matrix4.elements[ 2 ] * old( this.direction.x ) + matrix4.elements[ 6 ] * old( this.direction.y ) + matrix4.elements[ 10 ] * old( this.direction.z ) ) ) || 1 ) ) )
 	 */
 	applyMatrix4( matrix4 ) {
 
@@ -682,6 +749,7 @@ class Ray {
 	 *
 	 * @param {Ray} ray - The ray to test for equality.
 	 * @return {boolean} Whether this ray is equal with the given one.
+	 * @ensures result === ( this.origin.x === ray.origin.x && this.origin.y === ray.origin.y && this.origin.z === ray.origin.z && this.direction.x === ray.direction.x && this.direction.y === ray.direction.y && this.direction.z === ray.direction.z )
 	 */
 	equals( ray ) {
 

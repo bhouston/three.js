@@ -31,6 +31,15 @@ const _colorKeywords = { 'aliceblue': 0xF0F8FF, 'antiquewhite': 0xFAEBD7, 'aqua'
 const _hslA = { h: 0, s: 0, l: 0 };
 const _hslB = { h: 0, s: 0, l: 0 };
 
+/**
+ * @param {float64} p - Lower channel value.
+ * @param {float64} q - Upper channel value.
+ * @param {float64} t - Hue offset in turns.
+ * @return {float64} The interpolated channel value.
+ * @ensures implies( t >= 1 / 6 && t < 1 / 2, Object.is( result, q ) )
+ * @ensures implies( t >= 2 / 3 && t <= 1, Object.is( result, p ) )
+ * @ensures implies( t < 0 && t + 1 >= 2 / 3, Object.is( result, p ) )
+ */
 function hue2rgb( p, q, t ) {
 
 	if ( t < 0 ) t += 1;
@@ -93,10 +102,10 @@ class Color {
 	 * Note that standard method of specifying color in three.js is with a hexadecimal triplet,
 	 * and that method is used throughout the rest of the documentation.
 	 *
-	 * @param {(number|string|Color)} [r] - The red component of the color. If `g` and `b` are
+	 * @param {(float64|string|Color)} [r] - The red component of the color. If `g` and `b` are
 	 * not provided, it can be hexadecimal triplet, a CSS-style string or another `Color` instance.
-	 * @param {number} [g] - The green component.
-	 * @param {number} [b] - The blue component.
+	 * @param {float64} [g] - The green component.
+	 * @param {float64} [b] - The blue component.
 	 */
 	constructor( r, g, b ) {
 
@@ -112,7 +121,7 @@ class Color {
 		/**
 		 * The red component.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.r = 1;
@@ -120,7 +129,7 @@ class Color {
 		/**
 		 * The green component.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.g = 1;
@@ -128,7 +137,7 @@ class Color {
 		/**
 		 * The blue component.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.b = 1;
@@ -140,10 +149,10 @@ class Color {
 	/**
 	 * Sets the colors's components from the given values.
 	 *
-	 * @param {(number|string|Color)} [r] - The red component of the color. If `g` and `b` are
+	 * @param {(float64|string|Color)} [r] - The red component of the color. If `g` and `b` are
 	 * not provided, it can be hexadecimal triplet, a CSS-style string or another `Color` instance.
-	 * @param {number} [g] - The green component.
-	 * @param {number} [b] - The blue component.
+	 * @param {float64} [g] - The green component.
+	 * @param {float64} [b] - The blue component.
 	 * @return {Color} A reference to this color.
 	 */
 	set( r, g, b ) {
@@ -181,8 +190,12 @@ class Color {
 	/**
 	 * Sets the colors's components to the given scalar value.
 	 *
-	 * @param {number} scalar - The scalar value.
+	 * @param {float64} scalar - The scalar value.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, scalar )
+	 * @ensures Object.is( this.g, scalar )
+	 * @ensures Object.is( this.b, scalar )
 	 */
 	setScalar( scalar ) {
 
@@ -197,7 +210,7 @@ class Color {
 	/**
 	 * Sets this color from a hexadecimal value.
 	 *
-	 * @param {number} hex - The hexadecimal value.
+	 * @param {float64} hex - The hexadecimal value.
 	 * @param {string} [colorSpace=SRGBColorSpace] - The color space.
 	 * @return {Color} A reference to this color.
 	 */
@@ -218,9 +231,9 @@ class Color {
 	/**
 	 * Sets this color from RGB values.
 	 *
-	 * @param {number} r - Red channel value between `0.0` and `1.0`.
-	 * @param {number} g - Green channel value between `0.0` and `1.0`.
-	 * @param {number} b - Blue channel value between `0.0` and `1.0`.
+	 * @param {float64} r - Red channel value between `0.0` and `1.0`.
+	 * @param {float64} g - Green channel value between `0.0` and `1.0`.
+	 * @param {float64} b - Blue channel value between `0.0` and `1.0`.
 	 * @param {string} [colorSpace=ColorManagement.workingColorSpace] - The color space.
 	 * @return {Color} A reference to this color.
 	 */
@@ -239,9 +252,9 @@ class Color {
 	/**
 	 * Sets this color from HSL values.
 	 *
-	 * @param {number} h - Hue value between `0.0` and `1.0`.
-	 * @param {number} s - Saturation value between `0.0` and `1.0`.
-	 * @param {number} l - Lightness value between `0.0` and `1.0`.
+	 * @param {float64} h - Hue value between `0.0` and `1.0`.
+	 * @param {float64} s - Saturation value between `0.0` and `1.0`.
+	 * @param {float64} l - Lightness value between `0.0` and `1.0`.
 	 * @param {string} [colorSpace=ColorManagement.workingColorSpace] - The color space.
 	 * @return {Color} A reference to this color.
 	 */
@@ -459,6 +472,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to copy.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( color.r ) )
+	 * @ensures Object.is( this.g, old( color.g ) )
+	 * @ensures Object.is( this.b, old( color.b ) )
 	 */
 	copy( color ) {
 
@@ -534,7 +551,7 @@ class Color {
 	 * Returns the hexadecimal value of this color.
 	 *
 	 * @param {string} [colorSpace=SRGBColorSpace] - The color space.
-	 * @return {number} The hexadecimal value.
+	 * @return {uint32} The hexadecimal value.
 	 */
 	getHex( colorSpace = SRGBColorSpace ) {
 
@@ -560,9 +577,9 @@ class Color {
 	 * Converts the colors RGB values into the HSL format and stores them into the
 	 * given target object.
 	 *
-	 * @param {{h:number,s:number,l:number}} target - The target object that is used to store the method's result.
+	 * @param {{h:float64,s:float64,l:float64}} target - The target object that is used to store the method's result.
 	 * @param {string} [colorSpace=ColorManagement.workingColorSpace] - The color space.
-	 * @return {{h:number,s:number,l:number}} The HSL representation of this color.
+	 * @return {{h:float64,s:float64,l:float64}} The HSL representation of this color.
 	 */
 	getHSL( target, colorSpace = ColorManagement.workingColorSpace ) {
 
@@ -656,9 +673,9 @@ class Color {
 	 * Internally, this converts the color's RGB values to HSL, adds HSL
 	 * and then converts the color back to RGB.
 	 *
-	 * @param {number} h - Hue value between `0.0` and `1.0`.
-	 * @param {number} s - Saturation value between `0.0` and `1.0`.
-	 * @param {number} l - Lightness value between `0.0` and `1.0`.
+	 * @param {float64} h - Hue value between `0.0` and `1.0`.
+	 * @param {float64} s - Saturation value between `0.0` and `1.0`.
+	 * @param {float64} l - Lightness value between `0.0` and `1.0`.
 	 * @return {Color} A reference to this color.
 	 */
 	offsetHSL( h, s, l ) {
@@ -674,6 +691,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to add.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) + old( color.r ) )
+	 * @ensures Object.is( this.g, old( this.g ) + old( color.g ) )
+	 * @ensures Object.is( this.b, old( this.b ) + old( color.b ) )
 	 */
 	add( color ) {
 
@@ -691,6 +712,10 @@ class Color {
 	 * @param {Color} color1 - The first color.
 	 * @param {Color} color2 - The second color.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( color1.r ) + old( color2.r ) )
+	 * @ensures Object.is( this.g, old( color1.g ) + old( color2.g ) )
+	 * @ensures Object.is( this.b, old( color1.b ) + old( color2.b ) )
 	 */
 	addColors( color1, color2 ) {
 
@@ -705,8 +730,12 @@ class Color {
 	/**
 	 * Adds the given scalar value to the RGB values of this color.
 	 *
-	 * @param {number} s - The scalar to add.
+	 * @param {float64} s - The scalar to add.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) + s )
+	 * @ensures Object.is( this.g, old( this.g ) + s )
+	 * @ensures Object.is( this.b, old( this.b ) + s )
 	 */
 	addScalar( s ) {
 
@@ -724,6 +753,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to subtract.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, Math.max( 0, old( this.r ) - old( color.r ) ) )
+	 * @ensures Object.is( this.g, Math.max( 0, old( this.g ) - old( color.g ) ) )
+	 * @ensures Object.is( this.b, Math.max( 0, old( this.b ) - old( color.b ) ) )
 	 */
 	sub( color ) {
 
@@ -740,6 +773,10 @@ class Color {
 	 *
 	 * @param {Color} color - The color to multiply.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) * old( color.r ) )
+	 * @ensures Object.is( this.g, old( this.g ) * old( color.g ) )
+	 * @ensures Object.is( this.b, old( this.b ) * old( color.b ) )
 	 */
 	multiply( color ) {
 
@@ -754,8 +791,12 @@ class Color {
 	/**
 	 * Multiplies the given scalar value with the RGB values of this color.
 	 *
-	 * @param {number} s - The scalar to multiply.
+	 * @param {float64} s - The scalar to multiply.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( this.r ) * s )
+	 * @ensures Object.is( this.g, old( this.g ) * s )
+	 * @ensures Object.is( this.b, old( this.b ) * s )
 	 */
 	multiplyScalar( s ) {
 
@@ -773,8 +814,12 @@ class Color {
 	 * the two colors, where `0.0` is this color and `1.0` is the first argument.
 	 *
 	 * @param {Color} color - The color to converge on.
-	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
+	 * @param {float64} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, alpha === 0 ? old( this.r ) : alpha === 1 ? old( color.r ) : old( this.r ) + ( old( color.r ) - old( this.r ) ) * alpha )
+	 * @ensures Object.is( this.g, alpha === 0 ? old( this.g ) : alpha === 1 ? old( color.g ) : old( this.g ) + ( old( color.g ) - old( this.g ) ) * alpha )
+	 * @ensures Object.is( this.b, alpha === 0 ? old( this.b ) : alpha === 1 ? old( color.b ) : old( this.b ) + ( old( color.b ) - old( this.b ) ) * alpha )
 	 */
 	lerp( color, alpha ) {
 
@@ -793,8 +838,12 @@ class Color {
 	 *
 	 * @param {Color} color1 - The first color.
 	 * @param {Color} color2 - The second color.
-	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
+	 * @param {float64} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, alpha === 0 ? old( color1.r ) : alpha === 1 ? old( color2.r ) : old( color1.r ) + ( old( color2.r ) - old( color1.r ) ) * alpha )
+	 * @ensures Object.is( this.g, alpha === 0 ? old( color1.g ) : alpha === 1 ? old( color2.g ) : old( color1.g ) + ( old( color2.g ) - old( color1.g ) ) * alpha )
+	 * @ensures Object.is( this.b, alpha === 0 ? old( color1.b ) : alpha === 1 ? old( color2.b ) : old( color1.b ) + ( old( color2.b ) - old( color1.b ) ) * alpha )
 	 */
 	lerpColors( color1, color2, alpha ) {
 
@@ -814,7 +863,7 @@ class Color {
 	 * the two colors, where 0.0 is this color and 1.0 is the first argument.
 	 *
 	 * @param {Color} color - The color to converge on.
-	 * @param {number} alpha - The interpolation factor in the closed interval `[0,1]`.
+	 * @param {float64} alpha - The interpolation factor in the closed interval `[0,1]`.
 	 * @return {Color} A reference to this color.
 	 */
 	lerpHSL( color, alpha ) {
@@ -842,6 +891,10 @@ class Color {
 	 *
 	 * @param {Vector3} v - The vector to set.
 	 * @return {Color} A reference to this color.
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( v.x ) )
+	 * @ensures Object.is( this.g, old( v.y ) )
+	 * @ensures Object.is( this.b, old( v.z ) )
 	 */
 	setFromVector3( v ) {
 
@@ -858,6 +911,11 @@ class Color {
 	 *
 	 * @param {Matrix3} m - The matrix.
 	 * @return {Color} A reference to this color.
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, m.elements[ 0 ] * old( this.r ) + m.elements[ 3 ] * old( this.g ) + m.elements[ 6 ] * old( this.b ) )
+	 * @ensures Object.is( this.g, m.elements[ 1 ] * old( this.r ) + m.elements[ 4 ] * old( this.g ) + m.elements[ 7 ] * old( this.b ) )
+	 * @ensures Object.is( this.b, m.elements[ 2 ] * old( this.r ) + m.elements[ 5 ] * old( this.g ) + m.elements[ 8 ] * old( this.b ) )
 	 */
 	applyMatrix3( m ) {
 
@@ -877,6 +935,7 @@ class Color {
 	 *
 	 * @param {Color} c - The color to test for equality.
 	 * @return {boolean} Whether this bounding color is equal with the given one.
+	 * @ensures result === ( this.r === c.r && this.g === c.g && this.b === c.b )
 	 */
 	equals( c ) {
 
@@ -887,9 +946,14 @@ class Color {
 	/**
 	 * Sets this color's RGB components from the given array.
 	 *
-	 * @param {Array<number>} array - An array holding the RGB values.
-	 * @param {number} [offset=0] - The offset into the array.
+	 * @param {Array<float64>} array - An array holding the RGB values.
+	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Color} A reference to this color.
+	 * @requires offset <= array.length - 3
+	 * @ensures result === this
+	 * @ensures Object.is( this.r, old( array[ offset ] ) )
+	 * @ensures Object.is( this.g, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this.b, old( array[ offset + 2 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -906,8 +970,14 @@ class Color {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the color components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The color components.
+	 * @requires offset === 0
+	 * @requires array.length === 3
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.r ) )
+	 * @ensures Object.is( array[ 1 ], old( this.g ) )
+	 * @ensures Object.is( array[ 2 ], old( this.b ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 
@@ -923,7 +993,7 @@ class Color {
 	 * Sets the components of this color from the given buffer attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The buffer attribute holding color data.
-	 * @param {number} index - The index into the attribute.
+	 * @param {NonNegativeInteger} index - The index into the attribute.
 	 * @return {Color} A reference to this color.
 	 */
 	fromBufferAttribute( attribute, index ) {
@@ -940,7 +1010,7 @@ class Color {
 	 * This methods defines the serialization result of this class. Returns the color
 	 * as a hexadecimal value.
 	 *
-	 * @return {number} The hexadecimal value.
+	 * @return {uint32} The hexadecimal value.
 	 */
 	toJSON() {
 

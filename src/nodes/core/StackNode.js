@@ -133,7 +133,7 @@ class StackNode extends Node {
 		 * The current conditional node.
 		 *
 		 * @private
-		 * @type {ConditionalNode}
+		 * @type {?ConditionalNode}
 		 * @default null
 		 */
 		this._currentCond = null;
@@ -143,7 +143,7 @@ class StackNode extends Node {
 		 * knows the nodes that its condition added to the stack.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._condStackLength = 0;
@@ -162,7 +162,7 @@ class StackNode extends Node {
 		 * The current node being processed.
 		 *
 		 * @private
-		 * @type {Node}
+		 * @type {?Node}
 		 * @default null
 		 */
 		this._currentNode = null;
@@ -171,7 +171,7 @@ class StackNode extends Node {
 		 * Stores additional data for nodes that are added to the stack.
 		 *
 		 * @private
-		 * @type {Map<Node, {delta: number}>}
+		 * @type {Map<Node, {delta: int}>}
 		 */
 		this._nodeDataLibrary = new Map();
 
@@ -186,6 +186,10 @@ class StackNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -214,7 +218,7 @@ class StackNode extends Node {
 	 * Adds a node to this stack.
 	 *
 	 * @param {Node} node - The node to add.
-	 * @param {number} [index=-1] - The index of the node. If not specified, the node will be added to the end of the stack.
+	 * @param {int} [index=-1] - The index of the node. If not specified, the node will be added to the end of the stack.
 	 * @return {StackNode} A reference to this stack node.
 	 */
 	addToStack( node, index = - 1 ) {
@@ -280,7 +284,7 @@ class StackNode extends Node {
 	 * Removes the last nodes added to the stack with {@link StackNode#addToStack}.
 	 *
 	 * @private
-	 * @param {number} count - The number of nodes to remove.
+	 * @param {NonNegativeInteger} count - The number of nodes to remove.
 	 * @return {Array<Node>} The removed nodes.
 	 */
 	_removeLastNodes( count ) {

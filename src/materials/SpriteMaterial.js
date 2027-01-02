@@ -84,7 +84,7 @@ class SpriteMaterial extends Material {
 		/**
 		 * The rotation of the sprite in radians.
 		 *
-		 * @type {number}
+		 * @type {FiniteNumber}
 		 * @default 0
 		 */
 		this.rotation = 0;

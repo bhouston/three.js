@@ -51,7 +51,7 @@ class MeshNormalMaterial extends Material {
 		/**
 		 * How much the bump map affects the material. Typical range is `[0,1]`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.bumpScale = 1;
@@ -109,7 +109,7 @@ class MeshNormalMaterial extends Material {
 		 * displacement, and white is maximum displacement). Without a displacement
 		 * map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.displacementScale = 1;
@@ -119,7 +119,7 @@ class MeshNormalMaterial extends Material {
 		 * The bias is added to the scaled sample of the displacement map.
 		 * Without a displacement map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.displacementBias = 0;
@@ -138,7 +138,7 @@ class MeshNormalMaterial extends Material {
 		 * WebGL and WebGPU ignore this property and always render
 		 * 1 pixel wide lines.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.wireframeLinewidth = 1;

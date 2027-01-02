@@ -1,7 +1,9 @@
 import { Vector3 } from './Vector3.js';
 import { clamp } from './MathUtils.js';
 
+/** @scratch */
 const _startP = /*@__PURE__*/ new Vector3();
+/** @scratch */
 const _startEnd = /*@__PURE__*/ new Vector3();
 
 const _d1 = /*@__PURE__*/ new Vector3();
@@ -45,6 +47,14 @@ class Line3 {
 	 * @param {Vector3} start - The start point.
 	 * @param {Vector3} end - The end point.
 	 * @return {Line3} A reference to this line segment.
+	 * @requires this.start !== this.end
+	 * @ensures result === this
+	 * @ensures Object.is( this.start.x, old( start.x ) )
+	 * @ensures Object.is( this.start.y, old( start.y ) )
+	 * @ensures Object.is( this.start.z, old( start.z ) )
+	 * @ensures Object.is( this.end.x, old( end.x ) )
+	 * @ensures Object.is( this.end.y, old( end.y ) )
+	 * @ensures Object.is( this.end.z, old( end.z ) )
 	 */
 	set( start, end ) {
 
@@ -60,6 +70,14 @@ class Line3 {
 	 *
 	 * @param {Line3} line - The line segment to copy.
 	 * @return {Line3} A reference to this line segment.
+	 * @requires this.start !== this.end
+	 * @ensures result === this
+	 * @ensures Object.is( this.start.x, old( line.start.x ) )
+	 * @ensures Object.is( this.start.y, old( line.start.y ) )
+	 * @ensures Object.is( this.start.z, old( line.start.z ) )
+	 * @ensures Object.is( this.end.x, old( line.end.x ) )
+	 * @ensures Object.is( this.end.y, old( line.end.y ) )
+	 * @ensures Object.is( this.end.z, old( line.end.z ) )
 	 */
 	copy( line ) {
 
@@ -75,6 +93,10 @@ class Line3 {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The center point.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( this.start.x ) + old( this.end.x ) ) * 0.5 )
+	 * @ensures Object.is( target.y, ( old( this.start.y ) + old( this.end.y ) ) * 0.5 )
+	 * @ensures Object.is( target.z, ( old( this.start.z ) + old( this.end.z ) ) * 0.5 )
 	 */
 	getCenter( target ) {
 
@@ -87,6 +109,10 @@ class Line3 {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The delta vector.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, old( this.end.x ) - old( this.start.x ) )
+	 * @ensures Object.is( target.y, old( this.end.y ) - old( this.start.y ) )
+	 * @ensures Object.is( target.z, old( this.end.z ) - old( this.start.z ) )
 	 */
 	delta( target ) {
 
@@ -97,7 +123,11 @@ class Line3 {
 	/**
 	 * Returns the squared Euclidean distance between the line' start and end point.
 	 *
-	 * @return {number} The squared Euclidean distance.
+	 * @return {float64} The squared Euclidean distance.
+	 * @requires Number.isFinite( this.start.x ) && Number.isFinite( this.start.y ) && Number.isFinite( this.start.z )
+	 * @requires Number.isFinite( this.end.x ) && Number.isFinite( this.end.y ) && Number.isFinite( this.end.z )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, ( this.start.x - this.end.x ) * ( this.start.x - this.end.x ) + ( this.start.y - this.end.y ) * ( this.start.y - this.end.y ) + ( this.start.z - this.end.z ) * ( this.start.z - this.end.z ) )
 	 */
 	distanceSq() {
 
@@ -108,7 +138,11 @@ class Line3 {
 	/**
 	 * Returns the Euclidean distance between the line' start and end point.
 	 *
-	 * @return {number} The Euclidean distance.
+	 * @return {float64} The Euclidean distance.
+	 * @requires Number.isFinite( this.start.x ) && Number.isFinite( this.start.y ) && Number.isFinite( this.start.z )
+	 * @requires Number.isFinite( this.end.x ) && Number.isFinite( this.end.y ) && Number.isFinite( this.end.z )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( ( this.start.x - this.end.x ) * ( this.start.x - this.end.x ) + ( this.start.y - this.end.y ) * ( this.start.y - this.end.y ) + ( this.start.z - this.end.z ) * ( this.start.z - this.end.z ) ) )
 	 */
 	distance() {
 
@@ -119,9 +153,13 @@ class Line3 {
 	/**
 	 * Returns a vector at a certain position along the line segment.
 	 *
-	 * @param {number} t - A value between `[0,1]` to represent a position along the line segment.
+	 * @param {float64} t - A value between `[0,1]` to represent a position along the line segment.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The point along the line segment.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, t === 0 ? old( this.start.x ) : t === 1 ? old( this.end.x ) : old( this.start.x ) + ( old( this.end.x ) - old( this.start.x ) ) * t )
+	 * @ensures Object.is( target.y, t === 0 ? old( this.start.y ) : t === 1 ? old( this.end.y ) : old( this.start.y ) + ( old( this.end.y ) - old( this.start.y ) ) * t )
+	 * @ensures Object.is( target.z, t === 0 ? old( this.start.z ) : t === 1 ? old( this.end.z ) : old( this.start.z ) + ( old( this.end.z ) - old( this.start.z ) ) * t )
 	 */
 	at( t, target ) {
 
@@ -134,7 +172,12 @@ class Line3 {
 	 *
 	 * @param {Vector3} point - The point for which to return a point parameter.
 	 * @param {boolean} clampToLine - Whether to clamp the result to the range `[0,1]` or not.
-	 * @return {number} The point parameter.
+	 * @return {float64} The point parameter.
+	 * @requires !clampToLine || ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) === 0 || !Number.isNaN( ( ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z ) ) / ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) )
+	 * @snapshot lengthSquared = ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z )
+	 * @snapshot projection = ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z )
+	 * @snapshot t = projection / lengthSquared
+	 * @ensures Object.is( result, lengthSquared === 0 ? 0 : ( clampToLine ? Math.max( 0, Math.min( 1, t ) ) : t ) )
 	 */
 	closestPointToPointParameter( point, clampToLine ) {
 
@@ -166,6 +209,15 @@ class Line3 {
 	 * @param {boolean} clampToLine - Whether to clamp the result to the range `[0,1]` or not.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The closest point on the line.
+	 * @requires !clampToLine || ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) === 0 || !Number.isNaN( ( ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z ) ) / ( ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z ) ) )
+	 * @snapshot lengthSquared = ( this.end.x - this.start.x ) * ( this.end.x - this.start.x ) + ( this.end.y - this.start.y ) * ( this.end.y - this.start.y ) + ( this.end.z - this.start.z ) * ( this.end.z - this.start.z )
+	 * @snapshot projection = ( this.end.x - this.start.x ) * ( point.x - this.start.x ) + ( this.end.y - this.start.y ) * ( point.y - this.start.y ) + ( this.end.z - this.start.z ) * ( point.z - this.start.z )
+	 * @snapshot t = projection / lengthSquared
+	 * @snapshot fraction = lengthSquared === 0 ? 0 : ( clampToLine ? Math.max( 0, Math.min( 1, t ) ) : t )
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, fraction === 0 ? old( this.start.x ) : fraction === 1 ? old( this.end.x ) : old( this.start.x ) + ( old( this.end.x ) - old( this.start.x ) ) * fraction )
+	 * @ensures Object.is( target.y, fraction === 0 ? old( this.start.y ) : fraction === 1 ? old( this.end.y ) : old( this.start.y ) + ( old( this.end.y ) - old( this.start.y ) ) * fraction )
+	 * @ensures Object.is( target.z, fraction === 0 ? old( this.start.z ) : fraction === 1 ? old( this.end.z ) : old( this.start.z ) + ( old( this.end.z ) - old( this.start.z ) ) * fraction )
 	 */
 	closestPointToPoint( point, clampToLine, target ) {
 
@@ -181,7 +233,7 @@ class Line3 {
 	 * @param {Line3} line - The line segment to compute the closest squared distance to.
 	 * @param {Vector3} [c1] - The closest point on this line segment.
 	 * @param {Vector3} [c2] - The closest point on the given line segment.
-	 * @return {number} The squared distance between this line segment and the given one.
+	 * @return {float64} The squared distance between this line segment and the given one.
 	 */
 	distanceSqToLine3( line, c1 = _c1, c2 = _c2 ) {
 
@@ -297,6 +349,14 @@ class Line3 {
 	 *
 	 * @param {Matrix4} matrix - The transformation matrix.
 	 * @return {Line3} A reference to this line segment.
+	 * @requires matrix.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.start.x, ( old( this.start.x ) * matrix.elements[ 0 ] + old( this.start.y ) * matrix.elements[ 4 ] + old( this.start.z ) * matrix.elements[ 8 ] + matrix.elements[ 12 ] ) * ( 1 / ( old( this.start.x ) * matrix.elements[ 3 ] + old( this.start.y ) * matrix.elements[ 7 ] + old( this.start.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.start.y, ( old( this.start.x ) * matrix.elements[ 1 ] + old( this.start.y ) * matrix.elements[ 5 ] + old( this.start.z ) * matrix.elements[ 9 ] + matrix.elements[ 13 ] ) * ( 1 / ( old( this.start.x ) * matrix.elements[ 3 ] + old( this.start.y ) * matrix.elements[ 7 ] + old( this.start.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.start.z, ( old( this.start.x ) * matrix.elements[ 2 ] + old( this.start.y ) * matrix.elements[ 6 ] + old( this.start.z ) * matrix.elements[ 10 ] + matrix.elements[ 14 ] ) * ( 1 / ( old( this.start.x ) * matrix.elements[ 3 ] + old( this.start.y ) * matrix.elements[ 7 ] + old( this.start.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures this.start === this.end || Object.is( this.end.x, ( old( this.end.x ) * matrix.elements[ 0 ] + old( this.end.y ) * matrix.elements[ 4 ] + old( this.end.z ) * matrix.elements[ 8 ] + matrix.elements[ 12 ] ) * ( 1 / ( old( this.end.x ) * matrix.elements[ 3 ] + old( this.end.y ) * matrix.elements[ 7 ] + old( this.end.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures this.start === this.end || Object.is( this.end.y, ( old( this.end.x ) * matrix.elements[ 1 ] + old( this.end.y ) * matrix.elements[ 5 ] + old( this.end.z ) * matrix.elements[ 9 ] + matrix.elements[ 13 ] ) * ( 1 / ( old( this.end.x ) * matrix.elements[ 3 ] + old( this.end.y ) * matrix.elements[ 7 ] + old( this.end.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures this.start === this.end || Object.is( this.end.z, ( old( this.end.x ) * matrix.elements[ 2 ] + old( this.end.y ) * matrix.elements[ 6 ] + old( this.end.z ) * matrix.elements[ 10 ] + matrix.elements[ 14 ] ) * ( 1 / ( old( this.end.x ) * matrix.elements[ 3 ] + old( this.end.y ) * matrix.elements[ 7 ] + old( this.end.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
 	 */
 	applyMatrix4( matrix ) {
 
@@ -312,6 +372,7 @@ class Line3 {
 	 *
 	 * @param {Line3} line - The line segment to test for equality.
 	 * @return {boolean} Whether this line segment is equal with the given one.
+	 * @ensures result === ( this.start.x === line.start.x && this.start.y === line.start.y && this.start.z === line.start.z && this.end.x === line.end.x && this.end.y === line.end.y && this.end.z === line.end.z )
 	 */
 	equals( line ) {
 
@@ -323,6 +384,21 @@ class Line3 {
 	 * Returns a new line segment with copied values from this instance.
 	 *
 	 * @return {Line3} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.start !== this.start
+	 * @ensures result.end !== this.end
+	 * @ensures Object.is( result.start.x, old( this.start.x ) )
+	 * @ensures Object.is( result.start.y, old( this.start.y ) )
+	 * @ensures Object.is( result.start.z, old( this.start.z ) )
+	 * @ensures Object.is( result.end.x, old( this.end.x ) )
+	 * @ensures Object.is( result.end.y, old( this.end.y ) )
+	 * @ensures Object.is( result.end.z, old( this.end.z ) )
+	 * @ensures Object.is( this.start.x, old( this.start.x ) )
+	 * @ensures Object.is( this.start.y, old( this.start.y ) )
+	 * @ensures Object.is( this.start.z, old( this.start.z ) )
+	 * @ensures Object.is( this.end.x, old( this.end.x ) )
+	 * @ensures Object.is( this.end.y, old( this.end.y ) )
+	 * @ensures Object.is( this.end.z, old( this.end.z ) )
 	 */
 	clone() {
 

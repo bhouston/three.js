@@ -61,6 +61,8 @@ class UniformNode extends InputNode {
 	 *
 	 * @param {string} name - The name of the uniform.
 	 * @return {UniformNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 
@@ -90,6 +92,8 @@ class UniformNode extends InputNode {
 	 *
 	 * @param {UniformGroupNode} group - The uniform group.
 	 * @return {UniformNode} A reference to this node.
+	 * @ensures this.groupNode === group
+	 * @ensures result === this
 	 */
 	setGroup( group ) {
 
@@ -103,6 +107,7 @@ class UniformNode extends InputNode {
 	 * Returns the {@link UniformNode#groupNode}.
 	 *
 	 * @return {UniformGroupNode} The uniform group.
+	 * @ensures result === this.groupNode
 	 */
 	getGroup() {
 
@@ -115,7 +120,7 @@ class UniformNode extends InputNode {
 	 * classes might overwrite this method with a different implementation.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number|string} The uniform hash.
+	 * @return {int|string} The uniform hash.
 	 */
 	getUniformHash( builder ) {
 

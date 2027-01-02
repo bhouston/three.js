@@ -71,12 +71,16 @@ class RangeNode extends Node {
 		 * global node id, so the values only change when range nodes are added or removed.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {uint32}
 		 */
 		this._salt = Math.imul( _rangeId ++, 0x85EBCA6B ) >>> 0;
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -87,7 +91,7 @@ class RangeNode extends Node {
 	 * Returns the vector length which is computed based on the range definition.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number} The vector length.
+	 * @return {NonNegativeInteger} The vector length.
 	 */
 	getVectorLength( builder ) {
 
@@ -187,8 +191,8 @@ export default RangeNode;
  *
  * @tsl
  * @function
- * @param {number|Color|Vector2|Vector3|Vector4} minNode - The lower bound of the range.
- * @param {number|Color|Vector2|Vector3|Vector4} maxNode - The upper bound of the range.
+ * @param {float64|Color|Vector2|Vector3|Vector4} minNode - The lower bound of the range.
+ * @param {float64|Color|Vector2|Vector3|Vector4} maxNode - The upper bound of the range.
  * @returns {RangeNode}
  */
 export const range = /*@__PURE__*/ nodeProxy( RangeNode ).setParameterLength( 2 );

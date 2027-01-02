@@ -328,7 +328,7 @@ class WGSLNodeBuilder extends NodeBuilder {
 		 * A dictionary that holds the assigned binding indices for each uniform group.
 		 * This ensures the same binding index is used across all shader stages.
 		 *
-		 * @type {Object<string,{index: number, id: number}>}
+		 * @type {Object<string,{index: NonNegativeInteger, id: NonNegativeInteger}>}
 		 */
 		this.uniformGroupsBindings = {};
 
@@ -555,7 +555,7 @@ class WGSLNodeBuilder extends NodeBuilder {
 	 * Generates the array declaration string.
 	 *
 	 * @param {string} type - The type.
-	 * @param {?number} [count] - The count.
+	 * @param {NonNegativeInteger} count - The count.
 	 * @return {string} The generated value as a shader string.
 	 */
 	generateArrayDeclaration( type, count ) {
@@ -1316,6 +1316,7 @@ class WGSLNodeBuilder extends NodeBuilder {
 	 * Returns the output struct name.
 	 *
 	 * @return {string} The name of the output struct.
+	 * @ensures result === 'output'
 	 */
 	getOutputStructName() {
 
@@ -1784,6 +1785,7 @@ ${ flowData.code }
 	 * Returns the clip distances builtin.
 	 *
 	 * @return {string} The clip distances builtin.
+	 * @ensures result === 'varyings.hw_clip_distances'
 	 */
 	getClipDistance() {
 
@@ -1795,6 +1797,7 @@ ${ flowData.code }
 	 * Whether to flip texture data along its vertical axis or not.
 	 *
 	 * @return {boolean} Returns always `false` in context of WGSL.
+	 * @ensures result === false
 	 */
 	isFlipY() {
 
@@ -1885,7 +1888,7 @@ ${ flowData.code }
 	/**
 	 * Enables hardware clipping.
 	 *
-	 * @param {number} planeCount - The clipping plane count.
+	 * @param {NonNegativeInteger} planeCount - The clipping plane count.
 	 */
 	enableHardwareClipping( planeCount ) {
 
@@ -2107,7 +2110,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @param {string} [qualifier=''] - The variable's qualifier.
 	 * @return {string} The WGSL snippet that defines a variable.
 	 */
@@ -2134,8 +2137,9 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a const variable.
+	 * @ensures result === 'const ' + name
 	 */
 	generateConstStatement( type, name/*, count = null*/ ) {
 
@@ -2148,7 +2152,7 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a variable.
 	 */
 	generateVarStatement( type, name, count = null ) {
@@ -2162,8 +2166,9 @@ ${ flowData.code }
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The WGSL snippet that defines a let variable.
+	 * @ensures result === 'let ' + name
 	 */
 	generateLetStatement( type, name/*, count = null*/ ) {
 
@@ -2707,6 +2712,7 @@ ${ flowData.code }
 	 * @param {string} ifSnippet - The expression to resolve to if the condition is true.
 	 * @param {string} elseSnippet - The expression to resolve to if the condition is false.
 	 * @return {string} The resolved method name.
+	 * @ensures result === 'select( ' + elseSnippet + ', ' + ifSnippet + ', ' + condSnippet + ' )'
 	 */
 	getTernary( condSnippet, ifSnippet, elseSnippet ) {
 
@@ -2880,7 +2886,7 @@ fn main( ${shaderData.varyings} ) -> ${shaderData.returnType} {
 	 *
 	 * @private
 	 * @param {Object} shaderData - The shader data.
-	 * @param {Array<number>} workgroupSize - The workgroup size.
+	 * @param {Array<NonNegativeInteger>} workgroupSize - The workgroup size.
 	 * @return {string} The compute shader.
 	 */
 	_getWGSLComputeCode( shaderData, workgroupSize ) {
@@ -2935,6 +2941,7 @@ fn main( ${ shaderData.attributes } ) {
 	 * @param {string} name - The struct name.
 	 * @param {string} vars - The struct variables.
 	 * @return {string} The WGSL snippet representing a struct.
+	 * @ensures result === '\nstruct ' + name + ' {\n' + vars + '\n};'
 	 */
 	_getWGSLStruct( name, vars ) {
 
@@ -2952,8 +2959,8 @@ ${vars}
 	 * @param {string} name - The struct name.
 	 * @param {string} vars - The struct variables.
 	 * @param {string} access - The access.
-	 * @param {number} [binding=0] - The binding index.
-	 * @param {number} [group=0] - The group index.
+	 * @param {NonNegativeInteger} [binding=0] - The binding index.
+	 * @param {NonNegativeInteger} [group=0] - The group index.
 	 * @return {string} The WGSL snippet representing a struct binding.
 	 */
 	_getWGSLStructBinding( name, vars, access, binding = 0, group = 0 ) {

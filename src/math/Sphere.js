@@ -15,7 +15,7 @@ class Sphere {
 	 * Constructs a new sphere.
 	 *
 	 * @param {Vector3} [center=(0,0,0)] - The center of the sphere
-	 * @param {number} [radius=-1] - The radius of the sphere.
+	 * @param {float64} [radius=-1] - The radius of the sphere.
 	 */
 	constructor( center = new Vector3(), radius = - 1 ) {
 
@@ -38,7 +38,7 @@ class Sphere {
 		/**
 		 * The radius of the sphere.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.radius = radius;
 
@@ -48,8 +48,13 @@ class Sphere {
 	 * Sets the sphere's components by copying the given values.
 	 *
 	 * @param {Vector3} center - The center.
-	 * @param {number} radius - The radius.
+	 * @param {float64} radius - The radius.
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, old( center.x ) )
+	 * @ensures Object.is( this.center.y, old( center.y ) )
+	 * @ensures Object.is( this.center.z, old( center.z ) )
+	 * @ensures Object.is( this.radius, radius )
 	 */
 	set( center, radius ) {
 
@@ -105,6 +110,11 @@ class Sphere {
 	 *
 	 * @param {Sphere} sphere - The sphere to copy.
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, old( sphere.center.x ) )
+	 * @ensures Object.is( this.center.y, old( sphere.center.y ) )
+	 * @ensures Object.is( this.center.z, old( sphere.center.z ) )
+	 * @ensures Object.is( this.radius, old( sphere.radius ) )
 	 */
 	copy( sphere ) {
 
@@ -122,6 +132,8 @@ class Sphere {
 	 * considered to be empty.
 	 *
 	 * @return {boolean} Whether this sphere is empty or not.
+	 * @requires !Number.isNaN( this.radius )
+	 * @ensures result === !( this.radius >= 0 )
 	 */
 	isEmpty() {
 
@@ -133,6 +145,9 @@ class Sphere {
 	 * Makes this sphere empty which means in encloses a zero space in 3D.
 	 *
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures this.radius < 0
+	 * @ensures this.center.x === 0 && this.center.y === 0 && this.center.z === 0
 	 */
 	makeEmpty() {
 
@@ -149,6 +164,9 @@ class Sphere {
 	 *
 	 * @param {Vector3} point - The point to check.
 	 * @return {boolean} Whether this sphere contains the given point or not.
+	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @ensures result === ( this.radius >= 0 && ( point.x - this.center.x ) * ( point.x - this.center.x ) + ( point.y - this.center.y ) * ( point.y - this.center.y ) + ( point.z - this.center.z ) * ( point.z - this.center.z ) <= this.radius * this.radius )
 	 */
 	containsPoint( point ) {
 
@@ -162,7 +180,10 @@ class Sphere {
 	 * be negative.
 	 *
 	 * @param {Vector3} point - The point to compute the distance to.
-	 * @return {number} The distance to the point.
+	 * @return {float64} The distance to the point.
+	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
+	 * @requires Number.isFinite( point.x ) && Number.isFinite( point.y ) && Number.isFinite( point.z )
+	 * @ensures Object.is( result, Math.sqrt( ( point.x - this.center.x ) * ( point.x - this.center.x ) + ( point.y - this.center.y ) * ( point.y - this.center.y ) + ( point.z - this.center.z ) * ( point.z - this.center.z ) ) - this.radius )
 	 */
 	distanceToPoint( point ) {
 
@@ -175,6 +196,10 @@ class Sphere {
 	 *
 	 * @param {Sphere} sphere - The sphere to test.
 	 * @return {boolean} Whether this sphere intersects with the given one or not.
+	 * @requires ! Number.isNaN( this.radius ) && ! Number.isNaN( sphere.radius )
+	 * @requires Number.isFinite( this.center.x ) && Number.isFinite( this.center.y ) && Number.isFinite( this.center.z )
+	 * @requires Number.isFinite( sphere.center.x ) && Number.isFinite( sphere.center.y ) && Number.isFinite( sphere.center.z )
+	 * @ensures result === ( !( this.radius < 0 || sphere.radius < 0 ) && ( sphere.center.x - this.center.x ) * ( sphere.center.x - this.center.x ) + ( sphere.center.y - this.center.y ) * ( sphere.center.y - this.center.y ) + ( sphere.center.z - this.center.z ) * ( sphere.center.z - this.center.z ) <= ( this.radius + sphere.radius ) * ( this.radius + sphere.radius ) )
 	 */
 	intersectsSphere( sphere ) {
 
@@ -203,6 +228,7 @@ class Sphere {
 	 *
 	 * @param {Plane} plane - The plane to test.
 	 * @return {boolean} Whether this sphere intersects with the given plane or not.
+	 * @ensures result === ( Math.abs( plane.normal.x * this.center.x + plane.normal.y * this.center.y + plane.normal.z * this.center.z + plane.constant ) <= this.radius )
 	 */
 	intersectsPlane( plane ) {
 
@@ -218,6 +244,10 @@ class Sphere {
 	 * @param {Vector3} point - The point to clamp.
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The clamped point.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? ( old( point.x ) - old( this.center.x ) ) * ( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? 1 / Math.sqrt( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) ) : 0 ) * old( this.radius ) + old( this.center.x ) : old( point.x ) )
+	 * @ensures Object.is( target.y, ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? ( old( point.y ) - old( this.center.y ) ) * ( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? 1 / Math.sqrt( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) ) : 0 ) * old( this.radius ) + old( this.center.y ) : old( point.y ) )
+	 * @ensures Object.is( target.z, ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? ( old( point.z ) - old( this.center.z ) ) * ( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) > old( this.radius ) * old( this.radius ) ? 1 / Math.sqrt( ( old( point.x ) - old( this.center.x ) ) * ( old( point.x ) - old( this.center.x ) ) + ( old( point.y ) - old( this.center.y ) ) * ( old( point.y ) - old( this.center.y ) ) + ( old( point.z ) - old( this.center.z ) ) * ( old( point.z ) - old( this.center.z ) ) ) : 0 ) * old( this.radius ) + old( this.center.z ) : old( point.z ) )
 	 */
 	clampPoint( point, target ) {
 
@@ -241,6 +271,15 @@ class Sphere {
 	 *
 	 * @param {Box3} target - The target box that is used to store the method's result.
 	 * @return {Box3} The bounding box that encloses this sphere.
+	 * @requires target.min !== target.max
+	 * @requires !Number.isNaN( this.radius )
+	 * @ensures result === target
+	 * @ensures Object.is( target.min.x, old( this.radius ) < 0 ? Infinity : old( this.center.x ) - old( this.radius ) )
+	 * @ensures Object.is( target.min.y, old( this.radius ) < 0 ? Infinity : old( this.center.y ) - old( this.radius ) )
+	 * @ensures Object.is( target.min.z, old( this.radius ) < 0 ? Infinity : old( this.center.z ) - old( this.radius ) )
+	 * @ensures Object.is( target.max.x, old( this.radius ) < 0 ? - Infinity : old( this.center.x ) + old( this.radius ) )
+	 * @ensures Object.is( target.max.y, old( this.radius ) < 0 ? - Infinity : old( this.center.y ) + old( this.radius ) )
+	 * @ensures Object.is( target.max.z, old( this.radius ) < 0 ? - Infinity : old( this.center.z ) + old( this.radius ) )
 	 */
 	getBoundingBox( target ) {
 
@@ -264,6 +303,15 @@ class Sphere {
 	 *
 	 * @param {Matrix4} matrix - The transformation matrix.
 	 * @return {Sphere} A reference to this sphere.
+	 * @requires matrix.elements.length === 16
+	 * @requires !Number.isNaN( matrix.elements[ 0 ] ) && !Number.isNaN( matrix.elements[ 1 ] ) && !Number.isNaN( matrix.elements[ 2 ] )
+	 * @requires !Number.isNaN( matrix.elements[ 4 ] ) && !Number.isNaN( matrix.elements[ 5 ] ) && !Number.isNaN( matrix.elements[ 6 ] )
+	 * @requires !Number.isNaN( matrix.elements[ 8 ] ) && !Number.isNaN( matrix.elements[ 9 ] ) && !Number.isNaN( matrix.elements[ 10 ] )
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, ( old( this.center.x ) * matrix.elements[ 0 ] + old( this.center.y ) * matrix.elements[ 4 ] + old( this.center.z ) * matrix.elements[ 8 ] + matrix.elements[ 12 ] ) * ( 1 / ( old( this.center.x ) * matrix.elements[ 3 ] + old( this.center.y ) * matrix.elements[ 7 ] + old( this.center.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.center.y, ( old( this.center.x ) * matrix.elements[ 1 ] + old( this.center.y ) * matrix.elements[ 5 ] + old( this.center.z ) * matrix.elements[ 9 ] + matrix.elements[ 13 ] ) * ( 1 / ( old( this.center.x ) * matrix.elements[ 3 ] + old( this.center.y ) * matrix.elements[ 7 ] + old( this.center.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.center.z, ( old( this.center.x ) * matrix.elements[ 2 ] + old( this.center.y ) * matrix.elements[ 6 ] + old( this.center.z ) * matrix.elements[ 10 ] + matrix.elements[ 14 ] ) * ( 1 / ( old( this.center.x ) * matrix.elements[ 3 ] + old( this.center.y ) * matrix.elements[ 7 ] + old( this.center.z ) * matrix.elements[ 11 ] + matrix.elements[ 15 ] ) ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) * Math.sqrt( Math.max( matrix.elements[ 0 ] * matrix.elements[ 0 ] + matrix.elements[ 1 ] * matrix.elements[ 1 ] + matrix.elements[ 2 ] * matrix.elements[ 2 ], matrix.elements[ 4 ] * matrix.elements[ 4 ] + matrix.elements[ 5 ] * matrix.elements[ 5 ] + matrix.elements[ 6 ] * matrix.elements[ 6 ], matrix.elements[ 8 ] * matrix.elements[ 8 ] + matrix.elements[ 9 ] * matrix.elements[ 9 ] + matrix.elements[ 10 ] * matrix.elements[ 10 ] ) ) )
 	 */
 	applyMatrix4( matrix ) {
 
@@ -279,6 +327,11 @@ class Sphere {
 	 *
 	 * @param {Vector3} offset - The offset.
 	 * @return {Sphere} A reference to this sphere.
+	 * @ensures result === this
+	 * @ensures Object.is( this.center.x, old( this.center.x ) + old( offset.x ) )
+	 * @ensures Object.is( this.center.y, old( this.center.y ) + old( offset.y ) )
+	 * @ensures Object.is( this.center.z, old( this.center.z ) + old( offset.z ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) )
 	 */
 	translate( offset ) {
 
@@ -373,6 +426,7 @@ class Sphere {
 	 *
 	 * @param {Sphere} sphere - The sphere to test for equality.
 	 * @return {boolean} Whether this bounding sphere is equal with the given one.
+	 * @ensures result === ( this.radius === sphere.radius && this.center.x === sphere.center.x && this.center.y === sphere.center.y && this.center.z === sphere.center.z )
 	 */
 	equals( sphere ) {
 
@@ -384,6 +438,16 @@ class Sphere {
 	 * Returns a new sphere with copied values from this instance.
 	 *
 	 * @return {Sphere} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.center !== this.center
+	 * @ensures Object.is( result.center.x, old( this.center.x ) )
+	 * @ensures Object.is( result.center.y, old( this.center.y ) )
+	 * @ensures Object.is( result.center.z, old( this.center.z ) )
+	 * @ensures Object.is( result.radius, old( this.radius ) )
+	 * @ensures Object.is( this.center.x, old( this.center.x ) )
+	 * @ensures Object.is( this.center.y, old( this.center.y ) )
+	 * @ensures Object.is( this.center.z, old( this.center.z ) )
+	 * @ensures Object.is( this.radius, old( this.radius ) )
 	 */
 	clone() {
 

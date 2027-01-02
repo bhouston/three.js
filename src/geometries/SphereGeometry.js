@@ -20,13 +20,13 @@ class SphereGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new sphere geometry.
 	 *
-	 * @param {number} [radius=1] - The sphere radius.
-	 * @param {number} [widthSegments=32] - The number of horizontal segments. Minimum value is `3`.
-	 * @param {number} [heightSegments=16] - The number of vertical segments. Minimum value is `2`.
-	 * @param {number} [phiStart=0] - The horizontal starting angle in radians.
-	 * @param {number} [phiLength=Math.PI*2] - The horizontal sweep angle size.
-	 * @param {number} [thetaStart=0] - The vertical starting angle in radians.
-	 * @param {number} [thetaLength=Math.PI] - The vertical sweep angle size.
+	 * @param {float64} [radius=1] - The sphere radius.
+	 * @param {NonNegativeInteger} [widthSegments=32] - The number of horizontal segments. Minimum value is `3`.
+	 * @param {NonNegativeInteger} [heightSegments=16] - The number of vertical segments. Minimum value is `2`.
+	 * @param {float64} [phiStart=0] - The horizontal starting angle in radians.
+	 * @param {float64} [phiLength=Math.PI*2] - The horizontal sweep angle size.
+	 * @param {float64} [thetaStart=0] - The vertical starting angle in radians.
+	 * @param {float64} [thetaLength=Math.PI] - The vertical sweep angle size.
 	 */
 	constructor( radius = 1, widthSegments = 32, heightSegments = 16, phiStart = 0, phiLength = Math.PI * 2, thetaStart = 0, thetaLength = Math.PI ) {
 

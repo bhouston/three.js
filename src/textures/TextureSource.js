@@ -32,7 +32,7 @@ class TextureSource {
 		 * The ID of the source.
 		 *
 		 * @name TextureSource#id
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _sourceId ++ } );
@@ -66,7 +66,7 @@ class TextureSource {
 		/**
 		 * This starts at `0` and counts how many times {@link TextureSource#needsUpdate} is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -114,6 +114,8 @@ class TextureSource {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
 

@@ -23,7 +23,7 @@ class Pipeline {
 		/**
 		 * How often the pipeline is currently in use.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.usedTimes = 0;

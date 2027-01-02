@@ -17,14 +17,14 @@ class GPUTextureDescriptor {
 		/**
 		 * The size of the texture.
 		 *
-		 * @type {{width: number, height: number, depthOrArrayLayers: number}}
+		 * @type {{width: float64, height: float64, depthOrArrayLayers: uint32}}
 		 */
 		this.size = { width: 0, height: 1, depthOrArrayLayers: 1 };
 
 		/**
 		 * The number of mip levels the texture will contain.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.mipLevelCount = 1;
@@ -32,7 +32,7 @@ class GPUTextureDescriptor {
 		/**
 		 * The sample count of the texture.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 1
 		 */
 		this.sampleCount = 1;
@@ -55,7 +55,7 @@ class GPUTextureDescriptor {
 		/**
 		 * The allowed usages for the texture.
 		 *
-		 * @type {number|undefined}
+		 * @type {uint32|undefined}
 		 */
 		this.usage = undefined;
 

@@ -32,6 +32,9 @@ class GPUShaderModuleDescriptor {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.label === ''
+	 * @ensures this.code === ''
+	 * @ensures this.compilationHints.length === 0
 	 */
 	reset() {
 

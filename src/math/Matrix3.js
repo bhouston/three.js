@@ -48,15 +48,15 @@ class Matrix3 {
 	 * in row-major order. If no arguments are provided, the constructor
 	 * initializes the matrix as an identity matrix.
 	 *
-	 * @param {number} [n11] - 1-1 matrix element.
-	 * @param {number} [n12] - 1-2 matrix element.
-	 * @param {number} [n13] - 1-3 matrix element.
-	 * @param {number} [n21] - 2-1 matrix element.
-	 * @param {number} [n22] - 2-2 matrix element.
-	 * @param {number} [n23] - 2-3 matrix element.
-	 * @param {number} [n31] - 3-1 matrix element.
-	 * @param {number} [n32] - 3-2 matrix element.
-	 * @param {number} [n33] - 3-3 matrix element.
+	 * @param {float64} [n11] - 1-1 matrix element.
+	 * @param {float64} [n12] - 1-2 matrix element.
+	 * @param {float64} [n13] - 1-3 matrix element.
+	 * @param {float64} [n21] - 2-1 matrix element.
+	 * @param {float64} [n22] - 2-2 matrix element.
+	 * @param {float64} [n23] - 2-3 matrix element.
+	 * @param {float64} [n31] - 3-1 matrix element.
+	 * @param {float64} [n32] - 3-2 matrix element.
+	 * @param {float64} [n33] - 3-3 matrix element.
 	 */
 	constructor( n11, n12, n13, n21, n22, n23, n31, n32, n33 ) {
 
@@ -85,16 +85,27 @@ class Matrix3 {
 	 * Sets the elements of the matrix.The arguments are supposed to be
 	 * in row-major order.
 	 *
-	 * @param {number} [n11] - 1-1 matrix element.
-	 * @param {number} [n12] - 1-2 matrix element.
-	 * @param {number} [n13] - 1-3 matrix element.
-	 * @param {number} [n21] - 2-1 matrix element.
-	 * @param {number} [n22] - 2-2 matrix element.
-	 * @param {number} [n23] - 2-3 matrix element.
-	 * @param {number} [n31] - 3-1 matrix element.
-	 * @param {number} [n32] - 3-2 matrix element.
-	 * @param {number} [n33] - 3-3 matrix element.
+	 * @param {float64} n11 - 1-1 matrix element.
+	 * @param {float64} n12 - 1-2 matrix element.
+	 * @param {float64} n13 - 1-3 matrix element.
+	 * @param {float64} n21 - 2-1 matrix element.
+	 * @param {float64} n22 - 2-2 matrix element.
+	 * @param {float64} n23 - 2-3 matrix element.
+	 * @param {float64} n31 - 3-1 matrix element.
+	 * @param {float64} n32 - 3-2 matrix element.
+	 * @param {float64} n33 - 3-3 matrix element.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], n11 )
+	 * @ensures Object.is( this.elements[ 1 ], n21 )
+	 * @ensures Object.is( this.elements[ 2 ], n31 )
+	 * @ensures Object.is( this.elements[ 3 ], n12 )
+	 * @ensures Object.is( this.elements[ 4 ], n22 )
+	 * @ensures Object.is( this.elements[ 5 ], n32 )
+	 * @ensures Object.is( this.elements[ 6 ], n13 )
+	 * @ensures Object.is( this.elements[ 7 ], n23 )
+	 * @ensures Object.is( this.elements[ 8 ], n33 )
 	 */
 	set( n11, n12, n13, n21, n22, n23, n31, n32, n33 ) {
 
@@ -112,6 +123,17 @@ class Matrix3 {
 	 * Sets this matrix to the 3x3 identity matrix.
 	 *
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], 1 )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], 1 )
+	 * @ensures Object.is( this.elements[ 5 ], 0 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 1 )
 	 */
 	identity() {
 
@@ -132,6 +154,18 @@ class Matrix3 {
 	 *
 	 * @param {Matrix3} m - The matrix to copy.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( m.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( m.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( m.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( m.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( m.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( m.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( m.elements[ 8 ] ) )
 	 */
 	copy( m ) {
 
@@ -169,6 +203,18 @@ class Matrix3 {
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( m.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( m.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( m.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( m.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( m.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( m.elements[ 9 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( m.elements[ 10 ] ) )
 	 */
 	setFromMatrix4( m ) {
 
@@ -191,6 +237,18 @@ class Matrix3 {
 	 *
 	 * @param {Matrix3} m - The matrix to multiply with.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 3 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) * old( m.elements[ 0 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 1 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 0 ] ) * old( m.elements[ 3 ] ) + old( this.elements[ 3 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 1 ] ) * old( m.elements[ 3 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 2 ] ) * old( m.elements[ 3 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 4 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 0 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 3 ] ) * old( m.elements[ 7 ] ) + old( this.elements[ 6 ] ) * old( m.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 1 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 4 ] ) * old( m.elements[ 7 ] ) + old( this.elements[ 7 ] ) * old( m.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 2 ] ) * old( m.elements[ 6 ] ) + old( this.elements[ 5 ] ) * old( m.elements[ 7 ] ) + old( this.elements[ 8 ] ) * old( m.elements[ 8 ] ) )
 	 */
 	multiply( m ) {
 
@@ -203,6 +261,18 @@ class Matrix3 {
 	 *
 	 * @param {Matrix3} m - The matrix to multiply with.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires m.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( m.elements[ 0 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 3 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( m.elements[ 1 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( m.elements[ 2 ] ) * old( this.elements[ 0 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 1 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( m.elements[ 0 ] ) * old( this.elements[ 3 ] ) + old( m.elements[ 3 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( m.elements[ 1 ] ) * old( this.elements[ 3 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( m.elements[ 2 ] ) * old( this.elements[ 3 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 4 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( m.elements[ 0 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 3 ] ) * old( this.elements[ 7 ] ) + old( m.elements[ 6 ] ) * old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( m.elements[ 1 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 4 ] ) * old( this.elements[ 7 ] ) + old( m.elements[ 7 ] ) * old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( m.elements[ 2 ] ) * old( this.elements[ 6 ] ) + old( m.elements[ 5 ] ) * old( this.elements[ 7 ] ) + old( m.elements[ 8 ] ) * old( this.elements[ 8 ] ) )
 	 */
 	premultiply( m ) {
 
@@ -217,6 +287,19 @@ class Matrix3 {
 	 * @param {Matrix3} a - The first matrix.
 	 * @param {Matrix3} b - The second matrix.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires a.elements.length === 9
+	 * @requires b.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( a.elements[ 0 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 3 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( a.elements[ 1 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( a.elements[ 2 ] ) * old( b.elements[ 0 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 1 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( a.elements[ 0 ] ) * old( b.elements[ 3 ] ) + old( a.elements[ 3 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( a.elements[ 1 ] ) * old( b.elements[ 3 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( a.elements[ 2 ] ) * old( b.elements[ 3 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 4 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( a.elements[ 0 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 3 ] ) * old( b.elements[ 7 ] ) + old( a.elements[ 6 ] ) * old( b.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( a.elements[ 1 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 4 ] ) * old( b.elements[ 7 ] ) + old( a.elements[ 7 ] ) * old( b.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( a.elements[ 2 ] ) * old( b.elements[ 6 ] ) + old( a.elements[ 5 ] ) * old( b.elements[ 7 ] ) + old( a.elements[ 8 ] ) * old( b.elements[ 8 ] ) )
 	 */
 	multiplyMatrices( a, b ) {
 
@@ -251,8 +334,19 @@ class Matrix3 {
 	/**
 	 * Multiplies every component of the matrix by the given scalar.
 	 *
-	 * @param {number} s - The scalar.
+	 * @param {float64} s - The scalar.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], s * old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], s * old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], s * old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], s * old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], s * old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], s * old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], s * old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], s * old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], s * old( this.elements[ 8 ] ) )
 	 */
 	multiplyScalar( s ) {
 
@@ -269,7 +363,9 @@ class Matrix3 {
 	/**
 	 * Computes and returns the determinant of this matrix.
 	 *
-	 * @return {number} The determinant.
+	 * @return {float64} The determinant.
+	 * @requires this.elements.length === 9
+	 * @ensures Object.is( result, this.elements[ 0 ] * this.elements[ 4 ] * this.elements[ 8 ] - this.elements[ 0 ] * this.elements[ 5 ] * this.elements[ 7 ] - this.elements[ 1 ] * this.elements[ 3 ] * this.elements[ 8 ] + this.elements[ 1 ] * this.elements[ 5 ] * this.elements[ 6 ] + this.elements[ 2 ] * this.elements[ 3 ] * this.elements[ 7 ] - this.elements[ 2 ] * this.elements[ 4 ] * this.elements[ 6 ] )
 	 */
 	determinant() {
 
@@ -289,6 +385,27 @@ class Matrix3 {
 	 * a zero matrix instead.
 	 *
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @snapshot adj11 = this.elements[ 4 ] * this.elements[ 8 ] - this.elements[ 7 ] * this.elements[ 5 ]
+	 * @snapshot adj21 = this.elements[ 2 ] * this.elements[ 7 ] - this.elements[ 8 ] * this.elements[ 1 ]
+	 * @snapshot adj31 = this.elements[ 1 ] * this.elements[ 5 ] - this.elements[ 4 ] * this.elements[ 2 ]
+	 * @snapshot adj12 = this.elements[ 5 ] * this.elements[ 6 ] - this.elements[ 8 ] * this.elements[ 3 ]
+	 * @snapshot adj22 = this.elements[ 0 ] * this.elements[ 8 ] - this.elements[ 6 ] * this.elements[ 2 ]
+	 * @snapshot adj32 = this.elements[ 2 ] * this.elements[ 3 ] - this.elements[ 5 ] * this.elements[ 0 ]
+	 * @snapshot adj13 = this.elements[ 3 ] * this.elements[ 7 ] - this.elements[ 6 ] * this.elements[ 4 ]
+	 * @snapshot adj23 = this.elements[ 1 ] * this.elements[ 6 ] - this.elements[ 7 ] * this.elements[ 0 ]
+	 * @snapshot adj33 = this.elements[ 0 ] * this.elements[ 4 ] - this.elements[ 3 ] * this.elements[ 1 ]
+	 * @snapshot determinant = this.elements[ 0 ] * adj11 + this.elements[ 1 ] * adj12 + this.elements[ 2 ] * adj13
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], determinant === 0 ? 0 : adj11 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 1 ], determinant === 0 ? 0 : adj21 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 2 ], determinant === 0 ? 0 : adj31 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 3 ], determinant === 0 ? 0 : adj12 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 4 ], determinant === 0 ? 0 : adj22 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 5 ], determinant === 0 ? 0 : adj32 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 6 ], determinant === 0 ? 0 : adj13 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 7 ], determinant === 0 ? 0 : adj23 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 8 ], determinant === 0 ? 0 : adj33 * ( 1 / determinant ) )
 	 */
 	invert() {
 
@@ -328,6 +445,17 @@ class Matrix3 {
 	 * Transposes this matrix in place.
 	 *
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
 	 */
 	transpose() {
 
@@ -348,6 +476,28 @@ class Matrix3 {
 	 *
 	 * @param {Matrix4} matrix4 - The 4x4 matrix.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires matrix4.elements.length === 16
+	 * @requires this.elements.length === 9
+	 * @snapshot adj11 = matrix4.elements[ 5 ] * matrix4.elements[ 10 ] - matrix4.elements[ 9 ] * matrix4.elements[ 6 ]
+	 * @snapshot adj21 = matrix4.elements[ 2 ] * matrix4.elements[ 9 ] - matrix4.elements[ 10 ] * matrix4.elements[ 1 ]
+	 * @snapshot adj31 = matrix4.elements[ 1 ] * matrix4.elements[ 6 ] - matrix4.elements[ 5 ] * matrix4.elements[ 2 ]
+	 * @snapshot adj12 = matrix4.elements[ 6 ] * matrix4.elements[ 8 ] - matrix4.elements[ 10 ] * matrix4.elements[ 4 ]
+	 * @snapshot adj22 = matrix4.elements[ 0 ] * matrix4.elements[ 10 ] - matrix4.elements[ 8 ] * matrix4.elements[ 2 ]
+	 * @snapshot adj32 = matrix4.elements[ 2 ] * matrix4.elements[ 4 ] - matrix4.elements[ 6 ] * matrix4.elements[ 0 ]
+	 * @snapshot adj13 = matrix4.elements[ 4 ] * matrix4.elements[ 9 ] - matrix4.elements[ 8 ] * matrix4.elements[ 5 ]
+	 * @snapshot adj23 = matrix4.elements[ 1 ] * matrix4.elements[ 8 ] - matrix4.elements[ 9 ] * matrix4.elements[ 0 ]
+	 * @snapshot adj33 = matrix4.elements[ 0 ] * matrix4.elements[ 5 ] - matrix4.elements[ 4 ] * matrix4.elements[ 1 ]
+	 * @snapshot determinant = matrix4.elements[ 0 ] * adj11 + matrix4.elements[ 1 ] * adj12 + matrix4.elements[ 2 ] * adj13
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], determinant === 0 ? 0 : adj11 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 1 ], determinant === 0 ? 0 : adj12 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 2 ], determinant === 0 ? 0 : adj13 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 3 ], determinant === 0 ? 0 : adj21 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 4 ], determinant === 0 ? 0 : adj22 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 5 ], determinant === 0 ? 0 : adj23 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 6 ], determinant === 0 ? 0 : adj31 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 7 ], determinant === 0 ? 0 : adj32 * ( 1 / determinant ) )
+	 * @ensures Object.is( this.elements[ 8 ], determinant === 0 ? 0 : adj33 * ( 1 / determinant ) )
 	 */
 	getNormalMatrix( matrix4 ) {
 
@@ -360,6 +510,27 @@ class Matrix3 {
 	 *
 	 * @param {Array<number>} r - An array to store the transposed matrix elements.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @requires r.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( r[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( r[ 1 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( r[ 2 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( r[ 3 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( r[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( r[ 5 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( r[ 6 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( r[ 7 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( r[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures r === this.elements || Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
 	 */
 	transposeIntoArray( r ) {
 
@@ -382,14 +553,25 @@ class Matrix3 {
 	/**
 	 * Sets the UV transform matrix from offset, repeat, rotation, and center.
 	 *
-	 * @param {number} tx - Offset x.
-	 * @param {number} ty - Offset y.
-	 * @param {number} sx - Repeat x.
-	 * @param {number} sy - Repeat y.
-	 * @param {number} rotation - Rotation, in radians. Positive values rotate counterclockwise.
-	 * @param {number} cx - Center x of rotation.
-	 * @param {number} cy - Center y of rotation
+	 * @param {float64} tx - Offset x.
+	 * @param {float64} ty - Offset y.
+	 * @param {float64} sx - Repeat x.
+	 * @param {float64} sy - Repeat y.
+	 * @param {FiniteNumber} rotation - Rotation, in radians. Positive values rotate counterclockwise.
+	 * @param {float64} cx - Center x of rotation.
+	 * @param {float64} cy - Center y of rotation
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 1 )
+	 * @ensures Object.is( this.elements[ 0 ], sx * Math.cos( rotation ) )
+	 * @ensures Object.is( this.elements[ 1 ], - sy * Math.sin( rotation ) )
+	 * @ensures Object.is( this.elements[ 3 ], sx * Math.sin( rotation ) )
+	 * @ensures Object.is( this.elements[ 4 ], sy * Math.cos( rotation ) )
+	 * @ensures Object.is( this.elements[ 6 ], - sx * ( Math.cos( rotation ) * cx + Math.sin( rotation ) * cy ) + cx + tx )
+	 * @ensures Object.is( this.elements[ 7 ], - sy * ( - Math.sin( rotation ) * cx + Math.cos( rotation ) * cy ) + cy + ty )
 	 */
 	setUvTransform( tx, ty, sx, sy, rotation, cx, cy ) {
 
@@ -410,8 +592,8 @@ class Matrix3 {
 	 * Scales this matrix with the given scalar values.
 	 *
 	 * @deprecated
-	 * @param {number} sx - The amount to scale in the X axis.
-	 * @param {number} sy - The amount to scale in the Y axis.
+	 * @param {float64} sx - The amount to scale in the X axis.
+	 * @param {float64} sy - The amount to scale in the Y axis.
 	 * @return {Matrix3} A reference to this matrix.
 	 */
 	scale( sx, sy ) {
@@ -428,7 +610,7 @@ class Matrix3 {
 	 * Rotates this matrix by the given angle.
 	 *
 	 * @deprecated
-	 * @param {number} theta - The rotation in radians.
+	 * @param {float64} theta - The rotation in radians.
 	 * @return {Matrix3} A reference to this matrix.
 	 */
 	rotate( theta ) {
@@ -445,8 +627,8 @@ class Matrix3 {
 	 * Translates this matrix by the given scalar values.
 	 *
 	 * @deprecated
-	 * @param {number} tx - The amount to translate in the X axis.
-	 * @param {number} ty - The amount to translate in the Y axis.
+	 * @param {float64} tx - The amount to translate in the X axis.
+	 * @param {float64} ty - The amount to translate in the Y axis.
 	 * @return {Matrix3} A reference to this matrix.
 	 */
 	translate( tx, ty ) {
@@ -464,8 +646,8 @@ class Matrix3 {
 	/**
 	 * Sets this matrix as a 2D translation transform.
 	 *
-	 * @param {number|Vector2} x - The amount to translate in the X axis or alternatively a translation vector.
-	 * @param {number} y - The amount to translate in the Y axis.
+	 * @param {float64|Vector2} x - The amount to translate in the X axis or alternatively a translation vector.
+	 * @param {float64} y - The amount to translate in the Y axis.
 	 * @return {Matrix3} A reference to this matrix.
 	 */
 	makeTranslation( x, y ) {
@@ -499,8 +681,21 @@ class Matrix3 {
 	/**
 	 * Sets this matrix as a 2D rotational transformation.
 	 *
-	 * @param {number} theta - The rotation in radians.
+	 * @param {FiniteNumber} theta - The rotation in radians.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 5 ], 0 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 1 )
+	 * @ensures this.elements[ 0 ] >= -1 && this.elements[ 0 ] <= 1
+	 * @ensures this.elements[ 1 ] >= -1 && this.elements[ 1 ] <= 1
+	 * @ensures Object.is( this.elements[ 4 ], this.elements[ 0 ] )
+	 * @ensures Object.is( this.elements[ 3 ], - this.elements[ 1 ] )
+	 * @ensures Object.is( this.elements[ 0 ], Math.cos( theta ) )
+	 * @ensures Object.is( this.elements[ 1 ], Math.sin( theta ) )
 	 */
 	makeRotation( theta ) {
 
@@ -524,9 +719,20 @@ class Matrix3 {
 	/**
 	 * Sets this matrix as a 2D scale transform.
 	 *
-	 * @param {number} x - The amount to scale in the X axis.
-	 * @param {number} y - The amount to scale in the Y axis.
+	 * @param {float64} x - The amount to scale in the X axis.
+	 * @param {float64} y - The amount to scale in the Y axis.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], x )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 0 )
+	 * @ensures Object.is( this.elements[ 4 ], y )
+	 * @ensures Object.is( this.elements[ 5 ], 0 )
+	 * @ensures Object.is( this.elements[ 6 ], 0 )
+	 * @ensures Object.is( this.elements[ 7 ], 0 )
+	 * @ensures Object.is( this.elements[ 8 ], 1 )
 	 */
 	makeScale( x, y ) {
 
@@ -547,6 +753,9 @@ class Matrix3 {
 	 *
 	 * @param {Matrix3} matrix - The matrix to test for equality.
 	 * @return {boolean} Whether this matrix is equal with the given one.
+	 * @requires this.elements.length === 9
+	 * @requires matrix.elements.length === 9
+	 * @ensures result === ( this.elements[ 0 ] === matrix.elements[ 0 ] && this.elements[ 1 ] === matrix.elements[ 1 ] && this.elements[ 2 ] === matrix.elements[ 2 ] && this.elements[ 3 ] === matrix.elements[ 3 ] && this.elements[ 4 ] === matrix.elements[ 4 ] && this.elements[ 5 ] === matrix.elements[ 5 ] && this.elements[ 6 ] === matrix.elements[ 6 ] && this.elements[ 7 ] === matrix.elements[ 7 ] && this.elements[ 8 ] === matrix.elements[ 8 ] )
 	 */
 	equals( matrix ) {
 
@@ -567,8 +776,30 @@ class Matrix3 {
 	 * Sets the elements of the matrix from the given array.
 	 *
 	 * @param {Array<number>} array - The matrix elements in column-major order.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix3} A reference to this matrix.
+	 * @requires offset === 0
+	 * @requires array.length === 9
+	 * @requires this.elements.length === 9
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( array[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( array[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( array[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( array[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( array[ 8 ] ) )
+	 * @ensures Object.is( array[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( array[ 4 ], old( array[ 4 ] ) )
+	 * @ensures Object.is( array[ 5 ], old( array[ 5 ] ) )
+	 * @ensures Object.is( array[ 6 ], old( array[ 6 ] ) )
+	 * @ensures Object.is( array[ 7 ], old( array[ 7 ] ) )
+	 * @ensures Object.is( array[ 8 ], old( array[ 8 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -587,8 +818,30 @@ class Matrix3 {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the matrix elements in column-major order.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The matrix elements in column-major order.
+	 * @requires offset === 0
+	 * @requires array.length === 9
+	 * @requires this.elements.length === 9
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( array[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( array[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( array[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( array[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( array[ 8 ], old( this.elements[ 8 ] ) )
+	 * @ensures Object.is( this.elements[ 0 ], old( this.elements[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( this.elements[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( this.elements[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( this.elements[ 3 ] ) )
+	 * @ensures Object.is( this.elements[ 4 ], old( this.elements[ 4 ] ) )
+	 * @ensures Object.is( this.elements[ 5 ], old( this.elements[ 5 ] ) )
+	 * @ensures Object.is( this.elements[ 6 ], old( this.elements[ 6 ] ) )
+	 * @ensures Object.is( this.elements[ 7 ], old( this.elements[ 7 ] ) )
+	 * @ensures Object.is( this.elements[ 8 ], old( this.elements[ 8 ] ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 

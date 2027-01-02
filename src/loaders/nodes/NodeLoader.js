@@ -151,6 +151,8 @@ class NodeLoader extends Loader {
 	 *
 	 * @param {Object<string,Texture>} value - The texture library defines as `<uuid,texture>`.
 	 * @return {NodeLoader} A reference to this loader.
+	 * @ensures this.textures === value
+	 * @ensures result === this
 	 */
 	setTextures( value ) {
 
@@ -164,6 +166,8 @@ class NodeLoader extends Loader {
 	 *
 	 * @param {Object<string,Node.constructor>} value - The node library defined as `<classname,class>`.
 	 * @return {NodeLoader} A reference to this loader.
+	 * @ensures this.nodes === value
+	 * @ensures result === this
 	 */
 	setNodes( value ) {
 

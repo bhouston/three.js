@@ -53,6 +53,10 @@ class IsolateNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -91,6 +95,12 @@ class IsolateNode extends Node {
 
 	}
 
+	/**
+	 * @param {boolean} parent - Whether this node refers to a shared parent cache or not.
+	 * @return {IsolateNode} A reference to this node.
+	 * @ensures this.parent === parent
+	 * @ensures result === this
+	 */
 	setParent( parent ) {
 
 		this.parent = parent;
@@ -99,6 +109,9 @@ class IsolateNode extends Node {
 
 	}
 
+	/**
+	 * @ensures result === this.parent
+	 */
 	getParent() {
 
 		return this.parent;

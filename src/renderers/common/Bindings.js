@@ -72,7 +72,7 @@ class Bindings extends DataMap {
 		 * Shared bind groups per render context.
 		 *
 		 * @private
-		 * @type {WeakMap<RenderContext|Renderer,Map<number,BindGroup>>}
+		 * @type {WeakMap<RenderContext|Renderer,Map<int,BindGroup>>}
 		 */
 		this._sharedBindGroups = new WeakMap();
 

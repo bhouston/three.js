@@ -326,7 +326,7 @@ class SkinnedMesh extends Mesh {
 	 * vector. Can be used to transform positions or direction vectors by providing
 	 * a Vector4 with 1 or 0 in the w component respectively. Returns the updated vector.
 	 *
-	 * @param {number} index - The vertex index.
+	 * @param {NonNegativeInteger} index - The vertex index.
 	 * @param {Vector3|Vector4} target - The target object that is used to store the method's result.
 	 * @return {Vector3|Vector4} The updated vertex attribute data.
 	 */

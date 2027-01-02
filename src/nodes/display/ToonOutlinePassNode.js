@@ -258,8 +258,8 @@ export default ToonOutlinePassNode;
  * @param {Scene} scene - A reference to the scene.
  * @param {Camera} camera - A reference to the camera.
  * @param {Color} [color=new Color( 0, 0, 0 )] - Defines the outline's color.
- * @param {number} [thickness=0.003] - Defines the outline's thickness.
- * @param {?number} [alpha=null] - Defines the outline's alpha. Enables alpha blending when set.
+ * @param {float64} [thickness=0.003] - Defines the outline's thickness.
+ * @param {?float64} [alpha=null] - Defines the outline's alpha. Enables alpha blending when set.
  * @returns {ToonOutlinePassNode}
  */
 export const toonOutlinePass = ( scene, camera, color = new Color( 0, 0, 0 ), thickness = 0.003, alpha = null ) => new ToonOutlinePassNode( scene, camera, nodeObject( color ), nodeObject( thickness ), nodeObject( alpha ) );

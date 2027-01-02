@@ -305,6 +305,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.clearcoat > 0 || this.clearcoatNode !== null )
 	 */
 	get useClearcoat() {
 
@@ -318,6 +319,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.diffuseRoughness > 0 || this.diffuseRoughnessNode !== null )
 	 */
 	get useDiffuseRoughness() {
 
@@ -331,6 +333,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.iridescence > 0 || this.iridescenceNode !== null )
 	 */
 	get useIridescence() {
 
@@ -344,6 +347,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.sheen > 0 || this.sheenNode !== null )
 	 */
 	get useSheen() {
 
@@ -357,6 +361,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.anisotropy > 0 || this.anisotropyNode !== null )
 	 */
 	get useAnisotropy() {
 
@@ -370,6 +375,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.transmission > 0 || this.transmissionNode !== null )
 	 */
 	get useTransmission() {
 
@@ -383,6 +389,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.dispersion > 0 || this.dispersionNode !== null )
 	 */
 	get useDispersion() {
 
@@ -396,6 +403,7 @@ class MeshPhysicalNodeMaterial extends MeshStandardNodeMaterial {
 	 * @type {boolean}
 	 * @readonly
 	 * @default false
+	 * @ensures result === ( this.retroreflectivity > 0 || this.retroreflectivityNode !== null )
 	 */
 	get useRetroreflection() {
 

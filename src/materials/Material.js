@@ -38,7 +38,7 @@ class Material extends EventDispatcher {
 		 * The ID of the material.
 		 *
 		 * @name Material#id
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		Object.defineProperty( this, 'id', { value: _materialId ++ } );
@@ -108,7 +108,7 @@ class Material extends EventDispatcher {
 		 * If the {@link Material#transparent} is not set to `true`,
 		 * the material will remain fully opaque and this value will only affect its color.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.opacity = 1;
@@ -200,7 +200,7 @@ class Material extends EventDispatcher {
 		 *
 		 * This property has only an effect when using custom blending with `ConstantAlpha` or `OneMinusConstantAlpha`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.blendAlpha = 0;
@@ -238,7 +238,7 @@ class Material extends EventDispatcher {
 		/**
 		 * The bit mask to use when writing to the stencil buffer.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0xff
 		 */
 		this.stencilWriteMask = 0xff;
@@ -254,7 +254,7 @@ class Material extends EventDispatcher {
 		/**
 		 * The value to use when performing stencil comparisons or stencil operations.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 * @default 0
 		 */
 		this.stencilRef = 0;
@@ -262,7 +262,7 @@ class Material extends EventDispatcher {
 		/**
 		 * The bit mask to use when comparing against the stencil buffer.
 		 *
-		 * @type {number}
+		 * @type {uint32}
 		 * @default 0xff
 		 */
 		this.stencilFuncMask = 0xff;
@@ -386,7 +386,7 @@ class Material extends EventDispatcher {
 		/**
 		 * Specifies a scale factor that is used to create a variable depth offset for each polygon.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.polygonOffsetFactor = 0;
@@ -394,7 +394,7 @@ class Material extends EventDispatcher {
 		/**
 		 * Is multiplied by an implementation-specific value to create a constant depth offset.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.polygonOffsetUnits = 0;
@@ -477,7 +477,7 @@ class Material extends EventDispatcher {
 		/**
 		 * This starts at `0` and counts how many times {@link Material#needsUpdate} is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -491,8 +491,9 @@ class Material extends EventDispatcher {
 	 * Sets the alpha value to be used when running an alpha test. The material
 	 * will not be rendered if the opacity is lower than this value.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @ensures Object.is( result, this._alphaTest )
 	 */
 	get alphaTest() {
 
@@ -500,6 +501,12 @@ class Material extends EventDispatcher {
 
 	}
 
+	/**
+	 * @param {float64} value - The new value.
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures Object.is( this._alphaTest, value )
+	 * @ensures this.version === old( this.version ) + ( ( old( this._alphaTest ) > 0 ) !== ( value > 0 ) ? 1 : 0 )
+	 */
 	set alphaTest( value ) {
 
 		if ( this._alphaTest > 0 !== value > 0 ) {
@@ -1250,6 +1257,8 @@ class Material extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
 

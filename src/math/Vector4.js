@@ -42,38 +42,38 @@ class Vector4 {
 	/**
 	 * Constructs a new 4D vector.
 	 *
-	 * @param {number} [x=0] - The x value of this vector.
-	 * @param {number} [y=0] - The y value of this vector.
-	 * @param {number} [z=0] - The z value of this vector.
-	 * @param {number} [w=1] - The w value of this vector.
+	 * @param {float64} [x=0] - The x value of this vector.
+	 * @param {float64} [y=0] - The y value of this vector.
+	 * @param {float64} [z=0] - The z value of this vector.
+	 * @param {float64} [w=1] - The w value of this vector.
 	 */
 	constructor( x = 0, y = 0, z = 0, w = 1 ) {
 
 		/**
 		 * The x value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.x = x;
 
 		/**
 		 * The y value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.y = y;
 
 		/**
 		 * The z value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.z = z;
 
 		/**
 		 * The w value of this vector.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 */
 		this.w = w;
 
@@ -82,7 +82,9 @@ class Vector4 {
 	/**
 	 * Alias for {@link Vector4#z}.
 	 *
-	 * @type {number}
+	 * @type {float64}
+	 * @return {float64} The width component.
+	 * @ensures Object.is( result, this.z )
 	 */
 	get width() {
 
@@ -90,6 +92,13 @@ class Vector4 {
 
 	}
 
+	/**
+	 * @param {float64} value - The new width.
+	 * @ensures Object.is( this.z, value )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.w, old( this.w ) )
+	 */
 	set width( value ) {
 
 		this.z = value;
@@ -99,7 +108,9 @@ class Vector4 {
 	/**
 	 * Alias for {@link Vector4#w}.
 	 *
-	 * @type {number}
+	 * @type {float64}
+	 * @return {float64} The height component.
+	 * @ensures Object.is( result, this.w )
 	 */
 	get height() {
 
@@ -107,6 +118,13 @@ class Vector4 {
 
 	}
 
+	/**
+	 * @param {float64} value - The new height.
+	 * @ensures Object.is( this.w, value )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) )
+	 */
 	set height( value ) {
 
 		this.w = value;
@@ -116,11 +134,16 @@ class Vector4 {
 	/**
 	 * Sets the vector components.
 	 *
-	 * @param {number} x - The value of the x component.
-	 * @param {number} y - The value of the y component.
-	 * @param {number} z - The value of the z component.
-	 * @param {number} w - The value of the w component.
+	 * @param {float64} x - The value of the x component.
+	 * @param {float64} y - The value of the y component.
+	 * @param {float64} z - The value of the z component.
+	 * @param {float64} w - The value of the w component.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, x )
+	 * @ensures Object.is( this.y, y )
+	 * @ensures Object.is( this.z, z )
+	 * @ensures Object.is( this.w, w )
 	 */
 	set( x, y, z, w ) {
 
@@ -136,8 +159,13 @@ class Vector4 {
 	/**
 	 * Sets the vector components to the same value.
 	 *
-	 * @param {number} scalar - The value to set for all vector components.
+	 * @param {float64} scalar - The value to set for all vector components.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, scalar )
+	 * @ensures Object.is( this.y, scalar )
+	 * @ensures Object.is( this.z, scalar )
+	 * @ensures Object.is( this.w, scalar )
 	 */
 	setScalar( scalar ) {
 
@@ -153,8 +181,13 @@ class Vector4 {
 	/**
 	 * Sets the vector's x component to the given value
 	 *
-	 * @param {number} x - The value to set.
+	 * @param {float64} x - The value to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, x )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) )
 	 */
 	setX( x ) {
 
@@ -167,8 +200,13 @@ class Vector4 {
 	/**
 	 * Sets the vector's y component to the given value
 	 *
-	 * @param {number} y - The value to set.
+	 * @param {float64} y - The value to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, y )
+	 * @ensures Object.is( this.z, old( this.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) )
 	 */
 	setY( y ) {
 
@@ -181,8 +219,13 @@ class Vector4 {
 	/**
 	 * Sets the vector's z component to the given value
 	 *
-	 * @param {number} z - The value to set.
+	 * @param {float64} z - The value to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, z )
+	 * @ensures Object.is( this.w, old( this.w ) )
 	 */
 	setZ( z ) {
 
@@ -195,8 +238,13 @@ class Vector4 {
 	/**
 	 * Sets the vector's w component to the given value
 	 *
-	 * @param {number} w - The value to set.
+	 * @param {float64} w - The value to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) )
+	 * @ensures Object.is( this.w, w )
 	 */
 	setW( w ) {
 
@@ -209,10 +257,16 @@ class Vector4 {
 	/**
 	 * Allows to set a vector component with an index.
 	 *
-	 * @param {number} index - The component index. `0` equals to x, `1` equals to y,
+	 * @param {NonNegativeInteger} index - The component index. `0` equals to x, `1` equals to y,
 	 * `2` equals to z, `3` equals to w.
-	 * @param {number} value - The value to set.
+	 * @param {float64} value - The value to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires index === 0 || index === 1 || index === 2 || index === 3
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, index === 0 ? value : old( this.x ) )
+	 * @ensures Object.is( this.y, index === 1 ? value : old( this.y ) )
+	 * @ensures Object.is( this.z, index === 2 ? value : old( this.z ) )
+	 * @ensures Object.is( this.w, index === 3 ? value : old( this.w ) )
 	 */
 	setComponent( index, value ) {
 
@@ -233,9 +287,14 @@ class Vector4 {
 	/**
 	 * Returns the value of the vector component which matches the given index.
 	 *
-	 * @param {number} index - The component index. `0` equals to x, `1` equals to y,
+	 * @param {NonNegativeInteger} index - The component index. `0` equals to x, `1` equals to y,
 	 * `2` equals to z, `3` equals to w.
-	 * @return {number} A vector component value.
+	 * @return {float64} A vector component value.
+	 * @requires index === 0 || index === 1 || index === 2 || index === 3
+	 * @ensures index !== 0 || Object.is( result, this.x )
+	 * @ensures index !== 1 || Object.is( result, this.y )
+	 * @ensures index !== 2 || Object.is( result, this.z )
+	 * @ensures index !== 3 || Object.is( result, this.w )
 	 */
 	getComponent( index ) {
 
@@ -255,6 +314,15 @@ class Vector4 {
 	 * Returns a new vector with copied values from this instance.
 	 *
 	 * @return {Vector4} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result.x, old( this.x ) )
+	 * @ensures Object.is( result.y, old( this.y ) )
+	 * @ensures Object.is( result.z, old( this.z ) )
+	 * @ensures Object.is( result.w, old( this.w ) )
+	 * @ensures Object.is( this.x, old( this.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) )
 	 */
 	clone() {
 
@@ -267,6 +335,12 @@ class Vector4 {
 	 *
 	 * @param {Vector3|Vector4} v - The vector to copy.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires v.w !== undefined
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( v.x ) )
+	 * @ensures Object.is( this.y, old( v.y ) )
+	 * @ensures Object.is( this.z, old( v.z ) )
+	 * @ensures Object.is( this.w, old( v.w ) )
 	 */
 	copy( v ) {
 
@@ -284,6 +358,11 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to add.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) + old( v.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) + old( v.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) + old( v.w ) )
 	 */
 	add( v ) {
 
@@ -299,8 +378,13 @@ class Vector4 {
 	/**
 	 * Adds the given scalar value to all components of this instance.
 	 *
-	 * @param {number} s - The scalar to add.
+	 * @param {float64} s - The scalar to add.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + s )
+	 * @ensures Object.is( this.y, old( this.y ) + s )
+	 * @ensures Object.is( this.z, old( this.z ) + s )
+	 * @ensures Object.is( this.w, old( this.w ) + s )
 	 */
 	addScalar( s ) {
 
@@ -319,6 +403,11 @@ class Vector4 {
 	 * @param {Vector4} a - The first vector.
 	 * @param {Vector4} b - The second vector.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( a.x ) + old( b.x ) )
+	 * @ensures Object.is( this.y, old( a.y ) + old( b.y ) )
+	 * @ensures Object.is( this.z, old( a.z ) + old( b.z ) )
+	 * @ensures Object.is( this.w, old( a.w ) + old( b.w ) )
 	 */
 	addVectors( a, b ) {
 
@@ -335,8 +424,13 @@ class Vector4 {
 	 * Adds the given vector scaled by the given factor to this instance.
 	 *
 	 * @param {Vector4} v - The vector.
-	 * @param {number} s - The factor that scales `v`.
+	 * @param {float64} s - The factor that scales `v`.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) + old( v.x ) * s )
+	 * @ensures Object.is( this.y, old( this.y ) + old( v.y ) * s )
+	 * @ensures Object.is( this.z, old( this.z ) + old( v.z ) * s )
+	 * @ensures Object.is( this.w, old( this.w ) + old( v.w ) * s )
 	 */
 	addScaledVector( v, s ) {
 
@@ -354,6 +448,11 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to subtract.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) - old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) - old( v.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) - old( v.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) - old( v.w ) )
 	 */
 	sub( v ) {
 
@@ -369,8 +468,13 @@ class Vector4 {
 	/**
 	 * Subtracts the given scalar value from all components of this instance.
 	 *
-	 * @param {number} s - The scalar to subtract.
+	 * @param {float64} s - The scalar to subtract.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) - s )
+	 * @ensures Object.is( this.y, old( this.y ) - s )
+	 * @ensures Object.is( this.z, old( this.z ) - s )
+	 * @ensures Object.is( this.w, old( this.w ) - s )
 	 */
 	subScalar( s ) {
 
@@ -389,6 +493,11 @@ class Vector4 {
 	 * @param {Vector4} a - The first vector.
 	 * @param {Vector4} b - The second vector.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( a.x ) - old( b.x ) )
+	 * @ensures Object.is( this.y, old( a.y ) - old( b.y ) )
+	 * @ensures Object.is( this.z, old( a.z ) - old( b.z ) )
+	 * @ensures Object.is( this.w, old( a.w ) - old( b.w ) )
 	 */
 	subVectors( a, b ) {
 
@@ -406,6 +515,11 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to multiply.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) * old( v.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) * old( v.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) * old( v.w ) )
 	 */
 	multiply( v ) {
 
@@ -421,8 +535,13 @@ class Vector4 {
 	/**
 	 * Multiplies the given scalar value with all components of this instance.
 	 *
-	 * @param {number} scalar - The scalar to multiply.
+	 * @param {float64} scalar - The scalar to multiply.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * scalar )
+	 * @ensures Object.is( this.y, old( this.y ) * scalar )
+	 * @ensures Object.is( this.z, old( this.z ) * scalar )
+	 * @ensures Object.is( this.w, old( this.w ) * scalar )
 	 */
 	multiplyScalar( scalar ) {
 
@@ -440,6 +559,12 @@ class Vector4 {
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * m.elements[ 0 ] + old( this.y ) * m.elements[ 4 ] + old( this.z ) * m.elements[ 8 ] + old( this.w ) * m.elements[ 12 ] )
+	 * @ensures Object.is( this.y, old( this.x ) * m.elements[ 1 ] + old( this.y ) * m.elements[ 5 ] + old( this.z ) * m.elements[ 9 ] + old( this.w ) * m.elements[ 13 ] )
+	 * @ensures Object.is( this.z, old( this.x ) * m.elements[ 2 ] + old( this.y ) * m.elements[ 6 ] + old( this.z ) * m.elements[ 10 ] + old( this.w ) * m.elements[ 14 ] )
+	 * @ensures Object.is( this.w, old( this.x ) * m.elements[ 3 ] + old( this.y ) * m.elements[ 7 ] + old( this.z ) * m.elements[ 11 ] + old( this.w ) * m.elements[ 15 ] )
 	 */
 	applyMatrix4( m ) {
 
@@ -460,6 +585,11 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to divide.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) / old( v.x ) )
+	 * @ensures Object.is( this.y, old( this.y ) / old( v.y ) )
+	 * @ensures Object.is( this.z, old( this.z ) / old( v.z ) )
+	 * @ensures Object.is( this.w, old( this.w ) / old( v.w ) )
 	 */
 	divide( v ) {
 
@@ -475,8 +605,13 @@ class Vector4 {
 	/**
 	 * Divides this vector by the given scalar.
 	 *
-	 * @param {number} scalar - The scalar to divide.
+	 * @param {float64} scalar - The scalar to divide.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / scalar ) )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / scalar ) )
 	 */
 	divideScalar( scalar ) {
 
@@ -490,6 +625,12 @@ class Vector4 {
 	 *
 	 * @param {Quaternion} q - The Quaternion to set.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( q.w )
+	 * @ensures result === this
+	 * @ensures Object.is( this.w, 2 * Math.acos( Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
+	 * @ensures Object.is( this.x, Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) < 0.0001 ? 1 : old( q.x ) / Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
+	 * @ensures Object.is( this.y, Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) < 0.0001 ? 0 : old( q.y ) / Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
+	 * @ensures Object.is( this.z, Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) < 0.0001 ? 0 : old( q.z ) / Math.sqrt( 1 - Math.max( - 1, Math.min( 1, old( q.w ) ) ) * Math.max( - 1, Math.min( 1, old( q.w ) ) ) ) )
 	 */
 	setAxisAngleFromQuaternion( q ) {
 
@@ -660,6 +801,12 @@ class Vector4 {
 	 *
 	 * @param {Matrix4} m - The 4x4 matrix.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires m.elements.length === 16
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, m.elements[ 12 ] )
+	 * @ensures Object.is( this.y, m.elements[ 13 ] )
+	 * @ensures Object.is( this.z, m.elements[ 14 ] )
+	 * @ensures Object.is( this.w, m.elements[ 15 ] )
 	 */
 	setFromMatrixPosition( m ) {
 
@@ -680,6 +827,11 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.min( old( this.x ), old( v.x ) ) )
+	 * @ensures Object.is( this.y, Math.min( old( this.y ), old( v.y ) ) )
+	 * @ensures Object.is( this.z, Math.min( old( this.z ), old( v.z ) ) )
+	 * @ensures Object.is( this.w, Math.min( old( this.w ), old( v.w ) ) )
 	 */
 	min( v ) {
 
@@ -698,6 +850,11 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( old( this.x ), old( v.x ) ) )
+	 * @ensures Object.is( this.y, Math.max( old( this.y ), old( v.y ) ) )
+	 * @ensures Object.is( this.z, Math.max( old( this.z ), old( v.z ) ) )
+	 * @ensures Object.is( this.w, Math.max( old( this.w ), old( v.w ) ) )
 	 */
 	max( v ) {
 
@@ -719,6 +876,21 @@ class Vector4 {
 	 * @param {Vector4} min - The minimum x, y and z values.
 	 * @param {Vector4} max - The maximum x, y and z values in the desired range.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @requires min.x <= max.x && min.y <= max.y && min.z <= max.z && min.w <= max.w
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( old( min.x ), Math.min( old( max.x ), old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( old( min.y ), Math.min( old( max.y ), old( this.y ) ) ) )
+	 * @ensures Object.is( this.z, Math.max( old( min.z ), Math.min( old( max.z ), old( this.z ) ) ) )
+	 * @ensures Object.is( this.w, Math.max( old( min.w ), Math.min( old( max.w ), old( this.w ) ) ) )
+	 * @ensures old( min.x ) <= this.x && this.x <= old( max.x )
+	 * @ensures implies( old( min.x ) <= old( this.x ) && old( this.x ) <= old( max.x ), this.x === old( this.x ) )
+	 * @ensures old( min.y ) <= this.y && this.y <= old( max.y )
+	 * @ensures implies( old( min.y ) <= old( this.y ) && old( this.y ) <= old( max.y ), this.y === old( this.y ) )
+	 * @ensures old( min.z ) <= this.z && this.z <= old( max.z )
+	 * @ensures implies( old( min.z ) <= old( this.z ) && old( this.z ) <= old( max.z ), this.z === old( this.z ) )
+	 * @ensures old( min.w ) <= this.w && this.w <= old( max.w )
+	 * @ensures implies( old( min.w ) <= old( this.w ) && old( this.w ) <= old( max.w ), this.w === old( this.w ) )
 	 */
 	clamp( min, max ) {
 
@@ -739,9 +911,24 @@ class Vector4 {
 	 * If this vector's x, y, z or w values are less than the min value, they are
 	 * replaced by the min value.
 	 *
-	 * @param {number} minVal - The minimum value the components will be clamped to.
-	 * @param {number} maxVal - The maximum value the components will be clamped to.
+	 * @param {float64} minVal - The minimum value the components will be clamped to.
+	 * @param {float64} maxVal - The maximum value the components will be clamped to.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @requires minVal <= maxVal
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.max( minVal, Math.min( maxVal, old( this.x ) ) ) )
+	 * @ensures Object.is( this.y, Math.max( minVal, Math.min( maxVal, old( this.y ) ) ) )
+	 * @ensures Object.is( this.z, Math.max( minVal, Math.min( maxVal, old( this.z ) ) ) )
+	 * @ensures Object.is( this.w, Math.max( minVal, Math.min( maxVal, old( this.w ) ) ) )
+	 * @ensures minVal <= this.x && this.x <= maxVal
+	 * @ensures implies( minVal <= old( this.x ) && old( this.x ) <= maxVal, this.x === old( this.x ) )
+	 * @ensures minVal <= this.y && this.y <= maxVal
+	 * @ensures implies( minVal <= old( this.y ) && old( this.y ) <= maxVal, this.y === old( this.y ) )
+	 * @ensures minVal <= this.z && this.z <= maxVal
+	 * @ensures implies( minVal <= old( this.z ) && old( this.z ) <= maxVal, this.z === old( this.z ) )
+	 * @ensures minVal <= this.w && this.w <= maxVal
+	 * @ensures implies( minVal <= old( this.w ) && old( this.w ) <= maxVal, this.w === old( this.w ) )
 	 */
 	clampScalar( minVal, maxVal ) {
 
@@ -760,9 +947,16 @@ class Vector4 {
 	 * If this vector's length is less than the min value, it is replaced by the
 	 * min value.
 	 *
-	 * @param {number} min - The minimum value the vector length will be clamped to.
-	 * @param {number} max - The maximum value the vector length will be clamped to.
+	 * @param {float64} min - The minimum value the vector length will be clamped to.
+	 * @param {float64} max - The maximum value the vector length will be clamped to.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @requires min <= max
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * Math.max( min, Math.min( max, Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) ) ) )
 	 */
 	clampLength( min, max ) {
 
@@ -776,6 +970,11 @@ class Vector4 {
 	 * The components of this vector are rounded down to the nearest integer value.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.floor( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.floor( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.floor( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.floor( old( this.w ) ) )
 	 */
 	floor() {
 
@@ -792,6 +991,11 @@ class Vector4 {
 	 * The components of this vector are rounded up to the nearest integer value.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.ceil( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.ceil( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.ceil( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.ceil( old( this.w ) ) )
 	 */
 	ceil() {
 
@@ -808,6 +1012,11 @@ class Vector4 {
 	 * The components of this vector are rounded to the nearest integer value
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.round( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.round( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.round( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.round( old( this.w ) ) )
 	 */
 	round() {
 
@@ -825,6 +1034,11 @@ class Vector4 {
 	 * down if positive) to an integer value.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, Math.trunc( old( this.x ) ) )
+	 * @ensures Object.is( this.y, Math.trunc( old( this.y ) ) )
+	 * @ensures Object.is( this.z, Math.trunc( old( this.z ) ) )
+	 * @ensures Object.is( this.w, Math.trunc( old( this.w ) ) )
 	 */
 	roundToZero() {
 
@@ -841,6 +1055,11 @@ class Vector4 {
 	 * Inverts this vector - i.e. sets x = -x, y = -y, z = -z, w = -w.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, - old( this.x ) )
+	 * @ensures Object.is( this.y, - old( this.y ) )
+	 * @ensures Object.is( this.z, - old( this.z ) )
+	 * @ensures Object.is( this.w, - old( this.w ) )
 	 */
 	negate() {
 
@@ -857,7 +1076,8 @@ class Vector4 {
 	 * Calculates the dot product of the given vector with this instance.
 	 *
 	 * @param {Vector4} v - The vector to compute the dot product with.
-	 * @return {number} The result of the dot product.
+	 * @return {float64} The result of the dot product.
+	 * @ensures Object.is( result, v.x * this.x + v.y * this.y + v.z * this.z + v.w * this.w )
 	 */
 	dot( v ) {
 
@@ -870,7 +1090,10 @@ class Vector4 {
 	 * (0, 0, 0, 0) to (x, y, z, w). If you are comparing the lengths of vectors, you should
 	 * compare the length squared instead as it is slightly more efficient to calculate.
 	 *
-	 * @return {number} The square length of this vector.
+	 * @return {float64} The square length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w )
 	 */
 	lengthSq() {
 
@@ -881,7 +1104,10 @@ class Vector4 {
 	/**
 	 * Computes the  Euclidean length (straight-line length) from (0, 0, 0, 0) to (x, y, z, w).
 	 *
-	 * @return {number} The length of this vector.
+	 * @return {float64} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( this.x * this.x + this.y * this.y + this.z * this.z + this.w * this.w ) )
 	 */
 	length() {
 
@@ -892,7 +1118,10 @@ class Vector4 {
 	/**
 	 * Computes the Manhattan length of this vector.
 	 *
-	 * @return {number} The length of this vector.
+	 * @return {float64} The length of this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.abs( this.x ) + Math.abs( this.y ) + Math.abs( this.z ) + Math.abs( this.w ) )
 	 */
 	manhattanLength() {
 
@@ -905,6 +1134,12 @@ class Vector4 {
 	 * with the same direction as this one, but with a vector length of `1`.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) )
 	 */
 	normalize() {
 
@@ -916,8 +1151,14 @@ class Vector4 {
 	 * Sets this vector to a vector with the same direction as this one, but
 	 * with the specified length.
 	 *
-	 * @param {number} length - The new length of this vector.
+	 * @param {float64} length - The new length of this vector.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires !Number.isNaN( this.x ) && !Number.isNaN( this.y ) && !Number.isNaN( this.z ) && !Number.isNaN( this.w )
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( this.x ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.y, old( this.y ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.z, old( this.z ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
+	 * @ensures Object.is( this.w, old( this.w ) * ( 1 / ( Math.sqrt( old( this.x ) * old( this.x ) + old( this.y ) * old( this.y ) + old( this.z ) * old( this.z ) + old( this.w ) * old( this.w ) ) || 1 ) ) * length )
 	 */
 	setLength( length ) {
 
@@ -931,8 +1172,13 @@ class Vector4 {
 	 * vector, and alpha = 1 will be the given one.
 	 *
 	 * @param {Vector4} v - The vector to interpolate towards.
-	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
+	 * @param {float64} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, alpha === 0 ? old( this.x ) : alpha === 1 ? old( v.x ) : old( this.x ) + ( old( v.x ) - old( this.x ) ) * alpha )
+	 * @ensures Object.is( this.y, alpha === 0 ? old( this.y ) : alpha === 1 ? old( v.y ) : old( this.y ) + ( old( v.y ) - old( this.y ) ) * alpha )
+	 * @ensures Object.is( this.z, alpha === 0 ? old( this.z ) : alpha === 1 ? old( v.z ) : old( this.z ) + ( old( v.z ) - old( this.z ) ) * alpha )
+	 * @ensures Object.is( this.w, alpha === 0 ? old( this.w ) : alpha === 1 ? old( v.w ) : old( this.w ) + ( old( v.w ) - old( this.w ) ) * alpha )
 	 */
 	lerp( v, alpha ) {
 
@@ -952,8 +1198,13 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v1 - The first vector.
 	 * @param {Vector4} v2 - The second vector.
-	 * @param {number} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
+	 * @param {float64} alpha - The interpolation factor, typically in the closed interval `[0, 1]`.
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, alpha === 0 ? old( v1.x ) : alpha === 1 ? old( v2.x ) : old( v1.x ) + ( old( v2.x ) - old( v1.x ) ) * alpha )
+	 * @ensures Object.is( this.y, alpha === 0 ? old( v1.y ) : alpha === 1 ? old( v2.y ) : old( v1.y ) + ( old( v2.y ) - old( v1.y ) ) * alpha )
+	 * @ensures Object.is( this.z, alpha === 0 ? old( v1.z ) : alpha === 1 ? old( v2.z ) : old( v1.z ) + ( old( v2.z ) - old( v1.z ) ) * alpha )
+	 * @ensures Object.is( this.w, alpha === 0 ? old( v1.w ) : alpha === 1 ? old( v2.w ) : old( v1.w ) + ( old( v2.w ) - old( v1.w ) ) * alpha )
 	 */
 	lerpVectors( v1, v2, alpha ) {
 
@@ -971,6 +1222,7 @@ class Vector4 {
 	 *
 	 * @param {Vector4} v - The vector to test for equality.
 	 * @return {boolean} Whether this vector is equal with the given one.
+	 * @ensures result === ( this.x === v.x && this.y === v.y && this.z === v.z && this.w === v.w )
 	 */
 	equals( v ) {
 
@@ -982,9 +1234,15 @@ class Vector4 {
 	 * Sets this vector's x value to be `array[ offset ]`, y value to be `array[ offset + 1 ]`,
 	 * z value to be `array[ offset + 2 ]`, w value to be `array[ offset + 3 ]`.
 	 *
-	 * @param {Array<number>} array - An array holding the vector component values.
-	 * @param {number} [offset=0] - The offset into the array.
+	 * @param {Array<float64>} array - An array holding the vector component values.
+	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Vector4} A reference to this vector.
+	 * @requires offset <= array.length - 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.x, old( array[ offset ] ) )
+	 * @ensures Object.is( this.y, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this.z, old( array[ offset + 2 ] ) )
+	 * @ensures Object.is( this.w, old( array[ offset + 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -1002,8 +1260,15 @@ class Vector4 {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the vector components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The vector components.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this.x ) )
+	 * @ensures Object.is( array[ 1 ], old( this.y ) )
+	 * @ensures Object.is( array[ 2 ], old( this.z ) )
+	 * @ensures Object.is( array[ 3 ], old( this.w ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 
@@ -1020,7 +1285,7 @@ class Vector4 {
 	 * Sets the components of this vector from the given buffer attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The buffer attribute holding vector data.
-	 * @param {number} index - The index into the attribute.
+	 * @param {NonNegativeInteger} index - The index into the attribute.
 	 * @return {Vector4} A reference to this vector.
 	 */
 	fromBufferAttribute( attribute, index ) {
@@ -1039,6 +1304,11 @@ class Vector4 {
 	 * `1`, excluding `1`.
 	 *
 	 * @return {Vector4} A reference to this vector.
+	 * @ensures result === this
+	 * @ensures 0 <= this.x && this.x < 1
+	 * @ensures 0 <= this.y && this.y < 1
+	 * @ensures 0 <= this.z && this.z < 1
+	 * @ensures 0 <= this.w && this.w < 1
 	 */
 	random() {
 

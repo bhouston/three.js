@@ -167,8 +167,9 @@ export default CubeMapNode;
  * and is ready for further processing.
  *
  * @private
- * @param {Image} image - The equirectangular image to check.
+ * @param {{height: float64}|null|undefined} image - The equirectangular image to check.
  * @return {boolean} Whether the image is ready or not.
+ * @ensures result === ( image !== null && image !== undefined && image.height > 0 )
  */
 function isEquirectangularMapReady( image ) {
 
@@ -210,7 +211,7 @@ function onTextureDispose( event ) {
  *
  * @private
  * @param {Texture} texture - The cube texture.
- * @param {number} mapping - The original texture mapping.
+ * @param {int} mapping - The original texture mapping.
  */
 function mapTextureMapping( texture, mapping ) {
 

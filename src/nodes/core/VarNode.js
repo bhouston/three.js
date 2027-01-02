@@ -117,6 +117,10 @@ class VarNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -131,6 +135,8 @@ class VarNode extends Node {
 	 *
 	 * @param {boolean} value - The value to set for the assignable flag.
 	 * @returns {VarNode} This node.
+	 * @ensures result === this
+	 * @ensures this.assignable === value
 	 */
 	setAssignable( value ) {
 
@@ -144,6 +150,7 @@ class VarNode extends Node {
 	 * Returns the assignable flag of this node.
 	 *
 	 * @return {boolean} The assignable flag.
+	 * @ensures result === this.assignable
 	 */
 	getAssignable() {
 
@@ -175,12 +182,23 @@ class VarNode extends Node {
 
 	}
 
+	/**
+	 * The variable node handles its own declaration.
+	 *
+	 * @private
+	 * @return {boolean} Always `false`.
+	 * @ensures result === false
+	 */
 	_declaresAssignable() {
 
 		return false;
 
 	}
 
+	/**
+	 * @ensures implies( this.readOnly || this.assignable, ! result )
+	 * @ensures implies( ! this.readOnly && ! this.assignable, result )
+	 */
 	_isFunctionScope() {
 
 		// see `generate()`, a read-only or local variable is declared where it is generated

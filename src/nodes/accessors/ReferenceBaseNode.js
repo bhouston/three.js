@@ -2,6 +2,8 @@ import Node from '../core/Node.js';
 import { NodeUpdateType } from '../core/constants.js';
 import { uniform } from '../core/UniformNode.js';
 
+/** @import UniformGroupNode from '../core/UniformGroupNode.js' */
+
 // TODO: Avoid duplicated code and use only ReferenceBaseNode or ReferenceNode
 
 /**
@@ -26,7 +28,7 @@ class ReferenceBaseNode extends Node {
 	 * @param {string} property - The name of the property the node refers to.
 	 * @param {string} uniformType - The uniform type that should be used to represent the property value.
 	 * @param {?Object} [object=null] - The object the property belongs to.
-	 * @param {?number} [count=null] - When the linked property is an array-like, this parameter defines its length.
+	 * @param {?NonNegativeInteger} [count=null] - When the linked property is an array-like, this parameter defines its length.
 	 */
 	constructor( property, uniformType, object = null, count = null ) {
 
@@ -57,7 +59,7 @@ class ReferenceBaseNode extends Node {
 		/**
 		 * When the linked property is an array, this parameter defines its length.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this.count = count;
@@ -82,7 +84,7 @@ class ReferenceBaseNode extends Node {
 		/**
 		 * The uniform node that holds the value of the reference node.
 		 *
-		 * @type {UniformNode}
+		 * @type {?UniformNode}
 		 * @default null
 		 */
 		this.node = null;
@@ -90,7 +92,7 @@ class ReferenceBaseNode extends Node {
 		/**
 		 * The uniform group of the internal uniform.
 		 *
-		 * @type {UniformGroupNode}
+		 * @type {?UniformGroupNode}
 		 * @default null
 		 */
 		this.group = null;
@@ -105,6 +107,10 @@ class ReferenceBaseNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -116,6 +122,8 @@ class ReferenceBaseNode extends Node {
 	 *
 	 * @param {UniformGroupNode} group - The uniform group to set.
 	 * @return {ReferenceBaseNode} A reference to this node.
+	 * @ensures this.group === group
+	 * @ensures result === this
 	 */
 	setGroup( group ) {
 
@@ -272,7 +280,7 @@ export const reference = ( name, type, object ) => new ReferenceBaseNode( name, 
  * @function
  * @param {string} name - The name of the property the node refers to.
  * @param {string} type - The uniform type that should be used to represent the property value.
- * @param {number} count - The number of value inside the array-like object.
+ * @param {NonNegativeInteger} count - The number of value inside the array-like object.
  * @param {Object} [object] - An array-like object the property belongs to.
  * @returns {ReferenceBaseNode}
  */

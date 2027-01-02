@@ -25,6 +25,8 @@ class GPUComputePassDescriptor {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.label === ''
+	 * @ensures this.timestampWrites === undefined
 	 */
 	reset() {
 

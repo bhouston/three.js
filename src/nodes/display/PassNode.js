@@ -13,6 +13,9 @@ import { DepthTexture } from '../../textures/DepthTexture.js';
 import { RenderTarget } from '../../core/RenderTarget.js';
 import { warn } from '../../utils.js';
 
+/** @import MRTNode from '../core/MRTNode.js' */
+/** @import { Layers } from '../../core/Layers.js' */
+
 const _size = /*@__PURE__*/ new Vector2();
 
 /**
@@ -61,6 +64,7 @@ class PassTextureNode extends TextureNode {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === false
 	 */
 	get updateMatrix() {
 
@@ -68,6 +72,10 @@ class PassTextureNode extends TextureNode {
 
 	}
 
+	/**
+	 * @return {boolean} Always `true` to allow caching the texture sample in a temporary variable.
+	 * @ensures result === true
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return true;
@@ -243,7 +251,7 @@ class PassNode extends Node {
 		/**
 		 * The pass's pixel width. Will be kept automatically kept in sync with the renderer's width.
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._width = 1;
@@ -251,7 +259,7 @@ class PassNode extends Node {
 		/**
 		 * The pass's pixel height. Will be kept automatically kept in sync with the renderer's height.
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._height = 1;
@@ -465,7 +473,7 @@ class PassNode extends Node {
 		 * Scales the resolution of the internal render target.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this._resolutionScale = 1;
@@ -516,6 +524,10 @@ class PassNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -526,8 +538,10 @@ class PassNode extends Node {
 	 * Sets the resolution scale for the pass.
 	 * The resolution scale is a factor that is multiplied with the renderer's width and height.
 	 *
-	 * @param {number} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
+	 * @param {float64} resolutionScale - The resolution scale to set. A value of `1` means full resolution.
 	 * @return {PassNode} A reference to this pass.
+	 * @ensures result === this
+	 * @ensures Object.is( this._resolutionScale, resolutionScale )
 	 */
 	setResolutionScale( resolutionScale ) {
 
@@ -540,7 +554,8 @@ class PassNode extends Node {
 	/**
 	 * Gets the current resolution scale of the pass.
 	 *
-	 * @return {number} The current resolution scale. A value of `1` means full resolution.
+	 * @return {float64} The current resolution scale. A value of `1` means full resolution.
+	 * @ensures Object.is( result, this._resolutionScale )
 	 */
 	getResolutionScale() {
 
@@ -552,7 +567,7 @@ class PassNode extends Node {
 	 * Sets the resolution for the pass.
 	 * The resolution is a factor that is multiplied with the renderer's width and height.
 	 *
-	 * @param {number} resolution - The resolution to set. A value of `1` means full resolution.
+	 * @param {float64} resolution - The resolution to set. A value of `1` means full resolution.
 	 * @return {PassNode} A reference to this pass.
 	 * @deprecated since r181. Use {@link PassNode#setResolutionScale `setResolutionScale()`} instead.
 	 */
@@ -567,7 +582,7 @@ class PassNode extends Node {
 	/**
 	 * Gets the current resolution of the pass.
 	 *
-	 * @return {number} The current resolution. A value of `1` means full resolution.
+	 * @return {float64} The current resolution. A value of `1` means full resolution.
 	 * @deprecated since r181. Use {@link PassNode#getResolutionScale `getResolutionScale()`} instead.
 	 */
 	getResolution() { // @deprecated, r181
@@ -583,6 +598,8 @@ class PassNode extends Node {
 	 *
 	 * @param {Layers} layers - The layers object to set.
 	 * @return {PassNode} A reference to this pass.
+	 * @ensures this._layers === layers
+	 * @ensures result === this
 	 */
 	setLayers( layers ) {
 
@@ -596,6 +613,7 @@ class PassNode extends Node {
 	 * Gets the current layer configuration of the pass.
 	 *
 	 * @return {?Layers} .
+	 * @ensures result === this._layers
 	 */
 	getLayers() {
 
@@ -608,6 +626,8 @@ class PassNode extends Node {
 	 *
 	 * @param {MRTNode} mrt - The MRT object.
 	 * @return {PassNode} A reference to this pass.
+	 * @ensures this._mrt === mrt
+	 * @ensures result === this
 	 */
 	setMRT( mrt ) {
 
@@ -620,7 +640,8 @@ class PassNode extends Node {
 	/**
 	 * Returns the current MRT node.
 	 *
-	 * @return {MRTNode} The current MRT node.
+	 * @return {?MRTNode} The current MRT node.
+	 * @ensures result === this._mrt
 	 */
 	getMRT() {
 
@@ -1042,8 +1063,8 @@ class PassNode extends Node {
 	/**
 	 * Sets the size of the pass's render target in physical pixels. The size is multiplied by the resolution scale.
 	 *
-	 * @param {number} width - The width to set.
-	 * @param {number} height - The height to set.
+	 * @param {float64} width - The width to set.
+	 * @param {float64} height - The height to set.
 	 */
 	setSize( width, height ) {
 
@@ -1083,11 +1104,11 @@ class PassNode extends Node {
 	 * in sync with the pass's dimensions. To reverse the process and use auto-sizing again, call the method
 	 * with `null` as the single argument.
 	 *
-	 * @param {?(number | Vector4)} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {?(float64 | Vector4)} x - The horizontal coordinate for the upper left corner of the box in logical pixel unit.
 	 * Instead of passing four arguments, the method also works with a single four-dimensional vector.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
-	 * @param {number} width - The width of the scissor box in logical pixel unit.
-	 * @param {number} height - The height of the scissor box in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the box in logical pixel unit.
+	 * @param {float64} width - The width of the scissor box in logical pixel unit.
+	 * @param {float64} height - The height of the scissor box in logical pixel unit.
 	 */
 	setScissor( x, y, width, height ) {
 
@@ -1118,10 +1139,10 @@ class PassNode extends Node {
 	 * with the pass's dimensions. To reverse the process and use auto-sizing again, call the method
 	 * with `null` as the single argument.
 	 *
-	 * @param {number | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
-	 * @param {number} width - The width of the viewport in logical pixel unit.
-	 * @param {number} height - The height of the viewport in logical pixel unit.
+	 * @param {float64 | Vector4} x - The horizontal coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} y - The vertical coordinate for the upper left corner of the viewport origin in logical pixel unit.
+	 * @param {float64} width - The width of the viewport in logical pixel unit.
+	 * @param {float64} height - The height of the viewport in logical pixel unit.
 	 */
 	setViewport( x, y, width, height ) {
 

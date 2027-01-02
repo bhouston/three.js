@@ -111,7 +111,7 @@ class NodeBuilderState {
 		/**
 		 * How often this state is used by render objects.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.usedTimes = 0;
 

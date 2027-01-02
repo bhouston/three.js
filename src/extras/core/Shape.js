@@ -68,7 +68,7 @@ class Shape extends Path {
 	 * Returns an array representing each contour of the holes
 	 * as a list of 2D points.
 	 *
-	 * @param {number} divisions - The fineness of the result.
+	 * @param {NonNegativeInteger} divisions - The fineness of the result.
 	 * @return {Array<Array<Vector2>>} The holes as a series of 2D points.
 	 */
 	getPointsHoles( divisions ) {
@@ -91,7 +91,7 @@ class Shape extends Path {
 	 * Returns an object that holds contour data for the shape and its holes as
 	 * arrays of 2D points.
 	 *
-	 * @param {number} divisions - The fineness of the result.
+	 * @param {NonNegativeInteger} divisions - The fineness of the result.
 	 * @return {{shape:Array<Vector2>,holes:Array<Array<Vector2>>}} An object with contour data.
 	 */
 	extractPoints( divisions ) {

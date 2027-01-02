@@ -63,7 +63,7 @@ class AudioListener extends Object3D {
 		/**
 		 * Time delta values required for `linearRampToValueAtTime()` usage.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 * @readonly
 		 */
@@ -112,6 +112,7 @@ class AudioListener extends Object3D {
 	 * Returns the current set filter.
 	 *
 	 * @return {?AudioNode} The filter.
+	 * @ensures (result === null) === (this.filter === null)
 	 */
 	getFilter() {
 
@@ -149,7 +150,8 @@ class AudioListener extends Object3D {
 	/**
 	 * Returns the applications master volume.
 	 *
-	 * @return {number} The master volume.
+	 * @return {float64} The master volume.
+	 * @ensures Object.is( result, this.gain.gain.value )
 	 */
 	getMasterVolume() {
 
@@ -161,7 +163,7 @@ class AudioListener extends Object3D {
 	 * Sets the applications master volume. This volume setting affects
 	 * all audio nodes in the scene.
 	 *
-	 * @param {number} value - The master volume to set.
+	 * @param {float64} value - The master volume to set.
 	 * @return {AudioListener} A reference to this listener.
 	 */
 	setMasterVolume( value ) {

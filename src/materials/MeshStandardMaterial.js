@@ -79,7 +79,7 @@ class MeshStandardMaterial extends Material {
 		 * means fully diffuse. If `roughnessMap` is also provided,
 		 * both values are multiplied.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.roughness = 1.0;
@@ -90,7 +90,7 @@ class MeshStandardMaterial extends Material {
 		 * A value between `0.0` and `1.0` could be used for a rusty metal look.
 		 * If `metalnessMap` is also provided, both values are multiplied.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 0
 		 */
 		this.metalness = 0.0;
@@ -126,7 +126,7 @@ class MeshStandardMaterial extends Material {
 		/**
 		 * Intensity of the baked light.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.lightMapIntensity = 1.0;
@@ -149,7 +149,7 @@ class MeshStandardMaterial extends Material {
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
 		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.aoMapIntensity = 1.0;
@@ -166,7 +166,7 @@ class MeshStandardMaterial extends Material {
 		/**
 		 * Intensity of the emissive light. Modulates the emissive color.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.emissiveIntensity = 1.0;
@@ -202,7 +202,7 @@ class MeshStandardMaterial extends Material {
 		/**
 		 * How much the bump map affects the material. Typical range is `[0,1]`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.bumpScale = 1;
@@ -263,7 +263,7 @@ class MeshStandardMaterial extends Material {
 		 * displacement, and white is maximum displacement). Without a displacement
 		 * map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.displacementScale = 1;
@@ -273,7 +273,7 @@ class MeshStandardMaterial extends Material {
 		 * The bias is added to the scaled sample of the displacement map.
 		 * Without a displacement map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.displacementBias = 0;
@@ -349,7 +349,7 @@ class MeshStandardMaterial extends Material {
 		 * {@link MeshStandardMaterial#envMap}. When the material is lit by
 		 * {@link Scene#environment}, {@link Scene#environmentIntensity} is used instead.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.envMapIntensity = 1.0;
@@ -367,7 +367,7 @@ class MeshStandardMaterial extends Material {
 		 *
 		 * Can only be used with {@link SVGRenderer}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.wireframeLinewidth = 1;

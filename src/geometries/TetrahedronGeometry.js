@@ -18,8 +18,8 @@ class TetrahedronGeometry extends PolyhedronGeometry {
 	/**
 	 * Constructs a new tetrahedron geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the tetrahedron.
-	 * @param {number} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a tetrahedron.
+	 * @param {float64} [radius=1] - Radius of the tetrahedron.
+	 * @param {NonNegativeInteger} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a tetrahedron.
 	 */
 	constructor( radius = 1, detail = 0 ) {
 

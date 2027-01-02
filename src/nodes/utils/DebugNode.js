@@ -15,6 +15,7 @@ class DebugNode extends Node {
 		super();
 
 		this.node = node;
+		/** @type {?Function} */
 		this.callback = callback;
 
 	}

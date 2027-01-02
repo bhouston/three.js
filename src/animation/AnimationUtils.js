@@ -38,8 +38,8 @@ function hasTangents( settings ) {
 /**
  * Returns an array by which times and values can be sorted.
  *
- * @param {Array<number>} times - The keyframe time values.
- * @return {Array<number>} The array.
+ * @param {Array<float64>} times - The keyframe time values.
+ * @return {Array<NonNegativeInteger>} The array.
  */
 function getKeyframeOrder( times ) {
 
@@ -62,10 +62,10 @@ function getKeyframeOrder( times ) {
 /**
  * Sorts the given array by the previously computed order via `getKeyframeOrder()`.
  *
- * @param {Array<number>} values - The values to sort.
- * @param {number} stride - The stride.
- * @param {Array<number>} order - The sort order.
- * @return {Array<number>} The sorted values.
+ * @param {Array<float64>} values - The values to sort.
+ * @param {NonNegativeInteger} stride - The stride.
+ * @param {Array<NonNegativeInteger>} order - The sort order.
+ * @return {Array<float64>} The sorted values.
  */
 function sortedArray( values, stride, order ) {
 
@@ -92,8 +92,8 @@ function sortedArray( values, stride, order ) {
  * Used for parsing AOS keyframe formats.
  *
  * @param {Array<number>} jsonKeys - A list of JSON keyframes.
- * @param {Array<number>} times - This array will be filled with keyframe times by this function.
- * @param {Array<number>} values - This array will be filled with keyframe values by this function.
+ * @param {Array<float64>} times - This array will be filled with keyframe times by this function.
+ * @param {Array<float64>} values - This array will be filled with keyframe values by this function.
  * @param {string} valuePropertyName - The name of the property to use.
  */
 function flattenJSON( jsonKeys, times, values, valuePropertyName ) {
@@ -175,9 +175,9 @@ function flattenJSON( jsonKeys, times, values, valuePropertyName ) {
  *
  * @param {AnimationClip} sourceClip - The source clip.
  * @param {string} name - The name of the clip.
- * @param {number} startFrame - The start frame.
- * @param {number} endFrame - The end frame (exclusive).
- * @param {number} [fps=30] - The FPS.
+ * @param {float64} startFrame - The start frame.
+ * @param {float64} endFrame - The end frame (exclusive).
+ * @param {float64} [fps=30] - The FPS.
  * @return {AnimationClip} The new sub clip.
  */
 function subclip( sourceClip, name, startFrame, endFrame, fps = 30 ) {
@@ -255,9 +255,9 @@ function subclip( sourceClip, name, startFrame, endFrame, fps = 30 ) {
  * Converts the keyframes of the given animation clip to an additive format.
  *
  * @param {AnimationClip} targetClip - The clip to make additive.
- * @param {number} [referenceFrame=0] - The reference frame.
+ * @param {float64} [referenceFrame=0] - The reference frame.
  * @param {AnimationClip} [referenceClip=targetClip] - The reference clip.
- * @param {number} [fps=30] - The FPS.
+ * @param {float64} [fps=30] - The FPS.
  * @return {AnimationClip} The updated clip which is now additive.
  */
 function makeClipAdditive( targetClip, referenceFrame = 0, referenceClip = targetClip, fps = 30 ) {
@@ -439,8 +439,8 @@ class AnimationUtils {
 	 * Returns an array by which times and values can be sorted.
 	 *
 	 * @static
-	 * @param {Array<number>} times - The keyframe time values.
-	 * @return {Array<number>} The array.
+	 * @param {Array<float64>} times - The keyframe time values.
+	 * @return {Array<NonNegativeInteger>} The array.
 	 */
 	static getKeyframeOrder( times ) {
 
@@ -452,10 +452,10 @@ class AnimationUtils {
 	 * Sorts the given array by the previously computed order via `getKeyframeOrder()`.
 	 *
 	 * @static
-	 * @param {Array<number>} values - The values to sort.
-	 * @param {number} stride - The stride.
-	 * @param {Array<number>} order - The sort order.
-	 * @return {Array<number>} The sorted values.
+	 * @param {Array<float64>} values - The values to sort.
+	 * @param {NonNegativeInteger} stride - The stride.
+	 * @param {Array<NonNegativeInteger>} order - The sort order.
+	 * @return {Array<float64>} The sorted values.
 	 */
 	static sortedArray( values, stride, order ) {
 
@@ -468,8 +468,8 @@ class AnimationUtils {
 	 *
 	 * @static
 	 * @param {Array<number>} jsonKeys - A list of JSON keyframes.
-	 * @param {Array<number>} times - This array will be filled with keyframe times by this method.
-	 * @param {Array<number>} values - This array will be filled with keyframe values by this method.
+	 * @param {Array<float64>} times - This array will be filled with keyframe times by this method.
+	 * @param {Array<float64>} values - This array will be filled with keyframe values by this method.
 	 * @param {string} valuePropertyName - The name of the property to use.
 	 */
 	static flattenJSON( jsonKeys, times, values, valuePropertyName ) {
@@ -484,9 +484,9 @@ class AnimationUtils {
 	 * @static
 	 * @param {AnimationClip} sourceClip - The source clip.
 	 * @param {string} name - The name of the clip.
-	 * @param {number} startFrame - The start frame.
-	 * @param {number} endFrame - The end frame (exclusive).
-	 * @param {number} [fps=30] - The FPS.
+	 * @param {float64} startFrame - The start frame.
+	 * @param {float64} endFrame - The end frame (exclusive).
+	 * @param {float64} [fps=30] - The FPS.
 	 * @return {AnimationClip} The new sub clip.
 	 */
 	static subclip( sourceClip, name, startFrame, endFrame, fps = 30 ) {
@@ -500,9 +500,9 @@ class AnimationUtils {
 	 *
 	 * @static
 	 * @param {AnimationClip} targetClip - The clip to make additive.
-	 * @param {number} [referenceFrame=0] - The reference frame.
+	 * @param {float64} [referenceFrame=0] - The reference frame.
 	 * @param {AnimationClip} [referenceClip=targetClip] - The reference clip.
-	 * @param {number} [fps=30] - The FPS.
+	 * @param {float64} [fps=30] - The FPS.
 	 * @return {AnimationClip} The updated clip which is now additive.
 	 */
 	static makeClipAdditive( targetClip, referenceFrame = 0, referenceClip = targetClip, fps = 30 ) {

@@ -1,5 +1,7 @@
 import Buffer from './Buffer.js';
 
+/** @import { BufferAttribute } from '../../core/BufferAttribute.js' */
+
 /**
  * Represents a storage buffer binding type.
  *
@@ -41,6 +43,7 @@ class StorageBuffer extends Buffer {
 	 * The storage buffer attribute.
 	 *
 	 * @type {BufferAttribute}
+	 * @ensures result === this._attribute
 	 */
 	get attribute() {
 

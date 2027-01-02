@@ -3,13 +3,17 @@ import { AttributeType } from './Constants.js';
 
 import { Uint16BufferAttribute, Uint32BufferAttribute } from '../../core/BufferAttribute.js';
 
+/** @import { BufferGeometry } from '../../core/BufferGeometry.js' */
+/** @import { BufferAttribute } from '../../core/BufferAttribute.js' */
+/** @import RenderObject from './RenderObject.js' */
+
 /**
  * Returns the wireframe version for the given geometry.
  *
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {number} The version.
+ * @return {NonNegativeInteger} The version.
  */
 function getWireframeVersion( geometry ) {
 
@@ -23,7 +27,7 @@ function getWireframeVersion( geometry ) {
  * @private
  * @function
  * @param {BufferGeometry} geometry - The geometry.
- * @return {number} The ID.
+ * @return {NonNegativeInteger} The ID.
  */
 function getWireframeId( geometry ) {
 
@@ -139,7 +143,7 @@ class Geometries extends DataMap {
 		 * This Weak Map is used to make sure buffer attributes are
 		 * updated only once per render call.
 		 *
-		 * @type {WeakMap<BufferAttribute,number>}
+		 * @type {WeakMap<BufferAttribute,int>}
 		 */
 		this.attributeCall = new WeakMap();
 
@@ -307,7 +311,7 @@ class Geometries extends DataMap {
 	 * Updates the given attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The attribute to update.
-	 * @param {number} type - The attribute type.
+	 * @param {int} type - The attribute type.
 	 */
 	updateAttribute( attribute, type ) {
 
@@ -330,6 +334,7 @@ class Geometries extends DataMap {
 	 *
 	 * @param {RenderObject} renderObject - The render object.
 	 * @return {?BufferAttribute} The indirect attribute. `null` if no indirect drawing is used.
+	 * @ensures result === renderObject.geometry.indirect
 	 */
 	getIndirect( renderObject ) {
 
@@ -341,7 +346,7 @@ class Geometries extends DataMap {
 	 * Returns the byte offset into the indirect attribute buffer of the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
-	 * @return {number} The byte offset into the indirect attribute buffer.
+	 * @return {NonNegativeInteger|Array<NonNegativeInteger>} The byte offset or offsets into the indirect attribute buffer.
 	 */
 	getIndirectOffset( renderObject ) {
 

@@ -65,7 +65,7 @@ class MeshPhongMaterial extends Material {
 		/**
 		 * How shiny the specular highlight is; a higher value gives a sharper highlight.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 30
 		 */
 		this.shininess = 30;
@@ -101,7 +101,7 @@ class MeshPhongMaterial extends Material {
 		/**
 		 * Intensity of the baked light.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.lightMapIntensity = 1.0;
@@ -124,7 +124,7 @@ class MeshPhongMaterial extends Material {
 		 * Intensity of the ambient occlusion effect. Range is `[0,1]`, where `0`
 		 * disables ambient occlusion and `1` applies the AO map at full strength.
 		 *
-		 * @type {number}
+		 * @type {NormalizedFloat}
 		 * @default 1
 		 */
 		this.aoMapIntensity = 1.0;
@@ -141,7 +141,7 @@ class MeshPhongMaterial extends Material {
 		/**
 		 * Intensity of the emissive light. Modulates the emissive color.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.emissiveIntensity = 1.0;
@@ -177,7 +177,7 @@ class MeshPhongMaterial extends Material {
 		/**
 		 * How much the bump map affects the material. Typical range is `[0,1]`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.bumpScale = 1;
@@ -238,7 +238,7 @@ class MeshPhongMaterial extends Material {
 		 * displacement, and white is maximum displacement). Without a displacement
 		 * map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.displacementScale = 1;
@@ -248,7 +248,7 @@ class MeshPhongMaterial extends Material {
 		 * The bias is added to the scaled sample of the displacement map.
 		 * Without a displacement map set, this value is not applied.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.displacementBias = 0;
@@ -324,7 +324,7 @@ class MeshPhongMaterial extends Material {
 		 * How much the environment map affects the surface.
 		 * The valid range is between `0` (no reflections) and `1` (full reflections).
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.reflectivity = 1;
@@ -335,7 +335,7 @@ class MeshPhongMaterial extends Material {
 		 * affect the reflection blended in via {@link MeshPhongMaterial#combine}. When the material is lit
 		 * by {@link Scene#environment}, {@link Scene#environmentIntensity} is used instead.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.envMapIntensity = 1.0;
@@ -346,7 +346,7 @@ class MeshPhongMaterial extends Material {
 		 * modes {@link CubeRefractionMapping} and {@link EquirectangularRefractionMapping}.
 		 * The refraction ratio should not exceed `1`.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0.98
 		 */
 		this.refractionRatio = 0.98;
@@ -364,7 +364,7 @@ class MeshPhongMaterial extends Material {
 		 *
 		 * Can only be used with {@link SVGRenderer}.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.wireframeLinewidth = 1;

@@ -29,7 +29,7 @@ class EdgesGeometry extends BufferGeometry {
 	 * Constructs a new edges geometry.
 	 *
 	 * @param {?BufferGeometry} [geometry=null] - The geometry.
-	 * @param {number} [thresholdAngle=1] - An edge is only rendered if the angle (in degrees)
+	 * @param {float64} [thresholdAngle=1] - An edge is only rendered if the angle (in degrees)
 	 * between the face normals of the adjoining faces exceeds this value.
 	 */
 	constructor( geometry = null, thresholdAngle = 1 ) {

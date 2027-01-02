@@ -31,7 +31,7 @@ class StereoCamera {
 		/**
 		 * The aspect.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 1
 		 */
 		this.aspect = 1;
@@ -40,7 +40,7 @@ class StereoCamera {
 		 * The eye separation which represents the distance
 		 * between the left and right camera.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0.064
 		 */
 		this.eyeSep = 0.064;

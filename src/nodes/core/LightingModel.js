@@ -1,3 +1,5 @@
+/** @import LightsNode from '../lighting/LightsNode.js' */
+
 /**
  * Abstract class for implementing lighting models. The module defines
  * multiple methods that concrete lighting models can implement. These
@@ -12,6 +14,7 @@ class LightingModel {
 	 *
 	 * @param {LightsNode} lightsNode - The lights node.
 	 * @return {boolean} Whether the lighting model is required or not.
+	 * @ensures result === lightsNode.hasLights
 	 */
 	isRequired( lightsNode ) {
 

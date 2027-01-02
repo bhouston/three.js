@@ -1,10 +1,14 @@
+/** @import { Material } from '../../materials/Material.js' */
+
 let _id = 0;
 
 class WebGLShaderCache {
 
 	constructor() {
 
+		/** @type {Map<string, WebGLShaderStage>} */
 		this.shaderCache = new Map();
+		/** @type {Map<Material, Set<WebGLShaderStage>>} */
 		this.materialCache = new Map();
 
 	}

@@ -59,7 +59,7 @@ class Attributes extends DataMap {
 		 * Incremented whenever the buffer of an attribute is destroyed. Render objects
 		 * only have to verify their attributes if this version has changed.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.disposeVersion = 0;
@@ -104,7 +104,7 @@ class Attributes extends DataMap {
 	 * for new attributes and updates data for existing ones.
 	 *
 	 * @param {BufferAttribute|InterleavedBuffer} attribute - The attribute to update.
-	 * @param {number} type - The attribute type.
+	 * @param {int} type - The attribute type.
 	 */
 	update( attribute, type ) {
 

@@ -25,9 +25,9 @@ class BufferNode extends UniformNode {
 	/**
 	 * Constructs a new buffer node.
 	 *
-	 * @param {Array<number>} value - Array-like buffer data.
+	 * @param {Array<float64>} value - Array-like buffer data.
 	 * @param {string} bufferType - The data type of the buffer.
-	 * @param {number} [bufferCount=0] - The count of buffer elements.
+	 * @param {NonNegativeInteger} [bufferCount=0] - The count of buffer elements.
 	 */
 	constructor( value, bufferType, bufferCount = 0 ) {
 
@@ -52,7 +52,7 @@ class BufferNode extends UniformNode {
 		/**
 		 * The uniform node that holds the value of the reference node.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.bufferCount = bufferCount;
@@ -60,7 +60,7 @@ class BufferNode extends UniformNode {
 		/**
 		 * An array of update ranges.
 		 *
-		 * @type {Array<{start: number, count: number}>}
+		 * @type {Array<{start: NonNegativeInteger, count: NonNegativeInteger}>}
 		 */
 		this.updateRanges = [];
 
@@ -69,8 +69,8 @@ class BufferNode extends UniformNode {
 	/**
 	 * Adds a range of data in the data array to be updated on the GPU.
 	 *
-	 * @param {number} start - Position at which to start update.
-	 * @param {number} count - The number of components to update.
+	 * @param {NonNegativeInteger} start - Position at which to start update.
+	 * @param {NonNegativeInteger} count - The number of components to update.
 	 */
 	addUpdateRange( start, count ) {
 
@@ -80,6 +80,8 @@ class BufferNode extends UniformNode {
 
 	/**
 	 * Clears the update ranges.
+	 * @return {void}
+	 * @ensures this.updateRanges.length === 0
 	 */
 	clearUpdateRanges() {
 
@@ -104,6 +106,7 @@ class BufferNode extends UniformNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'buffer'
 	 */
 	getInputType( /*builder*/ ) {
 
@@ -120,9 +123,9 @@ export default BufferNode;
  *
  * @tsl
  * @function
- * @param {Array<number>} value - Array-like buffer data.
+ * @param {Array<float64>} value - Array-like buffer data.
  * @param {string} type - The data type of a buffer element.
- * @param {number} count - The count of buffer elements.
+ * @param {NonNegativeInteger} count - The count of buffer elements.
  * @returns {BufferNode}
  */
 export const buffer = ( value, type, count ) => new BufferNode( value, type, count );

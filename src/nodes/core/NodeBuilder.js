@@ -519,7 +519,7 @@ class NodeBuilder {
 		 * This dictionary is also used to count the number of variables
 		 * according to their type (const, vars).
 		 *
-		 * @type {Object<string,Array<NodeVar>|number>}
+		 * @type {Object<string,Array<NodeVar>|NonNegativeInteger>}
 		 */
 		this.vars = {};
 
@@ -528,7 +528,7 @@ class NodeBuilder {
 		 * with an address space, which are declared in module scope. {@link NodeBuilder#vars} refers
 		 * to another dictionary while the code of a TSL function is built.
 		 *
-		 * @type {Object<string,Array<NodeVar>|number>}
+		 * @type {Object<string,Array<NodeVar>|NonNegativeInteger>}
 		 */
 		this.globalVars = this.vars;
 
@@ -712,8 +712,8 @@ class NodeBuilder {
 	 * Factory method for creating an instance of {@link RenderTarget} with the given
 	 * dimensions and options.
 	 *
-	 * @param {number} width - The width of the render target.
-	 * @param {number} height - The height of the render target.
+	 * @param {NonNegativeInteger} width - The width of the render target.
+	 * @param {NonNegativeInteger} height - The height of the render target.
 	 * @param {Object} options - The options of the render target.
 	 * @return {RenderTarget} The render target.
 	 */
@@ -727,7 +727,7 @@ class NodeBuilder {
 	 * Factory method for creating an instance of {@link CubeRenderTarget} with the given
 	 * dimensions and options.
 	 *
-	 * @param {number} size - The size of the cube render target.
+	 * @param {float64} size - The size of the cube render target.
 	 * @param {Object} options - The options of the cube render target.
 	 * @return {CubeRenderTarget} The cube render target.
 	 */
@@ -752,7 +752,7 @@ class NodeBuilder {
 	/**
 	 * Returns the type of the color output based on the renderer's render target.
 	 *
-	 * @param {number} [index=0] - The index of the render target texture.
+	 * @param {NonNegativeInteger} [index=0] - The index of the render target texture.
 	 * @return {string} The type.
 	 */
 	getOutputType( index = 0 ) {
@@ -928,7 +928,7 @@ class NodeBuilder {
 	 * This method sets the given node (value) with the given hash (key) into this dictionary.
 	 *
 	 * @param {Node} node - The node to add.
-	 * @param {number|string} hash - The hash of the node.
+	 * @param {int|string} hash - The hash of the node.
 	 */
 	setHashNode( node, hash ) {
 
@@ -1041,6 +1041,7 @@ class NodeBuilder {
 	 *
 	 * @param {Texture} texture - The texture to check.
 	 * @return {boolean} Whether the given texture is filtered or not.
+	 * @ensures result === ( texture.magFilter === LinearFilter || texture.minFilter === LinearFilter || texture.magFilter === LinearMipmapNearestFilter || texture.minFilter === LinearMipmapNearestFilter || texture.magFilter === NearestMipmapLinearFilter || texture.minFilter === NearestMipmapLinearFilter || texture.magFilter === LinearMipmapLinearFilter || texture.minFilter === LinearMipmapLinearFilter )
 	 */
 	isFilteredTexture( texture ) {
 
@@ -1052,7 +1053,7 @@ class NodeBuilder {
 	/**
 	 * Returns the maximum number of bytes available for uniform buffers.
 	 *
-	 * @return {number} The maximum number of bytes available for uniform buffers.
+	 * @return {NonNegativeInteger} The maximum number of bytes available for uniform buffers.
 	 */
 	getUniformBufferLimit() {
 
@@ -1105,6 +1106,7 @@ class NodeBuilder {
 	 * @abstract
 	 * @param {string} method - The method name to resolve.
 	 * @return {string} The resolved method name.
+	 * @ensures result === method
 	 */
 	getMethod( method ) {
 
@@ -1148,7 +1150,7 @@ class NodeBuilder {
 	/**
 	 * Returns a node for the given hash, see {@link NodeBuilder#setHashNode}.
 	 *
-	 * @param {number|string} hash - The hash of the node.
+	 * @param {int|string} hash - The hash of the node.
 	 * @return {Node} The found node.
 	 */
 	getNodeFromHash( hash ) {
@@ -1176,6 +1178,7 @@ class NodeBuilder {
 	 * Sets builder's context.
 	 *
 	 * @param {Object} context - The context to set.
+	 * @ensures this.context === context
 	 */
 	setContext( context ) {
 
@@ -1187,6 +1190,7 @@ class NodeBuilder {
 	 * Returns the builder's current context.
 	 *
 	 * @return {Object} The builder's current context.
+	 * @ensures result === this.context
 	 */
 	getContext() {
 
@@ -1240,6 +1244,7 @@ class NodeBuilder {
 	 * Sets builder's cache.
 	 *
 	 * @param {NodeCache} cache - The cache to set.
+	 * @ensures this.cache === cache
 	 */
 	setCache( cache ) {
 
@@ -1251,6 +1256,7 @@ class NodeBuilder {
 	 * Returns the builder's current cache.
 	 *
 	 * @return {NodeCache} The builder's current cache.
+	 * @ensures result === this.cache
 	 */
 	getCache() {
 
@@ -1280,6 +1286,7 @@ class NodeBuilder {
 	 * @abstract
 	 * @param {string} name - The requested feature.
 	 * @return {boolean} Whether the requested feature is supported or not.
+	 * @ensures result === false
 	 */
 	isAvailable( /*name*/ ) {
 
@@ -1424,6 +1431,7 @@ class NodeBuilder {
 	 *
 	 * @abstract
 	 * @return {boolean} Whether to flip texture data along its vertical axis or not.
+	 * @ensures result === false
 	 */
 	isFlipY() {
 
@@ -1446,7 +1454,7 @@ class NodeBuilder {
 	 * Calling this method increases the usage count for the given node by one.
 	 *
 	 * @param {Node} node - The node to increase the usage count for.
-	 * @return {number} The updated usage count.
+	 * @return {NonNegativeInteger} The updated usage count.
 	 */
 	increaseUsage( node ) {
 
@@ -1576,8 +1584,10 @@ class NodeBuilder {
 	 * Generates the array declaration string.
 	 *
 	 * @param {string} type - The type.
-	 * @param {?number} [count] - The count.
+	 * @param {NonNegativeInteger} count - The count.
 	 * @return {string} The generated value as a shader string.
+	 * @ensures implies( type === 'color', result === 'vec3[ ' + count + ' ]' )
+	 * @ensures implies( type !== 'color', result === type + '[ ' + count + ' ]' )
 	 */
 	generateArrayDeclaration( type, count ) {
 
@@ -1589,7 +1599,7 @@ class NodeBuilder {
 	 * Generates the array shader string for the given type and value.
 	 *
 	 * @param {string} type - The type.
-	 * @param {?number} [count] - The count.
+	 * @param {NonNegativeInteger} count - The count.
 	 * @param {?Array<Node>} [values=null] - The default values.
 	 * @return {string} The generated value as a shader string.
 	 */
@@ -1625,7 +1635,7 @@ class NodeBuilder {
 	 * Generates the struct shader string.
 	 *
 	 * @param {string} type - The type.
-	 * @param {Array<Object>} [membersLayout] - The count.
+	 * @param {Array<Object>} membersLayout - The count.
 	 * @param {?Array<Node>} [values=null] - The default values.
 	 * @return {string} The generated value as a shader string.
 	 */
@@ -1717,6 +1727,8 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type.
 	 * @return {string} The updated type.
+	 * @ensures implies( type === 'color', result === 'vec3' )
+	 * @ensures implies( type !== 'color', result === type )
 	 */
 	getType( type ) {
 
@@ -1779,6 +1791,7 @@ class NodeBuilder {
 	 * @param {Node} node - The node.
 	 * @param {('vertex'|'fragment'|'compute'|'any')} shaderStage - The shader stage.
 	 * @return {string} The property name.
+	 * @ensures result === node.name
 	 */
 	getPropertyName( node/*, shaderStage*/ ) {
 
@@ -1791,6 +1804,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type to check.
 	 * @return {boolean} Whether the given type is a scalar type or not.
+	 * @ensures result === ( type === 'float' || type === 'int' || type === 'uint' || type === 'bool' )
 	 */
 	isScalar( type ) {
 
@@ -1805,6 +1819,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} name - The name to test.
 	 * @return {boolean} Whether the name is a reserved keyword or not.
+	 * @ensures result === false
 	 */
 	isReservedKeyword( /* name */ ) {
 
@@ -1845,6 +1860,9 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type to check.
 	 * @return {boolean} Whether the given type is a reference type or not.
+	 * @ensures implies( type === 'texture' || type === 'cubeTexture' || type === 'storageTexture' || type === 'depthTexture' || type === 'texture3D', result )
+	 * @ensures implies( type === 'sampler' || type === 'samplerComparison' || type === 'void' || type === 'property', result )
+	 * @ensures implies( result && ! type.includes( 'exture' ) && ! type.startsWith( 'sampler' ), type === 'void' || type === 'property' )
 	 */
 	isReference( type ) {
 
@@ -1858,6 +1876,7 @@ class NodeBuilder {
 	 * @abstract
 	 * @param {Texture} texture - The texture to check.
 	 * @return {boolean} Whether the given texture requires a conversion to working color space or not.
+	 * @ensures result === false
 	 */
 	needsToWorkingColorSpace( /*texture*/ ) {
 
@@ -1937,6 +1956,9 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The type.
 	 * @return {string} The vector type.
+	 * @ensures implies( type === 'color', result === 'vec3' )
+	 * @ensures implies( type === 'texture' || type === 'cubeTexture' || type === 'storageTexture' || type === 'texture3D', result === 'vec4' )
+	 * @ensures implies( type !== 'color' && ! type.includes( 'exture' ), result === type )
 	 */
 	getVectorType( type ) {
 
@@ -1950,7 +1972,7 @@ class NodeBuilder {
 	/**
 	 * Returns the data type for the given the length and component type.
 	 *
-	 * @param {number} length - The length.
+	 * @param {NonNegativeInteger} length - The length.
 	 * @param {string} [componentType='float'] - The component type.
 	 * @return {string} The type.
 	 */
@@ -2030,7 +2052,7 @@ class NodeBuilder {
 	 * Returns the length for the given data type.
 	 *
 	 * @param {string} type - The data type.
-	 * @return {number} The length.
+	 * @return {NonNegativeInteger} The length.
 	 */
 	getTypeLength( type ) {
 
@@ -2070,6 +2092,10 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The matrix type.
 	 * @return {string} The vector type.
+	 * @ensures implies( type === 'mat2', result === 'vec2' )
+	 * @ensures implies( type === 'mat3', result === 'vec3' )
+	 * @ensures implies( type === 'mat4', result === 'vec4' )
+	 * @ensures implies( ! type.includes( 'mat' ), result === type )
 	 */
 	getVectorFromMatrix( type ) {
 
@@ -2916,6 +2942,8 @@ class NodeBuilder {
 	 * Typically used in codes with If,Else.
 	 *
 	 * @return {NodeBuilder} A reference to this node builder.
+	 * @ensures result === this
+	 * @ensures this.tab === old( this.tab ) + '\t'
 	 */
 	addFlowTab() {
 
@@ -3645,7 +3673,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	getVar( type, name, count = null ) {
@@ -3659,7 +3687,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	generateConstStatement( type, name, count = null ) {
@@ -3673,7 +3701,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	generateVarStatement( type, name, count = null ) {
@@ -3688,7 +3716,7 @@ class NodeBuilder {
 	 *
 	 * @param {string} type - The variable's type.
 	 * @param {string} name - The variable's name.
-	 * @param {?number} [count=null] - The array length.
+	 * @param {?NonNegativeInteger} [count=null] - The array length.
 	 * @return {string} The shader string.
 	 */
 	generateLetStatement( type, name, count = null ) {
@@ -3789,6 +3817,7 @@ class NodeBuilder {
 	 * Returns the current shader stage.
 	 *
 	 * @return {?('vertex'|'fragment'|'compute'|'any')} The current shader stage.
+	 * @ensures result === this.shaderStage
 	 */
 	getShaderStage() {
 
@@ -3811,6 +3840,7 @@ class NodeBuilder {
 	 * Returns the current build stage.
 	 *
 	 * @return {?('setup'|'analyze'|'generate')} The current build stage.
+	 * @ensures result === this.buildStage
 	 */
 	getBuildStage() {
 

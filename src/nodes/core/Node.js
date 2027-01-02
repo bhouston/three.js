@@ -71,7 +71,7 @@ class Node extends EventDispatcher {
 		/**
 		 * The version of the node. The version automatically is increased when {@link Node#needsUpdate} is set to `true`.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -123,13 +123,14 @@ class Node extends EventDispatcher {
 
 		// private
 
+		/** @type {?InspectorNode} */
 		this._inspectorNode = null;
 
 		/**
 		 * The cache key of this node.
 		 *
 		 * @private
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this._cacheKey = null;
@@ -137,7 +138,7 @@ class Node extends EventDispatcher {
 		/**
 		 * The UUID of the node.
 		 *
-		 * @type {string}
+		 * @type {?string}
 		 * @default null
 		 * @private
 		 */
@@ -147,7 +148,7 @@ class Node extends EventDispatcher {
 		 * The cache key's version.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._cacheKeyVersion = 0;
@@ -155,7 +156,7 @@ class Node extends EventDispatcher {
 		/**
 		 * The unique ID of the node.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 */
 		this.id = _nodeId ++;
@@ -182,6 +183,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {boolean} Whether temporary caching is allowed.
+	 * @ensures result === true
 	 */
 	isCacheable( /*builder*/ ) {
 
@@ -196,6 +198,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {boolean} Whether this node is dead code.
+	 * @ensures result === false
 	 */
 	isDeadCode( /*builder*/ ) {
 
@@ -290,6 +293,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @private
 	 * @return {boolean} Whether `build()` declares the assignable node.
+	 * @ensures result === true
 	 */
 	_declaresAssignable() {
 
@@ -372,6 +376,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @private
 	 * @return {boolean} Whether the generated value is a variable of the function scope.
+	 * @ensures result === false
 	 */
 	_isFunctionScope() {
 
@@ -427,7 +432,7 @@ class Node extends EventDispatcher {
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @param {Object} nodeData - The node data.
 	 * @param {boolean} isCached - Whether the value was generated before.
-	 * @param {number} flowCodeLength - The length of the flow code before the value was generated.
+	 * @param {NonNegativeInteger} flowCodeLength - The length of the flow code before the value was generated.
 	 */
 	_setFlowBlock( builder, nodeData, isCached, flowCodeLength ) {
 
@@ -447,6 +452,8 @@ class Node extends EventDispatcher {
 	 * @type {boolean}
 	 * @default false
 	 * @param {boolean} value
+	 * @requires this.version < Number.MAX_SAFE_INTEGER
+	 * @ensures this.version === old( this.version ) + ( value === true ? 1 : 0 )
 	 */
 	set needsUpdate( value ) {
 
@@ -577,6 +584,7 @@ class Node extends EventDispatcher {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {boolean} Whether this node is global or not.
+	 * @ensures result === this.global
 	 */
 	isGlobal( /*builder*/ ) {
 
@@ -721,8 +729,8 @@ class Node extends EventDispatcher {
 	 * Returns the cache key for this node.
 	 *
 	 * @param {boolean} [force=false] - When set to `true`, a recomputation of the cache key is forced.
-	 * @param {Set<Node>} [ignores=null] - A set of nodes to ignore during the computation of the cache key.
-	 * @return {number} The cache key of the node.
+	 * @param {?Set<Node>} [ignores=null] - A set of nodes to ignore during the computation of the cache key.
+	 * @return {NonNegativeInteger} The cache key of the node.
 	 */
 	getCacheKey( force = false, ignores = null ) {
 
@@ -756,7 +764,8 @@ class Node extends EventDispatcher {
 	/**
 	 * Generate a custom cache key for this node.
 	 *
-	 * @return {number} The cache key of the node.
+	 * @return {NonNegativeInteger} The cache key of the node.
+	 * @ensures Object.is( result, this.id )
 	 */
 	customCacheKey() {
 
@@ -770,7 +779,8 @@ class Node extends EventDispatcher {
 	 * depending on their implementation.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {number|string} The hash.
+	 * @return {int|string} The hash.
+	 * @ensures Object.is( result, this.id )
 	 */
 	getHash( /*builder*/ ) {
 
@@ -782,7 +792,8 @@ class Node extends EventDispatcher {
 	 * Returns the update type of {@link Node#update}.
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
+	 * @ensures result === this.updateType
 	 */
 	getUpdateType( /*frame*/ ) {
 
@@ -794,7 +805,8 @@ class Node extends EventDispatcher {
 	 * Returns the update type of {@link Node#updateBefore}.
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
+	 * @ensures result === this.updateBeforeType
 	 */
 	getUpdateBeforeType( /*frame*/ ) {
 
@@ -806,7 +818,8 @@ class Node extends EventDispatcher {
 	 * Returns the update type of {@link Node#updateAfter}.
 	 *
 	 * @param {NodeFrame} [frame] - The current node frame.
-	 * @return {NodeUpdateType} The update type.
+	 * @return {string} The update type, a value of `NodeUpdateType`.
+	 * @ensures result === this.updateAfterType
 	 */
 	getUpdateAfterType( /*frame*/ ) {
 
@@ -837,6 +850,7 @@ class Node extends EventDispatcher {
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @param {string} name - The name of the member.
 	 * @return {string} The type of the node.
+	 * @ensures result === 'void'
 	 */
 	getMemberType( /*builder, name*/ ) {
 
@@ -848,7 +862,7 @@ class Node extends EventDispatcher {
 	 * Returns the node's type.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @param {string} [output=null] - The output of the node.
+	 * @param {?string} [output=null] - The output of the node.
 	 * @return {string} The type of the node.
 	 */
 	getNodeType( builder, output = null ) {
@@ -893,7 +907,7 @@ class Node extends EventDispatcher {
 	 * Returns the node's type.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @param {string} [output=null] - The output of the node.
+	 * @param {?string} [output=null] - The output of the node.
 	 * @return {string} The type of the node.
 	 */
 	generateNodeType( builder, output = null ) {
@@ -972,7 +986,7 @@ class Node extends EventDispatcher {
 	 * Returns the number of elements in the node array.
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {?number} The number of elements in the node array.
+	 * @return {?NonNegativeInteger} The number of elements in the node array.
 	 */
 	getArrayCount( /*builder*/ ) {
 

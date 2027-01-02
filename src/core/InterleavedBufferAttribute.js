@@ -16,8 +16,8 @@ class InterleavedBufferAttribute {
 	 * Constructs a new interleaved buffer attribute.
 	 *
 	 * @param {InterleavedBuffer} interleavedBuffer - The buffer holding the interleaved data.
-	 * @param {number} itemSize - The item size.
-	 * @param {number} offset - The attribute offset into the buffer.
+	 * @param {NonNegativeInteger} itemSize - The item size.
+	 * @param {NonNegativeInteger} offset - The attribute offset into the buffer.
 	 * @param {boolean} [normalized=false] - Whether the data are normalized or not.
 	 */
 	constructor( interleavedBuffer, itemSize, offset, normalized = false ) {
@@ -48,14 +48,14 @@ class InterleavedBufferAttribute {
 		/**
 		 * The item size, see {@link BufferAttribute#itemSize}.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.itemSize = itemSize;
 
 		/**
 		 * The attribute offset into the buffer.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.offset = offset;
 
@@ -71,7 +71,7 @@ class InterleavedBufferAttribute {
 		 * Cached normalization factor, see {@link MathUtils#getNormalizationScale}.
 		 *
 		 * @private
-		 * @type {number|undefined}
+		 * @type {float64|undefined}
 		 */
 		this._normalizationScale = interleavedBuffer !== undefined ? getNormalizationScale( interleavedBuffer.array ) : undefined;
 
@@ -80,8 +80,10 @@ class InterleavedBufferAttribute {
 	/**
 	 * The item count of this buffer attribute.
 	 *
-	 * @type {number}
+	 * @type {NonNegativeInteger}
 	 * @readonly
+	 * @return {NonNegativeInteger} The item count.
+	 * @ensures Object.is( result, this.data.count )
 	 */
 	get count() {
 
@@ -186,9 +188,30 @@ class InterleavedBufferAttribute {
 	/**
 	 * Returns the given component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} component - The component index.
-	 * @return {number} The returned value.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {NonNegativeInteger} component - The component index.
+	 * @return {float64} The returned value.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @requires component === 2
+	 * @ensures Object.is( result, old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getComponent( index, component ) {
 
@@ -203,10 +226,16 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the given value to the given component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} component - The component index.
-	 * @param {number} value - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {NonNegativeInteger} component - The component index.
+	 * @param {float64} value - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset + component, 1, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, value )
 	 */
 	setComponent( index, component, value ) {
 
@@ -221,9 +250,15 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 1, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, x )
 	 */
 	setX( index, x ) {
 
@@ -238,9 +273,15 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} y - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} y - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset + 1, 1, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, y )
 	 */
 	setY( index, y ) {
 
@@ -255,9 +296,15 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} z - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} z - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset + 2, 1, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, z )
 	 */
 	setZ( index, z ) {
 
@@ -272,9 +319,15 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} w - The value to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} w - The value to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset + 3, 1, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, w )
 	 */
 	setW( index, w ) {
 
@@ -289,8 +342,28 @@ class InterleavedBufferAttribute {
 	/**
 	 * Returns the x component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The x component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The x component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getX( index ) {
 
@@ -305,8 +378,28 @@ class InterleavedBufferAttribute {
 	/**
 	 * Returns the y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The y component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The y component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getY( index ) {
 
@@ -321,8 +414,28 @@ class InterleavedBufferAttribute {
 	/**
 	 * Returns the z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The z component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The z component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getZ( index ) {
 
@@ -337,8 +450,28 @@ class InterleavedBufferAttribute {
 	/**
 	 * Returns the w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @return {number} The w component.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @return {float64} The w component.
+	 * @requires float64View( this.data.array )
+	 * @requires this.data.array.length === 12
+	 * @requires this.data.stride === 6
+	 * @requires this.offset === 1
+	 * @requires this.itemSize === 4
+	 * @requires this.normalized === false
+	 * @requires index === 1
+	 * @ensures Object.is( result, old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 0 ], old( this.data.array[ 0 ] ) )
+	 * @ensures Object.is( this.data.array[ 1 ], old( this.data.array[ 1 ] ) )
+	 * @ensures Object.is( this.data.array[ 2 ], old( this.data.array[ 2 ] ) )
+	 * @ensures Object.is( this.data.array[ 3 ], old( this.data.array[ 3 ] ) )
+	 * @ensures Object.is( this.data.array[ 4 ], old( this.data.array[ 4 ] ) )
+	 * @ensures Object.is( this.data.array[ 5 ], old( this.data.array[ 5 ] ) )
+	 * @ensures Object.is( this.data.array[ 6 ], old( this.data.array[ 6 ] ) )
+	 * @ensures Object.is( this.data.array[ 7 ], old( this.data.array[ 7 ] ) )
+	 * @ensures Object.is( this.data.array[ 8 ], old( this.data.array[ 8 ] ) )
+	 * @ensures Object.is( this.data.array[ 9 ], old( this.data.array[ 9 ] ) )
+	 * @ensures Object.is( this.data.array[ 10 ], old( this.data.array[ 10 ] ) )
+	 * @ensures Object.is( this.data.array[ 11 ], old( this.data.array[ 11 ] ) )
 	 */
 	getW( index ) {
 
@@ -353,10 +486,16 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x and y component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 2, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, x, y )
 	 */
 	setXY( index, x, y ) {
 
@@ -379,11 +518,17 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x, y and z component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
-	 * @param {number} z - The value for the z component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
+	 * @param {float64} z - The value for the z component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 3, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, x, y, z )
 	 */
 	setXYZ( index, x, y, z ) {
 
@@ -408,12 +553,18 @@ class InterleavedBufferAttribute {
 	/**
 	 * Sets the x, y, z and w component of the vector at the given index.
 	 *
-	 * @param {number} index - The index into the buffer attribute.
-	 * @param {number} x - The value for the x component to set.
-	 * @param {number} y - The value for the y component to set.
-	 * @param {number} z - The value for the z component to set.
-	 * @param {number} w - The value for the w component to set.
+	 * @param {NonNegativeInteger} index - The index into the buffer attribute.
+	 * @param {float64} x - The value for the x component to set.
+	 * @param {float64} y - The value for the y component to set.
+	 * @param {float64} z - The value for the z component to set.
+	 * @param {float64} w - The value for the w component to set.
 	 * @return {InterleavedBufferAttribute} A reference to this instance.
+	 * @requires stridedFloat64( this.data.array, this.data.stride, this.offset, 4, index )
+	 * @requires completeRow( this.data.array )
+	 * @requires this.normalized === false
+	 * @writes this.data.array
+	 * @ensures result === this
+	 * @ensures writesRow( this.data.array, x, y, z, w )
 	 */
 	setXYZW( index, x, y, z, w ) {
 

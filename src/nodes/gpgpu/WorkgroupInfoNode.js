@@ -21,7 +21,7 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {string} scope - The address space the buffer is scoped to. Currently only `'Workgroup'` is used.
 	 * @param {string} bufferType - The data type of a 'workgroup' scoped buffer element.
-	 * @param {number} [bufferCount=0] - The number of elements in the buffer.
+	 * @param {NonNegativeInteger} [bufferCount=0] - The number of elements in the buffer.
 	 */
 	constructor( scope, bufferType, bufferCount = 0 ) {
 
@@ -37,7 +37,7 @@ class WorkgroupInfoNode extends Node {
 		/**
 		 * The buffer count.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.bufferCount = bufferCount;
@@ -83,6 +83,10 @@ class WorkgroupInfoNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -94,6 +98,8 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {string} name - The name to set.
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.name === name
 	 */
 	setName( name ) {
 
@@ -123,6 +129,8 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {string} scope - The scope to set.
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.scope === scope
 	 */
 	setScope( scope ) {
 
@@ -137,6 +145,8 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {boolean} value - The atomic flag.
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isAtomic === value
 	 */
 	setAtomic( value ) {
 
@@ -150,6 +160,8 @@ class WorkgroupInfoNode extends Node {
 	 * Convenience method for making this node atomic.
 	 *
 	 * @return {WorkgroupInfoNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.isAtomic === true
 	 */
 	toAtomic() {
 
@@ -162,6 +174,7 @@ class WorkgroupInfoNode extends Node {
 	 * The data type of the array buffer.
 	 *
 	 * @return {string} The element type.
+	 * @ensures result === this.elementType
 	 */
 	getElementType() {
 
@@ -175,6 +188,7 @@ class WorkgroupInfoNode extends Node {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === this.scope + 'Array'
 	 */
 	getInputType( /*builder*/ ) {
 
@@ -207,7 +221,7 @@ export default WorkgroupInfoNode;
  * @tsl
  * @function
  * @param {string} type - The data type of a 'workgroup' scoped buffer element.
- * @param {number} [count=0] - The number of elements in the buffer.
+ * @param {NonNegativeInteger} [count=0] - The number of elements in the buffer.
  * @returns {WorkgroupInfoNode}
  */
 export const workgroupArray = ( type, count ) => new WorkgroupInfoNode( 'Workgroup', type, count );

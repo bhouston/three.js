@@ -474,6 +474,18 @@ function getLeftmost(start) {
 }
 
 // check if a point lies within a convex triangle
+/**
+ * @param {float64} ax
+ * @param {float64} ay
+ * @param {float64} bx
+ * @param {float64} by
+ * @param {float64} cx
+ * @param {float64} cy
+ * @param {float64} px
+ * @param {float64} py
+ * @return {boolean}
+ * @ensures result === ((ax - px) * (by - py) >= (bx - px) * (ay - py) && (bx - px) * (cy - py) >= (cx - px) * (by - py) && (cx - px) * (ay - py) >= (ax - px) * (cy - py))
+ */
 function pointInTriangle(ax, ay, bx, by, cx, cy, px, py) {
     return (cx - px) * (ay - py) >= (ax - px) * (cy - py) &&
            (ax - px) * (by - py) >= (bx - px) * (ay - py) &&
@@ -481,6 +493,19 @@ function pointInTriangle(ax, ay, bx, by, cx, cy, px, py) {
 }
 
 // check if a point lies within a convex triangle but false if its equal to the first point of the triangle
+/**
+ * @param {float64} ax
+ * @param {float64} ay
+ * @param {float64} bx
+ * @param {float64} by
+ * @param {float64} cx
+ * @param {float64} cy
+ * @param {float64} px
+ * @param {float64} py
+ * @return {boolean}
+ * @ensures implies(ax === px && ay === py, !result)
+ * @ensures implies(ax !== px || ay !== py, result === ((ax - px) * (by - py) >= (bx - px) * (ay - py) && (bx - px) * (cy - py) >= (cx - px) * (by - py) && (cx - px) * (ay - py) >= (ax - px) * (cy - py)))
+ */
 function pointInTriangleExceptFirst(ax, ay, bx, by, cx, cy, px, py) {
     return !(ax === px && ay === py) && pointInTriangle(ax, ay, bx, by, cx, cy, px, py);
 }
@@ -494,11 +519,24 @@ function isValidDiagonal(a, b) {
 }
 
 // signed area of a triangle
+/**
+ * @param {{x: float64, y: float64}} p - A point on the polygon.
+ * @param {{x: float64, y: float64}} q - A point on the polygon.
+ * @param {{x: float64, y: float64}} r - A point on the polygon.
+ * @return {float64} The signed doubled area.
+ * @ensures Object.is(result, (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y))
+ */
 function area(p, q, r) {
     return (q.y - p.y) * (r.x - q.x) - (q.x - p.x) * (r.y - q.y);
 }
 
 // check if two points are equal
+/**
+ * @param {{x: float64, y: float64}} p1 - A point on the polygon.
+ * @param {{x: float64, y: float64}} p2 - A point on the polygon.
+ * @return {boolean} Whether both coordinates agree.
+ * @ensures result === (p1.x === p2.x && p1.y === p2.y)
+ */
 function equals(p1, p2) {
     return p1.x === p2.x && p1.y === p2.y;
 }
@@ -521,10 +559,24 @@ function intersects(p1, q1, p2, q2) {
 }
 
 // for collinear points p, q, r, check if point q lies on segment pr
+/**
+ * @param {{x: float64, y: float64}} p - A point on the polygon.
+ * @param {{x: float64, y: float64}} q - A point on the polygon.
+ * @param {{x: float64, y: float64}} r - A point on the polygon.
+ * @return {boolean} Whether q is in the closed bounding box.
+ * @ensures result === (Math.min(p.x, r.x) <= q.x && q.x <= Math.max(p.x, r.x) && Math.min(p.y, r.y) <= q.y && q.y <= Math.max(p.y, r.y))
+ */
 function onSegment(p, q, r) {
     return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) && q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
 }
 
+/**
+ * @param {float64} num
+ * @return {float64}
+ * @ensures (result === 1) === (num > 0)
+ * @ensures (result === -1) === (num < 0)
+ * @ensures (result === 0) === (num === 0 || Number.isNaN(num))
+ */
 function sign(num) {
     return num > 0 ? 1 : num < 0 ? -1 : 0;
 }

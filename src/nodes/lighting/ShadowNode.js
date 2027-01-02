@@ -209,7 +209,7 @@ class ShadowNode extends ShadowBaseNode {
 		/**
 		 * The current shadow map type of this shadow node.
 		 *
-		 * @type {?number}
+		 * @type {?int}
 		 * @private
 		 * @default null
 		 */
@@ -246,7 +246,7 @@ class ShadowNode extends ShadowBaseNode {
 		/**
 		 * This index can be used when overriding setupRenderTarget with a RenderTarget Array to specify the depth layer.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @readonly
 		 * @default 0
 		 */
@@ -330,7 +330,7 @@ class ShadowNode extends ShadowBaseNode {
 	/**
 	 * Returns the shadow filtering function for the given shadow type.
 	 *
-	 * @param {number} type - The shadow type.
+	 * @param {int} type - The shadow type.
 	 * @return {Function} The filtering function.
 	 */
 	getShadowFilterFn( type ) {

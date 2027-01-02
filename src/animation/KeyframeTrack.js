@@ -22,8 +22,8 @@ class KeyframeTrack {
 	 * Constructs a new keyframe track.
 	 *
 	 * @param {string} name - The keyframe track's name.
-	 * @param {Array<number>} times - A list of keyframe times.
-	 * @param {Array<number|string|boolean>} values - A list of keyframe values.
+	 * @param {Array<float64>} times - A list of keyframe times.
+	 * @param {Array<float64|string|boolean>} values - A list of keyframe values.
 	 * @param {(InterpolateLinear|InterpolateDiscrete|InterpolateSmooth|InterpolateBezier)} [interpolation] - The interpolation type.
 	 */
 	constructor( name, times, values, interpolation ) {
@@ -279,7 +279,11 @@ class KeyframeTrack {
 	/**
 	 * Returns the value size.
 	 *
-	 * @return {number} The value size.
+	 * @return {float64} The value size.
+	 * @requires Object.is( this.times.length, 2 )
+	 * @requires Object.is( this.values.length, 6 )
+	 * @ensures result === 3
+	 * @ensures Object.is( result, this.values.length / this.times.length )
 	 */
 	getValueSize() {
 
@@ -290,7 +294,7 @@ class KeyframeTrack {
 	/**
 	 * Moves all keyframes either forward or backward in time.
 	 *
-	 * @param {number} timeOffset - The offset to move the time values.
+	 * @param {float64} timeOffset - The offset to move the time values.
 	 * @return {KeyframeTrack} A reference to this keyframe track.
 	 */
 	shift( timeOffset ) {
@@ -321,7 +325,7 @@ class KeyframeTrack {
 	/**
 	 * Scale all keyframe times by a factor (useful for frame - seconds conversions).
 	 *
-	 * @param {number} timeScale - The time scale.
+	 * @param {float64} timeScale - The time scale.
 	 * @return {KeyframeTrack} A reference to this keyframe track.
 	 */
 	scale( timeScale ) {
@@ -355,8 +359,8 @@ class KeyframeTrack {
 	 * Note: The method does not shift around keys to the start of the track time, because for interpolated
 	 * keys this will change their values
 	 *
-	 * @param {number} startTime - The start time.
-	 * @param {number} endTime - The end time.
+	 * @param {float64} startTime - The start time.
+	 * @param {float64} endTime - The end time.
 	 * @return {KeyframeTrack} A reference to this keyframe track.
 	 */
 	trim( startTime, endTime ) {

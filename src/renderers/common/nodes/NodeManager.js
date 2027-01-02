@@ -13,6 +13,8 @@ import { EquirectangularReflectionMapping, EquirectangularRefractionMapping } fr
 import { hashArray } from '../../../nodes/core/NodeUtils.js';
 import { error } from '../../../utils.js';
 
+/** @import Renderer from '../Renderer.js' */
+
 const _chainKeys = [];
 const _cacheKeyValues = [];
 
@@ -63,7 +65,7 @@ class NodeManager extends DataMap {
 		/**
 		 * A cache for managing node builder states.
 		 *
-		 * @type {Map<number,NodeBuilderState>}
+		 * @type {Map<float64,NodeBuilderState>}
 		 */
 		this.nodeBuilderCache = new Map();
 
@@ -140,7 +142,8 @@ class NodeManager extends DataMap {
 	 * Returns the cache key for the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
-	 * @return {number} The cache key.
+	 * @return {float64} The cache key.
+	 * @ensures Object.is( result, renderObject.initialCacheKey )
 	 */
 	getForRenderCacheKey( renderObject ) {
 
@@ -458,7 +461,7 @@ class NodeManager extends DataMap {
 	 *
 	 * @param {Scene} scene - The scene.
 	 * @param {LightsNode} lightsNode - The lights node.
-	 * @return {number} The cache key.
+	 * @return {NonNegativeInteger} The cache key.
 	 */
 	getCacheKey( scene, lightsNode ) {
 
@@ -511,6 +514,7 @@ class NodeManager extends DataMap {
 	 * or not.
 	 *
 	 * @type {boolean}
+	 * @ensures result === ( this.renderer._renderTarget === null )
 	 */
 	get isToneMappingState() {
 
@@ -848,7 +852,7 @@ class NodeManager extends DataMap {
 	 * Sets the output layer index for array texture output pass.
 	 * This should be called before each layer render during the output pass.
 	 *
-	 * @param {number} index - The layer index.
+	 * @param {NonNegativeInteger} index - The layer index.
 	 */
 	setOutputLayerIndex( index ) {
 
@@ -978,7 +982,7 @@ class NodeManager extends DataMap {
 	 * Returns the refresh type of the given render object.
 	 *
 	 * @param {RenderObject} renderObject - The render object.
-	 * @return {number} The refresh type, see `RenderObjectRefreshType`.
+	 * @return {int} The refresh type, see `RenderObjectRefreshType`.
 	 */
 	needsRefresh( renderObject ) {
 

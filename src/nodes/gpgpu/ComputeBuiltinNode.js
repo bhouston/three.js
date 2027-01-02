@@ -37,6 +37,10 @@ class ComputeBuiltinNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -59,7 +63,8 @@ class ComputeBuiltinNode extends Node {
 	 * This method is overwritten since the node type is simply derived from `nodeType`..
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
-	 * @return {string} The node type.
+	 * @return {?string} The node type.
+	 * @ensures result === this.nodeType
 	 */
 	generateNodeType( /*builder*/ ) {
 
@@ -72,6 +77,8 @@ class ComputeBuiltinNode extends Node {
 	 *
 	 * @param {string} builtinName - The built-in name.
 	 * @return {ComputeBuiltinNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this._builtinName === builtinName
 	 */
 	setBuiltinName( builtinName ) {
 
@@ -86,6 +93,7 @@ class ComputeBuiltinNode extends Node {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The builtin name.
+	 * @ensures result === this._builtinName
 	 */
 	getBuiltinName( /*builder*/ ) {
 

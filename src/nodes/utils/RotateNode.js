@@ -58,7 +58,7 @@ class RotateNode extends Node {
 	 * Overwrites the default `customCacheKey()` implementation by including the
 	 * Euler order into the cache key.
 	 *
-	 * @return {number} The hash.
+	 * @return {NonNegativeInteger} The hash.
 	 */
 	customCacheKey() {
 
@@ -71,6 +71,8 @@ class RotateNode extends Node {
 	 *
 	 * @param {string} value - The Euler rotation order.
 	 * @return {RotateNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this._order === value
 	 */
 	setOrder( value ) {
 
@@ -84,6 +86,7 @@ class RotateNode extends Node {
 	 * Gets the Euler rotation order.
 	 *
 	 * @return {string} The Euler rotation order.
+	 * @ensures result === this._order
 	 */
 	getOrder() {
 

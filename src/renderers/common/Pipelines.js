@@ -3,6 +3,8 @@ import RenderObjectPipeline from './RenderObjectPipeline.js';
 import ComputePipeline from './ComputePipeline.js';
 import ProgrammableStage from './ProgrammableStage.js';
 
+/** @import Node from '../../nodes/core/Node.js' */
+
 /**
  * This renderer module manages the pipelines of the renderer.
  *
@@ -425,6 +427,7 @@ class Pipelines extends DataMap {
 	 * @param {Node} computeNode - The compute node.
 	 * @param {ProgrammableStage} stageCompute - The programmable stage representing the compute shader.
 	 * @return {string} The cache key.
+	 * @ensures result === computeNode.id + ',' + stageCompute.id
 	 */
 	_getComputeCacheKey( computeNode, stageCompute ) {
 

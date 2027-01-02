@@ -44,10 +44,10 @@ export class Matrix2 {
 	 * in row-major order. If no arguments are provided, the constructor
 	 * initializes the matrix as an identity matrix.
 	 *
-	 * @param {number} [n11] - 1-1 matrix element.
-	 * @param {number} [n12] - 1-2 matrix element.
-	 * @param {number} [n21] - 2-1 matrix element.
-	 * @param {number} [n22] - 2-2 matrix element.
+	 * @param {float64} [n11] - 1-1 matrix element.
+	 * @param {float64} [n12] - 1-2 matrix element.
+	 * @param {float64} [n21] - 2-1 matrix element.
+	 * @param {float64} [n22] - 2-2 matrix element.
 	 */
 	constructor( n11, n12, n21, n22 ) {
 
@@ -73,6 +73,12 @@ export class Matrix2 {
 	 * Sets this matrix to the 2x2 identity matrix.
 	 *
 	 * @return {Matrix2} A reference to this matrix.
+	 * @requires this.elements.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], 1 )
+	 * @ensures Object.is( this.elements[ 1 ], 0 )
+	 * @ensures Object.is( this.elements[ 2 ], 0 )
+	 * @ensures Object.is( this.elements[ 3 ], 1 )
 	 */
 	identity() {
 
@@ -89,8 +95,20 @@ export class Matrix2 {
 	 * Sets the elements of the matrix from the given array.
 	 *
 	 * @param {Array<number>} array - The matrix elements in column-major order.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Matrix2} A reference to this matrix.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @requires this.elements.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( this.elements[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( this.elements[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( this.elements[ 3 ], old( array[ 3 ] ) )
+	 * @ensures Object.is( array[ 0 ], old( array[ 0 ] ) )
+	 * @ensures Object.is( array[ 1 ], old( array[ 1 ] ) )
+	 * @ensures Object.is( array[ 2 ], old( array[ 2 ] ) )
+	 * @ensures Object.is( array[ 3 ], old( array[ 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -108,11 +126,17 @@ export class Matrix2 {
 	 * Sets the elements of the matrix.The arguments are supposed to be
 	 * in row-major order.
 	 *
-	 * @param {number} n11 - 1-1 matrix element.
-	 * @param {number} n12 - 1-2 matrix element.
-	 * @param {number} n21 - 2-1 matrix element.
-	 * @param {number} n22 - 2-2 matrix element.
+	 * @param {float64} n11 - 1-1 matrix element.
+	 * @param {float64} n12 - 1-2 matrix element.
+	 * @param {float64} n21 - 2-1 matrix element.
+	 * @param {float64} n22 - 2-2 matrix element.
 	 * @return {Matrix2} A reference to this matrix.
+	 * @requires this.elements.length === 4
+	 * @ensures result === this
+	 * @ensures Object.is( this.elements[ 0 ], n11 )
+	 * @ensures Object.is( this.elements[ 1 ], n21 )
+	 * @ensures Object.is( this.elements[ 2 ], n12 )
+	 * @ensures Object.is( this.elements[ 3 ], n22 )
 	 */
 	set( n11, n12, n21, n22 ) {
 

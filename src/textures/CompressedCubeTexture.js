@@ -14,8 +14,8 @@ class CompressedCubeTexture extends CompressedTexture {
 	 * Constructs a new compressed texture.
 	 *
 	 * @param {Array<CompressedTexture>} images - An array of compressed textures.
-	 * @param {number} [format=RGBAFormat] - The texture format.
-	 * @param {number} [type=UnsignedByteType] - The texture type.
+	 * @param {int} [format=RGBAFormat] - The texture format.
+	 * @param {int} [type=UnsignedByteType] - The texture type.
 	 */
 	constructor( images, format, type ) {
 

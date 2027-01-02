@@ -188,19 +188,19 @@ class DataTextureLoader extends Loader {
  *
  * @typedef {Object} DataTextureLoader~TexData
  * @property {Object} [image] - An object holding width, height and the texture data.
- * @property {number} [width] - The width of the base mip.
- * @property {number} [height] - The height of the base mip.
+ * @property {NonNegativeInteger} [width] - The width of the base mip.
+ * @property {NonNegativeInteger} [height] - The height of the base mip.
  * @property {TypedArray} [data] - The texture data.
- * @property {number} [format] - The texture format.
- * @property {number} [type] - The texture type.
+ * @property {uint32} [format] - The texture format.
+ * @property {uint32} [type] - The texture type.
  * @property {boolean} [flipY] - If set to `true`, the texture is flipped along the vertical axis when uploaded to the GPU.
- * @property {number} [wrapS=ClampToEdgeWrapping] - The wrapS value.
- * @property {number} [wrapT=ClampToEdgeWrapping] - The wrapT value.
- * @property {number} [anisotropy=1] - The anisotropy value.
+ * @property {uint32} [wrapS=ClampToEdgeWrapping] - The wrapS value.
+ * @property {uint32} [wrapT=ClampToEdgeWrapping] - The wrapT value.
+ * @property {float64} [anisotropy=1] - The anisotropy value.
  * @property {boolean} [generateMipmaps] - Whether to generate mipmaps or not.
  * @property {string} [colorSpace] - The color space.
- * @property {number} [magFilter] - The mag filter.
- * @property {number} [minFilter] - The min filter.
+ * @property {uint32} [magFilter] - The mag filter.
+ * @property {uint32} [minFilter] - The min filter.
  * @property {Array<Object>} [mipmaps] - The mipmaps.
  **/
 

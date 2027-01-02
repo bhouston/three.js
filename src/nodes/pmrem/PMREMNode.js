@@ -9,6 +9,10 @@ import { CubeTexture } from '../../textures/CubeTexture.js';
 import PMREMGenerator from '../../renderers/common/extras/PMREMGenerator.js';
 import { materialEnvRotation } from '../accessors/MaterialProperties.js';
 
+/** @import { Texture } from '../../textures/Texture.js' */
+
+/** @import { Texture } from '../../textures/Texture.js' */
+
 const _cache = new WeakMap();
 
 /**
@@ -142,8 +146,8 @@ class PMREMNode extends Node {
 	 * Constructs a new PMREM node.
 	 *
 	 * @param {Texture} value - The input texture.
-	 * @param {Node<vec3>} [uvNode=null] - The world space sampling direction.
-	 * @param {Node<float>} [levelNode=null] - The roughness in the `[0, 1]` range, converted to a mip level internally.
+	 * @param {?Node<vec3>} [uvNode=null] - The world space sampling direction.
+	 * @param {?Node<float>} [levelNode=null] - The roughness in the `[0, 1]` range, converted to a mip level internally.
 	 */
 	constructor( value, uvNode = null, levelNode = null ) {
 
@@ -226,6 +230,11 @@ class PMREMNode extends Node {
 
 	}
 
+	/**
+	 * @param {Texture} value - The value.
+	 * @ensures this._value === value
+	 * @ensures this._pmrem === null
+	 */
 	set value( value ) {
 
 		this._value = value;
@@ -237,6 +246,7 @@ class PMREMNode extends Node {
 	 * The node's texture value.
 	 *
 	 * @type {Texture}
+	 * @ensures result === this._value
 	 */
 	get value() {
 

@@ -44,9 +44,9 @@ class TubeGeometry extends BufferGeometry {
 	 * Constructs a new tube geometry.
 	 *
 	 * @param {Curve} [path=QuadraticBezierCurve3] - A 3D curve defining the path of the tube.
-	 * @param {number} [tubularSegments=64] - The number of segments that make up the tube.
-	 * @param {number} [radius=1] -The radius of the tube.
-	 * @param {number} [radialSegments=8] - The number of segments that make up the cross-section.
+	 * @param {NonNegativeInteger} [tubularSegments=64] - The number of segments that make up the tube.
+	 * @param {float64} [radius=1] -The radius of the tube.
+	 * @param {NonNegativeInteger} [radialSegments=8] - The number of segments that make up the cross-section.
 	 * @param {boolean} [closed=false] - Whether the tube is closed or not.
 	 */
 	constructor( path = new Curves[ 'QuadraticBezierCurve3' ]( new Vector3( - 1, - 1, 0 ), new Vector3( - 1, 1, 0 ), new Vector3( 1, 1, 0 ) ), tubularSegments = 64, radius = 1, radialSegments = 8, closed = false ) {

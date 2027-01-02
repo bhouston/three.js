@@ -3,6 +3,8 @@ import { property, vec3 } from '../tsl/TSLBase.js';
 import { hashArray } from '../core/NodeUtils.js';
 import { warn } from '../../utils.js';
 
+/** @import { Light } from '../../lights/Light.js' */
+
 /**
  * A node representing the total diffuse light.
  *
@@ -41,7 +43,7 @@ const sortLights = ( lights ) => {
  * Finds and returns a lighting node associated with a specific light ID.
  *
  * @private
- * @param {number} id - The ID of the light to search for.
+ * @param {NonNegativeInteger} id - The ID of the light to search for.
  * @param {Array<LightingNode>} lightNodes - The array of lighting nodes to search within.
  * @return {?LightingNode} The matching lighting node, or null if not found.
  */
@@ -73,7 +75,7 @@ const _lightsNodeRef = /*@__PURE__*/ new WeakMap();
  * Array used to temporarily store light IDs and shadow casting states for hashing.
  *
  * @private
- * @type {Array<number>}
+ * @type {Array<int>}
  */
 const _hashData = [];
 
@@ -138,6 +140,10 @@ class LightsNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -148,7 +154,7 @@ class LightsNode extends Node {
 	 * Overwrites the default {@link Node#customCacheKey} implementation by including
 	 * light data into the cache key.
 	 *
-	 * @return {number} The custom cache key.
+	 * @return {NonNegativeInteger} The custom cache key.
 	 */
 	customCacheKey() {
 
@@ -451,6 +457,7 @@ class LightsNode extends Node {
 	 * Returns an array of the scene's lights.
 	 *
 	 * @return {Array<Light>} The scene's lights.
+	 * @ensures result === this._lights
 	 */
 	getLights() {
 
@@ -465,6 +472,7 @@ class LightsNode extends Node {
 	 * if this array changes, the shader needs to be recreated.
 	 *
 	 * @return {Array<Light>} The scene's lights.
+	 * @ensures result === this._lights
 	 */
 	getBuiltinLights() {
 
@@ -476,6 +484,7 @@ class LightsNode extends Node {
 	 * Whether the scene has lights or not.
 	 *
 	 * @type {boolean}
+	 * @ensures result === ( this._lights.length !== 0 )
 	 */
 	get hasLights() {
 

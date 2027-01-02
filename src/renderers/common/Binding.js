@@ -27,7 +27,7 @@ class Binding {
 		 * A bitmask that defines in what shader stages the
 		 * binding's resource is accessible.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 */
 		this.visibility = 0;
 
@@ -36,7 +36,10 @@ class Binding {
 	/**
 	 * Makes sure binding's resource is visible for the given shader stage.
 	 *
-	 * @param {number} visibility - The shader stage.
+	 * @param {int} visibility - The shader stage.
+	 * @ensures ( this.visibility & visibility ) === ( visibility | 0 )
+	 * @ensures ( this.visibility & old( this.visibility ) ) === ( old( this.visibility ) | 0 )
+	 * @ensures ( this.visibility & ~ ( old( this.visibility ) | visibility ) ) === 0
 	 */
 	setVisibility( visibility ) {
 

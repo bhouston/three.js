@@ -9,12 +9,14 @@
 /**
  * Computes a point on a Catmull-Rom spline.
  *
- * @param {number} t - The interpolation factor.
- * @param {number} p0 - The first control point.
- * @param {number} p1 - The second control point.
- * @param {number} p2 - The third control point.
- * @param {number} p3 - The fourth control point.
- * @return {number} The calculated point on a Catmull-Rom spline.
+ * @param {float64} t - The interpolation factor.
+ * @param {float64} p0 - The first control point.
+ * @param {float64} p1 - The second control point.
+ * @param {float64} p2 - The third control point.
+ * @param {float64} p3 - The fourth control point.
+ * @return {float64} The calculated point on a Catmull-Rom spline.
+ * @ensures t !== 0 || Object.is( result, p1 )
+ * @ensures t !== 1 || Object.is( result, p2 )
  */
 function CatmullRom( t, p0, p1, p2, p3 ) {
 
@@ -28,6 +30,12 @@ function CatmullRom( t, p0, p1, p2, p3 ) {
 
 //
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, ( 1 - t ) * ( 1 - t ) * p )
+ */
 function QuadraticBezierP0( t, p ) {
 
 	const k = 1 - t;
@@ -35,12 +43,24 @@ function QuadraticBezierP0( t, p ) {
 
 }
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, 2 * ( 1 - t ) * t * p )
+ */
 function QuadraticBezierP1( t, p ) {
 
 	return 2 * ( 1 - t ) * t * p;
 
 }
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, t * t * p )
+ */
 function QuadraticBezierP2( t, p ) {
 
 	return t * t * p;
@@ -50,11 +70,13 @@ function QuadraticBezierP2( t, p ) {
 /**
  * Computes a point on a Quadratic Bezier curve.
  *
- * @param {number} t - The interpolation factor.
- * @param {number} p0 - The first control point.
- * @param {number} p1 - The second control point.
- * @param {number} p2 - The third control point.
- * @return {number} The calculated point on a Quadratic Bezier curve.
+ * @param {float64} t - The interpolation factor.
+ * @param {float64} p0 - The first control point.
+ * @param {float64} p1 - The second control point.
+ * @param {float64} p2 - The third control point.
+ * @return {float64} The calculated point on a Quadratic Bezier curve.
+ * @ensures t !== 0 || Object.is( result, p0 )
+ * @ensures t !== 1 || Object.is( result, p2 )
  */
 function QuadraticBezier( t, p0, p1, p2 ) {
 
@@ -65,6 +87,12 @@ function QuadraticBezier( t, p0, p1, p2 ) {
 
 //
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, ( 1 - t ) * ( 1 - t ) * ( 1 - t ) * p )
+ */
 function CubicBezierP0( t, p ) {
 
 	const k = 1 - t;
@@ -72,6 +100,12 @@ function CubicBezierP0( t, p ) {
 
 }
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, 3 * ( 1 - t ) * ( 1 - t ) * t * p )
+ */
 function CubicBezierP1( t, p ) {
 
 	const k = 1 - t;
@@ -79,12 +113,24 @@ function CubicBezierP1( t, p ) {
 
 }
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, 3 * ( 1 - t ) * t * t * p )
+ */
 function CubicBezierP2( t, p ) {
 
 	return 3 * ( 1 - t ) * t * t * p;
 
 }
 
+/**
+ * @param {float64} t
+ * @param {float64} p
+ * @return {float64}
+ * @ensures Object.is( result, t * t * t * p )
+ */
 function CubicBezierP3( t, p ) {
 
 	return t * t * t * p;
@@ -94,12 +140,14 @@ function CubicBezierP3( t, p ) {
 /**
  * Computes a point on a Cubic Bezier curve.
  *
- * @param {number} t - The interpolation factor.
- * @param {number} p0 - The first control point.
- * @param {number} p1 - The second control point.
- * @param {number} p2 - The third control point.
- * @param {number} p3 - The fourth control point.
- * @return {number} The calculated point on a Cubic Bezier curve.
+ * @param {float64} t - The interpolation factor.
+ * @param {float64} p0 - The first control point.
+ * @param {float64} p1 - The second control point.
+ * @param {float64} p2 - The third control point.
+ * @param {float64} p3 - The fourth control point.
+ * @return {float64} The calculated point on a Cubic Bezier curve.
+ * @ensures t !== 0 || Object.is( result, p0 )
+ * @ensures t !== 1 || Object.is( result, p3 )
  */
 function CubicBezier( t, p0, p1, p2, p3 ) {
 

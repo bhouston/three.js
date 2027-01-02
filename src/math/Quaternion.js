@@ -21,10 +21,10 @@ class Quaternion {
 	/**
 	 * Constructs a new quaternion.
 	 *
-	 * @param {number} [x=0] - The x value of this quaternion.
-	 * @param {number} [y=0] - The y value of this quaternion.
-	 * @param {number} [z=0] - The z value of this quaternion.
-	 * @param {number} [w=1] - The w value of this quaternion.
+	 * @param {float64} [x=0] - The x value of this quaternion.
+	 * @param {float64} [y=0] - The y value of this quaternion.
+	 * @param {float64} [z=0] - The z value of this quaternion.
+	 * @param {float64} [w=1] - The w value of this quaternion.
 	 */
 	constructor( x = 0, y = 0, z = 0, w = 1 ) {
 
@@ -48,13 +48,13 @@ class Quaternion {
 	 * Interpolates between two quaternions via SLERP. This implementation assumes the
 	 * quaternion data are managed in flat arrays.
 	 *
-	 * @param {Array<number>} dst - The destination array.
-	 * @param {number} dstOffset - An offset into the destination array.
-	 * @param {Array<number>} src0 - The source array of the first quaternion.
-	 * @param {number} srcOffset0 - An offset into the first source array.
-	 * @param {Array<number>} src1 -  The source array of the second quaternion.
-	 * @param {number} srcOffset1 - An offset into the second source array.
-	 * @param {number} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
+	 * @param {Array<float64>} dst - The destination array.
+	 * @param {NonNegativeInteger} dstOffset - An offset into the destination array.
+	 * @param {Array<float64>} src0 - The source array of the first quaternion.
+	 * @param {NonNegativeInteger} srcOffset0 - An offset into the first source array.
+	 * @param {Array<float64>} src1 -  The source array of the second quaternion.
+	 * @param {NonNegativeInteger} srcOffset1 - An offset into the second source array.
+	 * @param {float64} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
 	 * @see {@link Quaternion#slerp}
 	 */
 	static slerpFlat( dst, dstOffset, src0, srcOffset0, src1, srcOffset1, t ) {
@@ -132,13 +132,13 @@ class Quaternion {
 	 * Multiplies two quaternions. This implementation assumes the quaternion data are managed
 	 * in flat arrays.
 	 *
-	 * @param {Array<number>} dst - The destination array.
-	 * @param {number} dstOffset - An offset into the destination array.
-	 * @param {Array<number>} src0 - The source array of the first quaternion.
-	 * @param {number} srcOffset0 - An offset into the first source array.
-	 * @param {Array<number>} src1 -  The source array of the second quaternion.
-	 * @param {number} srcOffset1 - An offset into the second source array.
-	 * @return {Array<number>} The destination array.
+	 * @param {Array<float64>} dst - The destination array.
+	 * @param {NonNegativeInteger} dstOffset - An offset into the destination array.
+	 * @param {Array<float64>} src0 - The source array of the first quaternion.
+	 * @param {NonNegativeInteger} srcOffset0 - An offset into the first source array.
+	 * @param {Array<float64>} src1 -  The source array of the second quaternion.
+	 * @param {NonNegativeInteger} srcOffset1 - An offset into the second source array.
+	 * @return {Array<float64>} The destination array.
 	 * @see {@link Quaternion#multiplyQuaternions}.
 	 */
 	static multiplyQuaternionsFlat( dst, dstOffset, src0, srcOffset0, src1, srcOffset1 ) {
@@ -165,8 +165,10 @@ class Quaternion {
 	/**
 	 * The x value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The x component.
+	 * @ensures Object.is( result, this._x )
 	 */
 	get x() {
 
@@ -184,8 +186,10 @@ class Quaternion {
 	/**
 	 * The y value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The y component.
+	 * @ensures Object.is( result, this._y )
 	 */
 	get y() {
 
@@ -203,8 +207,10 @@ class Quaternion {
 	/**
 	 * The z value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 0
+	 * @return {float64} The z component.
+	 * @ensures Object.is( result, this._z )
 	 */
 	get z() {
 
@@ -222,8 +228,10 @@ class Quaternion {
 	/**
 	 * The w value of this quaternion.
 	 *
-	 * @type {number}
+	 * @type {float64}
 	 * @default 1
+	 * @return {float64} The w component.
+	 * @ensures Object.is( result, this._w )
 	 */
 	get w() {
 
@@ -241,11 +249,17 @@ class Quaternion {
 	/**
 	 * Sets the quaternion components.
 	 *
-	 * @param {number} x - The x value of this quaternion.
-	 * @param {number} y - The y value of this quaternion.
-	 * @param {number} z - The z value of this quaternion.
-	 * @param {number} w - The w value of this quaternion.
+	 * @param {float64} x - The x value of this quaternion.
+	 * @param {float64} y - The y value of this quaternion.
+	 * @param {float64} z - The z value of this quaternion.
+	 * @param {float64} w - The w value of this quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, x )
+	 * @ensures Object.is( this._y, y )
+	 * @ensures Object.is( this._z, z )
+	 * @ensures Object.is( this._w, w )
 	 */
 	set( x, y, z, w ) {
 
@@ -264,6 +278,15 @@ class Quaternion {
 	 * Returns a new quaternion with copied values from this instance.
 	 *
 	 * @return {Quaternion} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures Object.is( result._x, old( this._x ) )
+	 * @ensures Object.is( result._y, old( this._y ) )
+	 * @ensures Object.is( result._z, old( this._z ) )
+	 * @ensures Object.is( result._w, old( this._w ) )
+	 * @ensures Object.is( this._x, old( this._x ) )
+	 * @ensures Object.is( this._y, old( this._y ) )
+	 * @ensures Object.is( this._z, old( this._z ) )
+	 * @ensures Object.is( this._w, old( this._w ) )
 	 */
 	clone() {
 
@@ -276,6 +299,12 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} quaternion - The quaternion to copy.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( quaternion.x ) )
+	 * @ensures Object.is( this._y, old( quaternion.y ) )
+	 * @ensures Object.is( this._z, old( quaternion.z ) )
+	 * @ensures Object.is( this._w, old( quaternion.w ) )
 	 */
 	copy( quaternion ) {
 
@@ -372,8 +401,15 @@ class Quaternion {
 	 * Sets this quaternion from the given axis and angle.
 	 *
 	 * @param {Vector3} axis - The normalized axis.
-	 * @param {number} angle - The angle in radians.
+	 * @param {float64} angle - The angle in radians.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires -Float64.MAX_VALUE <= angle / 2 && angle / 2 <= Float64.MAX_VALUE
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( axis.x ) * Math.sin( angle / 2 ) )
+	 * @ensures Object.is( this._y, old( axis.y ) * Math.sin( angle / 2 ) )
+	 * @ensures Object.is( this._z, old( axis.z ) * Math.sin( angle / 2 ) )
+	 * @ensures Object.is( this._w, Math.cos( angle / 2 ) )
 	 */
 	setFromAxisAngle( axis, angle ) {
 
@@ -395,6 +431,31 @@ class Quaternion {
 	 *
 	 * @param {Matrix4} m - A 4x4 matrix of which the upper 3x3 of matrix is a pure rotation matrix (i.e. unscaled).
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires m.elements.length === 16
+	 * @requires implies( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0, m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] + 1 >= 0 )
+	 * @requires implies( !( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0 ) && ( m.elements[ 0 ] > m.elements[ 5 ] && m.elements[ 0 ] > m.elements[ 10 ] ), 1 + m.elements[ 0 ] - m.elements[ 5 ] - m.elements[ 10 ] >= 0 )
+	 * @requires implies( !( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0 ) && !( m.elements[ 0 ] > m.elements[ 5 ] && m.elements[ 0 ] > m.elements[ 10 ] ) && m.elements[ 5 ] > m.elements[ 10 ], 1 + m.elements[ 5 ] - m.elements[ 0 ] - m.elements[ 10 ] >= 0 )
+	 * @requires implies( !( m.elements[ 0 ] + m.elements[ 5 ] + m.elements[ 10 ] > 0 ) && !( m.elements[ 0 ] > m.elements[ 5 ] && m.elements[ 0 ] > m.elements[ 10 ] ) && !( m.elements[ 5 ] > m.elements[ 10 ] ), 1 + m.elements[ 10 ] - m.elements[ 0 ] - m.elements[ 5 ] >= 0 )
+	 * @snapshot m11 = m.elements[ 0 ]
+	 * @snapshot m21 = m.elements[ 1 ]
+	 * @snapshot m31 = m.elements[ 2 ]
+	 * @snapshot m12 = m.elements[ 4 ]
+	 * @snapshot m22 = m.elements[ 5 ]
+	 * @snapshot m32 = m.elements[ 6 ]
+	 * @snapshot m13 = m.elements[ 8 ]
+	 * @snapshot m23 = m.elements[ 9 ]
+	 * @snapshot m33 = m.elements[ 10 ]
+	 * @snapshot trace = m11 + m22 + m33
+	 * @snapshot sW = 0.5 / ( trace > 0 ? Math.sqrt( trace + 1 ) : 0 )
+	 * @snapshot sX = 2 * ( !( trace > 0 ) && ( m11 > m22 && m11 > m33 ) ? Math.sqrt( 1 + m11 - m22 - m33 ) : 0 )
+	 * @snapshot sY = 2 * ( !( trace > 0 ) && !( m11 > m22 && m11 > m33 ) && m22 > m33 ? Math.sqrt( 1 + m22 - m11 - m33 ) : 0 )
+	 * @snapshot sZ = 2 * ( !( trace > 0 ) && !( m11 > m22 && m11 > m33 ) && !( m22 > m33 ) ? Math.sqrt( 1 + m33 - m11 - m22 ) : 0 )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, trace > 0 ? ( m32 - m23 ) * sW : m11 > m22 && m11 > m33 ? 0.25 * sX : m22 > m33 ? ( m12 + m21 ) / sY : ( m13 + m31 ) / sZ )
+	 * @ensures Object.is( this._y, trace > 0 ? ( m13 - m31 ) * sW : m11 > m22 && m11 > m33 ? ( m12 + m21 ) / sX : m22 > m33 ? 0.25 * sY : ( m23 + m32 ) / sZ )
+	 * @ensures Object.is( this._z, trace > 0 ? ( m21 - m12 ) * sW : m11 > m22 && m11 > m33 ? ( m13 + m31 ) / sX : m22 > m33 ? ( m23 + m32 ) / sY : 0.25 * sZ )
+	 * @ensures Object.is( this._w, trace > 0 ? 0.25 / sW : m11 > m22 && m11 > m33 ? ( m32 - m23 ) / sX : m22 > m33 ? ( m13 - m31 ) / sY : ( m21 - m12 ) / sZ )
 	 */
 	setFromRotationMatrix( m ) {
 
@@ -507,7 +568,9 @@ class Quaternion {
 	 * Returns the angle between this quaternion and the given one in radians.
 	 *
 	 * @param {Quaternion} q - The quaternion to compute the angle with.
-	 * @return {number} The angle in radians.
+	 * @return {float64} The angle in radians.
+	 * @requires !Number.isNaN( this._x * q._x + this._y * q._y + this._z * q._z + this._w * q._w )
+	 * @ensures Object.is( result, 2 * Math.acos( Math.abs( Math.max( - 1, Math.min( 1, this._x * q._x + this._y * q._y + this._z * q._z + this._w * q._w ) ) ) ) )
 	 */
 	angleTo( q ) {
 
@@ -520,7 +583,7 @@ class Quaternion {
 	 * The method ensures that the final quaternion will not overshoot `q`.
 	 *
 	 * @param {Quaternion} q - The target quaternion.
-	 * @param {number} step - The angular step in radians.
+	 * @param {float64} step - The angular step in radians.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	rotateTowards( q, step ) {
@@ -542,6 +605,12 @@ class Quaternion {
 	 * quaternion that represents "no rotation".
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, 0 )
+	 * @ensures Object.is( this._y, 0 )
+	 * @ensures Object.is( this._z, 0 )
+	 * @ensures Object.is( this._w, 1 )
 	 */
 	identity() {
 
@@ -554,6 +623,12 @@ class Quaternion {
 	 * quaternion is assumed to have unit length.
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, - 1 * old( this._x ) )
+	 * @ensures Object.is( this._y, - 1 * old( this._y ) )
+	 * @ensures Object.is( this._z, - 1 * old( this._z ) )
+	 * @ensures Object.is( this._w, old( this._w ) )
 	 */
 	invert() {
 
@@ -567,6 +642,12 @@ class Quaternion {
 	 * the rotational axis.
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, - 1 * old( this._x ) )
+	 * @ensures Object.is( this._y, - 1 * old( this._y ) )
+	 * @ensures Object.is( this._z, - 1 * old( this._z ) )
+	 * @ensures Object.is( this._w, old( this._w ) )
 	 */
 	conjugate() {
 
@@ -584,7 +665,8 @@ class Quaternion {
 	 * Calculates the dot product of this quaternion and the given one.
 	 *
 	 * @param {Quaternion} v - The quaternion to compute the dot product with.
-	 * @return {number} The result of the dot product.
+	 * @return {float64} The result of the dot product.
+	 * @ensures Object.is( result, v._x * this._x + v._y * this._y + v._z * this._z + v._w * this._w )
 	 */
 	dot( v ) {
 
@@ -598,7 +680,10 @@ class Quaternion {
 	 * lengths of two quaternions, as this is a slightly more efficient calculation than
 	 * {@link Quaternion#length}.
 	 *
-	 * @return {number} The squared Euclidean length.
+	 * @return {float64} The squared Euclidean length.
+	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w )
 	 */
 	lengthSq() {
 
@@ -610,7 +695,10 @@ class Quaternion {
 	 * Computes the Euclidean length (straight-line length) of this quaternion,
 	 * considered as a 4 dimensional vector.
 	 *
-	 * @return {number} The Euclidean length.
+	 * @return {float64} The Euclidean length.
+	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
+	 * @ensures result >= 0
+	 * @ensures Object.is( result, Math.sqrt( this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w ) )
 	 */
 	length() {
 
@@ -623,6 +711,14 @@ class Quaternion {
 	 * the same rotation as this one, but has a length equal to `1`.
 	 *
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires !Number.isNaN( this._x ) && !Number.isNaN( this._y ) && !Number.isNaN( this._z ) && !Number.isNaN( this._w )
+	 * @snapshot norm = Math.sqrt( this._x * this._x + this._y * this._y + this._z * this._z + this._w * this._w )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, norm === 0 ? 0 : old( this._x ) * ( 1 / norm ) )
+	 * @ensures Object.is( this._y, norm === 0 ? 0 : old( this._y ) * ( 1 / norm ) )
+	 * @ensures Object.is( this._z, norm === 0 ? 0 : old( this._z ) * ( 1 / norm ) )
+	 * @ensures Object.is( this._w, norm === 0 ? 1 : old( this._w ) * ( 1 / norm ) )
 	 */
 	normalize() {
 
@@ -657,6 +753,12 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} q - The quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( this._x ) * old( q._w ) + old( this._w ) * old( q._x ) + old( this._y ) * old( q._z ) - old( this._z ) * old( q._y ) )
+	 * @ensures Object.is( this._y, old( this._y ) * old( q._w ) + old( this._w ) * old( q._y ) + old( this._z ) * old( q._x ) - old( this._x ) * old( q._z ) )
+	 * @ensures Object.is( this._z, old( this._z ) * old( q._w ) + old( this._w ) * old( q._z ) + old( this._x ) * old( q._y ) - old( this._y ) * old( q._x ) )
+	 * @ensures Object.is( this._w, old( this._w ) * old( q._w ) - old( this._x ) * old( q._x ) - old( this._y ) * old( q._y ) - old( this._z ) * old( q._z ) )
 	 */
 	multiply( q ) {
 
@@ -669,6 +771,12 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} q - The quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( q._x ) * old( this._w ) + old( q._w ) * old( this._x ) + old( q._y ) * old( this._z ) - old( q._z ) * old( this._y ) )
+	 * @ensures Object.is( this._y, old( q._y ) * old( this._w ) + old( q._w ) * old( this._y ) + old( q._z ) * old( this._x ) - old( q._x ) * old( this._z ) )
+	 * @ensures Object.is( this._z, old( q._z ) * old( this._w ) + old( q._w ) * old( this._z ) + old( q._x ) * old( this._y ) - old( q._y ) * old( this._x ) )
+	 * @ensures Object.is( this._w, old( q._w ) * old( this._w ) - old( q._x ) * old( this._x ) - old( q._y ) * old( this._y ) - old( q._z ) * old( this._z ) )
 	 */
 	premultiply( q ) {
 
@@ -682,6 +790,12 @@ class Quaternion {
 	 * @param {Quaternion} a - The first quaternion.
 	 * @param {Quaternion} b - The second quaternion.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( a._x ) * old( b._w ) + old( a._w ) * old( b._x ) + old( a._y ) * old( b._z ) - old( a._z ) * old( b._y ) )
+	 * @ensures Object.is( this._y, old( a._y ) * old( b._w ) + old( a._w ) * old( b._y ) + old( a._z ) * old( b._x ) - old( a._x ) * old( b._z ) )
+	 * @ensures Object.is( this._z, old( a._z ) * old( b._w ) + old( a._w ) * old( b._z ) + old( a._x ) * old( b._y ) - old( a._y ) * old( b._x ) )
+	 * @ensures Object.is( this._w, old( a._w ) * old( b._w ) - old( a._x ) * old( b._x ) - old( a._y ) * old( b._y ) - old( a._z ) * old( b._z ) )
 	 */
 	multiplyQuaternions( a, b ) {
 
@@ -703,7 +817,7 @@ class Quaternion {
 	 * Performs a spherical linear interpolation between this quaternion and the target quaternion.
 	 *
 	 * @param {Quaternion} qb - The target quaternion.
-	 * @param {number} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
+	 * @param {float64} t - The interpolation factor. A value in the range `[0,1]` will interpolate. A value outside the range `[0,1]` will extrapolate.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	slerp( qb, t ) {
@@ -765,7 +879,7 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} qa - The source quaternion.
 	 * @param {Quaternion} qb - The target quaternion.
-	 * @param {number} t - The interpolation factor in the closed interval `[0, 1]`.
+	 * @param {float64} t - The interpolation factor in the closed interval `[0, 1]`.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	slerpQuaternions( qa, qb, t ) {
@@ -806,6 +920,7 @@ class Quaternion {
 	 *
 	 * @param {Quaternion} quaternion - The quaternion to test for equality.
 	 * @return {boolean} Whether this quaternion is equal with the given one.
+	 * @ensures result === ( this._x === quaternion._x && this._y === quaternion._y && this._z === quaternion._z && this._w === quaternion._w )
 	 */
 	equals( quaternion ) {
 
@@ -816,9 +931,16 @@ class Quaternion {
 	/**
 	 * Sets this quaternion's components from the given array.
 	 *
-	 * @param {Array<number>} array - An array holding the quaternion component values.
-	 * @param {number} [offset=0] - The offset into the array.
+	 * @param {Array<float64>} array - An array holding the quaternion component values.
+	 * @param {NonNegativeInteger} [offset=0] - The offset into the array.
 	 * @return {Quaternion} A reference to this quaternion.
+	 * @requires preservesState( this._onChangeCallback )
+	 * @requires offset <= array.length - 4
+	 * @ensures result === this
+	 * @ensures Object.is( this._x, old( array[ offset ] ) )
+	 * @ensures Object.is( this._y, old( array[ offset + 1 ] ) )
+	 * @ensures Object.is( this._z, old( array[ offset + 2 ] ) )
+	 * @ensures Object.is( this._w, old( array[ offset + 3 ] ) )
 	 */
 	fromArray( array, offset = 0 ) {
 
@@ -838,8 +960,15 @@ class Quaternion {
 	 * the method returns a new instance.
 	 *
 	 * @param {Array<number>} [array=[]] - The target array holding the quaternion components.
-	 * @param {number} [offset=0] - Index of the first element in the array.
+	 * @param {NonNegativeInteger} [offset=0] - Index of the first element in the array.
 	 * @return {Array<number>} The quaternion components.
+	 * @requires offset === 0
+	 * @requires array.length === 4
+	 * @ensures result === array
+	 * @ensures Object.is( array[ 0 ], old( this._x ) )
+	 * @ensures Object.is( array[ 1 ], old( this._y ) )
+	 * @ensures Object.is( array[ 2 ], old( this._z ) )
+	 * @ensures Object.is( array[ 3 ], old( this._w ) )
 	 */
 	toArray( array = [], offset = 0 ) {
 
@@ -856,7 +985,7 @@ class Quaternion {
 	 * Sets the components of this quaternion from the given buffer attribute.
 	 *
 	 * @param {BufferAttribute} attribute - The buffer attribute holding quaternion data.
-	 * @param {number} index - The index into the attribute.
+	 * @param {NonNegativeInteger} index - The index into the attribute.
 	 * @return {Quaternion} A reference to this quaternion.
 	 */
 	fromBufferAttribute( attribute, index ) {
@@ -876,7 +1005,7 @@ class Quaternion {
 	 * This methods defines the serialization result of this class. Returns the
 	 * numerical elements of this quaternion in an array of format `[x, y, z, w]`.
 	 *
-	 * @return {Array<number>} The serialized quaternion.
+	 * @return {Array<float64>} The serialized quaternion.
 	 */
 	toJSON() {
 

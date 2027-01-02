@@ -49,6 +49,8 @@ class NodeObjectLoader extends ObjectLoader {
 	 *
 	 * @param {Object<string,Node.constructor>} value - The node library defined as `<classname,class>`.
 	 * @return {NodeObjectLoader} A reference to this loader.
+	 * @ensures this.nodes === value
+	 * @ensures result === this
 	 */
 	setNodes( value ) {
 
@@ -62,6 +64,8 @@ class NodeObjectLoader extends ObjectLoader {
 	 *
 	 * @param {Object<string,NodeMaterial.constructor>} value - The node material library defined as `<classname,class>`.
 	 * @return {NodeObjectLoader} A reference to this loader.
+	 * @ensures this.nodeMaterials === value
+	 * @ensures result === this
 	 */
 	setNodeMaterials( value ) {
 

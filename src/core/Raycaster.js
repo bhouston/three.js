@@ -3,6 +3,8 @@ import { Ray } from '../math/Ray.js';
 import { Layers } from './Layers.js';
 import { error } from '../utils.js';
 
+/** @import { Vector3 } from '../math/Vector3.js' */
+
 const _matrix = /*@__PURE__*/ new Matrix4();
 
 /**
@@ -17,8 +19,8 @@ class Raycaster {
 	 *
 	 * @param {Vector3} origin - The origin vector where the ray casts from.
 	 * @param {Vector3} direction - The (normalized) direction vector that gives direction to the ray.
-	 * @param {number} [near=0] - All results returned are further away than near. Near can't be negative.
-	 * @param {number} [far=Infinity] - All results returned are closer than far. Far can't be lower than near.
+	 * @param {float64} [near=0] - All results returned are further away than near. Near can't be negative.
+	 * @param {float64} [far=Infinity] - All results returned are closer than far. Far can't be lower than near.
 	 */
 	constructor( origin, direction, near = 0, far = Infinity ) {
 
@@ -32,7 +34,7 @@ class Raycaster {
 		/**
 		 * All results returned are further away than near. Near can't be negative.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.near = near;
@@ -40,7 +42,7 @@ class Raycaster {
 		/**
 		 * All results returned are closer than far. Far can't be lower than near.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default Infinity
 		 */
 		this.far = far;
@@ -100,6 +102,13 @@ class Raycaster {
 	 *
 	 * @param {Vector3} origin - The origin vector where the ray casts from.
 	 * @param {Vector3} direction - The (normalized) direction vector that gives direction to the ray.
+	 * @requires this.ray.origin !== this.ray.direction
+	 * @ensures Object.is( this.ray.origin.x, old( origin.x ) )
+	 * @ensures Object.is( this.ray.origin.y, old( origin.y ) )
+	 * @ensures Object.is( this.ray.origin.z, old( origin.z ) )
+	 * @ensures Object.is( this.ray.direction.x, old( direction.x ) )
+	 * @ensures Object.is( this.ray.direction.y, old( direction.y ) )
+	 * @ensures Object.is( this.ray.direction.z, old( direction.z ) )
 	 */
 	set( origin, direction ) {
 
@@ -160,21 +169,21 @@ class Raycaster {
 	/**
 	 * The intersection point of a raycaster intersection test.
 	 * @typedef {Object} Raycaster~Intersection
-	 * @property {number} distance - The distance from the ray's origin to the intersection point.
-	 * @property {number} distanceToRay -  Some 3D objects e.g. {@link Points} provide the distance of the
+	 * @property {float64} distance - The distance from the ray's origin to the intersection point.
+	 * @property {float64} distanceToRay -  Some 3D objects e.g. {@link Points} provide the distance of the
 	 * intersection to the nearest point on the ray. For other objects it will be `undefined`.
 	 * @property {Vector3} point - The intersection point, in world coordinates.
 	 * @property {?Object} face - The face that has been intersected. Its `normal` is defined in the local space
 	 * of the intersected geometry. `null` for 3D objects without faces like points, lines or sprites.
-	 * @property {number} faceIndex - The face index.
+	 * @property {NonNegativeInteger} faceIndex - The face index.
 	 * @property {Object3D} object - The 3D object that has been intersected.
 	 * @property {Vector2} uv - U,V coordinates at point of intersection.
 	 * @property {Vector2} uv1 - Second set of U,V coordinates at point of intersection.
 	 * @property {Vector3} normal - Interpolated normal vector at point of intersection, in the local space of the
 	 * intersected geometry (not in world space). The normal is flipped so it faces against the ray's direction.
-	 * @property {number} instanceId - The index number of the instance where the ray
+	 * @property {NonNegativeInteger} instanceId - The index number of the instance where the ray
 	 * intersects the {@link InstancedMesh}.
-	 * @property {number} batchId - The index number of the instance where the ray
+	 * @property {NonNegativeInteger} batchId - The index number of the instance where the ray
 	 * intersects the {@link BatchedMesh}.
 	 */
 
@@ -237,6 +246,12 @@ class Raycaster {
 
 }
 
+/**
+ * @param {{distance: float64}} a - The first item.
+ * @param {{distance: float64}} b - The second item.
+ * @return {float64} The order of the two items.
+ * @ensures Object.is( result, a.distance - b.distance )
+ */
 function ascSort( a, b ) {
 
 	return a.distance - b.distance;

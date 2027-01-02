@@ -34,6 +34,9 @@ class GPUComputePipelineDescriptor {
 
 	/**
 	 * Resets the descriptor to its default state.
+	 * @ensures this.label === ''
+	 * @ensures this.layout === null
+	 * @ensures this.compute === null
 	 */
 	reset() {
 

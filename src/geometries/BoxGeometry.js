@@ -22,12 +22,12 @@ class BoxGeometry extends BufferGeometry {
 	/**
 	 * Constructs a new box geometry.
 	 *
-	 * @param {number} [width=1] - The width. That is, the length of the edges parallel to the X axis.
-	 * @param {number} [height=1] - The height. That is, the length of the edges parallel to the Y axis.
-	 * @param {number} [depth=1] - The depth. That is, the length of the edges parallel to the Z axis.
-	 * @param {number} [widthSegments=1] - Number of segmented rectangular faces along the width of the sides.
-	 * @param {number} [heightSegments=1] - Number of segmented rectangular faces along the height of the sides.
-	 * @param {number} [depthSegments=1] - Number of segmented rectangular faces along the depth of the sides.
+	 * @param {float64} [width=1] - The width. That is, the length of the edges parallel to the X axis.
+	 * @param {float64} [height=1] - The height. That is, the length of the edges parallel to the Y axis.
+	 * @param {float64} [depth=1] - The depth. That is, the length of the edges parallel to the Z axis.
+	 * @param {NonNegativeInteger} [widthSegments=1] - Number of segmented rectangular faces along the width of the sides.
+	 * @param {NonNegativeInteger} [heightSegments=1] - Number of segmented rectangular faces along the height of the sides.
+	 * @param {NonNegativeInteger} [depthSegments=1] - Number of segmented rectangular faces along the depth of the sides.
 	 */
 	constructor( width = 1, height = 1, depth = 1, widthSegments = 1, heightSegments = 1, depthSegments = 1 ) {
 

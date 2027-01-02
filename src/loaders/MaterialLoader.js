@@ -122,6 +122,8 @@ class MaterialLoader extends Loader {
 	 *
 	 * @param {Object<string,Texture>} value - A dictionary holding textures for material properties, keyed by texture UUID.
 	 * @return {MaterialLoader} A reference to this material loader.
+	 * @ensures this.textures === value
+	 * @ensures result === this
 	 */
 	setTextures( value ) {
 

@@ -51,6 +51,10 @@ class InputNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -92,6 +96,8 @@ class InputNode extends Node {
 	 *
 	 * @param {('low'|'medium'|'high')} precision - The precision of the input value in the shader.
 	 * @return {InputNode} A reference to this node.
+	 * @ensures result === this
+	 * @ensures this.precision === precision
 	 */
 	setPrecision( precision ) {
 

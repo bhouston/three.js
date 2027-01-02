@@ -21,7 +21,7 @@ class ProgrammableStage {
 		/**
 		 * The id of the programmable stage.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.id = _id ++;
 
@@ -50,7 +50,7 @@ class ProgrammableStage {
 		/**
 		 * How often the programmable stage is currently in use.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.usedTimes = 0;

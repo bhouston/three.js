@@ -90,7 +90,8 @@ class PositionalAudio extends Audio {
 	/**
 	 * Returns the current reference distance.
 	 *
-	 * @return {number} The reference distance.
+	 * @return {float64} The reference distance.
+	 * @ensures Object.is( result, this.panner.refDistance )
 	 */
 	getRefDistance() {
 
@@ -103,8 +104,10 @@ class PositionalAudio extends Audio {
 	 * further from the listener – i.e. the distance at which the volume reduction
 	 * starts taking effect.
 	 *
-	 * @param {number} value - The reference distance to set.
+	 * @param {float64} value - The reference distance to set.
 	 * @return {PositionalAudio} A reference to this instance.
+	 * @ensures Object.is( this.panner.refDistance, value )
+	 * @ensures result === this
 	 */
 	setRefDistance( value ) {
 
@@ -117,7 +120,8 @@ class PositionalAudio extends Audio {
 	/**
 	 * Returns the current rolloff factor.
 	 *
-	 * @return {number} The rolloff factor.
+	 * @return {float64} The rolloff factor.
+	 * @ensures Object.is( result, this.panner.rolloffFactor )
 	 */
 	getRolloffFactor() {
 
@@ -128,8 +132,10 @@ class PositionalAudio extends Audio {
 	/**
 	 * Defines how quickly the volume is reduced as the source moves away from the listener.
 	 *
-	 * @param {number} value - The rolloff factor.
+	 * @param {float64} value - The rolloff factor.
 	 * @return {PositionalAudio} A reference to this instance.
+	 * @ensures Object.is( this.panner.rolloffFactor, value )
+	 * @ensures result === this
 	 */
 	setRolloffFactor( value ) {
 
@@ -171,7 +177,8 @@ class PositionalAudio extends Audio {
 	/**
 	 * Returns the current max distance.
 	 *
-	 * @return {number} The max distance.
+	 * @return {float64} The max distance.
+	 * @ensures Object.is( result, this.panner.maxDistance )
 	 */
 	getMaxDistance() {
 
@@ -185,8 +192,10 @@ class PositionalAudio extends Audio {
 	 *
 	 * This value is used only by the `linear` distance model.
 	 *
-	 * @param {number} value - The max distance.
+	 * @param {float64} value - The max distance.
 	 * @return {PositionalAudio} A reference to this instance.
+	 * @ensures Object.is( this.panner.maxDistance, value )
+	 * @ensures result === this
 	 */
 	setMaxDistance( value ) {
 
@@ -200,10 +209,14 @@ class PositionalAudio extends Audio {
 	 * Sets the directional cone in which the audio can be listened. The cone points
 	 * along the object's local positive Z axis.
 	 *
-	 * @param {number} coneInnerAngle - An angle, in degrees, of a cone inside of which there will be no volume reduction.
-	 * @param {number} coneOuterAngle - An angle, in degrees, of a cone outside of which the volume will be reduced by a constant value, defined by the `coneOuterGain` parameter.
-	 * @param {number} coneOuterGain - The gain (linear, `[0, 1]`) applied outside the cone defined by the `coneOuterAngle`. `1` means no volume reduction, `0` means no sound can be heard.
+	 * @param {float64} coneInnerAngle - An angle, in degrees, of a cone inside of which there will be no volume reduction.
+	 * @param {float64} coneOuterAngle - An angle, in degrees, of a cone outside of which the volume will be reduced by a constant value, defined by the `coneOuterGain` parameter.
+	 * @param {NormalizedFloat} coneOuterGain - The gain (linear, `[0, 1]`) applied outside the cone defined by the `coneOuterAngle`. `1` means no volume reduction, `0` means no sound can be heard.
 	 * @return {PositionalAudio} A reference to this instance.
+	 * @ensures Object.is( this.panner.coneInnerAngle, coneInnerAngle )
+	 * @ensures Object.is( this.panner.coneOuterAngle, coneOuterAngle )
+	 * @ensures Object.is( this.panner.coneOuterGain, coneOuterGain )
+	 * @ensures result === this
 	 */
 	setDirectionalCone( coneInnerAngle, coneOuterAngle, coneOuterGain ) {
 

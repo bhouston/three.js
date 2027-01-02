@@ -10,14 +10,14 @@ class TimestampQueryPool {
 	/**
 	 * Creates a new timestamp query pool.
 	 *
-	 * @param {number} [maxQueries=256] - Maximum number of queries this pool can hold.
+	 * @param {NonNegativeInteger} [maxQueries=256] - Maximum number of queries this pool can hold.
 	 */
 	constructor( maxQueries = 256 ) {
 
 		/**
 		 * Maximum number of queries this pool can hold.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 256
 		 */
 		this.maxQueries = maxQueries;
@@ -78,7 +78,7 @@ class TimestampQueryPool {
 	 *
 	 * @abstract
 	 * @param {Object} timer - The timer, ended and resolved.
-	 * @returns {?number} The GPU time, or `null` if queries couldn't be read back.
+	 * @returns {?float64} The GPU time, or `null` if queries couldn't be read back.
 	 */
 	getDuration( /* timer */ ) {}
 

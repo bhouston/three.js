@@ -57,6 +57,10 @@ class SplitNode extends Node {
 
 	}
 
+	/**
+	 * @return {boolean} Always `false` to prevent caching in a temporary variable.
+	 * @ensures result === false
+	 */
 	isCacheable( /*builder*/ ) {
 
 		return false;
@@ -66,7 +70,7 @@ class SplitNode extends Node {
 	/**
 	 * Returns the vector length which is computed based on the requested components.
 	 *
-	 * @return {number} The vector length.
+	 * @return {NonNegativeInteger} The vector length.
 	 */
 	getVectorLength() {
 

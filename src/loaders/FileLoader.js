@@ -328,6 +328,8 @@ class FileLoader extends Loader {
 	 *
 	 * @param {('arraybuffer'|'blob'|'document'|'json'|'')} value - The response type.
 	 * @return {FileLoader} A reference to this file loader.
+	 * @ensures this.responseType === value
+	 * @ensures result === this
 	 */
 	setResponseType( value ) {
 
@@ -341,6 +343,8 @@ class FileLoader extends Loader {
 	 *
 	 * @param {string} value - The mime type.
 	 * @return {FileLoader} A reference to this file loader.
+	 * @ensures result === this
+	 * @ensures this.mimeType === value
 	 */
 	setMimeType( value ) {
 

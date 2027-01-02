@@ -87,6 +87,7 @@ class Texture3DNode extends TextureNode {
 	 *
 	 * @type {boolean}
 	 * @readonly
+	 * @ensures result === false
 	 */
 	get updateMatrix() {
 
@@ -99,6 +100,7 @@ class Texture3DNode extends TextureNode {
 	 *
 	 * @param {NodeBuilder} builder - The current node builder.
 	 * @return {string} The input type.
+	 * @ensures result === 'texture3D'
 	 */
 	getInputType( /*builder*/ ) {
 

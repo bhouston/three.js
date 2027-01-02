@@ -3,6 +3,8 @@ import {
 	ColorUniform, Matrix2Uniform, Matrix3Uniform, Matrix4Uniform
 } from '../Uniform.js';
 
+/** @import NodeUniform from '../../../nodes/core/NodeUniform.js' */
+
 /**
  * A special form of Number uniform binding type.
  * It's value is managed by a node object.
@@ -33,7 +35,8 @@ class NumberNodeUniform extends NumberUniform {
 	/**
 	 * Overwritten to return the value of the node uniform.
 	 *
-	 * @return {number} The value.
+	 * @return {float64} The value.
+	 * @ensures Object.is( result, this.nodeUniform.value )
 	 */
 	getValue() {
 
@@ -45,6 +48,7 @@ class NumberNodeUniform extends NumberUniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -96,6 +100,7 @@ class Vector2NodeUniform extends Vector2Uniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -147,6 +152,7 @@ class Vector3NodeUniform extends Vector3Uniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -198,6 +204,7 @@ class Vector4NodeUniform extends Vector4Uniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -249,6 +256,7 @@ class ColorNodeUniform extends ColorUniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -301,6 +309,7 @@ class Matrix2NodeUniform extends Matrix2Uniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -352,6 +361,7 @@ class Matrix3NodeUniform extends Matrix3Uniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 
@@ -403,6 +413,7 @@ class Matrix4NodeUniform extends Matrix4Uniform {
 	 * Returns the node uniform data type.
 	 *
 	 * @return {string} The data type.
+	 * @ensures result === this.nodeUniform.type
 	 */
 	getType() {
 

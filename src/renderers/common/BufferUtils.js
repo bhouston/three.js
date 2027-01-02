@@ -5,8 +5,13 @@ import { GPU_CHUNK_BYTES } from './Constants.js';
  * It returns an padded value which ensure chunk size alignment according to STD140 layout.
  *
  * @function
- * @param {number} floatLength - The buffer length.
- * @return {number} The padded length.
+ * @param {uint32} floatLength - The buffer length.
+ * @return {NonNegativeInteger} The padded length.
+ * @requires uintRange( floatLength, Uint32.MAX_VALUE )
+ * @ensures result >= floatLength
+ * @ensures result < floatLength + 16
+ * @ensures result % 16 === 0
+ * @ensures result <= Uint32.MAX_VALUE + 1
  */
 function getFloatLength( floatLength ) {
 
@@ -21,9 +26,17 @@ function getFloatLength( floatLength ) {
  * a total length in bytes with buffer alignment according to STD140 layout.
  *
  * @function
- * @param {number} count - The number of vectors.
- * @param {number} [vectorLength=4] - The vector length.
- * @return {number} The padded length.
+ * @param {uint32} count - The number of vectors.
+ * @param {uint32} [vectorLength=4] - The length of one vector in the desired unit.
+ * @return {NonNegativeInteger} The padded length.
+ * @requires uintRange( count, 4000000 )
+ * @requires uintRange( vectorLength, 1024 )
+ * @ensures result >= count * ( vectorLength + ( 4 - vectorLength % 4 ) % 4 )
+ * @ensures result < count * ( vectorLength + ( 4 - vectorLength % 4 ) % 4 ) + 16
+ * @ensures result >= count * vectorLength
+ * @ensures result < count * ( vectorLength + 3 ) + 16
+ * @ensures result % 16 === 0
+ * @ensures result <= Uint32.MAX_VALUE
  */
 function getVectorLength( count, vectorLength = 4 ) {
 
@@ -40,8 +53,13 @@ function getVectorLength( count, vectorLength = 4 ) {
  * matches a predefined stride (in this case `4`).
  *
  * @function
- * @param {number} vectorLength - The vector length.
- * @return {number} The padded length.
+ * @param {uint32} vectorLength - The length of one vector in the desired unit.
+ * @return {NonNegativeInteger} The padded length.
+ * @requires uintRange( vectorLength, Uint32.MAX_VALUE )
+ * @ensures result >= vectorLength
+ * @ensures result < vectorLength + 4
+ * @ensures result % 4 === 0
+ * @ensures result <= Uint32.MAX_VALUE + 1
  */
 function getStrideLength( vectorLength ) {
 

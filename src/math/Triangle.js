@@ -1,7 +1,9 @@
 import { Vector3 } from './Vector3.js';
 import { Vector4 } from './Vector4.js';
 
+/** @scratch */
 const _v0 = /*@__PURE__*/ new Vector3();
+/** @scratch */
 const _v1 = /*@__PURE__*/ new Vector3();
 const _v2 = /*@__PURE__*/ new Vector3();
 const _v3 = /*@__PURE__*/ new Vector3();
@@ -185,9 +187,9 @@ class Triangle {
 	 * Computes the value barycentrically interpolated for the given attribute and indices.
 	 *
 	 * @param {BufferAttribute} attr - The attribute to interpolate.
-	 * @param {number} i1 - Index of first vertex.
-	 * @param {number} i2 - Index of second vertex.
-	 * @param {number} i3 - Index of third vertex.
+	 * @param {NonNegativeInteger} i1 - Index of first vertex.
+	 * @param {NonNegativeInteger} i2 - Index of second vertex.
+	 * @param {NonNegativeInteger} i3 - Index of third vertex.
 	 * @param {Vector3} barycoord - The barycoordinate value to use to interpolate.
 	 * @param {(Vector2|Vector3|Vector4)} target - The target vector that is used to store the method's result.
 	 * @return {(Vector2|Vector3|Vector4)} The interpolated attribute value.
@@ -238,6 +240,17 @@ class Triangle {
 	 * @param {Vector3} b - The second corner of the triangle.
 	 * @param {Vector3} c - The third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
+	 * @requires this.a !== this.b && this.b !== this.c && this.a !== this.c
+	 * @ensures result === this
+	 * @ensures Object.is( this.a.x, old( a.x ) )
+	 * @ensures Object.is( this.a.y, old( a.y ) )
+	 * @ensures Object.is( this.a.z, old( a.z ) )
+	 * @ensures Object.is( this.b.x, old( b.x ) )
+	 * @ensures Object.is( this.b.y, old( b.y ) )
+	 * @ensures Object.is( this.b.z, old( b.z ) )
+	 * @ensures Object.is( this.c.x, old( c.x ) )
+	 * @ensures Object.is( this.c.y, old( c.y ) )
+	 * @ensures Object.is( this.c.z, old( c.z ) )
 	 */
 	set( a, b, c ) {
 
@@ -253,9 +266,9 @@ class Triangle {
 	 * Sets the triangle's vertices by copying the given array values.
 	 *
 	 * @param {Array<Vector3>} points - An array with 3D points.
-	 * @param {number} i0 - The array index representing the first corner of the triangle.
-	 * @param {number} i1 - The array index representing the second corner of the triangle.
-	 * @param {number} i2 - The array index representing the third corner of the triangle.
+	 * @param {NonNegativeInteger} i0 - The array index representing the first corner of the triangle.
+	 * @param {NonNegativeInteger} i1 - The array index representing the second corner of the triangle.
+	 * @param {NonNegativeInteger} i2 - The array index representing the third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
 	 */
 	setFromPointsAndIndices( points, i0, i1, i2 ) {
@@ -272,9 +285,9 @@ class Triangle {
 	 * Sets the triangle's vertices by copying the given attribute values.
 	 *
 	 * @param {BufferAttribute} attribute - A buffer attribute with 3D points data.
-	 * @param {number} i0 - The attribute index representing the first corner of the triangle.
-	 * @param {number} i1 - The attribute index representing the second corner of the triangle.
-	 * @param {number} i2 - The attribute index representing the third corner of the triangle.
+	 * @param {NonNegativeInteger} i0 - The attribute index representing the first corner of the triangle.
+	 * @param {NonNegativeInteger} i1 - The attribute index representing the second corner of the triangle.
+	 * @param {NonNegativeInteger} i2 - The attribute index representing the third corner of the triangle.
 	 * @return {Triangle} A reference to this triangle.
 	 */
 	setFromAttributeAndIndices( attribute, i0, i1, i2 ) {
@@ -291,6 +304,28 @@ class Triangle {
 	 * Returns a new triangle with copied values from this instance.
 	 *
 	 * @return {Triangle} A clone of this instance.
+	 * @ensures result !== this
+	 * @ensures result.a !== this.a
+	 * @ensures result.b !== this.b
+	 * @ensures result.c !== this.c
+	 * @ensures Object.is( result.a.x, old( this.a.x ) )
+	 * @ensures Object.is( result.a.y, old( this.a.y ) )
+	 * @ensures Object.is( result.a.z, old( this.a.z ) )
+	 * @ensures Object.is( result.b.x, old( this.b.x ) )
+	 * @ensures Object.is( result.b.y, old( this.b.y ) )
+	 * @ensures Object.is( result.b.z, old( this.b.z ) )
+	 * @ensures Object.is( result.c.x, old( this.c.x ) )
+	 * @ensures Object.is( result.c.y, old( this.c.y ) )
+	 * @ensures Object.is( result.c.z, old( this.c.z ) )
+	 * @ensures Object.is( this.a.x, old( this.a.x ) )
+	 * @ensures Object.is( this.a.y, old( this.a.y ) )
+	 * @ensures Object.is( this.a.z, old( this.a.z ) )
+	 * @ensures Object.is( this.b.x, old( this.b.x ) )
+	 * @ensures Object.is( this.b.y, old( this.b.y ) )
+	 * @ensures Object.is( this.b.z, old( this.b.z ) )
+	 * @ensures Object.is( this.c.x, old( this.c.x ) )
+	 * @ensures Object.is( this.c.y, old( this.c.y ) )
+	 * @ensures Object.is( this.c.z, old( this.c.z ) )
 	 */
 	clone() {
 
@@ -303,6 +338,17 @@ class Triangle {
 	 *
 	 * @param {Triangle} triangle - The triangle to copy.
 	 * @return {Triangle} A reference to this triangle.
+	 * @requires this.a !== this.b && this.b !== this.c && this.a !== this.c
+	 * @ensures result === this
+	 * @ensures Object.is( this.a.x, old( triangle.a.x ) )
+	 * @ensures Object.is( this.a.y, old( triangle.a.y ) )
+	 * @ensures Object.is( this.a.z, old( triangle.a.z ) )
+	 * @ensures Object.is( this.b.x, old( triangle.b.x ) )
+	 * @ensures Object.is( this.b.y, old( triangle.b.y ) )
+	 * @ensures Object.is( this.b.z, old( triangle.b.z ) )
+	 * @ensures Object.is( this.c.x, old( triangle.c.x ) )
+	 * @ensures Object.is( this.c.y, old( triangle.c.y ) )
+	 * @ensures Object.is( this.c.z, old( triangle.c.z ) )
 	 */
 	copy( triangle ) {
 
@@ -317,7 +363,11 @@ class Triangle {
 	/**
 	 * Computes the area of the triangle.
 	 *
-	 * @return {number} The triangle's area.
+	 * @return {float64} The triangle's area.
+	 * @requires ! Number.isNaN( ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) )
+	 * @requires ! Number.isNaN( ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) )
+	 * @requires ! Number.isNaN( ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) )
+	 * @ensures Object.is( result, Math.sqrt( ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) * ( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) ) + ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) * ( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) ) + ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) * ( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) ) ) * 0.5 )
 	 */
 	getArea() {
 
@@ -333,6 +383,10 @@ class Triangle {
 	 *
 	 * @param {Vector3} target - The target vector that is used to store the method's result.
 	 * @return {Vector3} The triangle's midpoint.
+	 * @ensures result === target
+	 * @ensures Object.is( target.x, ( old( this.a.x ) + old( this.b.x ) + old( this.c.x ) ) * ( 1 / 3 ) )
+	 * @ensures Object.is( target.y, ( old( this.a.y ) + old( this.b.y ) + old( this.c.y ) ) * ( 1 / 3 ) )
+	 * @ensures Object.is( target.z, ( old( this.a.z ) + old( this.b.z ) + old( this.c.z ) ) * ( 1 / 3 ) )
 	 */
 	getMidpoint( target ) {
 
@@ -357,6 +411,18 @@ class Triangle {
 	 *
 	 * @param {Plane} target - The target vector that is used to store the method's result.
 	 * @return {Plane} The plane the triangle lies within.
+	 * @snapshot nx = ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y )
+	 * @snapshot ny = ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z )
+	 * @snapshot nz = ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x )
+	 * @requires !Number.isNaN( ( this.c.y - this.b.y ) * ( this.a.z - this.b.z ) - ( this.c.z - this.b.z ) * ( this.a.y - this.b.y ) )
+	 * @requires !Number.isNaN( ( this.c.z - this.b.z ) * ( this.a.x - this.b.x ) - ( this.c.x - this.b.x ) * ( this.a.z - this.b.z ) )
+	 * @requires !Number.isNaN( ( this.c.x - this.b.x ) * ( this.a.y - this.b.y ) - ( this.c.y - this.b.y ) * ( this.a.x - this.b.x ) )
+	 * @snapshot scale = 1 / ( Math.sqrt( nx * nx + ny * ny + nz * nz ) || 1 )
+	 * @ensures result === target
+	 * @ensures Object.is( target.normal.x, nx * scale )
+	 * @ensures Object.is( target.normal.y, ny * scale )
+	 * @ensures Object.is( target.normal.z, nz * scale )
+	 * @ensures Object.is( target.constant, - ( old( this.a.x ) * target.normal.x + old( this.a.y ) * target.normal.y + old( this.a.z ) * target.normal.z ) )
 	 */
 	getPlane( target ) {
 
@@ -528,6 +594,7 @@ class Triangle {
 	 *
 	 * @param {Triangle} triangle - The triangle to test for equality.
 	 * @return {boolean} Whether this triangle is equal with the given one.
+	 * @ensures result === ( this.a.x === triangle.a.x && this.a.y === triangle.a.y && this.a.z === triangle.a.z && this.b.x === triangle.b.x && this.b.y === triangle.b.y && this.b.z === triangle.b.z && this.c.x === triangle.c.x && this.c.y === triangle.c.y && this.c.z === triangle.c.z )
 	 */
 	equals( triangle ) {
 

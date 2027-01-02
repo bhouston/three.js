@@ -1,5 +1,7 @@
 import Binding from './Binding.js';
 
+/** @import { Texture } from '../../textures/Texture.js' */
+
 /**
  * Represents a sampler binding type.
  *
@@ -29,7 +31,7 @@ class Sampler extends Binding {
 		/**
 		 * The binding's version.
 		 *
-		 * @type {number}
+		 * @type {int}
 		 */
 		this.version = - 1;
 
@@ -37,7 +39,7 @@ class Sampler extends Binding {
 		 * The binding's generation which is an additional version
 		 * qualifier.
 		 *
-		 * @type {?number}
+		 * @type {?NonNegativeInteger}
 		 * @default null
 		 */
 		this.generation = null;
@@ -65,6 +67,9 @@ class Sampler extends Binding {
 	 * Sets the texture of this sampler.
 	 *
 	 * @param {Texture} value - The texture to set.
+	 * @ensures this._texture === value
+	 * @ensures implies( old( this._texture ) !== value, this.generation === null && this.version === - 1 )
+	 * @ensures implies( old( this._texture ) === value, Object.is( this.version, old( this.version ) ) )
 	 */
 	set texture( value ) {
 
@@ -79,6 +84,7 @@ class Sampler extends Binding {
 	/**
 	 * Gets the texture of this sampler.
 	 * @return {?Texture} The texture.
+	 * @ensures result === this._texture
 	 */
 	get texture() {
 
@@ -111,6 +117,8 @@ class Sampler extends Binding {
 	/**
 	 * Resets the version and generation. This is used when the texture
 	 * the binding is pointing to is disposed or exchanged.
+	 * @ensures this.generation === null
+	 * @ensures this.version === - 1
 	 */
 	reset() {
 
@@ -121,6 +129,7 @@ class Sampler extends Binding {
 
 	/**
 	 * Releases the texture reference.
+	 * @ensures this._texture === null
 	 */
 	release() {
 

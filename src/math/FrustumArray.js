@@ -40,7 +40,7 @@ class FrustumArray {
 		 * in use.
 		 *
 		 * @private
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this._count = 0;
@@ -79,7 +79,7 @@ class FrustumArray {
 	/**
 	 * Returns the cached frustum for the sub-camera at the given index.
 	 *
-	 * @param {number} index - The sub-camera index.
+	 * @param {NonNegativeInteger} index - The sub-camera index.
 	 * @return {Frustum|undefined} The cached frustum.
 	 */
 	getFrustum( index ) {
@@ -139,6 +139,11 @@ class FrustumArray {
 	 *
 	 * @param {Sphere} sphere - The bounding sphere to test.
 	 * @return {boolean} Whether the sphere is visible in any camera.
+	 * @requires this._frustums.length === 2
+	 * @requires this._frustums[ 0 ].planes.length === 6
+	 * @requires this._frustums[ 1 ].planes.length === 6
+	 * @requires this._count <= 2
+	 * @ensures result === ( ( this._count > 0 && ( ! ( this._frustums[ 0 ].planes[ 0 ].normal.x * sphere.center.x + this._frustums[ 0 ].planes[ 0 ].normal.y * sphere.center.y + this._frustums[ 0 ].planes[ 0 ].normal.z * sphere.center.z + this._frustums[ 0 ].planes[ 0 ].constant < - sphere.radius ) && ! ( this._frustums[ 0 ].planes[ 1 ].normal.x * sphere.center.x + this._frustums[ 0 ].planes[ 1 ].normal.y * sphere.center.y + this._frustums[ 0 ].planes[ 1 ].normal.z * sphere.center.z + this._frustums[ 0 ].planes[ 1 ].constant < - sphere.radius ) && ! ( this._frustums[ 0 ].planes[ 2 ].normal.x * sphere.center.x + this._frustums[ 0 ].planes[ 2 ].normal.y * sphere.center.y + this._frustums[ 0 ].planes[ 2 ].normal.z * sphere.center.z + this._frustums[ 0 ].planes[ 2 ].constant < - sphere.radius ) && ! ( this._frustums[ 0 ].planes[ 3 ].normal.x * sphere.center.x + this._frustums[ 0 ].planes[ 3 ].normal.y * sphere.center.y + this._frustums[ 0 ].planes[ 3 ].normal.z * sphere.center.z + this._frustums[ 0 ].planes[ 3 ].constant < - sphere.radius ) && ! ( this._frustums[ 0 ].planes[ 4 ].normal.x * sphere.center.x + this._frustums[ 0 ].planes[ 4 ].normal.y * sphere.center.y + this._frustums[ 0 ].planes[ 4 ].normal.z * sphere.center.z + this._frustums[ 0 ].planes[ 4 ].constant < - sphere.radius ) && ! ( this._frustums[ 0 ].planes[ 5 ].normal.x * sphere.center.x + this._frustums[ 0 ].planes[ 5 ].normal.y * sphere.center.y + this._frustums[ 0 ].planes[ 5 ].normal.z * sphere.center.z + this._frustums[ 0 ].planes[ 5 ].constant < - sphere.radius ) ) ) || ( this._count > 1 && ( ! ( this._frustums[ 1 ].planes[ 0 ].normal.x * sphere.center.x + this._frustums[ 1 ].planes[ 0 ].normal.y * sphere.center.y + this._frustums[ 1 ].planes[ 0 ].normal.z * sphere.center.z + this._frustums[ 1 ].planes[ 0 ].constant < - sphere.radius ) && ! ( this._frustums[ 1 ].planes[ 1 ].normal.x * sphere.center.x + this._frustums[ 1 ].planes[ 1 ].normal.y * sphere.center.y + this._frustums[ 1 ].planes[ 1 ].normal.z * sphere.center.z + this._frustums[ 1 ].planes[ 1 ].constant < - sphere.radius ) && ! ( this._frustums[ 1 ].planes[ 2 ].normal.x * sphere.center.x + this._frustums[ 1 ].planes[ 2 ].normal.y * sphere.center.y + this._frustums[ 1 ].planes[ 2 ].normal.z * sphere.center.z + this._frustums[ 1 ].planes[ 2 ].constant < - sphere.radius ) && ! ( this._frustums[ 1 ].planes[ 3 ].normal.x * sphere.center.x + this._frustums[ 1 ].planes[ 3 ].normal.y * sphere.center.y + this._frustums[ 1 ].planes[ 3 ].normal.z * sphere.center.z + this._frustums[ 1 ].planes[ 3 ].constant < - sphere.radius ) && ! ( this._frustums[ 1 ].planes[ 4 ].normal.x * sphere.center.x + this._frustums[ 1 ].planes[ 4 ].normal.y * sphere.center.y + this._frustums[ 1 ].planes[ 4 ].normal.z * sphere.center.z + this._frustums[ 1 ].planes[ 4 ].constant < - sphere.radius ) && ! ( this._frustums[ 1 ].planes[ 5 ].normal.x * sphere.center.x + this._frustums[ 1 ].planes[ 5 ].normal.y * sphere.center.y + this._frustums[ 1 ].planes[ 5 ].normal.z * sphere.center.z + this._frustums[ 1 ].planes[ 5 ].constant < - sphere.radius ) ) ) )
 	 */
 	intersectsSphere( sphere ) {
 
@@ -183,6 +188,11 @@ class FrustumArray {
 	 *
 	 * @param {Vector3} point - The point to test.
 	 * @return {boolean} Whether the point is visible in any camera.
+	 * @requires this._frustums.length === 2
+	 * @requires this._frustums[ 0 ].planes.length === 6
+	 * @requires this._frustums[ 1 ].planes.length === 6
+	 * @requires this._count <= 2
+	 * @ensures result === ( ( this._count > 0 && ( ! ( this._frustums[ 0 ].planes[ 0 ].normal.x * point.x + this._frustums[ 0 ].planes[ 0 ].normal.y * point.y + this._frustums[ 0 ].planes[ 0 ].normal.z * point.z + this._frustums[ 0 ].planes[ 0 ].constant < 0 ) && ! ( this._frustums[ 0 ].planes[ 1 ].normal.x * point.x + this._frustums[ 0 ].planes[ 1 ].normal.y * point.y + this._frustums[ 0 ].planes[ 1 ].normal.z * point.z + this._frustums[ 0 ].planes[ 1 ].constant < 0 ) && ! ( this._frustums[ 0 ].planes[ 2 ].normal.x * point.x + this._frustums[ 0 ].planes[ 2 ].normal.y * point.y + this._frustums[ 0 ].planes[ 2 ].normal.z * point.z + this._frustums[ 0 ].planes[ 2 ].constant < 0 ) && ! ( this._frustums[ 0 ].planes[ 3 ].normal.x * point.x + this._frustums[ 0 ].planes[ 3 ].normal.y * point.y + this._frustums[ 0 ].planes[ 3 ].normal.z * point.z + this._frustums[ 0 ].planes[ 3 ].constant < 0 ) && ! ( this._frustums[ 0 ].planes[ 4 ].normal.x * point.x + this._frustums[ 0 ].planes[ 4 ].normal.y * point.y + this._frustums[ 0 ].planes[ 4 ].normal.z * point.z + this._frustums[ 0 ].planes[ 4 ].constant < 0 ) && ! ( this._frustums[ 0 ].planes[ 5 ].normal.x * point.x + this._frustums[ 0 ].planes[ 5 ].normal.y * point.y + this._frustums[ 0 ].planes[ 5 ].normal.z * point.z + this._frustums[ 0 ].planes[ 5 ].constant < 0 ) ) ) || ( this._count > 1 && ( ! ( this._frustums[ 1 ].planes[ 0 ].normal.x * point.x + this._frustums[ 1 ].planes[ 0 ].normal.y * point.y + this._frustums[ 1 ].planes[ 0 ].normal.z * point.z + this._frustums[ 1 ].planes[ 0 ].constant < 0 ) && ! ( this._frustums[ 1 ].planes[ 1 ].normal.x * point.x + this._frustums[ 1 ].planes[ 1 ].normal.y * point.y + this._frustums[ 1 ].planes[ 1 ].normal.z * point.z + this._frustums[ 1 ].planes[ 1 ].constant < 0 ) && ! ( this._frustums[ 1 ].planes[ 2 ].normal.x * point.x + this._frustums[ 1 ].planes[ 2 ].normal.y * point.y + this._frustums[ 1 ].planes[ 2 ].normal.z * point.z + this._frustums[ 1 ].planes[ 2 ].constant < 0 ) && ! ( this._frustums[ 1 ].planes[ 3 ].normal.x * point.x + this._frustums[ 1 ].planes[ 3 ].normal.y * point.y + this._frustums[ 1 ].planes[ 3 ].normal.z * point.z + this._frustums[ 1 ].planes[ 3 ].constant < 0 ) && ! ( this._frustums[ 1 ].planes[ 4 ].normal.x * point.x + this._frustums[ 1 ].planes[ 4 ].normal.y * point.y + this._frustums[ 1 ].planes[ 4 ].normal.z * point.z + this._frustums[ 1 ].planes[ 4 ].constant < 0 ) && ! ( this._frustums[ 1 ].planes[ 5 ].normal.x * point.x + this._frustums[ 1 ].planes[ 5 ].normal.y * point.y + this._frustums[ 1 ].planes[ 5 ].normal.z * point.z + this._frustums[ 1 ].planes[ 5 ].constant < 0 ) ) ) )
 	 */
 	containsPoint( point ) {
 

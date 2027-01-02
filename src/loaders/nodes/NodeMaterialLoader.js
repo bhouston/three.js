@@ -63,6 +63,8 @@ class NodeMaterialLoader extends MaterialLoader {
 	 *
 	 * @param {Object<string,Node>} value - The node instances defined as `<uuid,node>`.
 	 * @return {NodeMaterialLoader} A reference to this loader.
+	 * @ensures this.nodes === value
+	 * @ensures result === this
 	 */
 	setNodes( value ) {
 
@@ -76,6 +78,8 @@ class NodeMaterialLoader extends MaterialLoader {
 	 *
 	 * @param {Object<string,NodeMaterial.constructor>} value - The node material library defined as `<classname,class>`.
 	 * @return {NodeMaterialLoader} A reference to this loader.
+	 * @ensures this.nodeMaterials === value
+	 * @ensures result === this
 	 */
 	setNodeMaterials( value ) {
 

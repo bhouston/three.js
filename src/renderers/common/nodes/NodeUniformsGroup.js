@@ -24,7 +24,7 @@ class NodeUniformsGroup extends UniformsGroup {
 		/**
 		 * The group's ID.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.id = _id ++;
 

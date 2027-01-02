@@ -10,7 +10,7 @@ class PropertyMixer {
 	 *
 	 * @param {PropertyBinding} binding - The property binding.
 	 * @param {string} typeName - The keyframe track type name.
-	 * @param {number} valueSize - The keyframe track value size.
+	 * @param {NonNegativeInteger} valueSize - The keyframe track value size.
 	 */
 	constructor( binding, typeName, valueSize ) {
 
@@ -24,7 +24,7 @@ class PropertyMixer {
 		/**
 		 * The keyframe track value size.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 */
 		this.valueSize = valueSize;
 
@@ -90,7 +90,7 @@ class PropertyMixer {
 		/**
 		 * Accumulated weight of the property binding.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.cumulativeWeight = 0;
@@ -98,7 +98,7 @@ class PropertyMixer {
 		/**
 		 * Accumulated additive weight of the property binding.
 		 *
-		 * @type {number}
+		 * @type {float64}
 		 * @default 0
 		 */
 		this.cumulativeWeightAdditive = 0;
@@ -106,7 +106,7 @@ class PropertyMixer {
 		/**
 		 * Number of active keyframe tracks currently using this property binding.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.useCount = 0;
@@ -114,7 +114,7 @@ class PropertyMixer {
 		/**
 		 * Number of keyframe tracks referencing this property binding.
 		 *
-		 * @type {number}
+		 * @type {NonNegativeInteger}
 		 * @default 0
 		 */
 		this.referenceCount = 0;
@@ -124,8 +124,8 @@ class PropertyMixer {
 	/**
 	 * Accumulates data in the `incoming` region into `accu<i>`.
 	 *
-	 * @param {number} accuIndex - The accumulation index.
-	 * @param {number} weight - The weight.
+	 * @param {NonNegativeInteger} accuIndex - The accumulation index.
+	 * @param {float64} weight - The weight.
 	 */
 	accumulate( accuIndex, weight ) {
 
@@ -167,7 +167,7 @@ class PropertyMixer {
 	/**
 	 * Accumulates data in the `incoming` region into `add`.
 	 *
-	 * @param {number} weight - The weight.
+	 * @param {float64} weight - The weight.
 	 */
 	accumulateAdditive( weight ) {
 
@@ -193,7 +193,7 @@ class PropertyMixer {
 	/**
 	 * Applies the state of `accu<i>` to the binding when accus differ.
 	 *
-	 * @param {number} accuIndex - The accumulation index.
+	 * @param {NonNegativeInteger} accuIndex - The accumulation index.
 	 */
 	apply( accuIndex ) {
 
@@ -353,6 +353,32 @@ class PropertyMixer {
 
 	}
 
+	/**
+	 * @param {Float64Array} buffer
+	 * @param {NonNegativeInteger} dstOffset
+	 * @param {NonNegativeInteger} srcOffset
+	 * @param {float64} t
+	 * @param {NonNegativeInteger} stride
+	 * @requires buffer.length === 15
+	 * @requires dstOffset === 3
+	 * @requires srcOffset === 0
+	 * @requires stride === 3
+	 * @ensures Object.is( buffer[ 0 ], old( buffer[ 0 ] ) )
+	 * @ensures Object.is( buffer[ 1 ], old( buffer[ 1 ] ) )
+	 * @ensures Object.is( buffer[ 2 ], old( buffer[ 2 ] ) )
+	 * @ensures Object.is( buffer[ 3 ], old( buffer[ 3 ] ) * ( 1 - t ) + old( buffer[ 0 ] ) * t )
+	 * @ensures Object.is( buffer[ 4 ], old( buffer[ 4 ] ) * ( 1 - t ) + old( buffer[ 1 ] ) * t )
+	 * @ensures Object.is( buffer[ 5 ], old( buffer[ 5 ] ) * ( 1 - t ) + old( buffer[ 2 ] ) * t )
+	 * @ensures Object.is( buffer[ 6 ], old( buffer[ 6 ] ) )
+	 * @ensures Object.is( buffer[ 7 ], old( buffer[ 7 ] ) )
+	 * @ensures Object.is( buffer[ 8 ], old( buffer[ 8 ] ) )
+	 * @ensures Object.is( buffer[ 9 ], old( buffer[ 9 ] ) )
+	 * @ensures Object.is( buffer[ 10 ], old( buffer[ 10 ] ) )
+	 * @ensures Object.is( buffer[ 11 ], old( buffer[ 11 ] ) )
+	 * @ensures Object.is( buffer[ 12 ], old( buffer[ 12 ] ) )
+	 * @ensures Object.is( buffer[ 13 ], old( buffer[ 13 ] ) )
+	 * @ensures Object.is( buffer[ 14 ], old( buffer[ 14 ] ) )
+	 */
 	_lerp( buffer, dstOffset, srcOffset, t, stride ) {
 
 		const s = 1 - t;
@@ -367,6 +393,32 @@ class PropertyMixer {
 
 	}
 
+	/**
+	 * @param {Float64Array} buffer
+	 * @param {NonNegativeInteger} dstOffset
+	 * @param {NonNegativeInteger} srcOffset
+	 * @param {float64} t
+	 * @param {NonNegativeInteger} stride
+	 * @requires buffer.length === 15
+	 * @requires dstOffset === 12
+	 * @requires srcOffset === 0
+	 * @requires stride === 3
+	 * @ensures Object.is( buffer[ 0 ], old( buffer[ 0 ] ) )
+	 * @ensures Object.is( buffer[ 1 ], old( buffer[ 1 ] ) )
+	 * @ensures Object.is( buffer[ 2 ], old( buffer[ 2 ] ) )
+	 * @ensures Object.is( buffer[ 3 ], old( buffer[ 3 ] ) )
+	 * @ensures Object.is( buffer[ 4 ], old( buffer[ 4 ] ) )
+	 * @ensures Object.is( buffer[ 5 ], old( buffer[ 5 ] ) )
+	 * @ensures Object.is( buffer[ 6 ], old( buffer[ 6 ] ) )
+	 * @ensures Object.is( buffer[ 7 ], old( buffer[ 7 ] ) )
+	 * @ensures Object.is( buffer[ 8 ], old( buffer[ 8 ] ) )
+	 * @ensures Object.is( buffer[ 9 ], old( buffer[ 9 ] ) )
+	 * @ensures Object.is( buffer[ 10 ], old( buffer[ 10 ] ) )
+	 * @ensures Object.is( buffer[ 11 ], old( buffer[ 11 ] ) )
+	 * @ensures Object.is( buffer[ 12 ], old( buffer[ 12 ] ) + old( buffer[ 0 ] ) * t )
+	 * @ensures Object.is( buffer[ 13 ], old( buffer[ 13 ] ) + old( buffer[ 1 ] ) * t )
+	 * @ensures Object.is( buffer[ 14 ], old( buffer[ 14 ] ) + old( buffer[ 2 ] ) * t )
+	 */
 	_lerpAdditive( buffer, dstOffset, srcOffset, t, stride ) {
 
 		for ( let i = 0; i !== stride; ++ i ) {

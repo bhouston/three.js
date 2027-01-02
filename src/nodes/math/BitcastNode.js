@@ -44,7 +44,7 @@ class BitcastNode extends Node {
 		 * The expected input data type of the bitcast operation.
 		 *
 		 *
-		 * @type {string}
+		 * @type {?string}
 		 * @default null
 		 */
 		this.inputType = inputType;
@@ -109,7 +109,7 @@ export default BitcastNode;
  *
  * @tsl
  * @function
- * @param {Node | number} x - The parameter.
+ * @param {Node | float64} x - The parameter.
  * @param {string} y - The new type.
  * @returns {Node}
  */

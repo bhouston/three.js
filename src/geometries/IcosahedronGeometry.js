@@ -18,8 +18,8 @@ class IcosahedronGeometry extends PolyhedronGeometry {
 	/**
 	 * Constructs a new icosahedron geometry.
 	 *
-	 * @param {number} [radius=1] - Radius of the icosahedron.
-	 * @param {number} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a icosahedron.
+	 * @param {float64} [radius=1] - Radius of the icosahedron.
+	 * @param {NonNegativeInteger} [detail=0] - Setting this to a value greater than `0` adds vertices making it no longer a icosahedron.
 	 */
 	constructor( radius = 1, detail = 0 ) {
 

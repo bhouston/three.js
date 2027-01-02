@@ -15,7 +15,7 @@ class StringKeyframeTrack extends KeyframeTrack {
 	 * interpolation is always discrete.
 	 *
 	 * @param {string} name - The keyframe track's name.
-	 * @param {Array<number>} times - A list of keyframe times.
+	 * @param {Array<float64>} times - A list of keyframe times.
 	 * @param {Array<string>} values - A list of keyframe values.
 	 */
 	constructor( name, times, values ) {

@@ -2,10 +2,10 @@ name: VerifyScript study
 on:
   pull_request:
     branches: [verifyscript-contracts]
-    paths: ['package.json', 'package-lock.json', 'src/**', 'verification/**', '.github/workflows/verifyscript.yml']
+    paths: ['verify.config.js', 'package.json', 'package-lock.json', 'src/**', 'verification/**', '.github/workflows/verifyscript.yml']
   push:
     branches: [verifyscript-contracts]
-    paths: ['package.json', 'package-lock.json', 'src/**', 'verification/**', '.github/workflows/verifyscript.yml']
+    paths: ['verify.config.js', 'package.json', 'package-lock.json', 'src/**', 'verification/**', '.github/workflows/verifyscript.yml']
   workflow_dispatch:
 
 permissions:
@@ -31,9 +31,3 @@ jobs:
           PUPPETEER_SKIP_DOWNLOAD: true
       - run: npm run test:verification
       - run: npm run verify
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: three-coverage
-          path: verification/coverage/three/
-          if-no-files-found: error

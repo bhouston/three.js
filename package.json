@@ -70,7 +70,7 @@
     "test-treeshake": "rollup -c test/rollup.treeshake.config.js",
     "make-screenshot": "node test/e2e/puppeteer.js --make",
     "make-tsl-reference": "node test/unit/tsl/make.js",
-    "verify": "cd verification && tsx scripts/check-three.ts && tsx scripts/check-three-regressions.ts",
+    "verify": "vsc",
     "test:verification": "cd verification && vitest run --testTimeout=120000"
   },
   "keywords": [

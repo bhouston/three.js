@@ -58,11 +58,8 @@ class Line3 {
 	 */
 	set( start, end ) {
 
-		// The second input can be the first destination.
-		const x = end.x, y = end.y, z = end.z;
-
 		this.start.copy( start );
-		this.end.set( x, y, z );
+		this.end.copy( end );
 
 		return this;
 
@@ -163,7 +160,7 @@ class Line3 {
 	 */
 	at( t, target ) {
 
-		return target.lerpVectors( this.start, this.end, t );
+		return this.delta( target ).multiplyScalar( t ).add( this.start );
 
 	}
 

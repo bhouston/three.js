@@ -205,15 +205,9 @@ These numbers depend on the following:
 - **Contracts written for this project in a fork, not inferred.** The fork's `src` has 3,268 `@ensures` and 689 `@requires` lines. A declaration counts only against its own contract. Many contracts restate the implemented formula, for example `addVectors` ensures `Object.is(this.x, old(a.x) + old(b.x))`. Such a proof mainly establishes evaluation order and safety under aliasing, not that the formula is the right one. Independent properties, where stated below, are called out separately.
 - **Isolated, float64 checking.** Checks run in isolated mode under binary64 arithmetic. The model assumes stable object references and data fields, static dispatch, and no proxies or arbitrary callbacks. Getters that return an expression over fields are expanded; other getters are rejected. Sine, cosine, tangent, acos and atan2 are abstract functions; square root is assumed correctly rounded. Constructors are excluded and not checked. Matrix proofs assume ordinary dense numeric arrays, and buffer proofs assume stable Float64Array storage. Many proofs also require distinct destination objects or a state-preserving change callback. See [Verification model and remaining gaps](#verification-model-and-remaining-gaps).
 
-## Declaration coverage and blocker tracking
+## Checking the study
 
-Run `npm run verify` from the repository root. Open `verification/coverage/three/index.html` to search for a declaration, filter by status or kind, expand directories and files, and follow links to exact source lines. CI publishes it in the `three-coverage` artifact alongside `results.json` (IDs, diagnostics and counts) and `changes.md` (gains and regressions).
-
-This inventory includes top-level function declarations and top-level class members in src JavaScript files. Constructors, static and computed members are explicit exclusions. Nested functions, expressions and object literals are outside the inventory.
-
-Only a successful isolated check with a nontrivial postcondition counts. Missing contracts do not imply frontend support. No speculative syntax classification is made for untested bodies. The first local diagnostic determines the primary blocker for a contracted declaration. Solver inconclusiveness is grouped with timeouts. Unmatched failures remain unclassified or unchecked. Counterexamples require replay before being called bugs.
-
-The tracked baseline stores the fork revision, SHA-256 of sorted source paths and contents, and verified IDs. CI fails on source drift or a lost proof. For an intentional update, run `npm run verify` on the changed source to produce a candidate baseline. Compare the old IDs with `verification/coverage/three/baseline.txt`, review every loss, set the first line to the new study branch commit and replace `scripts/three-baseline.txt`. Rerun the check and include the delta in the PR.
+Run `npm ci` and `npm run verify` at the repository root. VerifyScript reads the annotated JavaScript in `src` with the options in `verify.config.js`. The measurements below describe the original experiments. The current check reports its own results.
 
 ### Feature checklist
 
@@ -261,7 +255,7 @@ The tags of `Matrix3.set` and `Matrix4.set` mark every argument as optional, as 
 
 At [a0914b2](https://github.com/bhouston/three.js/blob/a0914b2f50fd79b16d3fdd4b7f34ac79e87580b7/src/math/Sphere.js), a sphere centered at the origin with radius `1e200` accepts the point `(2e200, 2e200, 2e200)`. Every coordinate alone exceeds the radius. Both the squared distance and the squared radius overflow to infinity, so the existing formula contract passes. The suggested axis bounds fail directly on the fork's `Sphere.containsPoint` and Node reproduces the result. This bug is open.
 
-Run `npm exec -- tsx scripts/check-three-regressions.ts` to repeat that check and an `inverseLerp` failure. The latter extracts the unchanged declaration and original JSDoc from MathUtils. Its formula contract verifies, then the suggested symmetric midpoint requirement fails with result 0 instead of 0.5.
+The original `inverseLerp` experiment extracted the unchanged declaration and original JSDoc from MathUtils. Its formula contract verifies, then the suggested symmetric midpoint requirement fails with result 0 instead of 0.5.
 
 The same script samples the following properties on the fork at runtime. These samples do not establish general proofs.
 
@@ -342,13 +336,13 @@ For a line from the origin to `(x, 0, 0)`, projecting the end onto the segment s
 | 1e200  | NaN       | (NaN, NaN, NaN) | The projection and squared length both overflow, giving Infinity / Infinity. |
 | 1e-200 | 0         | (0, 0, 0)       | The squared length rounds to zero, selecting the degenerate segment branch.  |
 
-The clamped parameter contract excludes a NaN quotient for nonzero squared length. The zero-length branch describes the computed squared length, which can vanish for a nonzero displacement. The regression script exercises all three cases.
+The clamped parameter contract excludes a NaN quotient for nonzero squared length. The zero-length branch describes the computed squared length, which can vanish for a nonzero displacement. The original experiment exercised all three cases.
 
 ### Flat time tangents in Bézier interpolation
 
 The public `BezierInterpolant.evaluate` can return a value far from the curve near a horizontal time derivative. Use a scalar track with times and values both equal to `[0, 1]`. Set `outTangents` to `[0, 1 / 3, 0, 0]` and `inTangents` to `[0, 0, 0, 2 / 3]`. The control points give time `x(s) = s³` and value `y(s) = s` up to rounding. At time `2 ** -21`, the expected value is `2 ** -7` (0.0078125). With either Float32Array or Float64Array storage, the fork returns `2 ** -21` (about 0.000000477).
 
-The initial parameter estimate equals the query time. Its time derivative is `3 * 2 ** -42`, below the solver's `1e-10` cutoff. The Newton loop exits with a large residual relative to the query. At time 0.0001 the same curve exhausts its eight iterations and returns about 0.06439 instead of 0.04642. [A patch](https://github.com/bhouston/three.js/pull/397) handles both cases. The runtime check in `check-three-regressions.ts` exercises the first case and a control at time 0.125. This is a runtime finding. A separate abstract loop counterexample did not establish a failure of the parameter range.
+The initial parameter estimate equals the query time. Its time derivative is `3 * 2 ** -42`, below the solver's `1e-10` cutoff. The Newton loop exits with a large residual relative to the query. At time 0.0001 the same curve exhausts its eight iterations and returns about 0.06439 instead of 0.04642. [A patch](https://github.com/bhouston/three.js/pull/397) handles both cases. The original runtime check exercised the first case and a control at time 0.125. This is a runtime finding. A separate abstract loop counterexample did not establish a failure of the parameter range.
 
 ## Branches, early returns and fixed loops
 
@@ -387,7 +381,7 @@ The [fork fix](https://github.com/bhouston/three.js/commit/9141713b4f1d) keeps t
 | 0      | 0.5                   |
 | 5e307  | 0.75                  |
 
-`npm run verify` runs these independent obligations on temporary copies of the pinned method with specialized JSDoc. The other components are unconstrained. Separate queries let the solver simplify exact inputs. A combined conditional formulation exceeded the solver budget.
+The original experiment ran these independent obligations on temporary copies of the pinned method with specialized JSDoc. The other components are unconstrained. Separate queries let the solver simplify exact inputs. A combined conditional formulation exceeded the solver budget.
 
 The general contracts cover one interval between two three-component samples in stable, disjoint Float64Array views. They verify the returned buffer, exact component expressions and static index bounds. The checker expands the inherited call from `DiscreteInterpolant.interpolate_` to `Interpolant.copySampleValue_` and verifies its preconditions. Both passed. The linear formula proof gives no general error bound. Public `evaluate`, overlapping views, Float32Array rounding, other strides and arbitrary sample counts remain outside these proofs.
 
@@ -467,7 +461,7 @@ A formula contract alone would allow the original intermediate overflow. We chec
 | Read power with intensity 1e308, width 2 and height 0.25 | +Infinity    | `5e307 * Math.PI` |
 | Set power to 1e308 with width 1e308 and height 2         | Intensity +0 | `0.5 / Math.PI`   |
 
-In the getter the product of intensity and width overflowed before height could reduce it. The repair multiplies the dimensions first when that intermediate overflows for finite factors. In the setter the area conversion factor overflowed and the division yielded zero. The repair divides by π and then each dimension in sequence when the scale overflows for finite inputs. The ordinary finite path keeps its operation order. The independent checks run in `npm run verify` alongside the interpolation cases, without counting the same declarations twice. Neither repair proves accuracy for every magnitude or eliminates underflow.
+In the getter the product of intensity and width overflowed before height could reduce it. The repair multiplies the dimensions first when that intermediate overflows for finite factors. In the setter the area conversion factor overflowed and the division yielded zero. The repair divides by π and then each dimension in sequence when the scale overflows for finite inputs. The ordinary finite path keeps its operation order. The original experiment checked the interpolation cases separately. Neither repair proves accuracy for every magnitude or eliminates underflow.
 
 ### An ancestor can become its own descendant (#121)
 
@@ -526,7 +520,7 @@ For the smootherstep witness at 0152311, add `@requires x === 0.999999 && min ==
 
 ## Counterexamples you can run
 
-The [regression script](scripts/check-three-regressions.ts) reproduces both problems on the pinned fork with ordinary JavaScript. These checks characterize the current behavior. A fix will need to change the implementation and update the expected results.
+The [regression script](https://github.com/bhouston/three.js/blob/3f38a3572139bcb9585093736fda3f638753e795/verification/scripts/check-three-regressions.ts) reproduces both problems on the pinned fork with ordinary JavaScript. These checks characterize the current behavior. A fix will need to change the implementation and update the expected results.
 
 ### A vector can be perpendicular to itself
 
@@ -547,7 +541,7 @@ The lower bound exceeds its input and the upper bound falls below its input. A c
 
 The [pinned method](https://github.com/bhouston/three.js/blob/c414b7cb8698d66576414297b0922c72cc462346/src/math/Ray.js) compares the product of the slope and the distance to zero. A ray from `(1e-300, 0, 0)` with direction `(-1e-300, 1, 0)` meets the plane x = 0 at parameter 1. The direction has binary64 length 1. The product rounds to negative zero, so `intersectsPlane` says false. On the same inputs `distanceToPlane` returns 1 and `intersectPlane` returns `(0, 1, 0)`.
 
-The arithmetic contract passes. A fixed-input guarantee requiring a hit fails on the original method body. [The regression check](scripts/check-three-regressions.ts) runs both the independent solver query and the three Node calls. Comparing the two signs directly would avoid this underflow. The fork still contains the bug.
+The arithmetic contract passes. A fixed-input guarantee requiring a hit fails on the original method body. [The regression check](https://github.com/bhouston/three.js/blob/3f38a3572139bcb9585093736fda3f638753e795/verification/scripts/check-three-regressions.ts) runs both the independent solver query and the three Node calls. Comparing the two signs directly would avoid this underflow. The fork still contains the bug.
 
 ## Open midpoint failures in MathUtils
 

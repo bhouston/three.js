@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test } from 'vitest';
 import { suggestProperties } from '@verifyscript/core';
-import { inspectProperties } from '../node_modules/@verifyscript/core/dist/properties.js';
+import { inspectProperties } from '../../node_modules/@verifyscript/core/dist/properties.js';
 import { threeSuggesters } from '../src/suggesters.js';
 
 const options = { suggesters: threeSuggesters };

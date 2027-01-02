@@ -207,13 +207,13 @@ These numbers depend on the following:
 
 ## Declaration coverage and blocker tracking
 
-Run `npm run check` from the verification directory. Open `coverage/three/index.html` to search for a declaration, filter by status or kind, expand directories and files, and follow links to exact source lines. CI publishes it in the `three-coverage` artifact alongside `results.json` (IDs, diagnostics and counts) and `changes.md` (gains and regressions).
+Run `npm run verify` from the repository root. Open `verification/coverage/three/index.html` to search for a declaration, filter by status or kind, expand directories and files, and follow links to exact source lines. CI publishes it in the `three-coverage` artifact alongside `results.json` (IDs, diagnostics and counts) and `changes.md` (gains and regressions).
 
 This inventory includes top-level function declarations and top-level class members in src JavaScript files. Constructors, static and computed members are explicit exclusions. Nested functions, expressions and object literals are outside the inventory.
 
 Only a successful isolated check with a nontrivial postcondition counts. Missing contracts do not imply frontend support. No speculative syntax classification is made for untested bodies. The first local diagnostic determines the primary blocker for a contracted declaration. Solver inconclusiveness is grouped with timeouts. Unmatched failures remain unclassified or unchecked. Counterexamples require replay before being called bugs.
 
-The tracked baseline stores the fork revision, SHA-256 of sorted source paths and contents, and verified IDs. CI fails on source drift or a lost proof. For an intentional update, run `npm run check` on the changed source to produce a candidate baseline. Compare the old IDs with `coverage/three/baseline.txt`, review every loss, set the first line to the new study branch commit and replace `scripts/three-baseline.txt`. Rerun the check and include the delta in the PR.
+The tracked baseline stores the fork revision, SHA-256 of sorted source paths and contents, and verified IDs. CI fails on source drift or a lost proof. For an intentional update, run `npm run verify` on the changed source to produce a candidate baseline. Compare the old IDs with `verification/coverage/three/baseline.txt`, review every loss, set the first line to the new study branch commit and replace `scripts/three-baseline.txt`. Rerun the check and include the delta in the PR.
 
 ### Feature checklist
 
@@ -387,7 +387,7 @@ The [fork fix](https://github.com/bhouston/three.js/commit/9141713b4f1d) keeps t
 | 0      | 0.5                   |
 | 5e307  | 0.75                  |
 
-`npm run check` runs these independent obligations on temporary copies of the pinned method with specialized JSDoc. The other components are unconstrained. Separate queries let the solver simplify exact inputs. A combined conditional formulation exceeded the solver budget.
+`npm run verify` runs these independent obligations on temporary copies of the pinned method with specialized JSDoc. The other components are unconstrained. Separate queries let the solver simplify exact inputs. A combined conditional formulation exceeded the solver budget.
 
 The general contracts cover one interval between two three-component samples in stable, disjoint Float64Array views. They verify the returned buffer, exact component expressions and static index bounds. The checker expands the inherited call from `DiscreteInterpolant.interpolate_` to `Interpolant.copySampleValue_` and verifies its preconditions. Both passed. The linear formula proof gives no general error bound. Public `evaluate`, overlapping views, Float32Array rounding, other strides and arbitrary sample counts remain outside these proofs.
 
@@ -422,7 +422,7 @@ The remaining gaps include callbacks with unknown effects, Euler rotation conver
 
 ## Beyond math
 
-The scanner counts top-level JavaScript functions and methods of top-level classes throughout `src`, with math counted separately. A verified method can have a narrow input domain. Among the checked methods are layer masks, camera film dimensions, buffer attribute access, spline endpoints, light power conversions, object translation and timers. `npm run check` lists them all.
+The scanner counts top-level JavaScript functions and methods of top-level classes throughout `src`, with math counted separately. A verified method can have a narrow input domain. Among the checked methods are layer masks, camera film dimensions, buffer attribute access, spline endpoints, light power conversions, object translation and timers. `npm run verify` lists them all.
 
 ### Layer 31 has two numeric representations
 
@@ -467,7 +467,7 @@ A formula contract alone would allow the original intermediate overflow. We chec
 | Read power with intensity 1e308, width 2 and height 0.25 | +Infinity    | `5e307 * Math.PI` |
 | Set power to 1e308 with width 1e308 and height 2         | Intensity +0 | `0.5 / Math.PI`   |
 
-In the getter the product of intensity and width overflowed before height could reduce it. The repair multiplies the dimensions first when that intermediate overflows for finite factors. In the setter the area conversion factor overflowed and the division yielded zero. The repair divides by π and then each dimension in sequence when the scale overflows for finite inputs. The ordinary finite path keeps its operation order. The independent checks run in `npm run check` alongside the interpolation cases, without counting the same declarations twice. Neither repair proves accuracy for every magnitude or eliminates underflow.
+In the getter the product of intensity and width overflowed before height could reduce it. The repair multiplies the dimensions first when that intermediate overflows for finite factors. In the setter the area conversion factor overflowed and the division yielded zero. The repair divides by π and then each dimension in sequence when the scale overflows for finite inputs. The ordinary finite path keeps its operation order. The independent checks run in `npm run verify` alongside the interpolation cases, without counting the same declarations twice. Neither repair proves accuracy for every magnitude or eliminates underflow.
 
 ### An ancestor can become its own descendant (#121)
 
@@ -510,11 +510,10 @@ The test is in `tests/three-runtime.test.ts`. The method has no contract, so thi
 From the study branch root, install the verification dependencies and run the source checker.
 
 ```sh
-cd verification
 npm ci
-npm test
-npm run check
-npm run vsc -- check --isolated --float64 ../src/math/Triangle.js
+npm run test:verification
+npm run verify
+npx vsc check --isolated --float64 src/math/Triangle.js
 ```
 
 To reproduce the centroid failure at 0152311, copy the math source directory to a temporary directory. In the copy, replace the precondition on `Triangle.getMidpoint` with the following line and check the copied file with the same flags.
@@ -575,7 +574,7 @@ To reproduce the proof, copy the documented function into a temporary JS file an
  */
 ```
 
-Run `npm run vsc -- check --isolated --float64 --json` with the file path. The failed clause is `midpoint`. For the other rows, bind each parameter to the corresponding table argument and check the expected result with `Object.is`. These checks ask for an independent mathematical value. Restating the implemented formula as a contract permits all four errors.
+Run `npx vsc check --isolated --float64 --json` with the file path. The failed clause is `midpoint`. For the other rows, bind each parameter to the corresponding table argument and check the expected result with `Object.is`. These checks ask for an independent mathematical value. Restating the implemented formula as a contract permits all four errors.
 
 A possible repair is to normalize before multiplying and rescale the inputs when the span overflows. Check subnormal spans, signed zeros and endpoint behavior separately before changing the implementation.
 
@@ -611,7 +610,7 @@ Both checks refuted the original extreme-coordinate cases. This one run measures
 
 ## Open box failures
 
-Run `npm exec -- tsx scripts/audit-three.ts` from the verification directory. The audit verifies a record-valued reference calculation for the three specific segments below, then compares its emitted JavaScript with calls to the actual fork. It prints discrepancies so that fixes can be retested without requiring a known bug to persist. These are runtime reproductions with a bounded reference proof. The general Three.js methods have no such proof.
+Run `npm exec -- tsx scripts/audit-three.ts` from the repository root. The audit verifies a record-valued reference calculation for the three specific segments below, then compares its emitted JavaScript with calls to the actual fork. It prints discrepancies so that fixes can be retested without requiring a known bug to persist. These are runtime reproductions with a bounded reference proof. The general Three.js methods have no such proof.
 
 ### A shared center halves the bounding sphere radius
 
@@ -636,6 +635,6 @@ The `Box3.getBoundingSphere` caller stops at the assignment to `target.radius`. 
 
 ## Pairwise alias exploration (#108)
 
-Run `npm run vsc -- explore-aliases scripts/box3-aliases.mjs --budget 64 --gen-tests box3.test.mjs`, then `node --test box3.test.mjs`. Both commands intentionally exit 1 on the pinned fork at `a0914b2f50fd79b16d3fdd4b7f34ac79e87580b7`. The fresh sphere passes. Sharing the center with either endpoint changes the radius from the expected 2 to 1 on the original segment. The fixture snapshots the midpoint and half-distance before the call. It rejects coincident endpoint identities. Four configurations were considered, one excluded by that precondition, and both failures still reproduce after reducing the segment length to 1 and starting radius to 0. Reading the size before writing the center passes both regressions in the adapted test implementation.
+Run `npx vsc explore-aliases verification/scripts/box3-aliases.mjs --budget 64 --gen-tests box3.test.mjs`, then `node --test box3.test.mjs`. Both commands intentionally exit 1 on the pinned fork at `a0914b2f50fd79b16d3fdd4b7f34ac79e87580b7`. The fresh sphere passes. Sharing the center with either endpoint changes the radius from the expected 2 to 1 on the original segment. The fixture snapshots the midpoint and half-distance before the call. It rejects coincident endpoint identities. Four configurations were considered, one excluded by that precondition, and both failures still reproduce after reducing the segment length to 1 and starting radius to 0. Reading the size before writing the center passes both regressions in the adapted test implementation.
 
 This runtime experiment independently reproduces the existing Box3 finding. It adds no formally verified declarations or new bugs.

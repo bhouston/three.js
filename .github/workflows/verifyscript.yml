@@ -1,11 +1,11 @@
 name: VerifyScript study
 on:
   pull_request:
-    branches: [proofscript-math]
-    paths: ['src/**', 'verification/**', '.github/workflows/verifyscript.yml']
+    branches: [verifyscript-contracts]
+    paths: ['package.json', 'package-lock.json', 'src/**', 'verification/**', '.github/workflows/verifyscript.yml']
   push:
-    branches: [proofscript-math]
-    paths: ['src/**', 'verification/**', '.github/workflows/verifyscript.yml']
+    branches: [verifyscript-contracts]
+    paths: ['package.json', 'package-lock.json', 'src/**', 'verification/**', '.github/workflows/verifyscript.yml']
   workflow_dispatch:
 
 permissions:
@@ -15,9 +15,6 @@ jobs:
   study:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: verification
     steps:
       - uses: actions/checkout@v7
         with:
@@ -27,12 +24,13 @@ jobs:
             verification
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
-          cache-dependency-path: verification/package-lock.json
       - run: npm ci
-      - run: npm test
-      - run: npm run check
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: true
+      - run: npm run test:verification
+      - run: npm run verify
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -70,7 +70,8 @@
     "test-treeshake": "rollup -c test/rollup.treeshake.config.js",
     "make-screenshot": "node test/e2e/puppeteer.js --make",
     "make-tsl-reference": "node test/unit/tsl/make.js",
-    "verify": "vsc"
+    "verify": "cd verification && tsx scripts/check-three.ts && tsx scripts/check-three-regressions.ts",
+    "test:verification": "cd verification && vitest run --testTimeout=120000"
   },
   "keywords": [
     "three",
@@ -98,11 +99,13 @@
     "@eslint/js": "^9.0.0",
     "@rollup/plugin-node-resolve": "^16.0.0",
     "@rollup/plugin-terser": "^1.0.0",
+    "@verifyscript/core": "0.0.26",
     "eslint": "^10.8.0",
     "eslint-config-mdcs": "^5.0.0",
     "eslint-plugin-compat": "^7.0.0",
     "eslint-plugin-html": "^8.1.3",
     "eslint-plugin-jsdoc": "^65.0.0",
+    "fast-check": "4.3.0",
     "globals": "^17.0.0",
     "jpeg-js": "^0.4.4",
     "jsdoc": "^4.0.5",
@@ -110,8 +113,11 @@
     "pngjs": "^7.0.0",
     "puppeteer": "^26.0.0",
     "rollup": "^4.6.0",
+    "tsx": "4.23.16",
     "turndown": "^7.2.2",
-    "verifyscript": "0.0.24"
+    "typescript": "6.0.3",
+    "verifyscript": "0.0.26",
+    "vitest": "5.1.2"
   },
   "allowScripts": {
     "puppeteer": true,
